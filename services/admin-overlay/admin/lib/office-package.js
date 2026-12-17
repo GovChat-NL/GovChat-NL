@@ -74,6 +74,47 @@ function relationTags(source) {
   });
 }
 
+/** Throws what `unreadable` makes when a part cannot be read with certainty: a name that differs only in case, another encoding, a document type or own entities. */
+function assertReadableParts(files, unreadable) {
+  const seen = new Set();
+  for (const name of Object.keys(files)) {
+    // Office treats part names without regard to case; two names that differ only in case hide one from the checks.
+    const lower = name.toLowerCase();
+    if (seen.has(lower)) throw unreadable();
+    seen.add(lower);
+    if (!isXmlPart(name) && name !== "[Content_Types].xml") continue;
+    const data = files[name];
+    // Only UTF-8 is read here. Another encoding, a document type or own entities could hide text from the checks.
+    if ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff) || data.includes(0)) throw unreadable();
+    const head = strFromU8(data.subarray(0, 400));
+    const encoding = head.match(/<\?xml\b[^>]*\bencoding\s*=\s*["']([^"']+)["']/i)?.[1];
+    if (encoding && !/^utf-?8$/i.test(encoding)) throw unreadable();
+    if (/<!DOCTYPE|<!ENTITY/i.test(strFromU8(data))) throw unreadable();
+  }
+}
+
+/** What Office will take each part for, from [Content_Types].xml. */
+function partTypes(files) {
+  const contentTypes = files["[Content_Types].xml"] ? strFromU8(files["[Content_Types].xml"]) : "";
+  const overrides = new Map();
+  const defaults = new Map();
+  for (const tag of contentTypes.match(/<(?:[A-Za-z_][\w.-]*:)?(?:Override|Default)\b[^>]*>/g) || []) {
+    const attributes = tagAttributes(tag);
+    if (attributes.PartName) overrides.set(attributes.PartName.replace(/^\//, "").toLowerCase(), attributes.ContentType || "");
+    else if (attributes.Extension) defaults.set(attributes.Extension.toLowerCase(), attributes.ContentType || "");
+  }
+  return (name) => overrides.get(name.toLowerCase()) ?? defaults.get(name.split(".").pop().toLowerCase()) ?? "";
+}
+
+/** True when the package carries macros, by part name, content type or relationship. */
+function hasMacros(files) {
+  const names = Object.keys(files);
+  if (names.some((name) => /vbaProject|vbaData|macrosheets/i.test(name))) return true;
+  const typeOf = partTypes(files);
+  if (names.some((name) => MACRO_TYPE.test(typeOf(name)))) return true;
+  return names.filter((name) => /\.rels$/i.test(name)).some((name) => relationTags(strFromU8(files[name])).some((relation) => MACRO_RELATION.test(relation.type)));
+}
+
 /**
  * Throws a TemplateError when the package holds macros, embedded objects or anything
  * that points outside the file. `noun` names the kind of file in the message.
@@ -86,36 +127,14 @@ function assertPassivePackage(files, noun) {
     unreadable: () => new TemplateError("TEMPLATE_INVALID", "Het sjabloon bevat een onderdeel dat niet veilig kan worden gecontroleerd. Sla het opnieuw op in Office en probeer het nog eens."),
   };
   const names = Object.keys(files);
-  const seen = new Set();
-  for (const name of names) {
-    // Office treats part names without regard to case; two names that differ only in case hide one from the checks.
-    const lower = name.toLowerCase();
-    if (seen.has(lower)) throw refuse.unreadable();
-    seen.add(lower);
-    if (!isXmlPart(name) && name !== "[Content_Types].xml") continue;
-    const data = files[name];
-    // Only UTF-8 is read here. Another encoding, a document type or own entities could hide text from the checks.
-    if ((data[0] === 0xff && data[1] === 0xfe) || (data[0] === 0xfe && data[1] === 0xff) || data.includes(0)) throw refuse.unreadable();
-    const head = strFromU8(data.subarray(0, 400));
-    const encoding = head.match(/<\?xml\b[^>]*\bencoding\s*=\s*["']([^"']+)["']/i)?.[1];
-    if (encoding && !/^utf-?8$/i.test(encoding)) throw refuse.unreadable();
-    if (/<!DOCTYPE|<!ENTITY/i.test(strFromU8(data))) throw refuse.unreadable();
-  }
+  assertReadableParts(files, refuse.unreadable);
   if (names.some((name) => /vbaProject|vbaData|macrosheets/i.test(name))) throw refuse.macros();
   if (names.some((name) => /(^|\/)(embeddings|activeX)\//i.test(name))) throw refuse.embedded();
   if (names.some((name) => /(^|\/)(externalLinks|queryTables|webextensions)\/|(^|\/)connections\.xml$/i.test(name))) throw refuse.external();
 
-  // What Office will take each part for, from [Content_Types].xml.
-  const contentTypes = files["[Content_Types].xml"] ? strFromU8(files["[Content_Types].xml"]) : "";
-  const overrides = new Map();
-  const defaults = new Map();
-  for (const tag of contentTypes.match(/<(?:[A-Za-z_][\w.-]*:)?(?:Override|Default)\b[^>]*>/g) || []) {
-    const attributes = tagAttributes(tag);
-    if (attributes.PartName) overrides.set(attributes.PartName.replace(/^\//, "").toLowerCase(), attributes.ContentType || "");
-    else if (attributes.Extension) defaults.set(attributes.Extension.toLowerCase(), attributes.ContentType || "");
-  }
+  const typeOf = partTypes(files);
   for (const name of names) {
-    const type = overrides.get(name.toLowerCase()) ?? defaults.get(name.split(".").pop().toLowerCase()) ?? "";
+    const type = typeOf(name);
     if (MACRO_TYPE.test(type)) throw refuse.macros();
     if (EMBEDDED_TYPE.test(type)) throw refuse.embedded();
     if (EXTERNAL_TYPE.test(type)) throw refuse.external();
@@ -177,4 +196,4 @@ function themeXml() {
     + "</a:themeElements><a:objectDefaults/><a:extraClrSchemeLst/></a:theme>";
 }
 
-module.exports = { themeXml, TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, decodeXml, tagAttributes, relationTags, stripAuthors, dutchDate, safeFilename };
+module.exports = { themeXml, TEMPLATE_LIMITS, RESERVED, FIELD_NAME, AI_NOTE, TemplateError, unpack, assertPassivePackage, assertReadableParts, hasMacros, decodeXml, tagAttributes, relationTags, stripAuthors, dutchDate, safeFilename };

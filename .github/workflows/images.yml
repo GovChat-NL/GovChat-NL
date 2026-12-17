@@ -48,6 +48,11 @@ jobs:
             file: ./services/wetten-index/Dockerfile
             user: ''
             paths: /app/wetten_index.py
+          - name: vector-sync
+            context: ./services/vector-sync
+            file: ./services/vector-sync/Dockerfile
+            user: ''
+            paths: /app/vector_sync.py
           - name: openbesluitvorming-statistics
             context: ./services/openbesluitvorming-statistics
             file: ./services/openbesluitvorming-statistics/Dockerfile
@@ -113,6 +118,21 @@ jobs:
           # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
           mkdir -p "$HOME/.docker"
           echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Docker Hub-login
+        # Alleen als DOCKERHUB_USERNAME en DOCKERHUB_TOKEN als Actions-secret bestaan
+        # (een alleen-lezen toegangstoken). Ingelogd geldt de ruimere pull-limiet van
+        # Docker Hub; zonder secrets (forks, Dependabot) blijven pulls anoniem.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin \
+              || echo "::warning::Docker Hub-login mislukt; pulls blijven anoniem. Controleer DOCKERHUB_USERNAME en DOCKERHUB_TOKEN."
+          else
+            echo "Geen Docker Hub-login ingesteld; pulls blijven anoniem."
+          fi
 
       # Wat een server met umask 077 krijgt bij git clone of git pull.
       - name: Rechten van een strenge umask nabootsen

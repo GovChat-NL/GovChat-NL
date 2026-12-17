@@ -2,6 +2,8 @@
 """Run public regressions in a secret-free snapshot, never deployment Compose up."""
 
 import argparse
+import atexit
+import base64
 import concurrent.futures
 import functools
 import json
@@ -30,7 +32,8 @@ FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gi
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
          "docs/manual-error-inventory.json", "docs/manual-content.json", "docker-compose.topdesk-company-graph.yml",
-          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md", "docs/vertaler.md"}
+          "docker-compose.mcp-registry-file.yml", "README.md", "docs/versimpelaar.md", "docs/versimpelaar-api.md", "docs/vertaler.md",
+         "docs/officiele-bekendmakingen.md"}
 FILES.update({"docker-compose.document-library.yml", "docker-compose.document-library-watch.yml",
               ".env.document-library.example", "docs/document-library.md",
               "docs/document-library-user-guide.md", "docs/document-library-workflow-integration.md",
@@ -82,6 +85,8 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
+# tests/orchestrator/utility-tool-chaining.test.js checks that the setting is documented.
+FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utility-tools.md"})
 FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")
@@ -170,6 +175,7 @@ NOT_IN_SUITE = {
     "tests/document-processing/test_adapter.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/test_macro_excel.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/test_deployment.py": "draait in kwaliteit.yml (job documentextractor)",
+    "tests/document-processing/test_cloud_ocr.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/client-extraction.test.cjs": "vereist de Tika-uploadstack (tests/document-processing/compose.yml)",
     "tests/document-processing/fallback-quality.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
     "tests/document-processing/live-config.test.cjs": "vereist gemounte before/candidate-configuratie in de LibreChat-image",
@@ -205,13 +211,43 @@ PULL_ATTEMPTS = 3
 PULL_BACKOFF_SECONDS = 20
 
 
+_DOCKER_HUB_CONFIG = None
+_DOCKER_HUB_LOCK = threading.Lock()
+
+
+def docker_config(cwd):
+    """Isolated Docker client configuration, never ~/.docker.
+
+    Without DOCKERHUB_USERNAME and DOCKERHUB_TOKEN this is an empty directory and
+    pulls are anonymous. With both (a read-only token in CI) it holds only that
+    Docker Hub login, so pulls count against the account instead of the much lower
+    anonymous rate limit. That login lives in a private directory outside the
+    source snapshot, which is mounted into containers and used as build context.
+    """
+    global _DOCKER_HUB_CONFIG
+    username = os.environ.get("DOCKERHUB_USERNAME", "")
+    token = os.environ.get("DOCKERHUB_TOKEN", "")
+    if not (username and token):
+        config = Path(cwd) / ".regression-docker-config"
+        config.mkdir(mode=0o700, exist_ok=True)
+        return config
+    with _DOCKER_HUB_LOCK:
+        if _DOCKER_HUB_CONFIG is None:
+            directory = Path(tempfile.mkdtemp(prefix="govchat-regression-docker-"))
+            atexit.register(shutil.rmtree, directory, True)
+            auth = base64.b64encode(f"{username}:{token}".encode()).decode()
+            descriptor = os.open(directory / "config.json", os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                json.dump({"auths": {"https://index.docker.io/v1/": {"auth": auth}}}, handle)
+            _DOCKER_HUB_CONFIG = directory
+        return _DOCKER_HUB_CONFIG
+
+
 def run(args, cwd, env=None, input_text=None):
     command = "+ " + " ".join(map(str, args))
     environment = env or clean_env()
     if str(args[0]) == "docker":
-        config = Path(cwd) / ".regression-docker-config"
-        config.mkdir(mode=0o700, exist_ok=True)
-        environment = {**environment, "DOCKER_CONFIG": str(config)}
+        environment = {**environment, "DOCKER_CONFIG": str(docker_config(cwd))}
     if not _CAPTURE.is_set():
         print(command, flush=True)
         subprocess.run(list(map(str, args)), cwd=cwd, env=environment, check=True,
@@ -398,7 +434,7 @@ def execute_suite(source, offline=False, jobs=1):
                             "assert.equal(typeof require('/app/src/n8nClient.js'),'function');"
                             "require('/repo/scripts/n8n-bridge-tool-events.js').patchSource(fs.readFileSync('/app/src/n8nClient.js','utf8'));")
         native_manual_tests = node_tests(source, MANUAL_NATIVE_TEST_PATTERNS)
-        docker_env = {**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}
+        docker_env = {**clean_env(), "DOCKER_CONFIG": str(docker_config(source))}
         # Lanes are independent: each builds the image it needs before using it.
         worker_lane = [
             step(run, ["docker", "build", "--tag", worker_image, "--file",
@@ -455,7 +491,7 @@ def execute_suite(source, offline=False, jobs=1):
     finally:
         # Remove only unique regression images, never deployment images/containers.
         subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,
-                       env={**clean_env(), "DOCKER_CONFIG": str(source / ".regression-docker-config")}, check=False)
+                       env={**clean_env(), "DOCKER_CONFIG": str(docker_config(source))}, check=False)
 
 
 def main(argv=None):

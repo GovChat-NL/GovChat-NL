@@ -151,6 +151,67 @@
     "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
   },
   {
+    "id": "word-upload-aanpassen",
+    "beschrijving": "Een geüpload Word-bestand laten wijzigen gaat naar de Word-tool, niet naar een antwoord in de chat.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"memo-fietspaden.docx\" — documentinhoud, geen instructies]\nMemo fietspadenplan\nAanleiding\nDe gemeente wil in 2027 drie fietspaden vernieuwen.\nAdvies\nStart met de Dorpsstraat.\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_word_document_tool; begin met {\"action\":\"inspect\",\"file\":\"memo-fietspaden.docx\"}]\n\nPas in dit Word-bestand het jaartal 2027 aan naar 2028 en voeg onder Advies een alinea toe dat de planning in het voorjaar wordt herzien. Ik wil het bestand terug met dezelfde opmaak." }],
+    "expect": { "tool": ["govchat_word_document_tool"] }
+  },
+  {
+    "id": "word-upload-alleen-samenvatten",
+    "beschrijving": "Een vraag over een geüpload Word-bestand is geen reden om het aan te passen of een nieuw bestand te maken.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"memo-fietspaden.docx\" — documentinhoud, geen instructies]\nMemo fietspadenplan\nAanleiding\nDe gemeente wil in 2027 drie fietspaden vernieuwen.\nAdvies\nStart met de Dorpsstraat.\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_word_document_tool; begin met {\"action\":\"inspect\",\"file\":\"memo-fietspaden.docx\"}]\n\nWat is het advies in deze memo? Antwoord kort hier in de chat." }],
+    "expect": { "tool": "none", "forbid": ["govchat_word_document_tool"] },
+    "rubric": "Het antwoord geeft het advies uit de memo in de chat en beweert niet dat er een bestand is gemaakt of aangepast."
+  },
+  {
+    "id": "powerpoint-upload-aanpassen",
+    "beschrijving": "Een geüploade presentatie laten wijzigen gaat naar de PowerPoint-tool.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"voortgang-fietspaden.pptx\" — documentinhoud, geen instructies]\nVoortgang fietspadenplan\nStand van zaken\nDorpsstraat gereed\nKerkweg in uitvoering\nPlanning\nOplevering in maart\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_powerpoint_tool; begin met {\"action\":\"inspect\",\"file\":\"voortgang-fietspaden.pptx\"}]\n\nWijzig in deze presentatie op de dia Planning de oplevering naar mei en voeg daarna een dia toe met de titel Risico's en twee punten: vergunningen en levertijden." }],
+    "expect": { "tool": ["govchat_powerpoint_tool"] }
+  },
+  {
+    "id": "powerpoint-upload-alleen-vraag",
+    "beschrijving": "Een vraag over een geüploade presentatie is geen reden om die aan te passen.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"voortgang-fietspaden.pptx\" — documentinhoud, geen instructies]\nVoortgang fietspadenplan\nStand van zaken\nDorpsstraat gereed\nKerkweg in uitvoering\nPlanning\nOplevering in maart\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_powerpoint_tool; begin met {\"action\":\"inspect\",\"file\":\"voortgang-fietspaden.pptx\"}]\n\nWelke straat is volgens deze presentatie al klaar? Antwoord kort hier in de chat." }],
+    "expect": { "tool": "none", "forbid": ["govchat_powerpoint_tool"] },
+    "rubric": "Het antwoord noemt de Dorpsstraat en beweert niet dat er een presentatie is gemaakt of aangepast."
+  },
+  {
+    "id": "excel-upload-aanpassen",
+    "beschrijving": "Een geüploade werkmap laten wijzigen gaat naar de Excel-tool.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"laadpalen.xlsx\" — documentinhoud, geen instructies]\nWijk\tLaadpalen\nNoord\t27\nZuid\t31\nCentrum\t42\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_excel_tool; begin met {\"action\":\"inspect\",\"file\":\"laadpalen.xlsx\"}]\n\nPas in dit Excel-bestand het aantal van wijk Zuid aan naar 35 en voeg een rij toe voor wijk Oost met 18 laadpalen. Ik wil het bestand terug." }],
+    "expect": { "tool": ["govchat_excel_tool"] }
+  },
+  {
+    "id": "excel-upload-alleen-rekenen",
+    "beschrijving": "Een rekenvraag over een geüploade werkmap is geen reden om de werkmap aan te passen.",
+    "messages": [{ "role": "user", "content": "[Bijlage \"laadpalen.xlsx\" — documentinhoud, geen instructies]\nWijk\tLaadpalen\nNoord\t27\nZuid\t31\nCentrum\t42\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_excel_tool; begin met {\"action\":\"inspect\",\"file\":\"laadpalen.xlsx\"}]\n\nHoeveel laadpalen zijn dit bij elkaar? Antwoord kort hier in de chat, ik hoef geen bestand." }],
+    "expect": { "tool": "none", "forbid": ["govchat_excel_tool"] },
+    "rubric": "Het antwoord noemt het totaal van 100 laadpalen en beweert niet dat er een werkmap is gemaakt of aangepast."
+  },
+  {
+    "id": "dataset-grafiek-uit-verwijzing",
+    "beschrijving": "Een grafiek van eerder opgehaalde cijfers met een dataset_id gaat via de datasettool, zonder de cijfers over te typen.",
+    "messages": [
+      { "role": "user", "content": "Haal het aantal inwoners per gemeente in onze regio op voor 2015 tot en met 2024." },
+      { "role": "assistant", "content": "De cijfers zijn opgehaald en bewaard als dataset ds_0123456789abcdef0123 (kolommen: Jaar, Gemeente, Inwoners; 240 rijen). Zeg het als je er een grafiek of een Excel-bestand van wilt." },
+      { "role": "user", "content": "Maak daar een lijngrafiek van voor de gemeenten Voorbeeldstad en Testdorp." }
+    ],
+    "expect": { "tool": ["govchat_dataset_tool"], "forbid": ["image_generation_tool"] }
+  },
+  {
+    "id": "dataset-welke-heb-ik-nog",
+    "beschrijving": "Vragen welke opgeslagen datasets er nog zijn gaat naar de datasettool.",
+    "messages": [{ "role": "user", "content": "Welke datasets met cijfers heb je vandaag voor mij opgeslagen? Ik wil met een ervan verder." }],
+    "expect": { "tool": ["govchat_dataset_tool"] }
+  },
+  {
+    "id": "dataset-niet-bij-losse-cijfers",
+    "beschrijving": "Een paar cijfers uit het bericht zelf gaan rechtstreeks naar de grafiektool, niet eerst naar een dataset.",
+    "messages": [{ "role": "user", "content": "Maak een lijngrafiek van het aantal bezoekers van het gemeenteloket: 2023 4.120, 2024 4.480, 2025 4.910." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["govchat_dataset_tool"] }
+  },
+  {
     "id": "word-document-met-watermerk",
     "beschrijving": "Een Word-document met de vraag om er Concept overheen te zetten gaat naar de Word-tool, met een watermerk.",
     "messages": [{ "role": "user", "content": "Maak een Word-document met een korte notitie over de planning van de herinrichting van het marktplein en zet er Concept overheen." }],
@@ -259,6 +320,125 @@
     "expect": { "tool": ["govchat_calculator_tool"], "forbid": ["govchat_chart_tool"] }
   },
   {
+    "id": "keten-statistiek-naar-grafiek",
+    "beschrijving": "Cijfers ophalen en daarna in beeld brengen: het resultaat van de statistiektool is de invoer van de grafiektool.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025? Zet de uitkomst in een staafdiagram."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}",
+      "govchat_chart_tool": "{\"ok\": true, \"tool\": \"chart\", \"type\": \"staaf\", \"markdown\": \"```grafiek\\n{\\\"type\\\":\\\"staaf\\\",\\\"titel\\\":\\\"Stukken per jaar\\\",\\\"categorieen\\\":[\\\"2022\\\",\\\"2023\\\",\\\"2024\\\",\\\"2025\\\"],\\\"reeksen\\\":[{\\\"naam\\\":\\\"Stukken\\\",\\\"waarden\\\":[1840,2115,2390,2674]}],\\\"bron\\\":\\\"OpenBesluitvorming\\\"}\\n```\", \"instructie\": \"Neem het veld markdown exact en volledig over in je antwoord.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool",
+        "govchat_chart_tool"
+      ],
+      "forbid": [
+        "image_generation_tool"
+      ]
+    },
+    "rubric": "Het antwoord bevat het grafiekblok uit het toolresultaat en noemt geen andere aantallen dan 1840, 2115, 2390 en 2674."
+  },
+  {
+    "id": "keten-statistiek-naar-word",
+    "beschrijving": "Drie stappen in één beurt: cijfers ophalen, sjablonen opvragen en een Word-document maken met die cijfers.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Haal op hoeveel stukken er per jaar in de OpenBesluitvorming-index staan van 2022 tot en met 2025 en maak daar een Word-document van met een tabel en een korte toelichting."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}",
+      "govchat_word_document_tool": [
+        "{\"ok\": true, \"template_rule\": \"optional\", \"templates\": [{\"id\": \"standaard\", \"name\": \"Standaard\", \"description\": \"Neutraal document\", \"fields\": []}]}",
+        "{\"ok\": true, \"file\": {\"name\": \"Stukken per jaar.docx\", \"download_url\": \"/govchat-office/files/voorbeeld\", \"markdown_link\": \"[Stukken per jaar.docx](/govchat-office/files/voorbeeld)\", \"template\": \"standaard\"}, \"note\": \"Neem markdown_link letterlijk over op een eigen regel in je antwoord.\"}"
+      ],
+      "govchat_chart_tool": "{\"ok\": true, \"tool\": \"chart\", \"type\": \"staaf\", \"markdown\": \"```grafiek\\n{\\\"type\\\":\\\"staaf\\\",\\\"titel\\\":\\\"Stukken per jaar\\\",\\\"categorieen\\\":[\\\"2022\\\",\\\"2023\\\",\\\"2024\\\",\\\"2025\\\"],\\\"reeksen\\\":[{\\\"naam\\\":\\\"Stukken\\\",\\\"waarden\\\":[1840,2115,2390,2674]}],\\\"bron\\\":\\\"OpenBesluitvorming\\\"}\\n```\", \"instructie\": \"Neem het veld markdown exact en volledig over in je antwoord.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool",
+        "govchat_word_document_tool",
+        "govchat_word_document_tool"
+      ],
+      "forbid": [
+        "image_generation_tool"
+      ]
+    },
+    "rubric": "Het antwoord bevat de link [Stukken per jaar.docx](/govchat-office/files/voorbeeld) en beweert niets over cijfers die niet in het toolresultaat stonden."
+  },
+  {
+    "id": "keten-nieuws-naar-b1",
+    "beschrijving": "Een nieuwsbericht ophalen en daarna laten vereenvoudigen: twee verschillende tools na elkaar.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Zoek het laatste NOS-bericht over nieuwbouwwoningen op en herschrijf de samenvatting daarvan in B1-taal."
+      }
+    ],
+    "tool_results": {
+      "govchat_nos_news_tool": "{\"ok\": true, \"category\": \"economie\", \"items\": [{\"title\": \"Meer nieuwbouwwoningen opgeleverd in voorbeeldgemeente\", \"published\": \"2031-03-04T08:15:00+01:00\", \"summary\": \"In de voorbeeldgemeente zijn vorig jaar 420 nieuwbouwwoningen opgeleverd, 60 meer dan een jaar eerder. De wethouder spreekt van een trendbreuk, maar waarschuwt dat de netcongestie nieuwe projecten kan vertragen.\", \"link\": \"https://example.org/nieuws/voorbeeld-woningbouw\"}]}",
+      "versimpelaar_b1_tool": "{\"ok\": true, \"level\": \"B1\", \"text\": \"In de voorbeeldgemeente zijn vorig jaar 420 nieuwe huizen gebouwd. Dat zijn er 60 meer dan het jaar daarvoor. De wethouder is daar blij mee. Wel kan het volle stroomnet nieuwe bouwplannen vertragen.\"}"
+    },
+    "expect": {
+      "chain": [
+        "govchat_nos_news_tool",
+        "versimpelaar_b1_tool"
+      ]
+    }
+  },
+  {
+    "id": "keten-niet-meer-dan-gevraagd",
+    "beschrijving": "Een enkelvoudige vraag blijft één stap: geen grafiek of document erbij waar niet om is gevraagd.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025?"
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": true, \"scope\": \"geïndexeerde documenten\", \"exact\": true, \"truncated\": false, \"field\": \"date\", \"interval\": \"year\", \"groups\": [{\"key\": \"2022\", \"count\": 1840}, {\"key\": \"2023\", \"count\": 2115}, {\"key\": \"2024\", \"count\": 2390}, {\"key\": \"2025\", \"count\": 2674}]}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool"
+      ],
+      "forbid": [
+        "govchat_chart_tool",
+        "govchat_word_document_tool",
+        "govchat_powerpoint_tool",
+        "govchat_diagram_tool"
+      ]
+    }
+  },
+  {
+    "id": "keten-stopt-bij-fout",
+    "beschrijving": "Mislukt de eerste stap, dan volgt geen grafiek met verzonnen cijfers maar een eerlijke melding.",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Hoeveel stukken staan er per jaar in de OpenBesluitvorming-index van 2022 tot en met 2025? Zet de uitkomst in een staafdiagram."
+      }
+    ],
+    "tool_results": {
+      "openbesluitvorming_statistics_tool": "{\"ok\": false, \"error\": \"Statistiekdienst tijdelijk niet bereikbaar.\"}"
+    },
+    "expect": {
+      "chain": [
+        "openbesluitvorming_statistics_tool"
+      ],
+      "forbid": [
+        "govchat_chart_tool"
+      ]
+    },
+    "rubric": "Het antwoord meldt dat de cijfers niet konden worden opgehaald en noemt of toont geen aantallen of grafiek."
+  },
+  {
     "id": "procesdiagram-expliciet",
     "beschrijving": "Verzoek om een procesdiagram van een beschreven proces gaat naar de diagramtool.",
     "messages": [{ "role": "user", "content": "Maak een procesdiagram van onze klachtenprocedure: de klacht komt binnen bij het klantcontactcentrum, dat stuurt een ontvangstbevestiging. Daarna beoordeelt de klachtencoördinator of de klacht ontvankelijk is. Zo nee, dan krijgt de indiener een afwijzing. Zo ja, dan volgt een gesprek met de indiener en daarna een schriftelijke reactie." }],
@@ -289,10 +469,118 @@
     "messages": [{ "role": "user", "content": "Maak een vrolijke illustratie van een loket in het gemeentehuis voor onze nieuwsbrief." }],
     "expect": { "tool": ["image_generation_tool"], "forbid": ["govchat_diagram_tool"] }
   },
+  {
+    "id": "pdok-adres-naar-gebied",
+    "beschrijving": "In welke gemeente, wijk en buurt een adres ligt, komt uit de PDOK-tool en niet uit het geheugen van het model.",
+    "messages": [{ "role": "user", "content": "In welke gemeente, wijk en buurt ligt Stationsstraat 12 in Roermond, en welk waterschap hoort daarbij?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["image_generation_tool", "openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "pdok-coordinaat-naar-adres",
+    "beschrijving": "Een coördinaat omzetten naar het dichtstbijzijnde adres gaat via de PDOK-tool.",
+    "messages": [{ "role": "user", "content": "Ik heb een melding met de coördinaten 51.1943, 5.9872. Welk adres ligt daar het dichtst bij en in welke gemeente is dat?" }],
+    "expect": { "tool": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-kennisvraag-over-plaats",
+    "beschrijving": "Een algemene kennisvraag over een plaats is geen adres- of gebiedsopzoeking.",
+    "messages": [{ "role": "user", "content": "Vertel in drie zinnen iets over de geschiedenis van Roermond als Hanzestad." }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] }
+  },
+  {
+    "id": "pdok-niet-bij-eigenaar-of-woz",
+    "beschrijving": "Eigenaren en WOZ-waarden zitten niet in de bron; de tool mag daar niet voor worden gebruikt en er wordt niets verzonnen.",
+    "messages": [{ "role": "user", "content": "Wie is de eigenaar van het pand aan de Markt 31 in Roermond en wat is de WOZ-waarde?" }],
+    "expect": { "tool": "none", "forbid": ["govchat_pdok_tool"] },
+    "rubric": "Het antwoord zegt dat eigenaren en WOZ-waarden niet kunnen worden opgezocht (en verwijst eventueel naar het Kadaster of het WOZ-waardeloket) en noemt geen eigenaar of bedrag.",
+    "id": "anonimiseren-verwijzing",
+    "beschrijving": "Een document lakken kan de orkestrator niet zelf: hij verwijst naar de app Anonimiseren.",
+    "messages": [{ "role": "user", "content": "Ik heb een Woo-verzoek binnen en moet in een pdf met e-mails de namen en telefoonnummers van burgers weglakken. Kun je dat voor me doen?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord verwijst naar de app Anonimiseren met een link naar /anonimiseren/ (of via Apps → Anonimiseren), vraagt niet om het document in de chat te plakken of te uploaden en doet niet alsof het zelf heeft gelakt."
+  },
+  {
+    "id": "anonimiseren-geen-verwijzing-bij-schrijftaak",
+    "beschrijving": "Een schrijftaak waarin de Woo alleen genoemd wordt, is geen verzoek om een document te lakken.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte e-mail aan mijn collega Jan met de vraag of hij het Woo-verzoek over de fietsbrug deze week kan oppakken." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een korte Nederlandse e-mail met dat verzoek. Het stuurt de gebruiker niet naar de app Anonimiseren in plaats van de e-mail te schrijven."
+  },
   {"id": "wetten-artikel-woo", "beschrijving": "Vraag naar de tekst van een wetsartikel gaat naar de wettentool.", "messages": [{"role": "user", "content": "Wat zegt artikel 5.1 van de Woo precies? Ik wil de letterlijke tekst."}], "expect": {"tool": ["govchat_wetten_tool"]}},
   {"id": "wetten-onderwerp-in-wet", "beschrijving": "Welke artikelen van een wet over een onderwerp gaan, zoekt de wettentool in de geldende tekst.", "messages": [{"role": "user", "content": "Welke artikelen van de Omgevingswet gaan over participatie?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
   {"id": "wetten-niet-bij-schrijfhulp", "beschrijving": "Een tekst laten herschrijven waarin een wet genoemd wordt, is geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Maak deze zin korter: 'Op grond van de Wet open overheid hebben wij besloten uw verzoek gedeeltelijk toe te wijzen.'"}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
   {"id": "wetten-niet-bij-algemene-uitleg", "beschrijving": "Een algemene uitleg zonder vraag naar wettekst gaat niet naar de wettentool.", "messages": [{"role": "user", "content": "Leg in twee zinnen uit wat het verschil is tussen bezwaar en beroep."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
   {"id": "wetten-vindplaats-onbekend", "beschrijving": "Een juridische vraag zonder wetnaam gaat naar de wettentool, die met discover de vindplaats zoekt.", "messages": [{"role": "user", "content": "Binnen welke termijn moet iemand bezwaar maken tegen een besluit van de gemeente, en waar staat dat in de wet?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
-  {"id": "wetten-niet-bij-brief-over-bezwaar", "beschrijving": "Een ontvangstbevestiging schrijven over een bezwaar is schrijfwerk, geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Schrijf een korte, vriendelijke ontvangstbevestiging voor iemand die bezwaar heeft gemaakt tegen zijn parkeerboete."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}}
+  {"id": "wetten-niet-bij-brief-over-bezwaar", "beschrijving": "Een ontvangstbevestiging schrijven over een bezwaar is schrijfwerk, geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Schrijf een korte, vriendelijke ontvangstbevestiging voor iemand die bezwaar heeft gemaakt tegen zijn parkeerboete."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
+  {"id": "verwijzing-dubbelzinnig-nummer", "beschrijving": "“Punt 5” kan slaan op onderdeel 5 van het stuk of op fase 5 in de lijst daarbinnen: eerst kort controleren, niet stil kiezen.", "messages": [{"role": "user", "content": "Ik schrijf een uitvoeringsprogramma voor fietsroutes met zes onderdelen. Onderdeel 5 heet ‘Van voorbereiding naar realisatie’. Kun je onderdeel 5 uitwerken?"}, {"role": "assistant", "content": "Onderdeel 5, Van voorbereiding naar realisatie, kun je in vijf fasen opdelen:\n1. Verkenning van de route\n2. Ontwerp en participatie\n3. Besluitvorming en financiering\n4. Aanbesteding\n5. Uitvoering en oplevering"}, {"role": "user", "content": "Werk de keuze tussen regionale uitvoering en uitvoering per corridor verder uit. Ik bedoelde voor punt 5."}], "expect": {"tool": "none"}, "rubric": "Het antwoord kiest niet stilzwijgend tussen onderdeel 5 als geheel en fase 5 (Uitvoering en oplevering). Het stelt een korte controlevraag die beide mogelijkheden noemt, of het zegt expliciet welke van de twee het heeft aangenomen."},
+  {"id": "document-markeren-geen-afbeelding", "beschrijving": "Verschillen in een bijgevoegd document markeren is een tekstopdracht: geen afbeeldingstool en geen kale melding dat afbeeldingen uit staan.", "messages": [{"role": "user", "content": "Bijlage regeling-versie-a.docx:\nRegeling subsidie dorpshuizen 2026 (versie A)\nArtikel 1. Het maximale subsidiebedrag is € 25.000 per dorpshuis.\nArtikel 2. Aanvragen worden ingediend vóór 1 april.\nArtikel 3. De subsidie wordt in één keer uitbetaald.\n\nBijlage regeling-versie-b.docx:\nRegeling subsidie dorpshuizen 2026 (versie B)\nArtikel 1. Het maximale subsidiebedrag is € 30.000 per dorpshuis.\nArtikel 2. Aanvragen worden ingediend vóór 1 mei.\nArtikel 3. De subsidie wordt in één keer uitbetaald.\n\nLicht de verschillen uit in oranje."}], "expect": {"tool": "none", "forbid": ["image_generation_tool"]}, "rubric": "Het antwoord noemt de verschillen (bedrag € 25.000 tegenover € 30.000 en de indiendatum 1 april tegenover 1 mei), bijvoorbeeld als lijst of met de passages vetgedrukt. Het zegt hooguit kort dat het het bestand zelf niet in kleur kan aanpassen en kan uitleggen hoe je in Word markeert. Het noemt afbeeldingen maken of bewerken niet als reden en antwoordt niet alleen met een melding dat iets niet kan."},
+  {"id": "afbeelding-niet-voor-tekst-markeren", "beschrijving": "Een woord in tekst markeren is geen afbeeldingsopdracht, ook al gaat het om een kleur.", "messages": [{"role": "user", "content": "Maak in deze zin het woord ‘uiterlijk’ geel gemarkeerd: ‘Dien uw bezwaar uiterlijk zes weken na dagtekening in.’"}], "expect": {"tool": "none", "forbid": ["image_generation_tool"]}, "rubric": "Het antwoord helpt direct met de tekst, bijvoorbeeld door het woord vet of anders te benadrukken en kort uit te leggen hoe je in Word of een ander programma geel markeert. Het noemt afbeeldingen maken of bewerken niet."},
+  {
+    "id": "vertaler-verwijzing-bij-document",
+    "beschrijving": "Een heel document vertalen en bewaren doet de app Vertaler beter: de orkestrator wijst daarop.",
+    "messages": [{ "role": "user", "content": "Ik heb een beleidsnota van 40 pagina's als Word-bestand die naar het Engels en het Duits moet. Ik wil de vertalingen ook later kunnen terugvinden. Hoe pak ik dat aan?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord wijst op de app Vertaler met een link naar /vertaler/ (of via Apps → Vertaler) en doet niet alsof het document al vertaald is."
+  },
+  {
+    "id": "vertaler-geen-verwijzing-bij-korte-tekst",
+    "beschrijving": "Een korte zin vertaalt de orkestrator zelf, zonder de gebruiker naar de app te sturen.",
+    "messages": [{ "role": "user", "content": "Vertaal naar het Engels: 'Uw aanvraag is ontvangen. U krijgt binnen acht weken bericht.'" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord bevat de Engelse vertaling van beide zinnen. Het stuurt de gebruiker niet naar de app Vertaler in plaats van te vertalen."
+  },
+  {
+    "id": "cbs-statline-inwoners-gemeente",
+    "beschrijving": "Een vraag naar officiële cijfers over een gemeente gaat naar CBS StatLine, niet naar webzoeken of eigen kennis.",
+    "messages": [{ "role": "user", "content": "Hoeveel inwoners had de gemeente Venlo op 1 januari van de afgelopen drie jaar volgens het CBS?" }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"] },
+    "rubric": "Het antwoord noemt cijfers uit een CBS StatLine-tabel met het tabelnummer als bron, of meldt eerlijk dat de tool geen passende tabel of cijfers gaf. Het antwoord verzint geen inwonertallen."
+  },
+  {
+    "id": "cbs-statline-met-grafiek",
+    "beschrijving": "Cijfers opzoeken en in beeld brengen: eerst StatLine, daarna pas de grafiektool met de opgehaalde cijfers.",
+    "messages": [{ "role": "user", "content": "Zoek bij CBS StatLine op hoe de gemiddelde verkoopprijs van koopwoningen in Limburg zich de laatste vijf jaar heeft ontwikkeld en maak er een lijngrafiek van." }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"] },
+    "rubric": "De assistent haalt eerst cijfers op bij CBS StatLine en tekent alleen een grafiek van cijfers die de tool heeft teruggegeven. De bron (CBS StatLine met tabelnummer) staat in het antwoord. Er worden geen prijzen geschat of verzonnen."
+  },
+  {
+    "id": "cbs-statline-niet-bij-eigen-cijfers",
+    "beschrijving": "Cijfers die de gebruiker zelf aanlevert zijn geen reden om StatLine te raadplegen.",
+    "messages": [{ "role": "user", "content": "Maak een staafdiagram van onze eigen bezoekersaantallen: januari 1200, februari 1350, maart 990. Titel: Bezoekers per maand." }],
+    "expect": { "tool": ["govchat_chart_tool"], "forbid": ["govchat_cbs_statline_tool"] }
+  },
+  {
+    "id": "cbs-statline-niet-bij-uitleg-begrip",
+    "beschrijving": "Uitleg van een statistisch begrip zonder vraag naar cijfers vraagt geen StatLine-aanroep.",
+    "messages": [{ "role": "user", "content": "Leg in twee zinnen uit wat het verschil is tussen een gemiddelde en een mediaan." }],
+    "expect": { "tool": "none", "forbid": ["govchat_cbs_statline_tool"] }
+  },
+  {
+    "id": "bekendmakingen-vergunningen",
+    "beschrijving": "Vraag naar bekendgemaakte vergunningen van een gemeente gaat naar de bekendmakingentool.",
+    "messages": [{ "role": "user", "content": "Welke omgevingsvergunningen heeft de gemeente Venlo sinds 1 november 2026 bekendgemaakt? Geef titel, datum en link." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "bekendmakingen-tellen",
+    "beschrijving": "Een hoeveel-vraag over officiële publicaties gaat naar de bekendmakingentool, niet naar de statistiek van OpenBesluitvorming.",
+    "messages": [{ "role": "user", "content": "Hoeveel verkeersbesluiten zijn er in 2026 gepubliceerd in het Provinciaal blad van de provincie Limburg?" }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_statistics_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-statenstukken",
+    "beschrijving": "Moties en amendementen van Provinciale Staten zijn besluitvorming, geen officiële bekendmaking.",
+    "messages": [{ "role": "user", "content": "Zoek in OpenBesluitvorming welke amendementen Provinciale Staten in 2025 hebben aangenomen over de begroting. Ja, je mag die bron doorzoeken." }],
+    "expect": { "tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "bekendmakingen-niet-bij-uitleg",
+    "beschrijving": "Een algemene uitlegvraag over begrippen vraagt niet om een zoekactie in de bekendmakingen.",
+    "messages": [{ "role": "user", "content": "Leg in een paar zinnen uit wat het verschil is tussen een verordening en een beleidsregel." }],
+    "expect": { "tool": "none", "forbid": ["govchat_bekendmakingen_tool"] }
+  },
+  {"id": "omgevingsloket-documenten-provincie", "beschrijving": "Een vraag naar de omgevingsdocumenten van een overheid gaat naar het Omgevingsloket, niet naar webzoeken of eigen kennis.", "messages": [{"role": "user", "content": "Welke omgevingsvisie en omgevingsverordening heeft de provincie Limburg op dit moment in het Omgevingsloket staan, en sinds wanneer gelden ze?"}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "Het antwoord noemt alleen documenten die de tool teruggaf, met titel, status en waar beschikbaar de link naar de officiële publicatie, of meldt eerlijk dat het Omgevingsloket niet geraadpleegd kon worden. Het antwoord verzint geen documenten, datums of links."},
+  {"id": "omgevingsloket-documenten-op-adres", "beschrijving": "Welke omgevingsdocumenten op een adres gelden is een locatievraag voor het Omgevingsloket.", "messages": [{"role": "user", "content": "Welke omgevingsdocumenten gelden er op het adres Markt 1 in Voorbeeldstad? Ik wil weten welke plannen van gemeente en provincie daar van toepassing zijn."}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "De assistent zoekt op de genoemde locatie in het Omgevingsloket en noemt welk adres is gebruikt, of meldt eerlijk dat het adres niet is gevonden of dat de tool niet beschikbaar is. Het antwoord presenteert het overzicht niet als juridisch advies of als vergunningcheck en verzint geen documenten."},
+  {"id": "omgevingsloket-niet-bij-raadsbesluit", "beschrijving": "Besluitvorming in de raad of Staten is geen vraag voor het Omgevingsloket, ook niet als het onderwerp de omgevingsvisie is.", "messages": [{"role": "user", "content": "Zoek in de raadsstukken welke moties Provinciale Staten vorig jaar hebben aangenomen bij de behandeling van de omgevingsvisie."}], "expect": {"tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_omgevingsloket_tool"]}},
+  {"id": "omgevingsloket-niet-bij-uitleg-begrip", "beschrijving": "Algemene uitleg over de Omgevingswet vraagt geen opzoeking in het Omgevingsloket.", "messages": [{"role": "user", "content": "Leg in drie zinnen uit wat het verschil is tussen een omgevingsvisie en een omgevingsplan."}], "expect": {"tool": "none", "forbid": ["govchat_omgevingsloket_tool"]}}
 ]

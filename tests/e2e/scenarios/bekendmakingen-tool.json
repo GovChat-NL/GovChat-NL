@@ -1,0 +1,22 @@
+{
+  "id": "bekendmakingen-tool",
+  "beschrijving": "De bekendmakingentool zoekt live in de open zoekdienst van KOOP en de link naar de officiële bekendmaking komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Wat is de meest recente bekendmaking van de provincie Limburg in het Provinciaal blad?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_bekendmakingen_tool", "arguments": { "request": "{\"action\":\"zoeken\",\"organisatie\":\"Limburg\",\"organisatietype\":\"provincie\",\"blad\":\"Provinciaal blad\",\"sorteer\":\"nieuwste\",\"aantal\":1}" } }] },
+          { "text": "De meest recente bekendmaking staat op {{tool.resultaten.url}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_bekendmakingen_tool"],
+        "forbid": ["openbesluitvorming_search_tool", "govchat_wetten_tool"],
+        "answer_contains": ["https://zoek.officielebekendmakingen.nl/prb-"],
+        "stub": { "tool_result_pattern": "zoek\\.officielebekendmakingen\\.nl/prb-" },
+        "model": { "answer_pattern": "officielebekendmakingen\\.nl" }
+      }
+    }
+  ]
+}

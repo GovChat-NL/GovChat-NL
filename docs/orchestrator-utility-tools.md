@@ -19,6 +19,15 @@ Beheer: [orchestrator-editor](../services/admin-overlay/admin/views/orchestrator
 
 ## Configuratie en defaults
 
+De CBS StatLine-tool (`cbs_statline`) gebruikt dezelfde configuratie, policy en interne route. Hij staat
+standaard uit en heeft eigen instellingen onder `cbs_statline`. Zie [CBS StatLine in de chat](cbs-statline.md)
+voor werking, instellingen, privacy en uitrol.
+
+De Omgevingslokettool (`omgevingsloket`) gebruikt dezelfde configuratie, policy en interne route. Hij staat
+standaard uit, vraagt een API-sleutel van het DSO in de omgeving en heeft eigen instellingen onder
+`omgevingsloket`. Zie [Omgevingsloket (DSO) in de chat](omgevingsloket.md) voor werking, instellingen,
+privacy en uitrol.
+
 De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
 
@@ -29,6 +38,13 @@ De later toegevoegde wettentool (`wetten`) gebruikt dezelfde configuratie, polic
 het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor werking, grenzen en uitrol. De optionele
 actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
 (`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
+
+De later toegevoegde PDOK-tool (`pdok`) gebruikt dezelfde configuratie, policy en interne route en bevraagt de
+Locatieserver van PDOK. Zie [adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) voor werking, privacy en uitrol.
+
+De later toegevoegde tool voor officiële bekendmakingen (`bekendmakingen`) gebruikt dezelfde configuratie, policy
+en interne route, staat standaard uit en heeft daarnaast eigen instellingen onder `bekendmakingen`. Zie
+[officiële bekendmakingen zoeken](officiele-bekendmakingen.md) voor werking, privacy, instellingen en uitrol.
 
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
@@ -45,10 +61,27 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "time": true,
     "chart": true,
     "diagram": true,
-    "wetten": false
+    "wetten": false,
+    "pdok": false,
+    "bekendmakingen": false,
+    "omgevingsloket": false,
+    "cbs_statline": false
   },
   "wetten_index": false,
-  "default_timezone": "Europe/Amsterdam"
+  "default_timezone": "Europe/Amsterdam",
+  "omgevingsloket": {
+    "default_authority": "",
+    "max_results": 15,
+    "include_legacy_plans": true,
+    "address_lookup": true
+  },
+  "cbs_statline": {
+    "default_region": "",
+    "languages": ["nl"],
+    "sync_time": "03:00",
+    "max_rows": 200,
+    "semantic_search": true
+  }
 }
 ```
 
@@ -65,11 +98,18 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
 | N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
+| N8N_ORCHESTRATOR_ENABLE_PDOK | false |
+| N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE | false |
+| N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
+| N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
+| N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 
 Omgevingsbooleans moeten letterlijk `true` of `false` zijn. Opgeslagen/API-toolwaarden
 moeten JSON-booleans zijn, niet strings/nummers. Tijdzones moeten geldige IANA-zones
 zijn (ook UTC); numerieke offsetzones zijn geen configuratietijdzone.
+`N8N_ORCHESTRATOR_MAX_STEPS` is het maximale aantal stappen per chatbericht (geheel getal van 2 tot 30);
+zie [tools combineren](orchestrator-tools-combineren.md).
 Onbekende API-configuratievelden/toolnamen worden geweigerd. Bestaande
 afbeeldingslimieten behouden hun eerdere minimum/normalisatiegedrag.
 
@@ -138,8 +178,8 @@ utility-subworkflows en de orkestratorkoppelingen reproduceerbaar;
 `POST /api/orchestrator/tools/:tool` op de overlay-admin (intern bijvoorbeeld
 `http://govchat-overlay-admin:3002`). Toegestane toolnamen staan
 in `TOOLS` in [utility-tools.js](../services/admin-overlay/admin/lib/utility-tools.js);
-dit document beschrijft `nos_news`, `l1_news`, `holidays` en `time`. Stuur JSON,
-maximaal 16 KiB.
+dit document beschrijft `nos_news`, `l1_news`, `holidays`, `time`, `chart`,
+`diagram` en `pdok`. Stuur JSON, maximaal 16 KiB.
 
 Authenticatie gebruikt `CRAWLER_INTERNAL_TOKEN`; er is geen terugval op
 `N8N_WEBHOOK_TOKEN` (zie [Interne tokens](interne-tokens.md)). Stuur

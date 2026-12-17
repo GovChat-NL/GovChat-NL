@@ -53,11 +53,25 @@ class GovernanceTest(unittest.TestCase):
         self.assertTrue(rows, "MAINTAINERS.md heeft geen onderdelentabel")
         for row in rows:
             cells = [cell.strip() for cell in row.strip("|").split("|")]
-            self.assertEqual(len(cells), 3, f"rij met een ander aantal kolommen: {row}")
-            self.assertTrue(cells[2], f"onderdeel zonder organisatie: {cells[0]}")
+            self.assertEqual(len(cells), 2, f"rij met een ander aantal kolommen: {row}")
             for pattern in re.findall(r"`([^`]+)`", cells[1]):
                 with self.subTest(onderdeel=cells[0], pad=pattern):
                     self.assertTrue(list(ROOT.glob(pattern.rstrip("/"))), f"MAINTAINERS.md noemt {pattern}, maar dat bestaat niet")
+
+    def test_maintainers_match_codeowners(self):
+        text = (ROOT / "MAINTAINERS.md").read_text(encoding="utf-8")
+        section = text.split("## Maintainers", 1)[1].split("\n## ", 1)[0]
+        logins = re.findall(r"\[@([A-Za-z0-9-]+)\]", section)
+        self.assertTrue(logins, "MAINTAINERS.md noemt geen maintainers")
+        for row in [l for l in section.splitlines() if l.startswith("| ") and not l.startswith("| Naam")]:
+            cells = [cell.strip() for cell in row.strip("|").split("|")]
+            self.assertEqual(len(cells), 4, f"rij met een ander aantal kolommen: {row}")
+            self.assertTrue(all(cells), f"maintainer zonder naam, GitHub, organisatie of onderdelen: {row}")
+        owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
+        default = re.search(r"(?m)^\*\s+(.+)$", owners)
+        self.assertIsNotNone(default, "CODEOWNERS heeft geen standaardregel")
+        listed = {o.lstrip("@").lower() for o in default.group(1).split()}
+        self.assertEqual(listed, {l.lower() for l in logins}, "de standaardregel in CODEOWNERS en MAINTAINERS.md noemen andere maintainers")
 
     def test_codeowners_cover_governance(self):
         owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")

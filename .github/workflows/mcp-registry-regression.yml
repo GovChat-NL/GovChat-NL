@@ -56,6 +56,21 @@ jobs:
           mkdir -p "$HOME/.docker"
           echo '{}' > "$HOME/.docker/config.json"
 
+      - name: Docker Hub-login
+        # Alleen als DOCKERHUB_USERNAME en DOCKERHUB_TOKEN als Actions-secret bestaan
+        # (een alleen-lezen toegangstoken). Ingelogd geldt de ruimere pull-limiet van
+        # Docker Hub; zonder secrets (forks, Dependabot) blijven pulls anoniem.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin \
+              || echo "::warning::Docker Hub-login mislukt; pulls blijven anoniem. Controleer DOCKERHUB_USERNAME en DOCKERHUB_TOKEN."
+          else
+            echo "Geen Docker Hub-login ingesteld; pulls blijven anoniem."
+          fi
+
       - name: Prepare the pinned public runner image
         run: docker pull n8nio/runners:2.25.7
       - name: Test registry validation in the isolated runner VM
@@ -80,6 +95,21 @@ jobs:
           # leest de inlog voor ghcr.io altijd uit ~/.docker/config.json.
           mkdir -p "$HOME/.docker"
           echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Docker Hub-login
+        # Alleen als DOCKERHUB_USERNAME en DOCKERHUB_TOKEN als Actions-secret bestaan
+        # (een alleen-lezen toegangstoken). Ingelogd geldt de ruimere pull-limiet van
+        # Docker Hub; zonder secrets (forks, Dependabot) blijven pulls anoniem.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin \
+              || echo "::warning::Docker Hub-login mislukt; pulls blijven anoniem. Controleer DOCKERHUB_USERNAME en DOCKERHUB_TOKEN."
+          else
+            echo "Geen Docker Hub-login ingesteld; pulls blijven anoniem."
+          fi
 
       - name: Prepare the pinned public n8n image
         run: docker pull docker.n8n.io/n8nio/n8n:2.25.7

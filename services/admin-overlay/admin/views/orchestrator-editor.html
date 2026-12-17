@@ -119,6 +119,16 @@
     </div>
   </div>
   <div class="card">
+    <h2>Tools combineren</h2>
+    <div class="row">
+      <div class="group">
+        <label for="orchestratorMaxSteps">Maximaal aantal stappen per bericht</label>
+        <input id="orchestratorMaxSteps" type="number" min="2" max="30" step="1">
+        <div class="muted">Zoveel rondes mag de assistent per chatbericht gebruiken om tools na elkaar in te zetten, bijvoorbeeld eerst cijfers ophalen, dan een grafiek en dan een document. De laatste ronde is het antwoord zelf. Standaard 12; hoger maakt langere ketens mogelijk, maar een bericht kan dan ook langer duren en meer kosten.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
     <h2>Documentbijlagen</h2>
     <p class="muted">Opslaan werkt vanaf de volgende documentaanvraag, zonder herstart. Limieten gelden samen voor alle opnieuw meegestuurde bijlagen in één beurt, ook uit de gesprekshistorie. De contextlimiet van het model en de uploadlimieten blijven afzonderlijk gelden.</p>
     <div class="row">
@@ -145,6 +155,45 @@
       </div>
     </div>
   </div>
+  <div class="card" id="ocrCard">
+    <h2>Tekstherkenning in documenten</h2>
+    <p class="muted">Hoe de uitleesdienst gescande pagina’s leest bij uploads in de chat, de Versimpelaar, de Vertaler en de stukken bij Transcriptie.
+      Standaard doet Tesseract dat op de eigen server. Met een OCR-model via LiteLLM (bijvoorbeeld Azure Document Intelligence of Mistral OCR) gaat een PDF met gescande pagina’s naar dat model; lukt dat niet, dan leest Tesseract de scan alsnog.
+      Voorrang: keuze hier → omgevingsvariabelen (DOCUMENT_OCR_*) → standaard. Opslaan werkt vanaf de volgende upload. Dit blok heeft een eigen opslagknop.</p>
+    <p id="ocrStatus" class="source-line" role="status">Instellingen laden…</p>
+    <div class="row">
+      <div class="group">
+        <label for="ocr-provider">Methode voor gescande pagina’s</label>
+        <select id="ocr-provider" disabled>
+          <option value="tesseract">Tesseract op de eigen server (er gaat niets naar buiten)</option>
+          <option value="litellm">OCR-model via LiteLLM, met Tesseract als terugval</option>
+        </select>
+        <div class="muted" id="ocr-provider-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-model">OCR-model (naam in LiteLLM)</label>
+        <input id="ocr-model" type="text" maxlength="128" autocomplete="off" placeholder="bijv. ocr-documenten" disabled>
+        <div class="muted" id="ocr-model-source"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="ocr-max_pages">Maximaal aantal pagina’s per document voor het OCR-model</label>
+        <input id="ocr-max_pages" type="number" min="1" max="2000" step="1" disabled>
+        <div class="muted" id="ocr-max_pages-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-timeout_ms">Wachttijd voor het OCR-model (milliseconden)</label>
+        <input id="ocr-timeout_ms" type="number" min="5000" max="240000" step="1000" disabled>
+        <div class="muted" id="ocr-timeout_ms-source"></div>
+      </div>
+    </div>
+    <p class="muted">Let op: met een OCR-model verlaten documenten de eigen server. Kies een aanbieder in een EU-regio die niets bewaart of gebruikt voor training, en werk de DPIA bij. Zie de handleiding Tekstherkenning.</p>
+    <div class="actions">
+      <button id="ocrSave" class="btn btn-primary" onclick="changeOcr('PUT')" disabled>Tekstherkenning opslaan</button>
+      <button id="ocrReset" class="btn btn-secondary" onclick="changeOcr('DELETE')" disabled>Serverwaarden gebruiken</button>
+    </div>
+  </div>
   <div class="card">
     <h2>Hulpmiddelen in de chat</h2>
     <p class="muted">Zet de hulpmiddelen (utility-tools) aan die de assistent mag gebruiken.</p>
@@ -163,11 +212,57 @@
         <div class="muted">Wetten: de assistent zoekt in het Basiswettenbestand van KOOP en citeert de geldende tekst met link en datum. Alleen de naam van de wet, het artikelnummer of het zoekwoord gaat naar de openbare zoekdienst van de overheid, nooit het gesprek. Geen juridisch advies.</div>
         <label class="check tool"><input id="wetten-index" type="checkbox"> Wetten: ook zoeken op betekenis in de wettenindex</label>
         <div class="muted">Alleen met de wettentool aan en een draaiende wettenindex (profiel <code>wetten-index</code>). De assistent vindt dan ook de juiste wet en het juiste artikel als de gebruiker de wet niet noemt. De index wijst alleen aan; het citaat komt altijd live van wetten.overheid.nl. Zoeken gebeurt in Qdrant op de eigen server; alleen de zoekzin gaat via LiteLLM naar het gekozen embeddingmodel, niet het gesprek. Zie docs/wettenindex.md.</div>
+        <label class="check tool"><input id="tool-pdok" type="checkbox"> Adressen en gebieden opzoeken (PDOK)</label>
+        <div class="muted">PDOK: de assistent zoekt adressen, postcodes, gemeenten, wijken, buurten en percelen op in de Locatieserver van PDOK (Kadaster). Alleen de zoekterm of het coördinaat gaat naar <code>api.pdok.nl</code>; er is geen sleutel nodig. Staat standaard uit. Uit: de assistent biedt deze tool niet aan.</div>
+        <label class="check tool"><input id="tool-cbs_statline" type="checkbox"> CBS StatLine: officiële statistieken opvragen</label>
+        <div class="muted">CBS StatLine: de assistent zoekt een tabel in een lokale kopie van de CBS-catalogus en haalt de cijfers daarna rechtstreeks bij CBS op. Dit vraagt uitgaand verkeer naar opendata.cbs.nl. Uit: geen StatLine-tool en geen nachtelijke sync. Zie de instellingen onder CBS StatLine.</div>
+        <label class="check tool"><input id="tool-bekendmakingen" type="checkbox"> Officiële bekendmakingen zoeken</label>
+        <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Staat na installatie uit; zet hem aan na de toets in docs/officiele-bekendmakingen.md. Uit: de tool wordt niet aangeboden.</div>
+        <label class="check tool"><input id="tool-omgevingsloket" type="checkbox"> Omgevingsloket: omgevingsdocumenten opzoeken</label>
+        <div class="muted">Omgevingsloket: de assistent zoekt omgevingsdocumenten (zoals omgevingsvisie, omgevingsverordening en omgevingsplan) op naam of op locatie bij het Digitaal Stelsel Omgevingswet. Dit vraagt een API-sleutel en uitgaand verkeer naar service.omgevingswet.overheid.nl en, voor adressen, api.pdok.nl. Uit: geen Omgevingslokettool. Zie de instellingen onder Omgevingsloket.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
         <input id="orchestratorDefaultTimezone" type="text" maxlength="100" placeholder="Europe/Amsterdam">
         <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
+      </div>
+    </div>
+    <h2>Officiële bekendmakingen</h2>
+    <div class="muted">Deze instellingen gelden als de tool hierboven aan staat. Een waarde die je hier opslaat, gaat voor de omgevingsvariabele.</div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenOwnOrganisations">Eigen organisatie (één per regel)</label>
+        <textarea id="bekendmakingenOwnOrganisations" rows="3" maxlength="4000" placeholder="provincie:Naam"></textarea>
+        <div class="muted">Wordt gebruikt als een gebruiker “bij ons” of “onze organisatie” zegt. Schrijf de naam zoals op officielebekendmakingen.nl, zonder het woord gemeente of provincie. Zet het type ervoor als de naam zowel een gemeente als een provincie is, bijvoorbeeld <code>provincie:Utrecht</code>. Leeg: de assistent vraagt welke overheid bedoeld wordt. Zonder deze instelling wordt altijd landelijk gezocht, met de filters uit de vraag.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenExcludedTypes">Soorten bekendmaking die worden weggelaten (één per regel)</label>
+        <textarea id="bekendmakingenExcludedTypes" rows="3" maxlength="4000"></textarea>
+        <div class="muted">Standaard de soorten die over personen gaan en die de bron bewust tijdelijk openbaar houdt. Leeg: er wordt niets weggelaten.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenDefaultMonths">Standaardperiode (maanden)</label>
+        <input id="bekendmakingenDefaultMonths" type="number" min="1" max="600" step="1">
+        <div class="muted">Geldt als de gebruiker geen periode noemt. Standaard 12.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenMaxResults">Maximaal aantal resultaten per zoekvraag</label>
+        <input id="bekendmakingenMaxResults" type="number" min="1" max="50" step="1">
+        <div class="muted">Standaard 10; maximaal 50.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="bekendmakingenMaxReadChars">Maximale tekstlengte bij lezen (tekens)</label>
+        <input id="bekendmakingenMaxReadChars" type="number" min="1000" max="100000" step="1">
+        <div class="muted">Langere bekendmakingen worden afgekapt; de assistent meldt dat. Standaard 20.000.</div>
+      </div>
+      <div class="group">
+        <label for="bekendmakingenCacheSeconds">Cache (seconden)</label>
+        <input id="bekendmakingenCacheSeconds" type="number" min="0" max="3600" step="1">
+        <div class="muted">Zo lang wordt een identieke zoekvraag niet opnieuw bij de bron gesteld. Standaard 300; 0 zet de cache uit.</div>
       </div>
     </div>
   </div>
@@ -176,6 +271,74 @@
     <button class="btn btn-primary" onclick="save()">Limieten en hulpmiddelen opslaan</button>
   </div>
 </main>
+
+<div class="card" id="cbs-statline-card">
+  <h2>CBS StatLine</h2>
+  <div class="muted" style="margin-bottom:.75rem">Deze instellingen gelden als de tool CBS StatLine hierboven aan staat. De omgevingsvariabelen geven de standaardwaarden; wat je hier opslaat gaat voor. Opslaan gaat met de knop Opslaan hierboven.</div>
+  <div class="row">
+    <div class="group">
+      <label for="cbsDefaultRegion">Standaardregio (CBS-regiocode)</label>
+      <input id="cbsDefaultRegion" type="text" maxlength="10" placeholder="Bijvoorbeeld PV31 of GM0935" autocomplete="off">
+      <div class="muted">Wordt gebruikt als de gebruiker geen regio noemt en de tabel deze regio kent. Leeg: CBS-totaal (meestal Nederland). Voorbeelden: PV31 is de provincie Limburg, GM0935 is de gemeente Maastricht.</div>
+    </div>
+    <div class="group">
+      <label for="cbsSyncTime">Tijdstip van de nachtelijke sync</label>
+      <input id="cbsSyncTime" type="time" step="60">
+      <div class="muted">In de standaardtijdzone. De sync haalt alleen de tabellenlijst op (metadata), nooit de cijfers zelf.</div>
+    </div>
+    <div class="group">
+      <label for="cbsMaxRows">Maximaal aantal rijen per opvraging</label>
+      <input id="cbsMaxRows" type="number" min="10" max="1000" step="1">
+      <div class="muted">Standaard 200, maximaal 1000. Een grotere selectie wordt geweigerd met het verzoek om te verfijnen.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <label><input id="cbsLanguageEn" type="checkbox"> Ook Engelstalige tabellen doorzoeken</label>
+      <div class="muted">Nederlandstalige tabellen worden altijd doorzocht.</div>
+    </div>
+    <div class="group">
+      <label><input id="cbsSemanticSearch" type="checkbox"> Zoeken op betekenis (hybride zoeken)</label>
+      <div class="muted">Aan: naast trefwoorden zoekt de assistent ook op betekenis. Dat vraagt het embeddingmodel via LiteLLM en de vectordatabase Qdrant. Uit, of als een van beide niet bereikbaar is: alleen zoeken op trefwoord.</div>
+    </div>
+  </div>
+  <div class="group">
+    <label>Status van de catalogus</label>
+    <div id="cbsStatus" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="cbsSyncNow" type="button" onclick="syncCbsStatline()">Nu synchroniseren</button></div>
+  </div>
+</div>
+<div class="card" id="omgevingsloket-card">
+  <h2>Omgevingsloket</h2>
+  <div class="muted" style="margin-bottom:.75rem">Deze instellingen gelden als de tool Omgevingsloket hierboven aan staat. De omgevingsvariabelen geven de standaardwaarden; wat je hier opslaat gaat voor. Opslaan gaat met de knop Opslaan hierboven. De API-sleutel stel je niet hier in maar in de omgeving (<code>OMGEVINGSLOKET_API_KEY</code>), zodat hij niet in het beheerpaneel te lezen is.</div>
+  <div class="row">
+    <div class="group">
+      <label for="omgevingsloketDefaultAuthority">Eigen organisatie (code)</label>
+      <input id="omgevingsloketDefaultAuthority" type="text" maxlength="9" placeholder="Bijvoorbeeld pv31 of gm0935" autocomplete="off">
+      <div class="muted">Wordt gebruikt als een gebruiker naar "onze" omgevingsvisie of verordening vraagt. De code bestaat uit de soort organisatie en het CBS-nummer: pv31 is de provincie Limburg, gm0935 de gemeente Maastricht, ws0665 een waterschap. Leeg: de assistent vraagt welke organisatie wordt bedoeld.</div>
+    </div>
+    <div class="group">
+      <label for="omgevingsloketMaxResults">Maximaal aantal documenten per antwoord</label>
+      <input id="omgevingsloketMaxResults" type="number" min="5" max="50" step="1">
+      <div class="muted">Standaard 15, maximaal 50. Zijn er meer documenten, dan meldt de assistent dat en kan de gebruiker verfijnen.</div>
+    </div>
+  </div>
+  <div class="row">
+    <div class="group">
+      <label><input id="omgevingsloketLegacyPlans" type="checkbox"> Ook plannen van vóór de Omgevingswet tonen</label>
+      <div class="muted">Aan: ook bestemmingsplannen, structuurvisies en andere oude ruimtelijke plannen die nog gelden. Uit: alleen documenten onder de Omgevingswet.</div>
+    </div>
+    <div class="group">
+      <label><input id="omgevingsloketAddressLookup" type="checkbox"> Zoeken op adres toestaan</label>
+      <div class="muted">Aan: een adres of postcode uit de vraag gaat naar de PDOK Locatieserver (Kadaster) om er een coördinaat van te maken. Een adres kan een persoonsgegeven zijn. Uit: alleen zoeken op naam of op coördinaten.</div>
+    </div>
+  </div>
+  <div class="group">
+    <label>API-sleutel en verbinding</label>
+    <div id="omgevingsloketStatus" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="omgevingsloketTest" type="button" onclick="testOmgevingsloket()">Verbinding testen</button></div>
+  </div>
+</div>
 
 <script id="orchestrator-seed" type="application/json">{{orchestratorData}}</script>
 <script>
@@ -392,33 +555,83 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
   document.getElementById('orchestratorDefaultTimezone').value = orchestratorData.default_timezone || 'Europe/Amsterdam';
+  document.getElementById('orchestratorMaxSteps').value = Number(orchestratorData.max_steps || 12);
+  const loket = orchestratorData.omgevingsloket || {};
+  document.getElementById('omgevingsloketDefaultAuthority').value = loket.default_authority || '';
+  document.getElementById('omgevingsloketMaxResults').value = loket.max_results ?? 15;
+  document.getElementById('omgevingsloketLegacyPlans').checked = loket.include_legacy_plans !== false;
+  document.getElementById('omgevingsloketAddressLookup').checked = loket.address_lookup !== false;
+  const cbs = orchestratorData.cbs_statline || {};
+  document.getElementById('cbsDefaultRegion').value = cbs.default_region || '';
+  document.getElementById('cbsSyncTime').value = cbs.sync_time || '03:00';
+  document.getElementById('cbsMaxRows').value = cbs.max_rows ?? 200;
+  document.getElementById('cbsLanguageEn').checked = Array.isArray(cbs.languages) && cbs.languages.includes('en');
+  document.getElementById('cbsSemanticSearch').checked = cbs.semantic_search !== false;
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
     document.getElementById(id).value = documents[key] ?? fallback;
   }
+  const publications = orchestratorData.bekendmakingen || {};
+  document.getElementById('bekendmakingenOwnOrganisations').value = (publications.own_organisations || []).join('\n');
+  document.getElementById('bekendmakingenExcludedTypes').value = (publications.excluded_types || []).join('\n');
+  for (const [id, key, fallback] of PUBLICATION_NUMBERS) document.getElementById(id).value = publications[key] ?? fallback;
+}
+const PUBLICATION_NUMBERS = [['bekendmakingenDefaultMonths', 'default_months', 12], ['bekendmakingenMaxResults', 'max_results', 10],
+  ['bekendmakingenMaxReadChars', 'max_read_chars', 20000], ['bekendmakingenCacheSeconds', 'cache_seconds', 300]];
+function lines(id) {
+  return document.getElementById(id).value.split('\n').map((line) => line.trim()).filter(Boolean);
 }
 
 function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
   orchestratorData.default_timezone = document.getElementById('orchestratorDefaultTimezone').value.trim();
+  const maxSteps = document.getElementById('orchestratorMaxSteps');
+  if (!maxSteps.checkValidity() || !maxSteps.value.trim()) throw new Error('Vul een geldig aantal stappen in (2 tot 30)');
+  orchestratorData.max_steps = Number(maxSteps.value);
+  const loketMax = document.getElementById('omgevingsloketMaxResults');
+  if (!loketMax.checkValidity() || !loketMax.value.trim()) throw new Error('Vul een geldig maximum aantal documenten voor het Omgevingsloket in');
+  orchestratorData.omgevingsloket = {
+    default_authority: document.getElementById('omgevingsloketDefaultAuthority').value.trim(),
+    max_results: Number(loketMax.value),
+    include_legacy_plans: document.getElementById('omgevingsloketLegacyPlans').checked,
+    address_lookup: document.getElementById('omgevingsloketAddressLookup').checked,
+  };
+  const cbsRows = document.getElementById('cbsMaxRows');
+  const cbsTime = document.getElementById('cbsSyncTime');
+  if (!cbsRows.checkValidity() || !cbsRows.value.trim() || !cbsTime.value) throw new Error('Vul geldige CBS StatLine-instellingen in');
+  orchestratorData.cbs_statline = {
+    default_region: document.getElementById('cbsDefaultRegion').value.trim(),
+    sync_time: cbsTime.value.slice(0, 5),
+    max_rows: Number(cbsRows.value),
+    languages: document.getElementById('cbsLanguageEn').checked ? ['nl', 'en'] : ['nl'],
+    semantic_search: document.getElementById('cbsSemanticSearch').checked,
+  };
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
     const input = document.getElementById(id);
     if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige documentlimieten in');
     orchestratorData.documents[key] = Number(input.value);
+  }
+  orchestratorData.bekendmakingen = {
+    own_organisations: lines('bekendmakingenOwnOrganisations'), excluded_types: lines('bekendmakingenExcludedTypes'),
+  };
+  for (const [id, key] of PUBLICATION_NUMBERS) {
+    const input = document.getElementById(id);
+    if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige instellingen voor officiële bekendmakingen in');
+    orchestratorData.bekendmakingen[key] = Number(input.value);
   }
 }
 
@@ -441,6 +654,163 @@ async function save() {
     toast('Opslaan mislukt: ' + err.message, 'error');
   }
 }
+
+function formatOmgevingsloketMoment(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'onbekend tijdstip' : date.toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderOmgevingsloketStatus(status) {
+  const box = document.getElementById('omgevingsloketStatus');
+  box.textContent = '';
+  const line = (text) => { const row = document.createElement('div'); row.textContent = text; box.appendChild(row); return row; };
+  if (status.configuration_error) line('De instellingen in de omgeving kloppen niet: ' + status.configuration_error + '.');
+  if (status.key_configured) {
+    line('API-sleutel: ingesteld in de omgeving.');
+  } else {
+    const row = line('API-sleutel: nog niet ingesteld. Zonder sleutel kan de tool niets opzoeken. ');
+    if (typeof status.key_request_url === 'string' && status.key_request_url.startsWith('https://')) {
+      const link = document.createElement('a');
+      link.href = status.key_request_url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+      link.textContent = 'Vraag een gratis sleutel aan bij het DSO';
+      row.appendChild(link);
+      row.appendChild(document.createTextNode(' en zet hem in OMGEVINGSLOKET_API_KEY.'));
+    }
+  }
+  if (status.api_host) line('Bron: ' + status.api_host);
+  const check = status.last_check;
+  if (check) line('Laatste controle (' + formatOmgevingsloketMoment(check.at) + '): ' + (check.ok ? 'gelukt. ' : 'mislukt. ') + (check.message || ''));
+  else line('De verbinding is sinds de laatste herstart nog niet getest.');
+}
+async function loadOmgevingsloketStatus() {
+  if (!document.getElementById('omgevingsloketStatus')) return;
+  try {
+    const response = await fetch('api/orchestrator/omgevingsloket/status', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('status niet beschikbaar');
+    renderOmgevingsloketStatus(payload.status);
+  } catch {
+    document.getElementById('omgevingsloketStatus').textContent = 'De status van het Omgevingsloket kon niet worden geladen.';
+  }
+}
+async function testOmgevingsloket() {
+  const button = document.getElementById('omgevingsloketTest');
+  button.disabled = true;
+  try {
+    const response = await fetch('api/orchestrator/omgevingsloket/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+    renderOmgevingsloketStatus(payload.status);
+    toast(payload.check.ok ? 'Verbinding met het Omgevingsloket werkt' : 'Verbinding met het Omgevingsloket mislukt', payload.check.ok ? 'success' : 'error');
+  } catch (err) {
+    toast('Testen mislukt: ' + err.message, 'error');
+  } finally {
+    button.disabled = false;
+  }
+}
+function formatMoment(value) {
+  if (!value) return 'nog niet';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? 'onbekend' : date.toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
+}
+function renderCbsStatus(status) {
+  const lines = [];
+  lines.push('Tabellenlijst: ' + (status.synced_at ? status.tables + ' tabellen, laatst bijgewerkt ' + formatMoment(status.synced_at) : 'nog niet opgehaald'));
+  const vectors = status.vectors || {};
+  const states = { gereed: 'gereed', uit: 'uitgeschakeld', fout: 'mislukt', leeg: 'nog niet opgebouwd' };
+  let line = 'Zoeken op betekenis: ' + (states[vectors.state] || 'onbekend');
+  if (vectors.count) line += ' (' + vectors.count + ' tabellen in de index)';
+  if (vectors.state === 'fout' && vectors.error) line += '. Melding: ' + vectors.error + '. Zoeken op trefwoord blijft werken.';
+  lines.push(line);
+  if (status.error) lines.push('Laatste fout bij het ophalen van de tabellenlijst: ' + status.error);
+  if (status.syncing) lines.push('Er loopt nu een sync…');
+  const box = document.getElementById('cbsStatus');
+  box.textContent = '';
+  for (const text of lines) { const row = document.createElement('div'); row.textContent = text; box.appendChild(row); }
+  document.getElementById('cbsSyncNow').disabled = status.syncing === true;
+  return status.syncing === true;
+}
+let cbsStatusPolling = false;
+async function loadCbsStatus() {
+  if (!document.getElementById('cbsStatus')) return;
+  cbsStatusPolling = false;
+  try {
+    const response = await fetch('api/orchestrator/cbs-statline/status', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('status niet beschikbaar');
+    if (renderCbsStatus(payload.status)) pollCbsStatus(4000);
+  } catch {
+    document.getElementById('cbsStatus').textContent = 'De status van CBS StatLine kon niet worden geladen.';
+  }
+}
+function pollCbsStatus(delay) {
+  if (cbsStatusPolling) return;
+  cbsStatusPolling = true;
+  setTimeout(loadCbsStatus, delay);
+}
+async function syncCbsStatline() {
+  if (!document.getElementById('tool-cbs_statline').checked) { toast('Zet eerst de tool CBS StatLine aan en sla op', 'error'); return; }
+  try {
+    const response = await fetch('api/orchestrator/cbs-statline/sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+    toast('Sync gestart', 'success');
+    renderCbsStatus({ ...payload.status, syncing: true });
+    pollCbsStatus(3000);
+  } catch (err) {
+    toast('Sync starten mislukt: ' + err.message, 'error');
+  }
+}
+const OCR_KEYS = ['provider', 'model', 'max_pages', 'timeout_ms'];
+const OCR_SOURCES = { admin: 'keuze in dit paneel', environment: 'omgevingsvariabele', default: 'standaard' };
+let ocrBusy = false;
+function setOcrBusy(busy, loaded) {
+  ocrBusy = busy;
+  for (const id of OCR_KEYS.map(key => 'ocr-' + key).concat(['ocrSave', 'ocrReset'])) document.getElementById(id).disabled = busy || !loaded;
+}
+function renderOcr(data) {
+  for (const row of data.settings) {
+    document.getElementById('ocr-' + row.key).value = row.value;
+    document.getElementById('ocr-' + row.key + '-source').textContent = 'Bron: ' + OCR_SOURCES[row.source] + (row.source === 'admin' ? ' (server: ' + (row.environmentValue === '' ? 'leeg' : row.environmentValue) + ')' : '');
+  }
+  document.getElementById('ocrStatus').textContent = data.method === 'litellm'
+    ? 'Actief: OCR-model via LiteLLM, Tesseract als terugval.'
+    : 'Actief: Tesseract op de eigen server.' + (document.getElementById('ocr-provider').value === 'litellm' ? ' Vul een modelnaam in om het OCR-model te gebruiken.' : '');
+}
+async function ocrRequest(method, body) {
+  const response = await fetch('api/admin/document-ocr', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(data.settings)) throw new Error(data.error?.message || 'Instellingen voor tekstherkenning niet beschikbaar');
+  return data;
+}
+async function loadOcr() {
+  setOcrBusy(true, false);
+  try { renderOcr(await ocrRequest('GET')); setOcrBusy(false, true); }
+  catch (error) { document.getElementById('ocrStatus').textContent = error.message; setOcrBusy(false, false); }
+}
+async function changeOcr(method) {
+  if (ocrBusy) return;
+  if (method === 'DELETE' && !confirm('Keuzes voor tekstherkenning verwijderen en de serverwaarden gebruiken?')) return;
+  const overrides = {};
+  if (method === 'PUT') {
+    for (const key of OCR_KEYS) {
+      const input = document.getElementById('ocr-' + key);
+      if (!input.checkValidity()) return toast('Vul geldige waarden in voor tekstherkenning', 'error');
+      overrides[key] = input.type === 'number' ? Number(input.value) : input.value.trim();
+    }
+    if (overrides.provider === 'litellm' && !overrides.model) return toast('Vul de modelnaam in LiteLLM in', 'error');
+    if (overrides.provider === 'litellm' && !confirm('Documenten met gescande pagina’s gaan dan naar het OCR-model via LiteLLM. Doorgaan?')) return;
+  }
+  setOcrBusy(true, true);
+  try {
+    renderOcr(await ocrRequest(method, method === 'PUT' ? { overrides } : undefined));
+    toast(method === 'PUT' ? 'Tekstherkenning opgeslagen; actief vanaf de volgende upload' : 'Serverwaarden voor tekstherkenning hersteld', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setOcrBusy(false, true); }
+}
+loadOcr();
 
 function toast(msg, type) {
   const el = document.createElement('div');
@@ -490,6 +860,9 @@ async function changeDisabled(method) {
 loadDisabled();
 
 loadPrompt();
+// De status is alleen informatief en wordt pas opgehaald als de pagina klaar is.
+if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadOmgevingsloketStatus);
+if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadCbsStatus);
 </script>
 </body>
 </html>

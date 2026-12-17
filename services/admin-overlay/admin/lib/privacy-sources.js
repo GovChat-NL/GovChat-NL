@@ -14,6 +14,7 @@ const LOCAL_SOURCES = Object.freeze([
   { id: "anonimiseren", label: "Anonimiseren", description: "Geüploade documenten, voorstellen en beslissingen", module: "anonimiseren-service" },
   { id: "transcriptie", label: "Transcriptie", description: "Opnames, transcripten, uitwerkingen, eigen instellingen en vermeldingen in andermans deellijst", module: "transcriptie-service" },
   { id: "office", label: "Office-documenten", description: "Word-, PowerPoint- en Excel-bestanden die de assistent maakte", module: "office-store" },
+  { id: "datasets", label: "Datasets", description: "Tabellen met cijfers die de assistent tijdelijk bewaarde voor een grafiek of werkmap", module: "dataset-store" },
   { id: "rondleiding", label: "Rondleiding", description: "Welke stappen van de rondleiding de gebruiker heeft gezien", module: "tour-progress" },
   { id: "afbeeldingen", label: "Afbeeldingstaken", description: "Opdrachten voor afbeeldingen die nog in de wachtrij of in de bewaartermijn staan", module: "server" },
 ].map(Object.freeze));

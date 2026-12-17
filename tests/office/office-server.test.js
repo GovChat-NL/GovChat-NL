@@ -162,20 +162,20 @@ test("settings: environment default, admin override, publication for n8n and res
   const server = await startServer(t, { GOVCHAT_OFFICE_WORD_TEMPLATE_MODE: "required", GOVCHAT_OFFICE_FILE_TTL_HOURS: "12" });
   const policy = () => JSON.parse(fs.readFileSync(path.join(server.publish, "office-config.json")));
   // Published before the first request, so n8n has a policy as soon as the admin is up.
-  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true }, powerpoint: { enabled: true }, excel: { enabled: true } });
+  assert.deepEqual(policy(), { schemaVersion: 1, word: { enabled: true, edit_enabled: true }, powerpoint: { enabled: true, edit_enabled: true }, excel: { enabled: true, edit_enabled: true } });
   const initial = (await server.call("GET", "/api/office/config")).json;
-  assert.deepEqual(initial.settings.word, { enabled: true, template_mode: "required" });
+  assert.deepEqual(initial.settings.word, { enabled: true, template_mode: "required", edit_enabled: true });
   assert.equal(initial.settings.sources.word.template_mode, "env");
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TEMPLATE_REQUIRED_UNAVAILABLE");
   const saved = await server.json("POST", "/api/office/config", { word: { template_mode: "optional", enabled: false }, file_ttl_hours: 3 });
   assert.equal(saved.status, 200);
-  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", watermark_default: "default", watermark_text: "default", word: { enabled: "admin", template_mode: "admin" }, powerpoint: { enabled: "default", template_mode: "default" }, excel: { enabled: "default", template_mode: "default" } });
+  assert.deepEqual(saved.json.settings.sources, { file_ttl_hours: "admin", watermark_default: "default", watermark_text: "default", word: { enabled: "admin", template_mode: "admin", edit_enabled: "default" }, powerpoint: { enabled: "default", template_mode: "default", edit_enabled: "default" }, excel: { enabled: "default", template_mode: "default", edit_enabled: "default" } });
   assert.equal(policy().word.enabled, false);
   assert.equal((await server.tool(create(ALICE))).body.error.code, "TOOL_DISABLED");
   assert.equal((await server.json("POST", "/api/office/config", { word: { template_mode: "soms" } })).status, 400);
   assert.equal((await server.call("POST", "/api/office/config", { body: "word=1", headers: { "content-type": "text/plain" } })).status, 415);
   const reset = await server.call("DELETE", "/api/office/config");
-  assert.deepEqual(reset.json.settings.word, { enabled: true, template_mode: "required" });
+  assert.deepEqual(reset.json.settings.word, { enabled: true, template_mode: "required", edit_enabled: true });
   assert.equal(reset.json.settings.file_ttl_hours, 12);
   assert.equal(policy().word.enabled, true);
 });
@@ -293,4 +293,66 @@ test("callers are checked before their body is read, and a limit counts per user
   assert.equal(statuses[0], 404);
   assert.equal(statuses.at(-1), 429);
   assert.equal((await fetch(file, { headers: { cookie: refreshCookie(BOB) } })).status, 404);
+});
+
+test("an uploaded file reaches the server only through the workflow, is changed for its owner and stays private", async (t) => {
+  const server = await startServer(t);
+  const word = require(fixture.admin + "/lib/office-word");
+  const document = await word.renderPlain({ title: "Memo fietspaden", markdown: "## Aanleiding\nVertrouwelijke tekst over 2027." });
+  const upload = (buffer, { type = "word", user = ALICE, filename = "Memo fietspaden.docx", headers = { authorization: `Bearer ${TOKEN}` } } = {}) => server.call("POST",
+    `/api/office/uploads/${type}?user=${encodeURIComponent(user)}&filename=${encodeURIComponent(filename)}`, { body: buffer, cookie: null, headers: { "content-type": "application/octet-stream", ...headers } });
+  // Only the service token opens this route: no browser session, no administrator, no chat user.
+  assert.equal((await upload(document, { headers: {} })).status, 401);
+  assert.equal((await upload(document, { headers: { authorization: "Bearer wrong" } })).status, 401);
+  assert.equal((await server.call("POST", `/api/office/uploads/word?user=${ALICE}&filename=a.docx`, { body: document, headers: { "content-type": "application/octet-stream" } })).status, 401);
+  assert.equal((await server.call("POST", `/api/office/uploads/word?user=${ALICE}&filename=a.docx`, { body: document, cookie: refreshCookie(ALICE), headers: { "content-type": "application/octet-stream" } })).status, 401);
+  assert.equal((await upload(document, { user: "../../etc" })).json.error.code, "USER_REQUIRED");
+  assert.equal((await upload(document, { type: "visio" })).status, 404);
+  assert.equal((await upload(document, { type: "excel" })).json.error.code, "UPLOAD_UNREADABLE");
+  assert.equal((await upload(fixture.withMacros(document))).json.error.code, "UPLOAD_MACROS");
+  assert.equal((await upload(Buffer.alloc(11 * 1024 * 1024))).status, 413);
+  assert.equal((await server.call("POST", `/api/office/uploads/word?user=${ALICE}&filename=a.docx`, { body: JSON.stringify({ a: 1 }), cookie: null, headers: { "content-type": "application/json", authorization: `Bearer ${TOKEN}` } })).json.error.code, "FILE_REQUIRED");
+
+  const stored = await upload(document, { filename: "../Memo <fietspaden>" });
+  assert.equal(stored.status, 201);
+  assert.equal(stored.json.file.name, ".._Memo _fietspaden_.docx");
+  assert.match(stored.json.file.id, /^[a-f0-9]{32}$/);
+  assert.equal((await upload(document, { filename: "../Memo <fietspaden>" })).json.file.id, stored.json.file.id);
+  // The file is kept under the user's own folder, with nothing of the name in the path.
+  assert.deepEqual(fs.readdirSync(path.join(server.data, "office-files")), [ALICE]);
+  assert.ok(fs.readdirSync(path.join(server.data, "office-files", ALICE)).every((name) => /^[a-f0-9]{32}\.(json|bin|html)$/.test(name)));
+
+  const inspect = await server.tool({ userId: ALICE, request: { action: "inspect", file: stored.json.file.id } });
+  assert.equal(inspect.status, 200);
+  assert.match(inspect.body.content, /Vertrouwelijke tekst over 2027\./);
+  assert.equal((await server.tool({ userId: BOB, request: { action: "inspect", file: stored.json.file.id } })).body.error.code, "FILE_NOT_FOUND");
+  assert.deepEqual((await server.tool({ userId: BOB, request: { action: "files" } })).body.files, []);
+  const edited = await server.tool({ userId: ALICE, request: { action: "edit", file: stored.json.file.id, operations: [{ op: "replace_text", find: "2027", replace: "2028" }] } });
+  assert.equal(edited.status, 200);
+  const route = edited.body.file.download_url.replace("/govchat-api", "/api");
+  const own = await server.call("GET", route, { cookie: refreshCookie(ALICE) });
+  assert.equal(own.status, 200);
+  assert.match(fixture.documentText(own.buffer).body, /Vertrouwelijke tekst over 2028\./);
+  assert.equal((await server.call("GET", route, { cookie: refreshCookie(BOB) })).status, 404);
+  assert.equal((await server.call("GET", route)).status, 404);
+  const view = await server.call("GET", route + "?view=preview", { cookie: refreshCookie(ALICE) });
+  assert.match(view.buffer.toString(), /Vertrouwelijke tekst over 2028\./);
+  assert.match(view.headers.get("content-security-policy"), /default-src 'none'.*sandbox/);
+  const wrong = await server.tool({ userId: ALICE, request: { action: "edit", file: stored.json.file.id, operations: [{ op: "set_paragraph", paragraph: 99, text: "x" }] } });
+  assert.equal(wrong.status, 400);
+  assert.equal(wrong.body.error.code, "EDIT_INVALID");
+
+  // An administrator switches it off: nothing more is kept and nothing is changed; making a new file still works.
+  assert.equal((await server.json("POST", "/api/office/config", { word: { edit_enabled: false } })).json.settings.word.edit_enabled, false);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(server.publish, "office-config.json"))).word, { enabled: true, edit_enabled: false });
+  assert.equal((await upload(document, { filename: "later.docx" })).json.error.code, "EDIT_DISABLED");
+  assert.equal((await server.tool({ userId: ALICE, request: { action: "inspect", file: stored.json.file.id } })).body.error.code, "EDIT_DISABLED");
+  assert.equal((await server.tool(create(ALICE))).status, 200);
+  assert.equal((await server.json("POST", "/api/office/config", { word: { edit_enabled: "ja" } })).status, 400);
+  // Document text and file names are not written to the log.
+  assert.doesNotMatch(server.logs(), /Vertrouwelijke|fietspaden/);
+  // The administration page offers the switch.
+  const page = (await server.call("GET", "/office-editor")).buffer.toString();
+  assert.match(page, /id="edit-enabled"/);
+  assert.match(page, /De assistent mag geüploade Excel-werkmappen aanpassen/);
 });

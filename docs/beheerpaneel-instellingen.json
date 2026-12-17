@@ -36,8 +36,8 @@
       "naam": "Assistent en modellen",
       "groep": "Assistent",
       "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/workflows-gericht-laden.md"],
-      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json"],
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md"],
+      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
         "GOVCHAT_MODEL_CHOICE_ENABLED",
@@ -58,12 +58,27 @@
         "N8N_ORCHESTRATOR_ENABLE_DIAGRAM",
         "N8N_ORCHESTRATOR_ENABLE_WETTEN",
         "N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX",
-        "N8N_DISABLED_WORKFLOWS"
+        "N8N_DISABLED_WORKFLOWS",
+        "N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN",
+        "N8N_BEKENDMAKINGEN_OWN_ORGANISATIONS",
+        "N8N_BEKENDMAKINGEN_EXCLUDED_TYPES",
+        "N8N_BEKENDMAKINGEN_DEFAULT_MONTHS",
+        "N8N_BEKENDMAKINGEN_MAX_RESULTS",
+        "N8N_BEKENDMAKINGEN_MAX_READ_CHARS",
+        "N8N_BEKENDMAKINGEN_CACHE_SECONDS",
+        "DOCUMENT_OCR_PROVIDER",
+        "DOCUMENT_OCR_MODEL",
+        "DOCUMENT_OCR_MAX_PAGES",
+        "DOCUMENT_OCR_TIMEOUT_MS"
       ],
       "alleenEnv": [
         {
           "variabelen": ["LITELLM_URL", "LITELLM_API_KEY"],
           "reden": "Adres en sleutel van de modelkoppeling zijn geheim of omgevingsspecifiek en staan nooit in het paneel."
+        },
+        {
+          "variabelen": ["DOCUMENT_OCR_LITELLM_URL", "DOCUMENT_OCR_LITELLM_API_KEY"],
+          "reden": "Adres en sleutel waarmee de uitleesdienst het OCR-model via LiteLLM aanroept. Leeg betekent LITELLM_URL en LITELLM_API_KEY."
         },
         {
           "variabelen": ["WETTEN_INDEX_EMBEDDING_MODEL", "WETTEN_INDEX_QDRANT_API_KEY", "WETTEN_INDEX_TYPES", "WETTEN_INDEX_INTERVAL_HOURS", "WETTEN_INDEX_PAUSE_SECONDS", "WETTEN_INDEX_MAX_LAWS_PER_RUN"],
@@ -88,6 +103,8 @@
         "GOVCHAT_START_ENABLED",
         "GOVCHAT_START_TITLE",
         "GOVCHAT_START_SUBTITLE",
+        "GOVCHAT_START_GREETING_ENABLED",
+        "GOVCHAT_START_TOOLS_ENABLED",
         "GOVCHAT_START_PROMPT_ENABLED",
         "GOVCHAT_START_SUGGESTIONS",
         "GOVCHAT_START_RECENT_ENABLED",
@@ -186,6 +203,23 @@
       "bestanden": [],
       "omgevingsvariabelen": [],
       "alleenLezen": "Alleen-lezen overzicht. Het verschijnt alleen met de overlay docker-compose.ingest-history.yml."
+    },
+    {
+      "pagina": "vector-sync",
+      "naam": "Vectordatabases",
+      "groep": "Kennis en bronnen",
+      "wat": "Gevulde Qdrant-collecties delen tussen prod en dev via releases in een private GitHub-repository. Toont de rol van deze server, de laatste ronde en de actieve versie, start een ronde met de hand, zet op dev terug naar de vorige versie, en stelt het schema en de bewaartermijnen in.",
+      "documenten": ["docs/vectordatabases-synchroniseren.md"],
+      "bestanden": [],
+      "omgevingsvariabelen": ["VECTOR_SYNC_SCHEDULE", "VECTOR_SYNC_HOUR", "VECTOR_SYNC_WEEKDAY", "VECTOR_SYNC_KEEP_RELEASES", "VECTOR_SYNC_KEEP_COLLECTIONS", "VECTOR_SYNC_PIN_TAG"],
+      "alleenEnv": [
+        {
+          "variabelen": ["VECTOR_SYNC_MODE", "VECTOR_SYNC_REPO", "VECTOR_SYNC_GITHUB_TOKEN", "VECTOR_SYNC_COLLECTIONS", "VECTOR_SYNC_STATE_ACCESS", "VECTOR_SYNC_REPLACE_EXISTING"],
+          "reden": "Deze bepalen welke data de server verlaat of overschrijft, en het token is een geheim. Ze staan daarom alleen in .env. De dienst vector-sync bewaart de paneelinstellingen in zijn eigen volume (settings.json), niet in de datamap van het paneel."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct: de dienst kijkt elke minuut of er een ronde moet starten."
     },
     {
       "pagina": "beleidskompas-editor",

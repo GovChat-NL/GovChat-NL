@@ -1,0 +1,48 @@
+{
+  "response": {
+    "numFound": 4,
+    "start": 0,
+    "maxScore": 11.655518,
+    "numFoundExact": true,
+    "docs": [
+      {
+        "provinciecode": "PV31",
+        "type": "gemeente",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(6.01147665 51.20119012)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Gemeente Roermond",
+        "centroide_rd": "POINT(198631.736 357052.393)",
+        "id": "gem-211e778f6dbf66d87ab2eeb2ac53676b",
+        "gemeentenaam": "Roermond",
+        "score": 11.655518
+      },
+      {
+        "provinciecode": "PV31",
+        "type": "woonplaats",
+        "woonplaatsnaam": "Roermond",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(6.01023195 51.190353)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Roermond, Roermond, Limburg",
+        "centroide_rd": "POINT(198555.031 355846.052)",
+        "id": "wpl-e506a9761cc7d42459bab57d3017fda8",
+        "gemeentenaam": "Roermond",
+        "score": 10.265531
+      },
+      {
+        "provinciecode": "PV31",
+        "type": "woonplaats",
+        "woonplaatsnaam": "Herten",
+        "provincienaam": "Limburg",
+        "centroide_ll": "POINT(5.94921104 51.17527841)",
+        "gemeentecode": "0957",
+        "weergavenaam": "Herten, Roermond, Limburg",
+        "centroide_rd": "POINT(194302.139 354134.422)",
+        "id": "wpl-a8302b44c6aad24d9a457cf286cf416b",
+        "gemeentenaam": "Roermond",
+        "score": 9.700883
+      }
+    ]
+  }
+}

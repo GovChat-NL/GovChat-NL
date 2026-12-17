@@ -28,6 +28,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [Deploymentconfiguratie](deployment-configuration.md) | Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden instellen zonder de broncode aan te passen |
 | [Beveiliging van de reverse proxy](nginx-security.md) | Limieten, afgesloten routes en afscherming van afbeeldingen per gebruiker; wat je vóór productie op de proxy instelt |
 | [Bewaarbeleid](retention-policy.md) | Hoe lang gesprekken en bestanden bewaard blijven |
+| [DPIA van de Provincie Limburg](dpia.md) | Een vastgestelde DPIA voor GovChat-NL met LibreChat en n8n, als voorbeeld voor je eigen beoordeling |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
@@ -69,10 +70,14 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
+| [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
+| [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
+| [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
 | [Uploads via Tika](tika-upload-processing.md) (Engels) | Optionele verwerking van documenten bij het uploaden |
+| [Tekstherkenning in documentuploads](tekstherkenning.md) | Gescande pagina's lezen met Tesseract of een OCR-model via LiteLLM |
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
 | [Spraak-naar-tekst](speech-to-text-language.md) | De standaardtaal van de microfoonknop |
 | [Projecten in LibreChat v0.8.9](librechat-v0.8.9-projects.md) | Projectinstructies en projectbestanden, opt-in |
@@ -103,6 +108,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [OpenBesluitvorming: statistieken](openbesluitvorming-statistics-integration.md) (Engels) | Tellingen in de chat, los van zoeken |
 | [OpenBesluitvorming: documentpreviews](openbesluitvorming-public-links.md) | Optionele koppeling met het publieksportaal van iBabs voor links naar documenten; staat standaard uit |
 | [OpenBesluitvorming: overdracht](openbesluitvorming-transfer.md) (Engels) | Een verwerkte verzameling overzetten naar een andere server |
+| [Vectordatabases synchroniseren](vectordatabases-synchroniseren.md) | Gevulde Qdrant-collecties van prod regelmatig naar dev brengen via een private GitHub-repository |
 | [TOPdesk-kennisitems](topdesk-knowledge-items.md) | Kennisitems indexeren en bevragen |
 | [TOPdesk: autorisatie](topdesk-company-graph-security.md) (Engels) | De controle op toegang tot kennisitems |
 | [JEMS als MCP-voorbeeld](jems-entra.md) (Engels) | Een externe bron via het MCP-register |

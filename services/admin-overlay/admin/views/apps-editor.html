@@ -89,12 +89,16 @@
     <div class="inline-row">
       <div class="form-group">
         <label for="landing-title">Titel</label>
-        <input type="text" id="landing-title" maxlength="80" placeholder="Welkom" oninput="landingState().title = this.value">
+        <input type="text" id="landing-title" maxlength="80" placeholder="Waarmee kan ik je helpen?" oninput="landingState().title = this.value">
       </div>
       <div class="form-group">
         <label for="landing-subtitle">Ondertitel</label>
-        <input type="text" id="landing-subtitle" maxlength="160" placeholder="Stel je vraag of kies een app." oninput="landingState().subtitle = this.value">
+        <input type="text" id="landing-subtitle" maxlength="160" placeholder="Leeg laten voor geen ondertitel" oninput="landingState().subtitle = this.value">
       </div>
+    </div>
+    <div class="form-group">
+      <label class="landing-check"><input type="checkbox" id="landing-greeting" aria-describedby="landing-greeting-help" onchange="landingState().greeting = this.checked"> Gebruiker begroeten</label>
+      <p id="landing-greeting-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">Boven de titel staat "Goedemorgen", "Goedemiddag" of "Goedenavond" met de voornaam uit het account van de gebruiker. De naam komt uit de eigen sessie van de gebruiker en wordt nergens opgeslagen.</p>
     </div>
     <fieldset class="landing-tiles" style="margin-bottom:0.75rem;">
       <legend>Vraagveld</legend>
@@ -131,6 +135,10 @@
     <div class="form-group">
       <label class="landing-check"><input type="checkbox" id="landing-recent" aria-describedby="landing-recent-help" onchange="landingState().recent = this.checked"> Blok "Verder waar je was" tonen</label>
       <p id="landing-recent-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">De vijf nieuwste eigen items van de gebruiker uit de chat, de Versimpelaar, de Vertaler en hun opgenomen vergaderingen. Alleen de gebruiker zelf ziet ze; wie nog niets heeft gemaakt, ziet het blok niet.</p>
+    </div>
+    <div class="form-group">
+      <label class="landing-check"><input type="checkbox" id="landing-tools" aria-describedby="landing-tools-help" onchange="landingState().tools = this.checked"> Blok "Wat de assistent kan" tonen</label>
+      <p id="landing-tools-help" style="font-size:0.75rem; color:#475569; margin:0.25rem 0 0;">Een ingeklapt blok met de hulpmiddelen van de assistent die aan staan, zoals wetten opzoeken, grafieken en Word-documenten, elk met een voorbeeldvraag. Welke hulpmiddelen aan staan, stel je in bij de orkestrator en bij Office-documenten. Het blok "Wat is er nieuw" volgt de instelling van de rondleiding.</p>
     </div>
     <fieldset class="landing-tiles">
       <legend>Tegels en volgorde</legend>
@@ -276,6 +284,8 @@ function renderLanding() {
   document.getElementById("landing-enabled").checked = landing.enabled !== false && Boolean(data.landing);
   document.getElementById("landing-title").value = landing.title || "";
   document.getElementById("landing-subtitle").value = landing.subtitle || "";
+  document.getElementById("landing-greeting").checked = landing.greeting !== false;
+  document.getElementById("landing-tools").checked = landing.tools !== false;
   document.getElementById("landing-prompt").checked = landing.prompt !== false;
   document.getElementById("landing-recent").checked = landing.recent !== false;
   document.getElementById("landing-saved-prompts").checked = landing.savedPrompts === true;
@@ -328,6 +338,8 @@ function suggestionLines(value) {
 
 function readLanding() {
   const landing = landingState();
+  landing.greeting = document.getElementById("landing-greeting").checked;
+  landing.tools = document.getElementById("landing-tools").checked;
   landing.prompt = document.getElementById("landing-prompt").checked;
   landing.recent = document.getElementById("landing-recent").checked;
   landing.savedPrompts = document.getElementById("landing-saved-prompts").checked;

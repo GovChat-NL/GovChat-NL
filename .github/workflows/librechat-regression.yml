@@ -28,5 +28,10 @@ jobs:
           python-version: '3.12'
       - name: Install pinned public regression dependencies
         run: python3 -m pip install --disable-pip-version-check -r scripts/requirements-regression.txt
-      - name: Isolated public suite (no deployment, secrets or real integrations)
+      - name: Isolated public suite (no deployment or real integrations)
+        # Alleen een alleen-lezen Docker Hub-token tegen de anonieme pull-limiet; het
+        # script zet die buiten de bronkopie en geeft hem nooit door aan tests.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
         run: python3 scripts/run_regressions.py
