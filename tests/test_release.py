@@ -165,3 +165,19 @@ class ReleaseCheckTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PrepareGuardTest(unittest.TestCase):
+    def test_prepare_refuses_when_version_is_already_a_release(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = pathlib.Path(folder)
+            (root / "scripts").mkdir()
+            script = root / "scripts" / "release.py"
+            script.write_text((ROOT / "scripts" / "release.py").read_text(encoding="utf-8"), encoding="utf-8")
+            (root / "VERSION").write_text("2027.1.0\n", encoding="utf-8")
+            (root / "CHANGELOG.md").write_text(release.HEADER + release.UNRELEASED + "\n\nx\n", encoding="utf-8")
+            Repo(folder).commit("chore: start")
+            result = subprocess.run(["python3", str(script), "prepare", "2027.4.0"], cwd=folder, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("alleen vanaf een -dev-versie", result.stderr)
+            self.assertEqual((root / "VERSION").read_text(encoding="utf-8"), "2027.1.0\n")

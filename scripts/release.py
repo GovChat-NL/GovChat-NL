@@ -267,6 +267,10 @@ def main(argv=None):
                 sys.stdout.write(split_changelog(updated)[1])
             return 0
         if args.command == "prepare":
+            current = parse_version(version_file.read_text(encoding="utf-8"))
+            if not current.group("dev"):
+                # Anders telt de vorige voorbereiding als grens en wordt de lijst te kort.
+                raise ReleaseError(f"VERSION is al {current.group(0)}; voorbereiden kan alleen vanaf een -dev-versie")
             changelog_file.write_text(prepare(changelog, args.version, args.date), encoding="utf-8")
             version_file.write_text(args.version + "\n", encoding="utf-8")
             print(f"VERSION is {args.version}. Schrijf nu de samenvatting in CHANGELOG.md en open een PR naar dev.")

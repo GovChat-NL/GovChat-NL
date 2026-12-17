@@ -6,7 +6,11 @@ De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en
 
 ## Nog niet uitgebracht
 
-Nog geen wijzigingen sinds de vorige versie.
+Sinds versie 2027.1.0.
+
+### Documentatie
+
+- **changelog**: volledige lijst voor 2027.1.0
 
 ## [2027.1.0] - 2026-12-17
 
