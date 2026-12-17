@@ -92,6 +92,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     N8N_ENABLE_IMAGE_TOOL: 'false',
     N8N_ENABLE_TOPDESK_SEARCH: 'false',
     TRANSCRIPTIE_ENABLED: 'false',
+    // De wettentool staat standaard uit; het scenario wetten-tool zet hem aan en
+    // bevraagt de openbare dienst van KOOP (zoekservice.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_WETTEN: 'true',
   };
 }
 
