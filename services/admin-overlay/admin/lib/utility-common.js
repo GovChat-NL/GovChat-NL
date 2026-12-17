@@ -13,7 +13,8 @@ function text(value, label, maximum = 200) {
 }
 
 // An instance holds at most maxEntries bounded responses; errors are never cached.
-function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, maxEntries = 64 } = {}) {
+// A request that fails at the network level is tried once more.
+function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, maxEntries = 64, retryDelayMs = 250 } = {}) {
   const cache = new Map();
   async function get(url, { ttl, allowed, format = "json" }) {
     if (!allowed(new URL(url))) throw new ToolError("SOURCE_URL_REJECTED", "Source URL is not allowed", 502);
@@ -26,7 +27,16 @@ function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now
       let current = url;
       let response;
       for (let redirects = 0; redirects <= 3; redirects++) {
-        response = await fetchImpl(current, { signal: controller.signal, redirect: "manual", headers: { Accept: format === "json" ? "application/json" : "application/rss+xml, application/xml, text/xml" } });
+        const options = { signal: controller.signal, redirect: "manual", headers: { Accept: format === "json" ? "application/json" : "application/rss+xml, application/xml, text/xml" } };
+        try { response = await fetchImpl(current, options); }
+        catch (error) {
+          // A GET is safe to repeat: one retry after a dropped connection (reset,
+          // closed keep-alive socket), never after the time limit.
+          if (controller.signal.aborted) throw error;
+          await new Promise((resolve) => setTimeout(resolve, retryDelayMs));
+          if (controller.signal.aborted) throw error;
+          response = await fetchImpl(current, options);
+        }
         if ([301, 302, 303, 307, 308].includes(response.status)) {
           const location = response.headers.get("location");
           await response.body?.cancel();

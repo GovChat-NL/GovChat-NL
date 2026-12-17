@@ -161,6 +161,26 @@ test("source client rejects arbitrary hosts, unsafe redirects, oversize, bad JSO
   await assert.rejects(client.get("https://evil.test/", { ttl: 1, allowed: allowedAPI }), { code: "SOURCE_URL_REJECTED" });
 });
 
+test("source client tries a dropped connection once more, but not twice and not after the time limit", async () => {
+  const options = { ttl: 1, allowed: allowedFeed, format: "xml" };
+  let calls = 0;
+  const flaky = createSourceClient({ retryDelayMs: 1, now, fetchImpl: async () => {
+    calls++;
+    if (calls === 1) throw new TypeError("fetch failed");
+    return response(rss);
+  } });
+  assert.ok((await flaky.get(CATEGORIES.nos_news[0].url, options)).data.includes("<rss"));
+  assert.equal(calls, 2);
+  calls = 0;
+  const down = createSourceClient({ retryDelayMs: 1, now, fetchImpl: async () => { calls++; throw new TypeError("fetch failed"); } });
+  await assert.rejects(down.get(CATEGORIES.nos_news[0].url, options), { code: "SOURCE_UNAVAILABLE" });
+  assert.equal(calls, 2);
+  calls = 0;
+  const slow = createSourceClient({ timeoutMs: 10, retryDelayMs: 1, fetchImpl: async (url, { signal }) => { calls++; return new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true })); } });
+  await assert.rejects(slow.get(CATEGORIES.nos_news[0].url, options), { code: "SOURCE_TIMEOUT" });
+  assert.equal(calls, 1);
+});
+
 test("source client enforces total timeout, safe redirects and bounded cache expiry/eviction", async () => {
   const timeout = createSourceClient({ timeoutMs: 10, fetchImpl: async (url, { signal }) => new Promise((resolve, reject) => signal.addEventListener("abort", () => reject(new Error("aborted")), { once: true })) });
   await assert.rejects(timeout.get(CATEGORIES.nos_news[0].url, { ttl: 1, allowed: allowedFeed, format: "xml" }), { code: "SOURCE_TIMEOUT" });
