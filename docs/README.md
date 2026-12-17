@@ -134,6 +134,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Referentiecodes bij foutmeldingen](referentiecodes.md) | Een fout terugvinden met de code die een gebruiker bij een melding noemt |
+| [Waardering van antwoorden](inzicht-waardering.md) | Zien of gebruikers de antwoorden beter of slechter waarderen, zonder gespreksinhoud |
 
 ## Ik wil bijdragen of iets bouwen
 

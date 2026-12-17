@@ -8720,7 +8720,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-navigation.js",
-      "sha256": "99bbb5be18ddbac12f9f7e22f6c3a5c3112b3486c80378749bbec405a4918409",
+      "sha256": "0b6fbb42e773b394e480a440285de40ffa1abedb20513d262215e9b703ab7d06",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8755,7 +8755,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
-      "sha256": "5f7ac5f91ce8af357a34d0b961e83e199c9d9cde6c0b72cbe77e05a444f09165",
+      "sha256": "99f85527b5f829c33d297f872231ca0cf484575e539fa44212b3171359e596c4",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -10960,6 +10960,50 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/feedback-insights-routes.js",
+      "sha256": "4916c5b49000f5bd2d8e4807b856a37c496fc9ca12c735c8d396cec710f6e6d6",
+      "entries": [
+        {
+          "code": "PUT",
+          "message": "",
+          "line": 26,
+          "article": "err-put",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "DISABLED",
+          "message": "",
+          "line": 35,
+          "article": "err-disabled",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/feedback-insights.js",
+      "sha256": "3388b353e187e0f5b79663f0e4308ff3f5b9c5fdbb44d213dec08969120094ca",
+      "entries": [
+        {
+          "code": "DISABLED",
+          "message": "",
+          "line": 125,
+          "article": "err-disabled",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/functionaliteiten.js",
       "sha256": "bd8f25b68f210086d4bbf8f5f619fee8e4446766f48da05dea7cee2aa36dda3d",
       "entries": [
@@ -11007,6 +11051,60 @@
           "article": "err-invalid_response",
           "disposition": "appendix",
           "reviewReason": "Interne adapterdiagnose achter de generieke historiemelding; beheerbetekenis expliciet begrensd, geen zelfstandige gebruikerscode.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/insights-settings.js",
+      "sha256": "2e2861aa70b418b1533e2641953022b233dd4a9f7b456348ab223c1c08198e18",
+      "entries": [
+        {
+          "code": "ENOENT",
+          "message": "",
+          "line": 61,
+          "article": "err-enoent",
+          "disposition": "appendix",
+          "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/insights-source.js",
+      "sha256": "4a13bebc6896d1172a4c53b527dbb3cb6ec51d4db7bde99c9f3a0345ef9fe4fb",
+      "entries": [
+        {
+          "code": "NOT_CONFIGURED",
+          "message": "",
+          "line": 19,
+          "article": "err-not_configured",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "UNAVAILABLE",
+          "message": "",
+          "line": 23,
+          "article": "err-unavailable-eb0be6d6",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "QUERY_FAILED",
+          "message": "",
+          "line": 30,
+          "article": "err-query_failed",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
@@ -11971,12 +12069,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/settings-export.js",
-      "sha256": "7a672af810b55581f37f5a57c5b785c78c592c7aa16b4689e80d71128b1e7294",
+      "sha256": "8de34ea3a85252e68215c0489d24db9e239c77e578e0a678ee2d355801401132",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 90,
+          "line": 91,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -11986,7 +12084,7 @@
         {
           "code": "ELOOP",
           "message": "",
-          "line": 91,
+          "line": 92,
           "article": "err-eloop",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -11996,7 +12094,7 @@
         {
           "code": "EACCES",
           "message": "",
-          "line": 91,
+          "line": 92,
           "article": "err-eacces",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -12006,7 +12104,7 @@
         {
           "code": "EISDIR",
           "message": "",
-          "line": 91,
+          "line": 92,
           "article": "err-eisdir",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14553,12 +14651,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "0bb699c249c8c5b52f10c35259cc491cfefcd9d0020ebfc3f11e6e6f07470aed",
+      "sha256": "b1ca0ff476587ba30b27bae53b1aea2d00212e713405de8049e9f2a2b28eacc9",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 298,
+          "line": 302,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14568,7 +14666,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 298,
+          "line": 302,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14578,7 +14676,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 312,
+          "line": 316,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14588,7 +14686,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 415,
+          "line": 419,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14598,7 +14696,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 415,
+          "line": 419,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14608,7 +14706,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 415,
+          "line": 419,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14618,7 +14716,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 964,
+          "line": 968,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14628,7 +14726,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1092,
+          "line": 1096,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14638,7 +14736,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1100,
+          "line": 1104,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14648,7 +14746,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2221,
+          "line": 2225,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14658,7 +14756,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2543,
+          "line": 2547,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14668,7 +14766,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2856,
+          "line": 2860,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -23508,6 +23606,23 @@
           "aliases": [],
           "codes": [
             "unavailable"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unavailable-eb0be6d6",
+          "title": "Melding bij de gevraagde productactie: UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UNAVAILABLE"
           ],
           "messages": [],
           "requires": [],
@@ -35436,6 +35551,23 @@
           ]
         },
         {
+          "id": "err-not_configured",
+          "title": "Naslag: de gevraagde productactie: NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: NOT_CONFIGURED</p><h3>Betekenis</h3><p>De bron bevat “NOT_CONFIGURED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_CONFIGURED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-not_failed",
           "title": "Naslag: de gevraagde productactie: NOT_FAILED",
           "content": "<p>Herkenbare melding/code: NOT_FAILED</p><h3>Betekenis</h3><p>De bron bevat “NOT_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -35706,6 +35838,23 @@
           "aliases": [],
           "codes": [
             "PUT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-query_failed",
+          "title": "Naslag: de gevraagde productactie: QUERY_FAILED",
+          "content": "<p>Herkenbare melding/code: QUERY_FAILED</p><h3>Betekenis</h3><p>De bron bevat “QUERY_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "QUERY_FAILED"
           ],
           "messages": [],
           "requires": [],

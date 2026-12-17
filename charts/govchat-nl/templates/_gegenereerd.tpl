@@ -2027,6 +2027,18 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ERROR_REFERENCE_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_INSIGHTS_MONGO_URI
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: GOVCHAT_INSIGHTS_MONGO_URI
+      optional: true
+- name: GOVCHAT_INSIGHTS_MIN_GROUP
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_INSIGHTS_MIN_GROUP" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_INSIGHTS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_INSIGHTS_WEEKS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_RULES
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_RULES" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_USERS
@@ -2213,6 +2225,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "CREDS_KEY"
 - "GOVCHAT_ADMIN_OIDC_CLIENT_SECRET"
 - "GOVCHAT_ADMIN_PASSWORD"
+- "GOVCHAT_INSIGHTS_MONGO_URI"
 - "IMAGE_JOBS_WEBHOOK_TOKEN"
 - "JEMS_MCP_API_KEY"
 - "JEMS_MCP_PASSWORD"

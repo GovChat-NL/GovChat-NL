@@ -319,6 +319,23 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "waardering",
+      "naam": "Waardering",
+      "groep": "Inzicht",
+      "wat": "Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-waardering.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_INSIGHTS_ENABLED", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI"],
+          "reden": "Het adres bevat het wachtwoord van het leesaccount voor de gesprekkendatabase. Dat hoort niet in de datamap; de migratie 20261217-inzicht-leesaccount vult het."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
       "pagina": "foutmeldingen",
       "naam": "Foutmeldingen",
       "groep": "Inzicht",

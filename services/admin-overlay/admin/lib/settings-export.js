@@ -40,6 +40,7 @@ const SECTIONS = [
   { id: "mededelingen", files: ["private/announcement-settings.json"] },
   { id: "vertaler", files: ["private/vertaler-settings.json"] },
   { id: "foutmeldingen", files: ["private/error-reference-settings.json"] },
+  { id: "inzicht", files: ["private/insights-settings.json"] },
   { id: "handleiding", files: ["manual/state.json"] },
   { id: "transcriptie", files: ["transcriptie/admin-settings.json"] },
   { id: "crawler", files: ["crawler-config.json"] },

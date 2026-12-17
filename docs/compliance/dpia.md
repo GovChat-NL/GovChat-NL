@@ -22,7 +22,7 @@ GovChat-NL neemt geen besluiten over burgers of medewerkers. De medewerker beoor
 | App-gegevens | Medewerkers, en personen in de teksten | Teksten in de Versimpelaar en de Vertaler, documenten in Anonimiseren | GovChat Admin |
 | Opnames en transcripten | Deelnemers aan een vergadering | Stemopnames (tijdelijk), transcripten, notulen en actielijsten, namen van deelnemers | GovChat Admin |
 | Gebruiksgegevens | Medewerkers | Sessies, verbruik per model, toolaanroepen, rondleidingvoortgang | MongoDB, Redis (`redis`), LiteLLM-database (`litellm-postgres`), GovChat Admin |
-| Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
+| Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek en foutregister ([referentiecodes](../referentiecodes.md)) van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
 
 Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maar kunnen in vrije tekst, documenten en opnames voorkomen. Zie vraag 11.
 
