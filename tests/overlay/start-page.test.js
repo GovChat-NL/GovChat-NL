@@ -8,11 +8,13 @@ const vm = require('node:vm');
 const root = path.resolve(__dirname, '../..');
 const html = fs.readFileSync(path.join(root, 'overlay/src/shared/html.js'), 'utf8').replace(/^export /gm, '');
 const handoff = fs.readFileSync(path.join(root, 'overlay/src/shared/document-handoff.js'), 'utf8').replace(/^export /gm, '');
+const toolsSource = fs.readFileSync(path.join(root, 'overlay/src/apps/start/assistant-tools.js'), 'utf8').replace(/^export /gm, '');
+const tourContent = fs.readFileSync(path.join(root, 'overlay/src/shared/tour-content.js'), 'utf8').replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
 const icons = fs.readFileSync(path.join(root, 'overlay/src/apps/start/app-icons.js'), 'utf8').replace(/^import .*;\s*$/gm, '').replace(/^export /gm, '');
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
-async function page({ loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [], responses = {}, local = new Map() } = {}) {
+async function page({ features = null, loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [], responses = {}, local = new Map() } = {}) {
   const redirects = [];
   const fetched = [];
   const manualCalls = [];
@@ -39,10 +41,11 @@ async function page({ loggedIn = true, apps = null, search = '', manualEnabled =
       }
       return { ok: true, json: async () => url === '/api/config' ? { appTitle: 'GovChat-NL' } : apps };
     },
+    loadTourFeatures: async () => features,
     initializeManual: async options => { manualCalls.push(options); return { enabled: manualEnabled }; },
     scheduleManualAuto() { manualCalls.push('schedule'); }, openHelpModal() {}, applyLibreChatTheme() {},
   });
-  vm.runInContext(html + '\n' + handoff + '\n' + icons + '\n' + source, context);
+  vm.runInContext(html + '\n' + handoff + '\n' + icons + '\n' + toolsSource + '\n' + tourContent + '\n' + source, context);
   await context.ready;
   return { redirects, html: document.body.innerHTML, manualCalls, fetched, context, stored, handedToChat };
 }
@@ -441,7 +444,6 @@ test('the page greets the user by first name and shows the installation\'s logo'
   assert.ok(on.fetched.some(call => call.url === '/api/user' && call.authorization === 'Bearer synthetic-token'), 'the name comes from the user\'s own session');
   const off = await page({ apps: { landing: { enabled: true, greeting: false, apps: ['chat'] }, apps: [chatApp] } });
   assert.doesNotMatch(off.html, /gc-landing-greeting/);
-  assert.ok(!off.fetched.some(call => call.url === '/api/user'), 'without a greeting the name is not asked for');
 
   const { greetingFor, firstNameOf } = on.context;
   assert.equal(greetingFor(new Date(2026, 0, 1, 8)), 'Goedemorgen');
@@ -467,5 +469,56 @@ test('apps that come with GovChat-NL get a drawn icon, an administrator\'s own e
   assert.match(appIconHTML({ id: 'transcriptie', icon: '🎙️' }), /gc-app-icon-transcriptie/, 'with or without the variation selector');
   assert.match(appIconHTML({ id: 'transcriptie', icon: '🎤' }), /gc-app-icon-transcriptie/);
   assert.match(appIconHTML({ id: 'constructor' }), /gc-app-icon-emoji/, 'only own keys of the icon list count');
-  assert.deepEqual([1, 3, 5, 6, 7, 8, 9].map(columnsFor), [1, 3, 5, 3, 4, 4, 3]);
+  assert.deepEqual([1, 3, 5, 6, 7, 8, 9, 20].map(columnsFor), [1, 3, 5, 3, 4, 4, 5, 5]);
+});
+
+test('many apps fold after two rows behind "Alle apps tonen", and more than ten get a search field', async () => {
+  const many = count => Array.from({ length: count }, (_, i) => ({ id: `app${i}`, name: `App ${i}`, url: `/app${i}/`, target: 'navigate' }));
+  const shown = async count => (await page({ apps: { landing: { enabled: true, apps: many(count).map(a => a.id) }, apps: many(count) } })).html;
+  const eight = await shown(8);
+  assert.doesNotMatch(eight, /gc-landing-apps-all|gc-landing-grid-folded/);
+  const nine = await shown(9);
+  assert.match(nine, /gc-landing-grid-folded/);
+  assert.match(nine, /<button type="button" id="gc-landing-apps-all" aria-expanded="false" aria-controls="gc-landing-apps">Alle apps tonen \(9\)<\/button>/);
+  assert.doesNotMatch(nine, /gc-landing-apps-search/, 'nine apps fit in two rows on a wide screen: no search yet');
+  const eleven = await shown(11);
+  assert.match(eleven, /gc-landing-apps-more gc-landing-apps-more-always/);
+  assert.match(eleven, /<input type="search" id="gc-landing-apps-search"/);
+});
+
+test('the account corner offers settings, the chat and sign out, and only shows a safe picture', async () => {
+  const result = await page({ manualEnabled: true, apps: { landing: { enabled: true, apps: ['chat'] }, apps: [{ id: 'chat', name: 'Chat', url: '/c/new', target: 'navigate' }] } });
+  assert.match(result.html, /<button type="button" id="gc-landing-account" aria-haspopup="menu" aria-expanded="false" aria-controls="gc-landing-account-menu"/);
+  for (const action of ['settings', 'help', 'chat', 'logout']) assert.match(result.html, new RegExp(`data-account="${action}"`));
+  assert.match(result.html, /<dialog id="gc-landing-settings"/);
+  const { avatarUrl, initialsOf } = result.context;
+  assert.equal(avatarUrl({ avatar: 'https://example.test/a.png' }), 'https://example.test/a.png');
+  assert.equal(avatarUrl({ avatar: '/images/a.png' }), '/images/a.png');
+  for (const bad of ['//evil.test/a.png', 'javascript:alert(1)', 'http://example.test/a.png', 'data:image/png;base64,AA']) assert.equal(avatarUrl({ avatar: bad }), '', bad);
+  assert.equal(initialsOf('Sanne de Vries'), 'SD');
+  assert.equal(initialsOf(''), '?');
+});
+
+test('tools and news only show what is on for this user, news follows the tour and is never marked as seen here', async () => {
+  const features = { tools: { wetten: true, chart: true, nos_news: false }, office: { word: true }, apps: ['vertaler'] };
+  const responses = {
+    '/govchat-overlay/tour.json': { version: 1, mode: 'first-use', quiz: false, whatsNew: true },
+    '/govchat-api/tour-progress': { done: true, seen: ['nieuw-grafieken'] },
+  };
+  const apps = { landing: { enabled: true, apps: ['chat', 'vertaler'] }, apps: [{ id: 'chat', name: 'Chat', url: '/c/new', target: 'navigate' }, { id: 'vertaler', name: 'Vertaler', url: '/vertaler/', target: 'navigate' }] };
+  const result = await page({ features, responses, apps });
+  assert.match(result.html, /<details id="gc-landing-tools" class="gc-landing-panel" hidden>/);
+  assert.match(result.html, /<details id="gc-landing-news" class="gc-landing-panel" hidden>/);
+  const all = apps.apps;
+  const info = await result.context.loadAssistantInfo({}, all);
+  assert.deepEqual(Array.from(info.tools, t => t.id), ['wetten', 'word', 'chart'], 'only what is on, in the fixed order');
+  assert.deepEqual(Array.from(info.news, n => `${n.id}:${n.unseen}`), ['wetten:true', 'grafieken:false', 'word-documenten:true', 'vertaler:true'], 'diagrams and Anonimiseren are off for this user');
+  assert.equal(info.news.find(n => n.id === 'vertaler').app.url, '/vertaler/');
+  assert.ok(!result.fetched.some(call => call.url === '/govchat-api/tour-progress' && call.method === 'POST'), 'the start page only reads the progress');
+  assert.equal((await result.context.loadAssistantInfo({ tools: false }, all)).tools.length, 0, 'the block can be switched off');
+
+  const off = await page({ features, apps, responses: { ...responses, '/govchat-overlay/tour.json': { version: 1, mode: 'first-use', quiz: false, whatsNew: false } } });
+  assert.equal((await off.context.loadAssistantInfo({}, all)).news.length, 0, 'news follows the switch of the tour');
+  const unknown = await page({ apps, responses });
+  assert.equal((await unknown.context.loadAssistantInfo({}, all)).tools.length, 0, 'without the switches nothing is offered');
 });

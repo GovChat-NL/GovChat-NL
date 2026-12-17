@@ -109,6 +109,11 @@ Wat is er nieuw dan eerst uit.
 Een hulpmiddel werkt alleen als de gebruiker in het gesprek met de assistent (de orkestrator) werkt. Kiest hij
 een ander model, dan gebruikt dat model het hulpmiddel niet.
 
+Het [startscherm](apps-en-startscherm.md) toont dezelfde items in het ingeklapte blok **Wat is er nieuw**, met
+dezelfde teksten en voorbeeldvragen. Items die de gebruiker nog niet zag, krijgen daar het label Nieuw. Het
+startscherm leest alleen wat de gebruiker al zag; de rondleiding blijft de items dus gewoon één keer tonen. Zet
+je Wat is er nieuw uit, dan verdwijnt ook het blok op het startscherm.
+
 ## Controlevragen over werken met AI
 
 Na de laatste knop volgen vier meerkeuzevragen:

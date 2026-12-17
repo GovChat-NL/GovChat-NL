@@ -1002,3 +1002,556 @@
     transform: none;
   }
 }
+
+/* The account corner: the user's picture or initials, top right of the
+   page, with a small menu. */
+#gc-landing {
+  position: relative;
+}
+
+.gc-landing-topbar {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(18px, env(safe-area-inset-right));
+  z-index: 5;
+}
+
+.gc-landing-account {
+  position: relative;
+}
+
+#gc-landing-account {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+}
+
+#gc-landing-account:hover .gc-landing-avatar {
+  box-shadow: 0 0 0 3px rgba(var(--gc-primary), 0.12);
+}
+
+#gc-landing-account:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 1px;
+}
+
+.gc-landing-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(160deg, #1d5fa8, #01325d);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+  transition: box-shadow 160ms ease;
+}
+
+.gc-landing-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gc-landing-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 260px;
+  padding: 6px;
+  border: 1px solid var(--gc-line);
+  border-radius: 14px;
+  background: var(--gc-surface);
+  box-shadow: 0 12px 40px rgba(15, 23, 42, 0.16);
+}
+
+.dark .gc-landing-account-menu {
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+}
+
+.gc-landing-account-who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px 10px;
+  border-bottom: 1px solid var(--gc-line);
+  margin-bottom: 4px;
+}
+
+#gc-landing-account-name {
+  font-size: 15px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-account-email {
+  font-size: 13px;
+  color: var(--gc-muted);
+  overflow-wrap: anywhere;
+}
+
+#gc-landing-account-email:empty {
+  display: none;
+}
+
+.gc-landing-account-menu [role="menuitem"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gc-landing-account-menu [role="menuitem"]:hover,
+.gc-landing-account-menu [role="menuitem"]:focus-visible {
+  background: rgba(var(--gc-primary), 0.08);
+  outline: none;
+}
+
+.gc-landing-account-menu svg {
+  flex: none;
+  color: var(--gc-muted);
+}
+
+.gc-landing-account-menu hr {
+  margin: 4px 6px;
+  border: 0;
+  border-top: 1px solid var(--gc-line);
+}
+
+/* Settings: a small native dialog with the theme. */
+#gc-landing-settings {
+  width: min(420px, calc(100vw - 32px));
+  padding: 22px 22px 18px;
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.25);
+}
+
+#gc-landing-settings::backdrop {
+  background: rgba(15, 23, 42, 0.35);
+  backdrop-filter: blur(2px);
+}
+
+#gc-landing-settings h2 {
+  margin: 0 0 14px;
+  font-size: 19px;
+}
+
+#gc-landing-settings fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+#gc-landing-settings legend {
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+#gc-landing-settings label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 36px;
+  font-size: 15px;
+}
+
+.gc-landing-settings-note {
+  margin: 12px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-settings-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+}
+
+.gc-landing-settings-actions button,
+.gc-landing-apps-more button {
+  padding: 8px 18px;
+  border: 1px solid var(--gc-line);
+  border-radius: 9999px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gc-landing-settings-actions button:hover,
+.gc-landing-apps-more button:hover {
+  border-color: rgba(var(--gc-primary), 0.45);
+  background: rgba(var(--gc-primary), 0.06);
+}
+
+.gc-landing-settings-actions button:focus-visible,
+.gc-landing-apps-more button:focus-visible,
+.gc-landing-news-pill:focus-visible,
+.gc-landing-panel summary:focus-visible,
+.gc-landing-try:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 2px;
+}
+
+/* A quiet pointer to what is new, under the title. */
+.gc-landing-news-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 0;
+  padding: 5px 10px 5px 12px;
+  border: 1px solid rgba(232, 89, 12, 0.28);
+  border-radius: 9999px;
+  background: rgba(251, 138, 43, 0.1);
+  color: #a63c06;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gc-landing-news-pill::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e8590c;
+}
+
+.dark .gc-landing-news-pill {
+  border-color: rgba(251, 146, 60, 0.35);
+  background: rgba(251, 146, 60, 0.12);
+  color: #fdba74;
+}
+
+/* Many apps: two rows, the rest after "Alle apps tonen". */
+.gc-landing-grid-folded:not(.gc-landing-grid-open) > .gc-landing-card:nth-child(n+11) {
+  display: none;
+}
+
+.gc-landing-apps-more {
+  display: none;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.gc-landing-apps-more-always {
+  display: flex;
+}
+
+/* "Wat is er nieuw" and "Wat de assistent kan": closed panels, opened by
+   whoever wants to know. */
+.gc-landing-panels {
+  display: grid;
+  gap: 12px;
+  margin-top: 44px;
+}
+
+.gc-landing-panels:not(:has(.gc-landing-panel:not([hidden]))) {
+  display: none;
+}
+
+.gc-landing-panel {
+  border: 1px solid var(--gc-line);
+  border-radius: 18px;
+  background: var(--gc-surface);
+  overflow: hidden;
+}
+
+.gc-landing-panel summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 12px 18px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gc-landing-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.gc-landing-panel-chevron {
+  flex: none;
+  margin-left: auto;
+  color: var(--gc-muted);
+  transition: transform 160ms ease;
+}
+
+.gc-landing-panel[open] .gc-landing-panel-chevron {
+  transform: rotate(180deg);
+}
+
+.gc-landing-panel summary:hover {
+  background: rgba(var(--gc-primary), 0.04);
+}
+
+.gc-landing-panel-title {
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.gc-landing-panel-count {
+  font-size: 13.5px;
+  color: var(--gc-muted);
+}
+
+#gc-landing-news-count {
+  color: #b4470a;
+  font-weight: 600;
+}
+
+.dark #gc-landing-news-count {
+  color: #fdba74;
+}
+
+.gc-landing-panel-hint {
+  margin: 0;
+  padding: 0 18px 10px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-info-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 4px 12px 14px;
+  list-style: none;
+}
+
+.gc-landing-info-item {
+  display: flex;
+  gap: 12px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--gc-surface-2);
+}
+
+.gc-landing-tool-icon {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 22.5%;
+  background: var(--gc-surface);
+  color: rgb(var(--gc-primary));
+  box-shadow: inset 0 0 0 1px var(--gc-line);
+}
+
+.gc-landing-tool-icon svg {
+  width: 20px;
+  height: 20px;
+}
+
+.gc-landing-news-icon {
+  color: #e8590c;
+}
+
+.dark .gc-landing-news-icon {
+  color: #fb923c;
+}
+
+.gc-landing-info-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gc-landing-info-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.gc-landing-info-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--gc-muted);
+}
+
+.gc-landing-badge {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 9999px;
+  background: #e8590c;
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+  vertical-align: 2px;
+}
+
+.gc-landing-try {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--gc-link);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gc-landing-try:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .gc-landing-topbar {
+    top: max(10px, env(safe-area-inset-top));
+    right: max(10px, env(safe-area-inset-right));
+  }
+
+  .gc-landing-avatar {
+    width: 34px;
+    height: 34px;
+    font-size: 13px;
+  }
+
+  /* On a phone: two rows of four, then "Alle apps tonen". */
+  .gc-landing-grid-folded:not(.gc-landing-grid-open) > .gc-landing-card:nth-child(n+9) {
+    display: none;
+  }
+
+  .gc-landing-apps-more {
+    display: flex;
+  }
+
+  .gc-landing-panels {
+    margin-top: 32px;
+  }
+
+  .gc-landing-panel summary {
+    padding: 12px 14px;
+  }
+
+  .gc-landing-panel-hint {
+    padding: 0 14px 10px;
+  }
+
+  .gc-landing-info-list {
+    grid-template-columns: 1fr;
+    padding: 4px 8px 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-landing-avatar,
+  .gc-landing-panel-chevron {
+    transition: none;
+  }
+}
+
+.gc-landing-example {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  font-style: italic;
+  line-height: 1.4;
+  color: var(--gc-ink);
+}
+
+/* Apps heading with, for many apps, a search field next to it. */
+.gc-landing-apps-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 44px 0 14px;
+}
+
+.gc-landing-apps-head .gc-landing-heading {
+  margin: 0;
+}
+
+#gc-landing-apps-search {
+  width: min(240px, 50%);
+  margin-left: auto;
+  padding: 7px 12px;
+  border: 1px solid var(--gc-line);
+  border-radius: 10px;
+  background: var(--gc-surface);
+  color: var(--gc-ink);
+  font: inherit;
+  font-size: 14px;
+}
+
+#gc-landing-apps-search:focus-visible {
+  outline: 2px solid rgb(var(--gc-focus));
+  outline-offset: 1px;
+}
+
+#gc-landing .gc-landing-card-filtered {
+  display: none;
+}
+
+#gc-landing .gc-landing-grid-searching > .gc-landing-card:not(.gc-landing-card-filtered) {
+  display: flex;
+}
+
+#gc-landing .gc-landing-apps-more-searching {
+  display: none;
+}
+
+.gc-landing-apps-none {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--gc-muted);
+}
+
+@media (max-width: 600px) {
+  .gc-landing-apps-head {
+    margin: 32px 0 12px;
+  }
+
+  #gc-landing-apps-search {
+    padding: 6px 10px;
+    font-size: 16px;
+  }
+}
