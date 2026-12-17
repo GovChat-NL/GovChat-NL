@@ -69,6 +69,9 @@ watermerk gaat dan mee.
   titel, de datum en de AI-vermelding.
 - Een werkmap heeft minstens één tabel nodig, en maximaal 50 werkbladen en 20.000 rijen in de hele werkmap
   (alle werkbladen samen).
+- Heeft een eerdere tool de cijfers als [dataset](datasets.md) bewaard, dan geeft de assistent alleen de
+  verwijzing door. De server zet de volledige tabel op een eigen werkblad, zonder dat de assistent de cijfers
+  overtypt. Tekst uit een dataset wordt daarbij nooit als formule of datum gelezen.
 
 **Formules.** Een cel die met `=` begint, wordt alleen een formule als hij uitsluitend bestaat uit celverwijzingen
 binnen hetzelfde werkblad, getallen, rekentekens en de functies SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, MEDIAN, ROUND,

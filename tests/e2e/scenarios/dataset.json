@@ -1,0 +1,21 @@
+{
+  "id": "dataset",
+  "beschrijving": "De datasettool bewaart een verzonnen tabel voor de aangemelde gebruiker en geeft een dataset_id terug.",
+  "turns": [
+    {
+      "user": "Bewaar deze verzonnen testcijfers als dataset, zodat je er straks een grafiek van kunt maken: aanvragen 120 in 2023 en 135 in 2024.",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_dataset_tool", "arguments": { "request": "{\"action\":\"opslaan\",\"titel\":\"Aanvragen per jaar\",\"kolommen\":[{\"naam\":\"Jaar\"},{\"naam\":\"Aanvragen\",\"type\":\"getal\"}],\"rijen\":[[\"2023\",120],[\"2024\",135]],\"bron\":\"Verzonnen testcijfers\"}" } }] },
+          { "text": "De cijfers staan klaar als dataset {{tool.dataset.dataset_id}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_dataset_tool"],
+        "forbid": ["govchat_chart_tool", "govchat_excel_tool"],
+        "answer_contains": ["ds_"],
+        "stub": { "tool_result_pattern": "ds_[a-f0-9]{20}" }
+      }
+    }
+  ]
+}

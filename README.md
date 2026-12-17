@@ -43,6 +43,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
 | Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept*, of een geüpload of eerder gemaakt bestand laten aanpassen met behoud van de opmaak (per bestandstype aan of uit via `GOVCHAT_OFFICE_*_EDIT_ENABLED` of GovChat Admin) | [Office-documenten laten maken en aanpassen](docs/office-documenten.md) |
+| Cijfers doorgeven | Opgehaalde cijfers in een grafiek of Excel-bestand zetten zonder dat de assistent ze overtypt. Instelbaar via `GOVCHAT_DATASETS_*` en GovChat Admin → Office-documenten → Datasets; het paneel gaat voor | [datasets](docs/datasets.md) |
 | Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
