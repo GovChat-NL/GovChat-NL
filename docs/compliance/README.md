@@ -4,7 +4,7 @@ Voordat een overheidsorganisatie GovChat-NL in gebruik neemt, beoordelen de func
 
 De sjablonen zijn een startpunt, geen juridisch advies. De organisatie blijft verantwoordelijk voor de uiteindelijke DPIA, registratie en maatregelen.
 
-Nagelopen voor versie: 2027.1.0
+Nagelopen voor versie: 26.12.0
 
 ## Wat erin zit
 

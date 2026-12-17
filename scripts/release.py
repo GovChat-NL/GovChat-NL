@@ -6,9 +6,9 @@ Zie docs/releases.md voor het hele releaseproces. Kort:
   release.py check                 VERSION en CHANGELOG.md hebben de juiste vorm
   release.py check --release       idem, en de versie is klaar om uit te brengen
   release.py changelog [--write]   "Nog niet uitgebracht" opnieuw maken uit de commits
-  release.py prepare 2027.1.0      VERSION zetten en de sectie omzetten naar die versie
-  release.py next-dev 2027.4.0     na een release: VERSION wordt 2027.4.0-dev
-  release.py notes 2027.1.0        de releasenotes van een versie, voor de GitHub-release
+  release.py prepare 27.03.0       VERSION zetten en de sectie omzetten naar die versie
+  release.py next-dev 27.06.0      na een release: VERSION wordt 27.06.0-dev
+  release.py notes 27.03.0         de releasenotes van een versie, voor de GitHub-release
 
 Het wijzigingsoverzicht komt uit de onderwerpregels van de commits, die de
 Conventional Commits volgen (zie AGENTS.md). Het script leest alleen git en
@@ -25,18 +25,19 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 REPO_URL = "https://github.com/govchat-nl/govchat-nl"
 
-# Kalenderversie JJJJ.M.patch: jaar, maand van de release (zonder voorloopnul) en
-# een volgnummer voor patches binnen die release. Op dev met -dev erachter.
-VERSION_RE = re.compile(r"^(?P<year>\d{4})\.(?P<month>[1-9]|1[0-2])\.(?P<patch>0|[1-9]\d*)(?P<dev>-dev)?$")
+# Kalenderversie JJ.MM.patch, zoals Ubuntu: jaar en maand waarin de release
+# uitkomt (twee cijfers, maand met voorloopnul) en een volgnummer voor patches.
+# Op dev met -dev erachter.
+VERSION_RE = re.compile(r"^(?P<year>\d{2})\.(?P<month>0[1-9]|1[0-2])\.(?P<patch>0|[1-9]\d*)(?P<dev>-dev)?$")
 # Alleen tags in precies deze vorm zijn productreleases. De datasettag
-# v2026.10.08 (met voorloopnul) valt erbuiten.
-TAG_RE = re.compile(r"^v\d{4}\.(?:[1-9]|1[0-2])\.(?:0|[1-9]\d*)$")
+# v2026.10.08 (jaar in vier cijfers) valt erbuiten.
+TAG_RE = re.compile(r"^v\d{2}\.(?:0[1-9]|1[0-2])\.(?:0|[1-9]\d*)$")
 
 UNRELEASED = "## Nog niet uitgebracht"
 SUMMARY_PLACEHOLDER = "_Samenvatting in gewone taal: schrijf hier vóór de release in twee of drie zinnen wat deze versie voor gebruikers en beheerders betekent._"
 HEADER = f"""# Wijzigingsoverzicht
 
-Wat er per versie van GovChat-NL is veranderd. Versies heten `JJJJ.M.patch` (bijvoorbeeld `2027.1.0`); zie [docs/releases.md](docs/releases.md) voor het versieschema, het ritme en hoe een release wordt gemaakt.
+Wat er per versie van GovChat-NL is veranderd. Versies heten `JJ.MM.patch` (bijvoorbeeld `26.12.0`); zie [docs/releases.md](docs/releases.md) voor het versieschema, het ritme en hoe een release wordt gemaakt.
 
 De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en worden gemaakt met `make changelog`. Alleen de sectie "Nog niet uitgebracht" wordt door dat commando overschreven; een uitgebrachte versie pas je zo nodig met de hand aan.
 
@@ -64,7 +65,7 @@ class ReleaseError(Exception):
 def parse_version(text):
     match = VERSION_RE.match(str(text).strip())
     if not match:
-        raise ReleaseError(f"'{str(text).strip()}' is geen versie in de vorm JJJJ.M.patch (eventueel met -dev)")
+        raise ReleaseError(f"'{str(text).strip()}' is geen versie in de vorm JJ.MM.patch (eventueel met -dev)")
     return match
 
 

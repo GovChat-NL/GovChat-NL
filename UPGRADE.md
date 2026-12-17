@@ -41,18 +41,21 @@ achter de proxy; zonder die waarde blijft het zoals het was, met het adres van
 de proxy in het logboek. Werk de DPIA bij voordat je de bezoekregels aanzet.
 Zie [docs/beveiliging.md](docs/beveiliging.md).
 
-# Afbeeldingen in PDF's laten beschrijven (december 2026)
+# Afbeeldingen in PDF's worden beschreven (december 2026)
 
-De uitleesdienst voor uploads (`docker-compose.tika-upload.yml`) kan pagina's
-met een grafiek, schema of foto als afbeelding naar een visionmodel via LiteLLM
-sturen. De beschrijving komt onder de tekst van het document, zodat de
-assistent ook vragen over die figuren kan beantwoorden. Dit staat standaard uit
-en verandert niets totdat je het aanzet met `DOCUMENT_FIGURES_ENABLED` en
-`DOCUMENT_FIGURES_MODEL` of in het beheerpaneel onder **Assistent en modellen →
-Tekstherkenning in documenten**. Aan betekent dat zulke pagina's de eigen
-server verlaten: werk eerst de DPIA bij. De uitleesdienst heeft een nieuwe
-afhankelijkheid (`pypdfium2`) en wordt opnieuw gebouwd. Er is niets om te doen.
-Zie [docs/tekstherkenning.md](docs/tekstherkenning.md#afbeeldingen-in-pdfs-beschrijven).
+De uitleesdienst voor uploads (`docker-compose.tika-upload.yml`) stuurt pagina's
+met een grafiek, schema of foto als afbeelding naar een visionmodel via
+LiteLLM. De beschrijving komt onder de tekst van het document, zodat de
+assistent ook vragen over die figuren kan beantwoorden. Dit staat standaard aan. Zonder eigen `DOCUMENT_FIGURES_MODEL` gebruikt de uitleesdienst
+het visionmodel van de assistent (`N8N_ORCHESTRATOR_VISION_MODEL`). Per PDF
+gaan hooguit tien pagina's met een afbeelding naar dat model: dat zijn extra
+modelaanroepen. Kent LiteLLM het model niet, dan gaan uploads gewoon door
+zonder beschrijvingen. Wil je het niet, zet dan `DOCUMENT_FIGURES_ENABLED=false`
+of haal het vinkje weg in het beheerpaneel onder **Assistent en modellen →
+Tekstherkenning in documenten**. Zie
+[docs/tekstherkenning.md](docs/tekstherkenning.md#afbeeldingen-in-pdfs-beschrijven).
+De uitleesdienst heeft een nieuwe afhankelijkheid (`pypdfium2`) en wordt
+opnieuw gebouwd. Er is niets om te doen.
 
 # Betere tekstherkenning in documentuploads (december 2026)
 
@@ -252,7 +255,7 @@ Zie [docs/nginx-security.md](docs/nginx-security.md).
 
 # Versienummer, wijzigingsoverzicht en vastgepinde images (december 2026)
 
-GovChat-NL krijgt een versienummer in de vorm `JJJJ.M.patch`. Het staat in het
+GovChat-NL krijgt een versienummer in de vorm `JJ.MM.patch`. Het staat in het
 nieuwe bestand `VERSION` en is te zien in GovChat Admin, onderaan de zijbalk en
 op de pagina **Status**. Wat er per versie verandert, staat in `CHANGELOG.md`.
 Zie [docs/releases.md](docs/releases.md).

@@ -79,7 +79,7 @@ Wat al kan: met [instellingen vergelijken](instellingen-vergelijken.md) zie je p
 
 ## Versies en wanneer je opnieuw toetst
 
-**De kern** heeft één versienummer met een kalenderschema, `JJJJ.M.patch`, en een vaste releasecyclus per kwartaal. Hoe dat werkt, staat in [versies en releases](releases.md). Het [wijzigingsoverzicht](../CHANGELOG.md) zegt per versie wat er is veranderd.
+**De kern** heeft één versienummer met een kalenderschema, `JJ.MM.patch`, en een vaste releasecyclus per kwartaal. Hoe dat werkt, staat in [versies en releases](releases.md). Het [wijzigingsoverzicht](../CHANGELOG.md) zegt per versie wat er is veranderd.
 
 **Een functionaliteit** krijgt, zodra ze een los pakket is, een eigen versienummer volgens [Semantic Versioning](https://semver.org/lang/nl/), `MAJOR.MINOR.PATCH`, en zegt met welke versies van de kern ze werkt. De uitrolrepository zegt dan welke versie van de kern draait, en welke versie van elke functionaliteit.
 
@@ -91,7 +91,7 @@ Het nummer zegt of je opnieuw moet toetsen:
 | **MINOR**: er komt iets bij of de werking verandert | 1.2 → 1.3 | Ja. Er kan iets veranderen aan gegevens of risico's. |
 | **MAJOR**: grote verandering, de uitrol verandert mee | 1 → 2 | Ja, en volg wat er in `UPGRADE.md` en de [migraties](migraties.md) staat. |
 
-Voor de kern, die een kalenderversie heeft, geldt dezelfde regel via het wijzigingsoverzicht: een patchrelease (`2027.1.0` → `2027.1.1`) bevat alleen herstellingen. Staat er bij een nieuwe kwartaalrelease iets onder **Nieuw** of **Let op bij bijwerken** dat een functionaliteit raakt die jij gebruikt, of verandert er iets aan waar gegevens heen gaan, dan gaat die functionaliteit opnieuw langs de toets.
+Voor de kern, die een kalenderversie heeft, geldt dezelfde regel via het wijzigingsoverzicht: een patchrelease (`26.12.0` → `26.12.1`) bevat alleen herstellingen. Staat er bij een nieuwe kwartaalrelease iets onder **Nieuw** of **Let op bij bijwerken** dat een functionaliteit raakt die jij gebruikt, of verandert er iets aan waar gegevens heen gaan, dan gaat die functionaliteit opnieuw langs de toets.
 
 **Wat er nu is.** De kern heeft het versienummer in `VERSION` en het wijzigingsoverzicht. Losse versienummers per functionaliteit zijn er nog niet; die komen met de pakketten.
 

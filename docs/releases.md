@@ -4,20 +4,20 @@ GovChat-NL heeft een versienummer, een wijzigingsoverzicht en releases op GitHub
 
 ## Het versieschema
 
-Een versie heet `JJJJ.M.patch`, bijvoorbeeld `2027.1.0`:
+Een versie heet `JJ.MM.patch`, zoals bij Ubuntu, bijvoorbeeld `26.12.0`:
 
-- `JJJJ.M` is het jaar en de eerste maand van het kwartaal waar de release bij hoort: 1, 4, 7 of 10, zonder voorloopnul (`2027.4`, niet `2027.04`). Een release kan een paar weken eerder uitkomen; de eerste versie, `2027.1.0`, kwam in december 2026.
-- `patch` begint bij `0` en telt op bij een tussentijdse release met alleen fixes, bijvoorbeeld `2027.1.1` voor een beveiligingsfix.
-- Op de ontwikkelbranch `dev` staat `-dev` achter de versie waar naartoe wordt gewerkt, bijvoorbeeld `2027.4.0-dev`. Dat is geen release.
+- `JJ.MM` is het jaar en de maand waarin de release uitkomt, elk in twee cijfers (`27.03`, niet `27.3`). De eerste versie, `26.12.0`, kwam uit in december 2026.
+- `patch` begint bij `0` en telt op bij een tussentijdse release met alleen fixes, bijvoorbeeld `26.12.1` voor een beveiligingsfix.
+- Op de ontwikkelbranch `dev` staat `-dev` achter de versie waar naartoe wordt gewerkt, bijvoorbeeld `27.03.0-dev`. Dat is geen release. Komt de release in een andere maand uit dan gepland, dan krijgt hij het nummer van die maand.
 
-De tag op GitHub is de versie met een `v` ervoor: `v2027.1.0`. De oudere tag `v2026.10.08` hoort bij een dataset van OpenBesluitvorming en telt niet als productversie.
+De tag op GitHub is de versie met een `v` ervoor: `v26.12.0`. De oudere tag `v2026.10.08` hoort bij een dataset van OpenBesluitvorming en telt niet als productversie.
 
 Waarom een kalenderversie: GovChat-NL bestaat uit veel onderdelen die elk hun eigen versie hebben (LibreChat, n8n, LiteLLM). Een kalenderversie zegt in één oogopslag hoe oud een installatie is, en past bij een vast ritme. Over wat er in een versie verandert, gaat het wijzigingsoverzicht; een sprong in het nummer belooft daar niets over.
 
 ## Het ritme
 
-- **Elk kwartaal een release**, in januari, april, juli en oktober. De release bevat wat op dat moment op `dev` staat en getest is.
-- **Tussendoor alleen fixes.** Een beveiligingsfix of een ernstige fout komt als patchrelease (`2027.1.1`), zo snel als nodig.
+- **Elk kwartaal een release**, in maart, juni, september en december. De release bevat wat op dat moment op `dev` staat en getest is.
+- **Tussendoor alleen fixes.** Een beveiligingsfix of een ernstige fout komt als patchrelease (`26.12.1`), zo snel als nodig.
 - Wat in welke versie terechtkomt, staat in het [wijzigingsoverzicht](../CHANGELOG.md).
 
 Welke versies beveiligingsfixes krijgen, staat in [SECURITY.md](../SECURITY.md#ondersteunde-versies).
@@ -25,7 +25,7 @@ Welke versies beveiligingsfixes krijgen, staat in [SECURITY.md](../SECURITY.md#o
 ## Waar je de versie ziet
 
 - In het bestand `VERSION` in de hoofdmap van de repository. Dat is de enige plek waar de versie staat.
-- In GovChat Admin, onderaan de zijbalk onder **Uitloggen**, en op de pagina **Status** (zie [statuspagina.md](statuspagina.md)). Een ontwikkelversie staat er als `2027.4.0-dev (ontwikkelversie)`. Noem de versie als je een storing of fout meldt.
+- In GovChat Admin, onderaan de zijbalk onder **Uitloggen**, en op de pagina **Status** (zie [statuspagina.md](statuspagina.md)). Een ontwikkelversie staat er als `27.03.0-dev (ontwikkelversie)`. Noem de versie als je een storing of fout meldt.
 
 Compose legt `VERSION` uit de checkout op de server alleen-lezen in de container van het beheerpaneel. Na het bijwerken van de repository en het opnieuw aanmaken van de container toont het paneel dus vanzelf de nieuwe versie. Ontbreekt het bestand of staat er iets anders in dan een versie, dan toont het paneel "onbekend".
 
@@ -56,10 +56,10 @@ Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug
 1. **Voorbereiden op `dev`.** Maak een branch vanaf `dev` en draai:
 
    ```sh
-   make release-voorbereiden VERSIE=2027.1.0
+   make release-voorbereiden VERSIE=27.03.0
    ```
 
-   Dat zet `VERSION` op `2027.1.0` en maakt van **Nog niet uitgebracht** de sectie `## [2027.1.0] - <datum>`. Schrijf bovenaan die sectie de samenvatting in gewone taal en loop de lijsten na. Loop ook het [compliancepakket](compliance/README.md) na en zet daar de regel *Nagelopen voor versie* op `2027.1.0`; zonder die regel weigert de release. Open dan een PR naar `dev`.
+   Dat zet `VERSION` op `27.03.0` en maakt van **Nog niet uitgebracht** de sectie `## [27.03.0] - <datum>`. Schrijf bovenaan die sectie de samenvatting in gewone taal en loop de lijsten na. Loop ook het [compliancepakket](compliance/README.md) na en zet daar de regel *Nagelopen voor versie* op `27.03.0`; zonder die regel weigert de release. Open dan een PR naar `dev`.
 
 2. **Naar `main`.** Open de release-PR van `dev` naar `main`, zoals gewoonlijk.
 
@@ -72,17 +72,17 @@ Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug
    - elk image dat CI voor deze commit bouwde, ondertekend is en een herkomstverklaring en SBOM heeft (zie [images uit CI](images-uit-ci.md#handtekening-herkomst-en-sbom)). Is de run van **Build and push Docker images** voor deze commit nog niet klaar, dan stopt de workflow hier; start hem opnieuw als die run klaar is;
    - het compliancepakket is nagelopen voor deze versie.
 
-   Daarna maakt hij de tag `v2027.1.0` en een GitHub-release met de sectie uit `CHANGELOG.md` als releasenotes. Bij de release staan `image-digests.json` en per image een SBOM (`sbom-<naam>.cdx.json`). De tweede stap draait in de omgeving `release`; stel onder **Settings → Environments** in dat iemand die stap moet goedkeuren.
+   Daarna maakt hij de tag `v27.03.0` en een GitHub-release met de sectie uit `CHANGELOG.md` als releasenotes. Bij de release staan `image-digests.json` en per image een SBOM (`sbom-<naam>.cdx.json`). De tweede stap draait in de omgeving `release`; stel onder **Settings → Environments** in dat iemand die stap moet goedkeuren.
 
 4. **Door op `dev`.** Zet na de release de volgende versie klaar en open daarvoor een PR naar `dev`:
 
    ```sh
-   make release-volgende VERSIE=2027.4.0
+   make release-volgende VERSIE=27.06.0
    ```
 
 5. **Releasebericht.** Zet een releasebericht op de [website](https://govchat-nl.github.io/nieuws), in gewone taal voor functioneel beheerders: wat is er nieuw voor medewerkers en wat moet een beheerder doen bij het bijwerken. Gebruik het sjabloon `nieuws/_sjabloon-releasebericht.md` in de [repository van de website](https://github.com/GovChat-NL/GovChat-NL.github.io) en neem de samenvatting uit `CHANGELOG.md` over. Organisaties volgen de berichten via de RSS-feed. Een patchrelease met een beveiligingsfix krijgt ook een bericht.
 
-Een patchrelease gaat hetzelfde, met `VERSIE=2027.1.1`. Moet een fix sneller dan via `dev`, maak dan een branch vanaf de tag, breng de fix daar uit en neem hem daarna ook op `dev` op.
+Een patchrelease gaat hetzelfde, met `VERSIE=27.03.1`. Moet een fix sneller dan via `dev`, maak dan een branch vanaf de tag, breng de fix daar uit en neem hem daarna ook op `dev` op.
 
 ## Vastgepinde images
 

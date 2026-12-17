@@ -24,7 +24,7 @@
 
 - [ ] Use case beschreven: voor wie, wat, de stappen, wanneer het goed werkt
 - [ ] Verzonnen testgegevens en een test die laat zien dat het werkt én dat er niets draait als het uit staat
-- [ ] Staat standaard uit, en uitzetten laat niets anders omvallen
+- [ ] Staat standaard uit (of valt onder de uitzondering in CONTRIBUTING.md), en uitzetten laat niets anders omvallen
 - [ ] Alleen de onderdelen die echt nodig zijn
 - [ ] Beschreven waar gegevens heen gaan, en de [toetsvragen](../docs/toetsvragen.md) beantwoord onder *Toets*
 - [ ] Wat de functioneel beheerder instelt en wat de technisch beheerder op het systeem regelt staat in `docs/`, `.env.example` en zo nodig `docs/beheerpaneel-instellingen.json`

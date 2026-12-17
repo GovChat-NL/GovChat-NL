@@ -156,7 +156,7 @@ function writeManifests(t, items) {
     fs.mkdirSync(path.join(root, item.id));
     fs.writeFileSync(path.join(root, item.id, lib.MANIFEST), JSON.stringify({
       contract: lib.CONTRACT, naam: item.id, beschrijving: "Verzonnen testpakket.", versie: "1.0.0",
-      kern: ">=2027.1.0", standaard: "uit", ...item,
+      kern: ">=27.03.0", standaard: "uit", ...item,
     }));
   }
   return root;
