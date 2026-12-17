@@ -6,11 +6,41 @@ De lijsten komen uit de onderwerpregels van de commits (Conventional Commits) en
 
 ## Nog niet uitgebracht
 
+Nog geen wijzigingen sinds de vorige versie.
+
+## [2027.1.0] - 2026-12-17
+
+De eerste genummerde versie van GovChat-NL. Vanaf nu heeft elke release een nummer (`JJJJ.M.patch`), releasenotes en een supportbeleid; de versie staat in GovChat Admin onder **Status** en onderaan de zijbalk. Omdat dit de eerste versie is, staat hieronder alles wat er tot nu toe in GovChat-NL is gekomen.
+
+**Nieuw sinds de vorige stand van `main` (16 december):** persoonlijke beheerdersaccounts met rollen via de identiteitsprovider, het afhandelen van AVG-verzoeken (export en verwijdering per medewerker), `make backup` en `make restore` met een hersteltest, ondertekende images met SBOM en kwetsbaarhedenscan, een compliancepakket met sjablonen voor DPIA, Algoritmeregister en BIO2, wet- en regelgeving opzoeken via het Basiswettenbestand, een maandoverzicht van gebruik en kosten, een overzicht van de waardering van antwoorden, metrics voor de eigen monitoring, functionaliteiten los aan- en uitzetten, een Helm-chart voor Kubernetes, Tika 4.3, en een kern die zonder n8n kan draaien met de rest via profielen. Alle images van andere partijen staan nu op een vaste versie.
+
+**Let op bij bijwerken:** volg [docs/bijwerken.md](docs/bijwerken.md) en draai `make migraties FASE=voor-start` vóór het starten en `make migraties FASE=na-start` daarna. Deze versie heeft nieuwe migraties, onder meer voor de Compose-profielen, Tika 4 en de vastgepinde images. Lees ook [UPGRADE.md](UPGRADE.md).
+
 Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Nieuw
 
-- **release**: versienummer, wijzigingsoverzicht, release-workflow en vastgepinde images
+- **overlay**: Wat is er nieuw in de rondleiding, met voorbeeldvragen ([#383](https://github.com/govchat-nl/govchat-nl/pull/383))
+- **wetten**: wettenindex om artikelen te vinden zonder de wet te kennen ([#384](https://github.com/govchat-nl/govchat-nl/pull/384))
+- **monitoring**: metrics in het Prometheus-formaat voor de eigen monitoring ([#380](https://github.com/govchat-nl/govchat-nl/pull/380))
+- **admin**: maandoverzicht van gebruik en kosten met CSV-export ([#379](https://github.com/govchat-nl/govchat-nl/pull/379))
+- **admin**: overzicht van de waardering van antwoorden zonder gespreksinhoud ([#371](https://github.com/govchat-nl/govchat-nl/pull/371))
+- **admin**: instellingen importeren naast exporteren en vergelijken ([#378](https://github.com/govchat-nl/govchat-nl/pull/378))
+- **admin**: inrichtingsoverzicht op het dashboard van GovChat Admin ([#363](https://github.com/govchat-nl/govchat-nl/pull/363))
+- **wetten**: geldende wet- en regelgeving opzoeken via het Basiswettenbestand ([#373](https://github.com/govchat-nl/govchat-nl/pull/373))
+- **kubernetes**: Helm-chart voor de kern van GovChat-NL ([#364](https://github.com/govchat-nl/govchat-nl/pull/364))
+- **functionaliteiten**: functionaliteiten los aan- en uitzetten met één schakelaar ([#368](https://github.com/govchat-nl/govchat-nl/pull/368))
+- **crawler**: voorgestelde openbare bronnen, te beginnen met het Algoritmekader ([#360](https://github.com/govchat-nl/govchat-nl/pull/360))
+- **tika**: overstap naar Tika 4.3 ([#358](https://github.com/govchat-nl/govchat-nl/pull/358))
+- **beheer**: referentiecode bij foutmeldingen ([#351](https://github.com/govchat-nl/govchat-nl/pull/351))
+- **compose**: kern zonder n8n en bridge, de rest via profielen ([#362](https://github.com/govchat-nl/govchat-nl/pull/362))
+- **admin**: AVG-verzoeken: export en verwijdering van alle gegevens van één medewerker ([#350](https://github.com/govchat-nl/govchat-nl/pull/350))
+- **admin**: persoonlijke beheerdersaccounts en rollen via de identiteitsprovider ([#349](https://github.com/govchat-nl/govchat-nl/pull/349))
+- **rondleiding**: gratis leeraanbod over AI na de rondleiding en in de handleiding ([#355](https://github.com/govchat-nl/govchat-nl/pull/355))
+- **backup**: make backup en make restore met een hersteltest in CI ([#348](https://github.com/govchat-nl/govchat-nl/pull/348))
+- **office**: watermerk zoals Concept op Word-documenten en presentaties ([#344](https://github.com/govchat-nl/govchat-nl/pull/344))
+- **ci**: images ondertekenen met cosign, met herkomstverklaring, SBOM en kwetsbaarhedenscan ([#342](https://github.com/govchat-nl/govchat-nl/pull/342))
+- **release**: versienummer, wijzigingsoverzicht, release-workflow en vastgepinde images ([#330](https://github.com/govchat-nl/govchat-nl/pull/330))
 - **anonimiseren**: zoeken met patronen, ongedaan maken en een legenda ([#265](https://github.com/govchat-nl/govchat-nl/pull/265))
 - **anonimiseren**: verplichte eindcontrole na elke export ([#260](https://github.com/govchat-nl/govchat-nl/pull/260))
 - **anonimiseren**: hele pagina lakken, zoomen en één beslissing voor dezelfde tekst ([#253](https://github.com/govchat-nl/govchat-nl/pull/253))
@@ -101,6 +131,13 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Opgelost
 
+- **tika-decoder**: JPEG2000-jar eerst van de Google-mirror van Maven Central ([#374](https://github.com/govchat-nl/govchat-nl/pull/374))
+- **docs**: schermafbeelding Functionaliteiten toont de functionaliteiten ([#376](https://github.com/govchat-nl/govchat-nl/pull/376))
+- **ci**: inlog voor ghcr.io weer vindbaar voor het ondertekenen ([#367](https://github.com/govchat-nl/govchat-nl/pull/367))
+- **document-library**: foutantwoord niet verliezen door reset bij sluiten ([#369](https://github.com/govchat-nl/govchat-nl/pull/369))
+- **docs**: scherm AVG-verzoeken in het overzicht van het beheerpaneel ([#366](https://github.com/govchat-nl/govchat-nl/pull/366))
+- **document-extractor**: health accepteert elke Tika 3.x, tests in CI ([#356](https://github.com/govchat-nl/govchat-nl/pull/356))
+- **ci**: Docker Hub anoniem ophalen in plaats van met de inloggegevens van de runner ([#361](https://github.com/govchat-nl/govchat-nl/pull/361))
 - **deploy**: bestanden van de repository leesbaar houden bij een strenge umask ([#327](https://github.com/govchat-nl/govchat-nl/pull/327))
 - **build**: eigen images leesbaar voor hun gebruiker bij een strenge umask ([#323](https://github.com/govchat-nl/govchat-nl/pull/323))
 - **admin**: eigen bestanden ook herkennen bij inloggen via OpenID met hergebruikte tokens ([#321](https://github.com/govchat-nl/govchat-nl/pull/321))
@@ -184,8 +221,12 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Documentatie
 
+- **functionaliteiten**: antwoorden op de toetsvragen per functionaliteit, met een test ([#375](https://github.com/govchat-nl/govchat-nl/pull/375))
+- **compliance**: sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2 ([#365](https://github.com/govchat-nl/govchat-nl/pull/365))
+- hoe GovChat-NL werkt, uitrolrepository, toetsvragen en controle op instellingen ([#346](https://github.com/govchat-nl/govchat-nl/pull/346))
+- **community**: releasebericht in het releaseproces en links naar de communitypagina's ([#359](https://github.com/govchat-nl/govchat-nl/pull/359))
+- **governance**: rollen, maintainers, besluitvorming en roadmapoverleg ([#353](https://github.com/govchat-nl/govchat-nl/pull/353))
 - gedragscode, issueformulieren en publiccode.yml ([#329](https://github.com/govchat-nl/govchat-nl/pull/329))
-- tijdelijke screenshots voor de PR-beschrijving
 - README herindelen, overzicht van alle documentatie en werkende links ([#216](https://github.com/govchat-nl/govchat-nl/pull/216))
 - **apps**: richtlijn voor het aansluiten van apps, met CONTRIBUTING.md ([#275](https://github.com/govchat-nl/govchat-nl/pull/275))
 - corrigeer feitelijke fouten uit de testlezing ([#239](https://github.com/govchat-nl/govchat-nl/pull/239))
@@ -215,6 +256,7 @@ Alles tot nu toe; er is nog geen eerdere versie.
 
 ### Overig
 
+- Toegankelijkheid: toets in CI, gevonden problemen opgelost en een voorbeeldverklaring ([#352](https://github.com/govchat-nl/govchat-nl/pull/352))
 - Transcriptie: appnaam in de AI-vermelding onder uitwerkingen ([#171](https://github.com/govchat-nl/govchat-nl/pull/171))
 - Transcriptie: opname voortzetten, nieuwste tekst bovenaan, sneller knippen ([#169](https://github.com/govchat-nl/govchat-nl/pull/169))
 - Transcriptie-app: vergaderingen opnemen, uitschrijven en notuleren ([#167](https://github.com/govchat-nl/govchat-nl/pull/167))
@@ -236,5 +278,5 @@ Alles tot nu toe; er is nog geen eerdere versie.
 - Create .env.example
 - Create docker-compose.yml
 
-Daarnaast 23 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 31 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
