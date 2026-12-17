@@ -108,8 +108,8 @@ function blocksFromNodes(nodes, place = NOWHERE, blocks = []) {
 // paragraphs. officeparser puts the lines of a paragraph back into one
 // block, joined with a space; the words it leaves to repairWords below.
 
-/** Joins the lines that follow each other on a page into one block, a
- *  heading of several lines too. The line ends stay in the text. */
+/** Joins the paragraphs that follow each other on a page into one block,
+ *  the parts of a heading too. A line end stays between them. */
 function joinLines(lines) {
   const blocks = [];
   for (const line of lines) {
