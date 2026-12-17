@@ -69,7 +69,24 @@ test("validation matches the extractor", () => {
   assert.equal(fromEnvironment({ DOCUMENT_OCR_MODEL: "" }).sources.model, "default");
 });
 
-test("figure descriptions: off by default, env and panel like the OCR settings", t => {
+test("figure descriptions: on by default with the assistant's vision model", t => {
+  const { settings } = make(t, { N8N_ORCHESTRATOR_VISION_MODEL: "assistent-vision" });
+  const described = settings.describe();
+  assert.equal(described.figures, true);
+  assert.equal(row(settings, "figures_enabled").value, true);
+  assert.equal(row(settings, "figures_model").value, "assistent-vision");
+  assert.equal(row(settings, "figures_model").source, "default");
+  // Without any vision model nothing is described, and a broken value does not stop the panel.
+  assert.equal(make(t).settings.describe().figures, false);
+  assert.equal(make(t, { N8N_ORCHESTRATOR_VISION_MODEL: "met spatie" }).settings.describe().figures, false);
+  // An own model wins; null removes the panel choice again.
+  settings.save({ figures_model: "eigen-vision" });
+  assert.equal(row(settings, "figures_model").value, "eigen-vision");
+  settings.save({ figures_model: null });
+  assert.equal(row(settings, "figures_model").value, "assistent-vision");
+});
+
+test("figure descriptions: env and panel like the OCR settings", t => {
   const { settings } = make(t, { DOCUMENT_FIGURES_ENABLED: "true", DOCUMENT_FIGURES_MODEL: "vision-eu" });
   assert.equal(settings.describe().figures, true);
   assert.equal(row(settings, "figures_enabled").source, "environment");
@@ -77,7 +94,8 @@ test("figure descriptions: off by default, env and panel like the OCR settings",
   assert.equal(settings.describe().figures, false);
   assert.deepEqual(JSON.parse(fs.readFileSync(settings.sharedFile, "utf8")), { version: 1, overrides: { figures_enabled: false } });
   const plain = make(t).settings.describe();
-  assert.equal(plain.figures, false);
+  assert.equal(plain.figures, false, "on, but no vision model");
+  assert.equal(plain.settings.find(item => item.key === "figures_enabled").value, true);
   assert.equal(plain.settings.find(item => item.key === "figures_max_pages").value, 10);
   for (const bad of [{ figures_enabled: "ja" }, { figures_enabled: 1 }, { figures_max_pages: 0 }, { figures_max_pages: 51 },
     { figures_timeout_ms: 4999 }, { figures_timeout_ms: 180001 }, { figures_model: "met spatie" }]) {
@@ -150,10 +168,7 @@ test("editor shows sources, saves all values and resets", async () => {
   assert.match(elements.get("figuresStatus").textContent, /^Uit/);
   assert.equal(elements.get("ocr-figures_enabled").checked, false);
   assert.equal(elements.get("ocrSave").disabled, false);
-  // Switching figures on without a model is refused before anything is sent.
   elements.get("ocr-figures_enabled").checked = true;
-  await vm.runInContext("changeOcr('PUT')", context);
-  assert.equal(calls.filter(call => call.options.method === "PUT").length, 0);
   elements.get("ocr-figures_model").value = "vision";
   elements.get("ocr-figures_max_pages").value = "5";
   elements.get("ocr-figures_timeout_ms").value = "60000";
@@ -171,6 +186,10 @@ test("editor shows sources, saves all values and resets", async () => {
   assert.match(elements.get("ocr-figures_enabled-source").textContent, /keuze in dit paneel \(server: uit\)/);
   assert.equal(elements.get("ocr-figures_enabled").checked, true);
   assert.match(elements.get("figuresStatus").textContent, /^Actief/);
+  // An unchanged default vision model is not stored, so a later server value still applies.
+  await vm.runInContext("renderOcr(" + JSON.stringify({ ...describe("tesseract", "default"), settings: describe("tesseract", "default").settings.map(item => item.key === "figures_model" ? { ...item, value: "assistent-vision", environmentValue: "assistent-vision" } : item) }) + ")", context);
+  await vm.runInContext("changeOcr('PUT')", context);
+  assert.equal(JSON.parse(calls.filter(call => call.options.method === "PUT").at(-1).options.body).overrides.figures_model, null);
   await vm.runInContext("changeOcr('DELETE')", context);
   assert.equal(calls.at(-1).options.method, "DELETE");
 });
