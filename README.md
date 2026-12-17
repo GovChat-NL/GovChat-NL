@@ -196,11 +196,11 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 4. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
 
    ```sh
-   docker compose --env-file .env config --quiet
+   make controleer-config
    docker compose --env-file .env --profile admin-overlay up -d
    ```
 
-   Het eerste commando controleert alleen of de Compose-bestanden geldig zijn. Het merkt niet of een geheim leeg is; loop de tabel uit stap 2 dus zelf na.
+   Het eerste commando meldt welke waarden uit stap 2 nog ontbreken, op de voorbeeldwaarde staan of een ongeldig formaat hebben, zonder waarden te tonen. Zie [configuratie controleren](docs/deployment-configuration.md#configuratie-controleren). `make up` doet die controle zelf ook en start niet bij een fout.
 
    Zonder `--profile admin-overlay` starten de chat, n8n, LiteLLM en het beheerpaneel van LibreChat wel, maar GovChat Admin niet. Dan werken de apps niet, en ook niet de hulpmiddelen die via GovChat Admin lopen, zoals grafieken, diagrammen en Office-documenten. `make up` start zonder dit profiel.
 
