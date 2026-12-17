@@ -426,6 +426,25 @@
         "messages": []
       },
       {
+        "id": "tools-wetten",
+        "title": "Geldende wetten en regelingen opzoeken",
+        "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Gemeentelijke en provinciale verordeningen, rechtspraak en wetsvoorstellen zitten niet in deze bron. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
+        "requires": [
+          "wetten"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "wetten-opzoeken",
+          "wettenbank",
+          "wetsartikel",
+          "basiswettenbestand"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",

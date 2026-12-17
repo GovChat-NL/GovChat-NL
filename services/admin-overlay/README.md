@@ -6,7 +6,7 @@ Wat hij doet:
 
 - **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
 - **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
-- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
+- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen, wetten en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
 - **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
 Zonder deze container werkt de assistent in de chat niet, en de apps ook niet. Start hem dus mee bij een normale installatie.

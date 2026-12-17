@@ -7953,7 +7953,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tool-labels.js",
-      "sha256": "dc8fbf9e109a2908a91fc5ec9c565cc64e01931341f1b8d5dca267d8a20defcb",
+      "sha256": "3c47ebfbade2449216d13e973c269dec95f0d8b296d204959d688645e2c61ebc",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8285,12 +8285,12 @@
     {
       "origin": "repo",
       "path": "scripts/n8n-orchestrator-tool-policy.js",
-      "sha256": "7fa53635468bcea9f0bd9af66f79a098a3d2e128ac8214ac89f327b976158bdf",
+      "sha256": "d7bfaf303f4a75ecf4d28f62a71a3e79d92671757d7eb4318de497911f004669",
       "entries": [
         {
           "code": "Invalid tool description override: ${key}",
           "message": "",
-          "line": 48,
+          "line": 49,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -8298,7 +8298,7 @@
         {
           "code": "GovChat document library is disabled or unavailable",
           "message": "GovChat document library is disabled or unavailable",
-          "line": 136,
+          "line": 137,
           "article": "err-govchat-document-library-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8308,7 +8308,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 137,
+          "line": 138,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8318,7 +8318,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 137,
+          "line": 138,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8328,7 +8328,7 @@
         {
           "code": "GovChat manual is disabled or unavailable",
           "message": "GovChat manual is disabled or unavailable",
-          "line": 154,
+          "line": 155,
           "article": "err-govchat-manual-is-disabled-or-unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8338,7 +8338,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 154,
+          "line": 155,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8348,7 +8348,7 @@
         {
           "code": "GovChat utility tool policy is unavailable",
           "message": "GovChat utility tool policy is unavailable",
-          "line": 167,
+          "line": 168,
           "article": "err-govchat-utility-tool-policy-is-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -8358,7 +8358,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 168,
+          "line": 169,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8368,7 +8368,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 168,
+          "line": 169,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11075,7 +11075,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-context.js",
-      "sha256": "7c27f31680e282e28491ad4c960ed96793179c4fbde926022bb7c2995ce029cc",
+      "sha256": "0ebc0efe2e9f323cf2d744a75850d55cfc1a3bf76021f51d7cf5d380ab970f70",
       "entries": [
         {
           "code": "Trusted LibreChat context unavailable",
@@ -11149,7 +11149,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-model.js",
-      "sha256": "81fd43d0390aaa0f5225a30c55dd688732474ff953081e295bdd7b645b8f04f9",
+      "sha256": "54bc1c87482ae0c6089a7f1f9112fb0a1b1d332d3366f0fd8379cf253853a3fb",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -11554,7 +11554,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-tools.js",
-      "sha256": "66c25f95aecdbb041e136f9c82ea69cd86c90cb2a8b3cd865122d76af0f2d315",
+      "sha256": "78f4c9d18190ae7b7e942949c8eef24891689aafb8fbb1fbb9def3ca101eb5d4",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -11748,12 +11748,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/orchestrator-config.js",
-      "sha256": "cc561b995ece0de93594429021f2f721927f175b3d5179bf1da36e47b838d446",
+      "sha256": "9c2c76678851f406ab1a8d7e15dbfa611d857549069c6b133a1b8631fa8d4f40",
       "entries": [
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 46,
+          "line": 48,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11763,7 +11763,7 @@
         {
           "code": "Invalid IANA timezone",
           "message": "Invalid IANA timezone",
-          "line": 49,
+          "line": 51,
           "article": "err-invalid-iana-timezone",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11773,7 +11773,7 @@
         {
           "code": "Invalid boolean default for ${tool}",
           "message": "",
-          "line": 57,
+          "line": 59,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -12942,12 +12942,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-tools.js",
-      "sha256": "10a7751addc61aa62387e465caaf30d7e3bdf405cab33cc433eae8dd9a542fca",
+      "sha256": "cd40439b95dc925cde8d3ee8cf25d88dbd1ddbcce58f4211a74a7607df75c3c4",
       "entries": [
         {
           "code": "INTERNAL_ERROR",
           "message": "",
-          "line": 13,
+          "line": 14,
           "article": "err-internal_error",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -12957,7 +12957,7 @@
         {
           "code": "Utility tool failed",
           "message": "Utility tool failed",
-          "line": 13,
+          "line": 14,
           "article": "err-utility-tool-failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -12967,7 +12967,7 @@
         {
           "code": "AUTH_NOT_CONFIGURED",
           "message": "",
-          "line": 23,
+          "line": 24,
           "article": "err-auth_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -12977,7 +12977,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 24,
+          "line": 25,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12987,7 +12987,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 24,
+          "line": 25,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -12997,7 +12997,7 @@
         {
           "code": "UNKNOWN_TOOL",
           "message": "",
-          "line": 26,
+          "line": 27,
           "article": "err-unknown_tool",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13007,7 +13007,7 @@
         {
           "code": "CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 28,
+          "line": 29,
           "article": "err-config_unavailable",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -13017,7 +13017,7 @@
         {
           "code": "Tool policy is unavailable or invalid",
           "message": "Tool policy is unavailable or invalid",
-          "line": 28,
+          "line": 29,
           "article": "err-tool-policy-is-unavailable-or-invalid",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13027,10 +13027,97 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 29,
+          "line": 30,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        }
+      ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/utility-wetten.js",
+      "sha256": "cdd420e9e818fc90ac5b7750dbd4d3bf5ffdbf79326768a1e5f9144786a5488a",
+      "entries": [
+        {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 61,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid XML or forbidden DTD/entities",
+          "message": "Invalid XML or forbidden DTD/entities",
+          "line": 61,
+          "article": "err-invalid-xml-or-forbidden-dtd-entities",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 93,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 94,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid search response",
+          "message": "Invalid search response",
+          "line": 94,
+          "article": "err-invalid-search-response",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "NOT_FOUND",
+          "message": "",
+          "line": 145,
+          "article": "err-not_found-920b8d07",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported action; use search, article or find",
+          "message": "Unsupported action; use search, article or find",
+          "line": 231,
+          "article": "err-unsupported-action--use-search--article-or-find",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "NOT_FOUND",
+          "message": "",
+          "line": 249,
+          "article": "err-not_found-920b8d07",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
@@ -28323,6 +28410,25 @@
           ]
         },
         {
+          "id": "err-invalid-xml-or-forbidden-dtd-entities",
+          "title": "Melding bij de gevraagde productactie: Invalid XML or forbidden DTD/entities",
+          "content": "<p>Herkenbare melding/code: Invalid XML or forbidden DTD/entities</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "messages": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_subdivision",
           "title": "Melding bij de gevraagde productactie: INVALID_SUBDIVISION",
           "content": "<p>Herkenbare melding/code: INVALID_SUBDIVISION</p><h3>Betekenis</h3><p>De gevraagde regio, periode of tijdinvoer is niet ondersteund of niet eenduidig. Ontbrekende brondekking is geen nulresultaat over de werkelijkheid.</p><h3>Wat kun je doen?</h3><p>Noem land, jaar en tijdzone duidelijk. Vraag welke dekking beschikbaar is. Voor dubbelzinnige lokale tijden geef je een geldige offset; verzin geen ontbrekende feestdagen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer invoercontract, actuele brondekking en tijdzonebibliotheek.</p>",
@@ -34818,6 +34924,25 @@
           ]
         },
         {
+          "id": "err-invalid-search-response",
+          "title": "Naslag: de gevraagde productactie: Invalid search response",
+          "content": "<p>Herkenbare melding/code: Invalid search response</p><h3>Betekenis</h3><p>De bron bevat “Invalid search response”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid search response"
+          ],
+          "messages": [
+            "Invalid search response"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-versimpelaar-history-record",
           "title": "Naslag: de gevraagde productactie: Invalid Versimpelaar history record",
           "content": "<p>Herkenbare melding/code: Invalid Versimpelaar history record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Versimpelaar history record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -36005,6 +36130,25 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported-action--use-search--article-or-find",
+          "title": "Naslag: de gevraagde productactie: Unsupported action; use search, article or find",
+          "content": "<p>Herkenbare melding/code: Unsupported action; use search, article or find</p><h3>Betekenis</h3><p>De bron bevat “Unsupported action; use search, article or find”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Unsupported action; use search, article or find"
+          ],
+          "messages": [
+            "Unsupported action; use search, article or find"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

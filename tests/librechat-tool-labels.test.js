@@ -20,6 +20,8 @@ test('tools met een JSON-string als request krijgen een zin op basis van de acti
   assert.equal(describeToolCall('govchat_word_document_tool', { request: '{"action":"templates"}' }, 'done'), 'Sjablonen voor Word-documenten opgezocht');
   assert.equal(describeToolCall('govchat_nos_news_tool', { request: '{"action":"news","query":"stikstof"}' }, 'done'), 'Nieuws opgehaald bij de NOS over “stikstof”');
   assert.equal(describeToolCall('govchat_calculator_tool', { input: '12 * 7' }, 'done'), 'Berekend: 12 * 7');
+  assert.equal(describeToolCall('govchat_wetten_tool', { request: '{"action":"article","law":"Woo","article":"5.1"}' }, 'running'), 'Wettekst opzoeken');
+  assert.equal(describeToolCall('govchat_wetten_tool', {}, 'done'), 'Wettekst opgezocht');
 });
 
 test('ontbrekende, ongeldige of onbekende invoer geeft nooit een technische naam', () => {
