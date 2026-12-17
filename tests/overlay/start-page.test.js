@@ -144,9 +144,10 @@ test('example questions are escaped, limited to six and only shown with the ques
 });
 
 test('recent work comes from the offered apps only, newest first, and never blocks the page', async () => {
-  // Middag als ijkpunt: zo valt "5 uur geleden" ook vlak na middernacht nog op vandaag.
-  const noon = new Date(); noon.setHours(12, 0, 0, 0);
-  if (noon.getTime() > Date.now()) noon.setDate(noon.getDate() - 1);
+  // Vast op het middaguur van vandaag: met de echte klok valt "twee uur geleden"
+  // tussen middernacht en twee uur 's nachts op gisteren.
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
   const now = noon.getTime(), hour = 3600000;
   const responses = {
     '/api/convos?limit=10': { conversations: [

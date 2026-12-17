@@ -1,0 +1,18 @@
+{{- define "govchat.probes.n8n" -}}
+startupProbe:
+  httpGet: {path: /healthz, port: http}
+  periodSeconds: 5
+  failureThreshold: 60
+readinessProbe:
+  httpGet: {path: /healthz, port: http}
+  periodSeconds: 20
+  timeoutSeconds: 10
+livenessProbe:
+  httpGet: {path: /healthz, port: http}
+  periodSeconds: 20
+  timeoutSeconds: 10
+  failureThreshold: 5
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "n8n" "name" "n8n" "kind" "Deployment" "strategy" "Recreate"
+      "ports" (list (dict "name" "http" "port" 5678) (dict "name" "runners" "port" 5679))
+      "probes" (include "govchat.probes.n8n" .)) }}

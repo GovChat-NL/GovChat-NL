@@ -20,6 +20,7 @@ De workflow **Build and push Docker images** (`.github/workflows/build.yml`) dra
 | `document-extractor` | Tekst uit geüploade documenten | `GOVCHAT_DOCUMENT_EXTRACTOR_IMAGE` |
 | `tika-nl` | Tika voor uploads | `GOVCHAT_UPLOAD_TIKA_IMAGE` |
 | `librechat-native-v0.8.8` en `librechat-native-v0.8.9` | LibreChat met de handleiding | `LIBRECHAT_V089_IMAGE` (voor v0.8.9) |
+| `bestanden` | De bestanden uit de repository voor de Helm-chart ([kubernetes.md](kubernetes.md)) | `govchatImages.digests.bestanden` in de chart |
 
 Elk image krijgt drie labels: de volledige commit, de branch (`dev` of `main`) en op `main` ook `latest`. Gebruik op een server nooit een label, maar altijd de **digest**: een label kan later naar een ander image wijzen, een digest niet.
 

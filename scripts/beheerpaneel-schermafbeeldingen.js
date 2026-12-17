@@ -52,7 +52,9 @@ async function main() {
   const env = { PATH: process.env.PATH, HOME: tmp, NODE_ENV: "production", PORT: String(PORT),
     ADMIN_PASSWORD: PASSWORD, DATA_DIR: path.join(tmp, "data"), PUBLISH_DIR: path.join(tmp, "publish"),
     APP_TITLE: "GovChat-NL", TZ: "Europe/Amsterdam",
-    GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE: path.join(ROOT, "agents", "n8n", "workflows", "algemeen", "orchestrator-litellm.json") };
+    GOVCHAT_ORCHESTRATOR_WORKFLOW_FILE: path.join(ROOT, "agents", "n8n", "workflows", "algemeen", "orchestrator-litellm.json"),
+    // Zonder de manifesten toont het scherm Functionaliteiten een lege lijst.
+    GOVCHAT_FUNCTIONALITEITEN_DIR: path.join(ROOT, "functionaliteiten") };
   // In de container legt Compose VERSION naast server.js; doe hier hetzelfde, tijdelijk.
   const versionFile = path.join(ADMIN, "VERSION");
   const placedVersion = !fs.existsSync(versionFile);

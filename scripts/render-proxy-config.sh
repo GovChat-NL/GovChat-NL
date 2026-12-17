@@ -50,7 +50,27 @@ EOF
       GOVCHAT_UI_HEAD='<link rel="stylesheet" href="/govchat-overlay/src/custom.css"/><link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=2"/><script type="module" src="/govchat-overlay/src/overlay.js?v=2"></script>'
     fi
     export GOVCHAT_UI_HEAD
-    envsubst '${GOVCHAT_SERVER_NAMES} ${GOVCHAT_UI_HEAD}' < /opt/govchat/nginx/librechat-overlay.conf > /etc/nginx/conf.d/default.conf
+    # DNS-server en interne namen. Docker Compose: de vaste DNS van Docker en de
+    # servicenamen. Kubernetes: "auto" (de DNS-server van de pod) en volledige
+    # namen, want de resolver van nginx gebruikt geen zoekdomeinen.
+    GOVCHAT_PROXY_RESOLVER=${GOVCHAT_PROXY_RESOLVER:-127.0.0.11}
+    if [ "$GOVCHAT_PROXY_RESOLVER" = auto ]; then
+      GOVCHAT_PROXY_RESOLVER=$(awk '$1 == "nameserver" { print $2; exit }' /etc/resolv.conf)
+      case "$GOVCHAT_PROXY_RESOLVER" in
+        *:*) GOVCHAT_PROXY_RESOLVER="[$GOVCHAT_PROXY_RESOLVER]" ;;
+      esac
+    fi
+    printf '%s' "$GOVCHAT_PROXY_RESOLVER" | grep -Eq '^([0-9]{1,3}(\.[0-9]{1,3}){3}|\[[0-9A-Fa-f:]+\])$' ||
+      fail 'GOVCHAT_PROXY_RESOLVER must be an IP address or auto'
+    GOVCHAT_LIBRECHAT_UPSTREAM=${GOVCHAT_LIBRECHAT_UPSTREAM:-librechat:3080}
+    GOVCHAT_ADMIN_UPSTREAM=${GOVCHAT_ADMIN_UPSTREAM:-govchat-overlay-admin:3002}
+    for upstream in "$GOVCHAT_LIBRECHAT_UPSTREAM" "$GOVCHAT_ADMIN_UPSTREAM"; do
+      printf '%s' "$upstream" | grep -Eq '^[A-Za-z0-9.-]+:[0-9]{1,5}$' ||
+        fail 'GOVCHAT_LIBRECHAT_UPSTREAM and GOVCHAT_ADMIN_UPSTREAM must be host:port'
+    done
+    export GOVCHAT_PROXY_RESOLVER GOVCHAT_LIBRECHAT_UPSTREAM GOVCHAT_ADMIN_UPSTREAM
+    envsubst '${GOVCHAT_SERVER_NAMES} ${GOVCHAT_UI_HEAD} ${GOVCHAT_PROXY_RESOLVER} ${GOVCHAT_LIBRECHAT_UPSTREAM} ${GOVCHAT_ADMIN_UPSTREAM}' \
+      < /opt/govchat/nginx/librechat-overlay.conf > /etc/nginx/conf.d/default.conf
     ;;
   management)
     N8N_MANAGEMENT_PATH=${N8N_MANAGEMENT_PATH:-/}

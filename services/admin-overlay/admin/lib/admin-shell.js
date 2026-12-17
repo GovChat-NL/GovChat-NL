@@ -58,6 +58,7 @@ const NAV_GROUPS = [
     { page: "beleidskompas-editor", label: "Beleidskompas", icon: "compass" },
   ] },
   { label: "Toepassingen", items: [
+    { page: "functionaliteiten", label: "Functionaliteiten", icon: "grid" },
     { page: "transcriptie-editor", label: "Transcriptie", icon: "mic" },
     { page: "vertaler-editor", label: "Vertaler", icon: "language" },
     { page: "anonimiseren-editor", label: "Anonimiseren", icon: "eyeslash" },
