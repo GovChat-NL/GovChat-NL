@@ -1,0 +1,75 @@
+name: Een nieuwe functionaliteit voorstellen
+description: Een nieuwe app, een nieuw hulpmiddel voor de assistent of een nieuwe koppeling.
+title: "Functionaliteit: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Een nieuwe functionaliteit wordt alleen opgenomen als ze aan de acceptatiepunten voldoet (zie issue #41). Dit formulier loopt die punten langs. Je hoeft nog niet alles te weten: schrijf op wat je al weet, de rest vullen we samen in.
+
+        Bouw je het zelf? Volg dan [een app aansluiten](https://github.com/govchat-nl/govchat-nl/blob/dev/docs/apps/aansluiten.md) of [een tool toevoegen](https://github.com/govchat-nl/govchat-nl/blob/dev/docs/tool-toevoegen.md).
+
+        **Zet geen persoonsgegevens, echte gesprekken, interne documenten of geheimen in dit formulier.** Een issue is openbaar.
+  - type: dropdown
+    id: soort
+    attributes:
+      label: Wat voor functionaliteit?
+      options:
+        - Een app met een eigen scherm
+        - Een hulpmiddel (tool) voor de assistent in de chat
+        - Een koppeling met een bron of systeem
+        - Iets anders
+    validations:
+      required: true
+  - type: textarea
+    id: use-case
+    attributes:
+      label: Use case
+      description: Voor wie is het, wat doet het, welke stappen zet de gebruiker, en wanneer werkt het goed?
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Waar gaat de data heen?
+      description: Gebruikt de functionaliteit een externe dienst, een ander taalmodel of een bron buiten de eigen omgeving? Welke gegevens gaan erheen?
+    validations:
+      required: true
+  - type: textarea
+    id: nodig
+    attributes:
+      label: Wat is er echt voor nodig?
+      description: Welke onderdelen moeten draaien (een eigen dienst, een n8n-workflow, alleen een instructie aan het model)? Neem alleen mee wat de functionaliteit echt gebruikt.
+  - type: textarea
+    id: beheer
+    attributes:
+      label: Wat regelen de beheerders?
+      description: Wat stelt de functioneel beheerder in het beheerpaneel in, en wat regelt de technisch beheerder op de server?
+  - type: textarea
+    id: check
+    attributes:
+      label: Korte check op privacy, beveiliging en de AI-verordening
+      description: Verwerkt het persoonsgegevens? Neemt het besluiten over mensen? Wat zijn de risico's? Met de antwoorden kan elke organisatie zelf besluiten.
+  - type: checkboxes
+    id: acceptatie
+    attributes:
+      label: Acceptatiepunten
+      description: Vink aan wat het voorstel al regelt. Wat nog open staat, mag open blijven tot de uitwerking.
+      options:
+        - label: Er zijn verzonnen, herkenbare testgegevens; nooit echte persoonsgegevens.
+        - label: Een automatische test laat zien dat het werkt, en dat er niets van draait als het uit staat.
+        - label: Het staat na installatie standaard uit.
+        - label: Het is los aan en uit te zetten zonder dat iets anders omvalt.
+        - label: Wachtwoorden en sleutels komen uit de omgeving, niet uit de code.
+        - label: Gebruikte images en pakketten hebben een vaste versie (geen `latest` of `main`).
+        - label: Er is een beschrijving voor de functioneel en de technisch beheerder.
+  - type: checkboxes
+    id: controle
+    attributes:
+      label: Controle
+      options:
+        - label: Ik heb gezocht of deze functionaliteit al bestaat of op de roadmap staat.
+          required: true
+        - label: Er staan geen persoonsgegevens, geheimen of interne gegevens in dit voorstel.
+          required: true

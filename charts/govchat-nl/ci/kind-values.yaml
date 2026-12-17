@@ -1,0 +1,37 @@
+# Waarden voor de proefinstallatie op een kind-cluster in CI (tests/kubernetes/).
+# Geen echt model en geen SSO: LiteLLM praat met de nepmodelserver uit de
+# end-to-end tests, en de images van GovChat-NL zijn in CI gebouwd (label ci).
+env:
+  PUBLIC_BASE_URL: "http://localhost:3080"
+  ALLOW_SOCIAL_LOGIN: "false"
+  ALLOW_SOCIAL_REGISTRATION: "false"
+  ALLOW_PASSWORD_RESET: "false"
+  N8N_SECURE_COOKIE: "false"
+  N8N_ORCHESTRATOR_MODEL_LUNA: "e2e-orchestrator"
+  N8N_ORCHESTRATOR_MODEL_TERRA: "e2e-orchestrator"
+  N8N_ORCHESTRATOR_MODEL_SOL: "e2e-orchestrator"
+govchatImages:
+  tag: ci
+bridge:
+  image: govchat-ci/n8n-openai-bridge:ci
+persistence:
+  gedeeld:
+    # kind heeft alleen opslag op één node.
+    accessModes: [ReadWriteOnce]
+    size: 2Gi
+litellm:
+  extraEnv:
+    - {name: E2E_UPSTREAM_MODEL, value: openai/e2e-stub}
+    - {name: E2E_UPSTREAM_API_BASE, value: "http://e2e-model-stub:8080/v1"}
+    - {name: E2E_UPSTREAM_API_KEY, value: stub-heeft-geen-sleutel}
+  resources: {requests: {cpu: 50m, memory: 256Mi}}
+# Een runner van GitHub heeft weinig rekenkracht: kleine aanvragen.
+librechat: {resources: {requests: {cpu: 50m, memory: 256Mi}}}
+mongodb: {resources: {requests: {cpu: 20m, memory: 128Mi}}, persistence: {size: 1Gi}}
+meilisearch: {persistence: {size: 1Gi}, resources: {requests: {cpu: 20m, memory: 64Mi}}}
+redis: {persistence: {size: 1Gi}}
+litellmPostgres: {persistence: {size: 1Gi}}
+n8nPostgres: {persistence: {size: 1Gi}}
+n8n: {resources: {requests: {cpu: 50m, memory: 256Mi}}}
+n8nRunners: {resources: {requests: {cpu: 20m, memory: 64Mi}}}
+admin: {resources: {requests: {cpu: 20m, memory: 64Mi}}}

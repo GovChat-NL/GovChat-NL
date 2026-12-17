@@ -61,7 +61,7 @@ async function loadProjectContext(input, env = {}, request) {
   const maxChars = positive(env.N8N_PROJECT_CONTEXT_MAX_CHARS, 60000, 400000);
   const timeoutMs = positive(env.N8N_PROJECT_CONTEXT_TIMEOUT_MS, 20000, 60000);
   const url = String(env.N8N_PROJECT_CONTEXT_URL || "").trim();
-  const token = String(env.CRAWLER_INTERNAL_TOKEN || env.N8N_WEBHOOK_TOKEN || "").trim();
+  const token = String(env.CRAWLER_INTERNAL_TOKEN || "").trim();
 
   const textOf = (message) => {
     if (typeof message?.content === "string") return message.content;

@@ -2,11 +2,14 @@
 
 ## Scope en koppeling
 
-De overlay-admin levert vier interne backend-tools: NOS nieuws, L1 nieuws,
-officiële feestdagen en tijd/datum. Calculator is uitsluitend een
+De overlay-admin levert de interne backend-tools van de assistent. Dit document
+beschrijft de eerste vier: NOS nieuws, L1 nieuws, officiële feestdagen en
+tijd/datum. Later toegevoegde tools, zoals grafieken en procesdiagrammen,
+hebben een eigen document en volgen hetzelfde patroon. Wil je zelf een tool
+toevoegen, volg dan [Een tool toevoegen: stap voor stap](tool-toevoegen.md). Calculator is uitsluitend een
 configuratievlag voor de bestaande n8n-calculator; er is **geen** eigen
 calculatorendpoint. De standaardorkestrator bevat de echte n8n-calculator en
-vier workflowtools met expliciete invoerschema's. De losse utility-subworkflows
+workflowtools met expliciete invoerschema's. De losse utility-subworkflows
 hebben uitsluitend een Execute Workflow Trigger, geen webhook of planning.
 
 Backend: [server](../services/admin-overlay/admin/server.js), gedeelde
@@ -22,6 +25,11 @@ geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor wer
 De later toegevoegde diagramtool (`diagram`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [procesdiagrammen in de chat](procesdiagrammen-in-de-chat.md) voor werking, veiligheid en uitrol.
 
+De later toegevoegde wettentool (`wetten`) gebruikt dezelfde configuratie, policy en interne route en bevraagt
+het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor werking, grenzen en uitrol. De optionele
+actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
+(`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -36,8 +44,10 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "holidays": true,
     "time": true,
     "chart": true,
-    "diagram": true
+    "diagram": true,
+    "wetten": false
   },
+  "wetten_index": false,
   "default_timezone": "Europe/Amsterdam"
 }
 ```
@@ -53,6 +63,8 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_TIME | true |
 | N8N_ORCHESTRATOR_ENABLE_CHART | true |
 | N8N_ORCHESTRATOR_ENABLE_DIAGRAM | true |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN | false |
+| N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 
@@ -82,23 +94,23 @@ te voorkomen. Ongeldige opgeslagen configuratie verhindert startup.
 
 **n8n-integratie:** de [toolpolicy](../scripts/n8n-orchestrator-tool-policy.js)
 leest de gepubliceerde configuratie via een read-only directorymount op
-`/govchat-config`. Ontbrekende, corrupte of onvolledige policy schakelt alle vijf
-nieuwe tools uit; bestaande tools blijven beschikbaar. Er is bewust geen
+`/govchat-config`. Ontbrekende, corrupte of onvolledige policy schakelt alle
+utility-tools uit; bestaande tools blijven beschikbaar. Er is bewust geen
 environment-enabled fallback in n8n. De agentoverlay filtert het aanbod en de
 calculatoroverlay controleert bij iedere uitvoering opnieuw de policy, ook als
 de tool eerder in een lopend gesprek werd aangeboden. De backend controleert
 bij iedere HTTP-toolaanroep opnieuw zijn actuele private configuratie.
 
 De twee overlays en hun gedeelde policymodule worden via Compose gemount en
-zijn geverifieerd met n8n 2.25.7. Houd de vijf toolnamen ongewijzigd: die vormen
+zijn geverifieerd met n8n 2.25.7. Houd de toolnamen ongewijzigd: die vormen
 de vaste koppeling met de policy. Bij een n8n-upgrade moeten overlaypaden en
 integratietests opnieuw worden gecontroleerd. De standaardberekeningen blijven
 volledig afkomstig uit n8n; de overlay voegt alleen de beleidscontrole toe.
 
-## Ingebruikname (niet automatisch uitgevoerd)
+## Ingebruikname
 
-Deze feature is alleen broncode op de featurebranch; de draaiende installatie
-is niet aangepast. Een toekomstige uitrol vereist:
+Bij een nieuwe installatie zet de bootstrap de tools klaar. Een bestaande
+installatie vraagt deze stappen:
 
 1. Bouw de gewijzigde overlay-admin en zorg dat het admin-overlayprofiel draait.
    Gebruik de nieuwe defaults op die service; bestaande opgeslagen keuzes gaan
@@ -106,12 +118,12 @@ is niet aangepast. Een toekomstige uitrol vereist:
 2. Werk de Compose-mounts van n8n en de runnerconfiguratie bij en hermaak die
    containers tijdens een gepland deploymentmoment. Gebruik aan beide kanten
    dezelfde interne token en bereikbare interne admin-URL.
-3. Importeer en publiceer de vier utility-subworkflows en de bijgewerkte
+3. Importeer en publiceer de utility-subworkflows en de bijgewerkte
    orkestrator. De bestaande bootstrap neemt ze bij een nieuwe installatie mee.
    Een reeds geseede installatie vereist een gecontroleerde herimport; de
    bootstrapoptie `AGENTS_BOOTSTRAP_FORCE=true` herimporteert **alle** meegeleverde
    workflows en kan lokale workflowaanpassingen overschrijven. Maak daarom eerst
-   exports/back-ups of importeer gericht alleen deze vijf workflowbestanden.
+   exports/back-ups of importeer gericht alleen de gewijzigde workflowbestanden.
 4. Publiceer ook de utility-subworkflows: n8n 2.25.7 weigert anders de oproep.
    Publicatie stelt geen publiek endpoint open; uitvoeren blijft gated door de
    beheerconfiguratie. Controleer ook de LiteLLM-credential-URL en de gekozen
@@ -121,17 +133,19 @@ is niet aangepast. Een toekomstige uitrol vereist:
    “Feestdagen België 2026” en “Welke datum/tijd is het over drie uur?”.
 
 De [workflowgenerator](../scripts/orchestrator-utility-workflow.js) maakt de
-vier utility-subworkflows en de orkestratorkoppelingen reproduceerbaar;
+utility-subworkflows en de orkestratorkoppelingen reproduceerbaar;
 [het updatescript](../scripts/update-orchestrator-workflow.js) schrijft beide.
 
 ## Intern HTTP-contract
 
 `POST /api/orchestrator/tools/:tool` op de overlay-admin (intern bijvoorbeeld
-`http://govchat-overlay-admin:3002`). Toegestane toolnamen:
-`nos_news`, `l1_news`, `holidays`, `time`. Stuur JSON, maximaal 16 KiB.
+`http://govchat-overlay-admin:3002`). Toegestane toolnamen staan
+in `TOOLS` in [utility-tools.js](../services/admin-overlay/admin/lib/utility-tools.js);
+dit document beschrijft `nos_news`, `l1_news`, `holidays` en `time`. Stuur JSON,
+maximaal 16 KiB.
 
-Authenticatie gebruikt de bestaande `CRAWLER_INTERNAL_TOKEN`-instelling en de
-bestaande serverfallback naar `N8N_WEBHOOK_TOKEN`. Stuur
+Authenticatie gebruikt `CRAWLER_INTERNAL_TOKEN`; er is geen terugval op
+`N8N_WEBHOOK_TOKEN` (zie [Interne tokens](interne-tokens.md)). Stuur
 `Authorization: Bearer <token>` of `X-GovChat-Token: <token>`; token in URL/body
 en admincookies zijn niet voldoende. Een ontbrekende effectieve token resulteert
 in HTTP 503. Vergelijking gebruikt timing-safe vergelijking van vaste SHA-256
@@ -357,19 +371,3 @@ toegestaan, zonder Docker-netwerk of productievolumes.
 
 Voor de aanvullende vijf [integratietests](../tests/orchestrator/n8n-utility-integration.test.js)
 gebruik dezelfde mounts met het commando `--test tests/orchestrator/n8n-utility-integration.test.js`.
-
-### Vastgelegde verificatie en beperkingen
-
-- 25 backend-/beheer-/fixturetests geslaagd, ook in de gebouwde Node-20-image.
-- 5 policy-/workflow-/echte-calculatorintegratietests geslaagd.
-- 6 echte n8n-smokescenario's: vijf toolketens plus alles uitgeschakeld.
-- 38 bestaande JavaScript-regressietests en 9 stock-overlaytests geslaagd.
-- Python: 15 geslaagd; 10 optionele Docker-integratietests overgeslagen.
-- Echte geïsoleerde workflowimport en Node-20-imagebuild geslaagd.
-- De twee volledige LibreChat-bronoverlaytests vereisen een niet aanwezige
-  LibreChat-sourcecheckout; de beschikbare stockcompatibiliteitstests zijn wel uitgevoerd.
-- Externe officiële feedlijsten en OpenHolidays-landen/NL2028/BE2026 zijn
-  read-only geverifieerd. Geen productiechat, deployment of echte LLM is getest.
-- De XML-parser is bijgewerkt voor de auditfix. Compatibele transitive patches
-  zijn gelockt. De audit meldt nog bestaande Express/qs-moderate en sharp-high
-  kwetsbaarheden; de benodigde sharp-versie-upgrade valt buiten deze feature.

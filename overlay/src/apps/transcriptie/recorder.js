@@ -45,6 +45,7 @@ export class Recorder extends EventTarget {
   }
 
   emit(type, detail) { this.dispatchEvent(new CustomEvent(type, { detail })); }
+  get previewTrack() { return this.mixDest?.stream.getAudioTracks()[0] || null; }
   get elapsedMs() { return this.chunker ? this.chunker.timelineMs : 0; }
   get level() { return this.chunker ? this.chunker.level : 0; }
 
@@ -109,6 +110,8 @@ export class Recorder extends EventTarget {
     const mix = this.ctx.createGain();
     for (const s of this.streams) if (s.getAudioTracks().length) this.ctx.createMediaStreamSource(s).connect(mix);
     mix.connect(this.node);
+    // The same mix as one track, for the browser's own speech recognition.
+    try { this.mixDest = this.ctx.createMediaStreamDestination(); mix.connect(this.mixDest); } catch { this.mixDest = null; }
     if (this.ctx.state !== "running") await this.ctx.resume().catch(() => {});
   }
 

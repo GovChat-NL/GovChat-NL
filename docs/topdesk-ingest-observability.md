@@ -3,7 +3,7 @@
 ## Scope
 
 The [inactive template](../agents/n8n/workflows/topdesk-knowledge-items-ingest.json)
-and [offline builder](../scripts/topdesk-ingest-observability.js:1) journal bounded
+and [offline builder](../scripts/topdesk-ingest-observability.js) journal bounded
 logical processing tasks and unique acknowledged writes. Existing workflow/node
 IDs, credentials, defaults and workflow settings are preserved. Processing-node
 automatic retries are disabled; only idempotent evidence delivery retries remain.
@@ -43,14 +43,14 @@ Malformed inventory responses, missing identities, pagination exhaustion, unreso
 lineage and unconfirmed writes have separate enum codes. Errors without trustworthy
 HTTP evidence use a stage-specific fallback, not an asserted root cause. Raw errors,
 response bodies, URLs, record text, identities and filenames never enter evidence.
-The [controller contract](topdesk-controller-contract.md:1) lists the exact enums.
+The [controller contract](topdesk-controller-contract.md) lists the exact enums.
 
 ## Pagination and native lineage
 
 Full response envelopes retain each page instead of splitting its array into records.
 Inventory requests use page size at most 500 and at most 100 pages. A short terminal
 page is required by the existing template model; reaching the limit on full pages
-is unknown/failed coverage. The [raw-identity guard](../scripts/topdesk-ingest-observability.js:40)
+is unknown/failed coverage. The [raw-identity guard](../scripts/topdesk-ingest-observability.js)
 rejects repeated identities before visibility filtering or deduplication, including
 duplicates within a page, repeated full pages, reordered/shorter subsets and partial
 overlap. Invalid inventory groups admit zero records, even if a later page is empty.
@@ -74,11 +74,11 @@ completed result, not merely transport success or accepted work.
 
 ## Validation and residual limits
 
-The [producer suite](../tests/agents/topdesk-ingest-observability.test.cjs:1) executes
+The [producer suite](../tests/agents/topdesk-ingest-observability.test.cjs) executes
 emitted code and checks redaction, bounds, hashing, gates, compatibility and settings.
-The [controller suite](../tests/agents/test_topdesk_controller.py:1) checks real
+The [controller suite](../tests/agents/test_topdesk_controller.py) checks real
 SQLite transactions, restart, races, owner/auth separation and version compatibility.
-The [native synthetic suite](../tests/agents/topdesk-ingest-native.test.cjs:1) uses a
+The [native synthetic suite](../tests/agents/topdesk-ingest-native.test.cjs) uses a
 public n8n 2.25.7 image pinned by digest, read-only filesystem, memory-backed disposable
 storage, disabled networking and standard-input fixtures. No host socket, data,
 state, jobs or secret mounts are used. Its synthetic services run only on loopback.

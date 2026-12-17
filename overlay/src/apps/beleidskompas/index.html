@@ -13,6 +13,7 @@
     html, body { margin: 0; min-height: 100%; }
     body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; }
   </style>
+  <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=beleidskompas&amp;v=20261216-1"></script>
   <script type="module" src="/govchat-overlay/src/apps/beleidskompas/page.js"></script>
 </head>
 <body>
@@ -20,7 +21,7 @@
   <div class="gc-bk-head">
     <div class="gc-mini-head-left">
       <button id="gc-bk-back" class="gc-mini-nav-btn" type="button">← Chat</button>
-      <strong id="gc-bk-title">Beleidskompas</strong>
+      <h1 id="gc-bk-title" class="gc-bk-page-title">Beleidskompas</h1>
     </div>
     <div class="gc-mini-head-left">
       <button id="gc-bk-help" class="gc-mini-nav-btn" type="button">Handleiding</button>
@@ -58,7 +59,7 @@
       <div id="gc-bk-chat-log" class="gc-bk-chat-log" role="log" aria-live="polite" aria-label="Gesprek"></div>
       <div class="gc-bk-chat-compose">
         <div class="gc-bk-compose-field">
-          <input id="gc-bk-chat-input" type="text" placeholder="Stel een vraag..." aria-label="Stel een vraag over je casus" />
+          <input id="gc-bk-chat-input" type="text" placeholder="Beschrijf je casus of stel een vraag" aria-label="Beschrijf je casus of stel een vraag" />
           <button id="gc-bk-send" type="button" title="Verzenden" aria-label="Verzenden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"/></svg></button>
         </div>
       </div>

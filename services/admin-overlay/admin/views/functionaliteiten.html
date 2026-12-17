@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Functionaliteiten - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; }
+  .badge.aan { background: #dcfce7; color: #166534; } .badge.uit { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; overflow-wrap: anywhere; }
+  .feature { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; margin-top: .75rem; background: #f8fafc; }
+  .feature.on { border-color: #1a365d; background: #fff; }
+  .feature-head { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+  .feature-head label { display: flex; gap: .55rem; align-items: center; font-weight: 700; font-size: .9rem; color: #1e293b; cursor: pointer; }
+  .feature-head input { width: 1.1rem; height: 1.1rem; }
+  .version { font-size: .72rem; color: #64748b; }
+  .feature p { margin-top: .35rem; font-size: .82rem; color: #334155; }
+  .facts { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .75rem; margin-top: .55rem; font-size: .78rem; color: #475569; }
+  .facts dt { font-weight: 600; }
+  @media (max-width: 640px) { .facts { grid-template-columns: 1fr; } .facts dd { margin-bottom: .3rem; } }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Functionaliteiten</h1><p>Losse onderdelen bovenop de chat aan- of uitzetten.</p></div></header>
+  <div class="card">
+    <p class="muted">Een functionaliteit die uit staat, is voor gebruikers helemaal weg: geen knop in het app-menu, geen tool voor de assistent, en de app weigert elk verzoek. Wat je hier opslaat, gaat voor <code>GOVCHAT_FUNCTIONALITEITEN</code> uit de serverinstellingen (<code>.env</code>).</p>
+    <div class="meta"><span class="muted">Nu actief:</span> <span class="badge" id="source"></span></div>
+    <p class="notice">Het app-menu en de apps volgen je keuze meteen. De assistent volgt pas na de volgende herlaad van de workflows (<code>make reload-workflows</code>). Containers starten en stoppen niet vanuit dit paneel; die volgen <code>COMPOSE_PROFILES</code> in <code>.env</code>.</p>
+    <p class="notice" id="state" hidden></p>
+  </div>
+
+  <div class="card">
+    <h2>Beschikbare functionaliteiten</h2>
+    <div id="features"></div>
+    <p class="muted" id="empty" hidden>Er zijn geen functionaliteiten gevonden. Controleer of de map <code>functionaliteiten</code> is gekoppeld.</p>
+  </div>
+
+  <div class="card">
+    <h2>Nodig op de server</h2>
+    <p class="muted">Met deze keuze moeten deze Compose-profielen aan staan in <code>COMPOSE_PROFILES</code> (of <code>volledig</code>): <span id="profiles"></span></p>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="button">Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const API = "api/functionaliteiten";
+  const $ = id => document.getElementById(id);
+  const SOURCES = { admin: "Opgeslagen in het beheerpaneel", environment: "Serverinstellingen (.env)" };
+  let features = [];
+  let on = new Set();
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, props, children) {
+    const node = Object.assign(document.createElement(tag), props || {});
+    for (const child of children || []) node.append(child);
+    return node;
+  }
+  function profiles() {
+    const list = [...new Set(features.filter(f => on.has(f.id)).flatMap(f => f.profielen))].sort();
+    $("profiles").replaceChildren(...(list.length ? list.flatMap((p, i) => [i ? ", " : "", el("code", { textContent: p })]) : [el("em", { textContent: "geen extra profielen" })]));
+  }
+  function render() {
+    const box = $("features"); box.replaceChildren();
+    $("empty").hidden = features.length > 0;
+    for (const feature of features) {
+      const checked = on.has(feature.id);
+      const input = el("input", { type: "checkbox", checked, id: "f-" + feature.id });
+      input.addEventListener("change", () => { if (input.checked) on.add(feature.id); else on.delete(feature.id); render(); });
+      const label = el("label", { htmlFor: "f-" + feature.id }, [input, feature.naam]);
+      const status = el("span", { className: "badge " + (checked ? "aan" : "uit"), textContent: checked ? "Aan" : "Uit" });
+      const facts = el("dl", { className: "facts" }, [
+        el("dt", { textContent: "Taalmodel" }), el("dd", { textContent: (feature.data && feature.data.taalmodel) || "geen" }),
+        el("dt", { textContent: "Profielen" }), el("dd", { textContent: feature.profielen.join(", ") || "geen" }),
+        el("dt", { textContent: "Werkt met" }), el("dd", { textContent: "GovChat-NL " + feature.kern }),
+      ]);
+      box.append(el("div", { className: "feature" + (checked ? " on" : "") }, [
+        el("div", { className: "feature-head" }, [label, status, el("span", { className: "version", textContent: "versie " + feature.versie })]),
+        el("p", { textContent: feature.beschrijving }),
+        facts,
+      ]));
+    }
+    profiles();
+  }
+  function load(data) {
+    features = data.functionaliteiten || [];
+    on = new Set(data.aan || []);
+    $("source").textContent = SOURCES[data.source] || data.source; $("source").className = "badge " + data.source;
+    $("reset").hidden = data.source !== "admin";
+    render();
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, credentials: "same-origin" });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || "Er ging iets mis (" + response.status + ")");
+    return data;
+  }
+  call("GET").then(load).catch(error => { $("state").hidden = false; $("state").textContent = "Let op: " + error.message; });
+  $("save").addEventListener("click", () => call("POST", { aan: features.map(f => f.id).filter(id => on.has(id)) })
+    .then(data => { load(data); toast("Opgeslagen. Het app-menu is bijgewerkt; herlaad de workflows voor de assistent.", true); })
+    .catch(error => toast(error.message, false)));
+  $("reset").addEventListener("click", () => call("DELETE")
+    .then(data => { load(data); toast("De serverinstellingen gelden weer.", true); })
+    .catch(error => toast(error.message, false)));
+}());
+</script>
+</body>
+</html>

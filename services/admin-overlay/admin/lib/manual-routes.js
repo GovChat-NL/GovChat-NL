@@ -69,7 +69,10 @@ function registerManualRoutes(app, { store, context, isAuthenticated, token, pub
     return readManual(document, request);
   });
   app.get("/api/manual/config", wrap(() => ({ ok: true, ...store.metadata() })));
-  app.get("/api/manual/:action(toc|search|get|document)", user);
+  // Express 5 accepts no inline regex in a path, so each action gets its own route.
+  for (const action of ["toc", "search", "get", "document"]) {
+    app.get(`/api/manual/${action}`, (req, res, next) => { req.params.action = action; return user(req, res, next); });
+  }
   app.post("/api/internal/manual", wrap(async req => {
     if (!token) throw new ManualError("AUTH_NOT_CONFIGURED", "Interne authenticatie ontbreekt", 503);
     const authorization = req.get("authorization");
