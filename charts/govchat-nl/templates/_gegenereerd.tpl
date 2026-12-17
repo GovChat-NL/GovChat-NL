@@ -2009,14 +2009,20 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WORD_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_WORD_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_WORD_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_POWERPOINT_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_POWERPOINT_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_EXCEL_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_TEMPLATE_MODE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_EXCEL_EDIT_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_FILE_TTL_HOURS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_OFFICE_FILE_TTL_HOURS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_OFFICE_WATERMARK_DEFAULT

@@ -372,7 +372,7 @@ class ProxyIntegrationTests(unittest.TestCase):
         for path in ("/govchat-api/internal/orchestrator/prompt", "/govchat-api/internal/orchestrator/models?model=x",
                      "/govchat-api/internal/versimpelaar/import", "/govchat-api/internal/image-auth",
                      "/govchat-api/crawler/internal/config", "/govchat-api/crawler/internal/runs",
-                     "/govchat-api/orchestrator/tools/time", "/govchat-api/office/tools",
+                     "/govchat-api/orchestrator/tools/time", "/govchat-api/office/tools", "/govchat-api/office/uploads/word",
                      "/govchat-api/document-library/tools", "/govchat-api/document-library/ingestion/run"):
             self.assertEqual(self.request(proxy, path)[0], 404, path)
         # What the browser itself uses stays available.
