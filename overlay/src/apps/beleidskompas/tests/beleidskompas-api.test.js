@@ -52,8 +52,8 @@ test("readCaseState turns the state from the store into the cards and the chat",
   assert.equal(read.lastReportSubstepId, "1.2");
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [
-    { role: "user", text: "Hoezo?", agent: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
-    { role: "assistant", text: "Daarom.", agent: "stap3", substepId: "1.1", ts: "2026-11-08T10:02:00.000Z" },
+    { role: "user", text: "Hoezo?", agent: null, kind: null, data: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
+    { role: "assistant", text: "Daarom.", agent: "stap3", kind: null, data: null, substepId: "1.1", ts: "2026-11-08T10:02:00.000Z" },
   ]);
 });
 

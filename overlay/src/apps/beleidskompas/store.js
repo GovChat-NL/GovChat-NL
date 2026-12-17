@@ -24,6 +24,8 @@ function emptyResults(substeps) {
 // carry the substep the user was in (substepId); other messages carry
 // none. An answer also says which step gave it (agent), which can be
 // another step than the substep's when the question was about that step.
+// A message the page draws in a way of its own says what kind it is
+// (kind), and can hold more than text (data).
 // A notice is what the page itself says, like a greeting or that the
 // cards are not updated. It is not an answer.
 function createMessage(role, text, meta = {}) {
@@ -33,6 +35,8 @@ function createMessage(role, text, meta = {}) {
     ts: meta.ts || new Date().toISOString(),
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
+    kind: meta.kind ? String(meta.kind) : null,
+    data: meta.data || null,
     substepId: String(meta.substepId || ""),
   };
   if (meta.pending) message.pending = true;
@@ -176,6 +180,21 @@ export function createStore(steps) {
     return message;
   }
 
+  /** Adds a message in front of `before`, a message that is already in the
+   *  chat. Without `before` the message comes last.
+   *
+   *  addMessage always adds at the end. That is the wrong place for a
+   *  message that was stored earlier than a message the chat already shows:
+   *  the chat would then have another order than the stored conversation,
+   *  and the order would change when the user opens the case again. */
+  function addMessageBefore(before, role, text, meta) {
+    const message = createMessage(role, text, meta);
+    const index = state.messages.indexOf(before);
+    state.messages.splice(index === -1 ? state.messages.length : index, 0, message);
+    changed("chat");
+    return message;
+  }
+
   function replaceMessages(messages) {
     state.messages = messages.map((m) => createMessage(m.role, m.text, m));
     changed("chat");
@@ -254,6 +273,7 @@ export function createStore(steps) {
     caseStarted,
     behindSubsteps,
     addMessage,
+    addMessageBefore,
     replaceMessages,
     removeMessages,
     updateMessage,

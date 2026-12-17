@@ -48,7 +48,9 @@ const LOWEST_STAKEHOLDERS_POINTS = 35;
 const POINTS_WITHOUT_ANSWER = 60;
 const POINTS_WITHOUT_ROLE = 50;
 
-// The answer about steering the scoring uses when that answer was not given.
+// The answer about steering the scoring assumes when that answer was not
+// given. It gives each instrument its own points, so unlike the points
+// above it does change the order.
 const STEERING_WITHOUT_ANSWER = "neutraal";
 
 // =====================================================================
@@ -100,8 +102,7 @@ function rolePoints(chosenRole, profile) {
  * difference is 13, so the points are 87.
  */
 function steeringPoints(chosenSteering, profile) {
-  const chosenLevel = STEERING_LEVELS[chosenSteering || STEERING_WITHOUT_ANSWER];
-  return pointsForDifference(chosenLevel, profile.steering);
+  return pointsForDifference(STEERING_LEVELS[chosenSteering], profile.steering);
 }
 
 /** The same legal basis gives the most points. A case or an instrument
@@ -163,8 +164,9 @@ function listOf(answer) {
   return [].concat(answer ?? []);
 }
 
-/** The answers in the form the scoring works with. Throws when an answer has
- *  a value the scoring does not know. */
+/** The five answers in the form the scoring works with. An answer that was
+ *  not given is left out, or is an empty list. Throws when an answer has a
+ *  value the scoring does not know. */
 function checkAnswers(answers) {
   // The values the scoring knows for each answer.
   const knownValues = {
@@ -183,8 +185,10 @@ function checkAnswers(answers) {
   }
 
   return {
-    ...answers,
     intervention_reasons: listOf(answers.intervention_reasons),
+    role: answers.role,
+    steering: answers.steering,
+    legal_basis: answers.legal_basis,
     stakeholders: listOf(answers.stakeholders),
   };
 }
@@ -199,14 +203,23 @@ function checkAnswers(answers) {
  * - `legal_basis`: one of LEGAL_BASES
  * - `stakeholders`: one or more of STAKEHOLDERS
  *
- * Returns for each instrument `{ instrument_id, instrument, category, score, points }`.
- * `score` is from 0 to 100. `points` has the points for each of the five
- * answers, which say why the instrument fits or does not.
+ * Returns `{ answers, assumedAnswers, instruments }`.
+ * - `answers` are the five answers as they were given. An answer that was
+ *   not given is left out, or is an empty list.
+ * - `assumedAnswers` are the answers the scoring assumed for the answers
+ *   that were not given. That is the answer about steering, or none.
+ * - `instruments` has for each instrument `{ instrument_id, instrument, category, score, points }`.
+ *   `score` is from 0 to 100. `points` has the points for each of the five
+ *   answers, which say why the instrument fits or does not.
  */
 function scoreInstruments(profiles, answers = {}) {
   const checkedAnswers = checkAnswers(answers);
 
-  return profiles.map((profile) => scoreInstrument(profile, checkedAnswers)).sort((a, b) => b.score - a.score);
+  const assumedAnswers = checkedAnswers.steering ? {} : { steering: STEERING_WITHOUT_ANSWER };
+  const usedAnswers = { ...checkedAnswers, ...assumedAnswers };
+  const instruments = profiles.map((profile) => scoreInstrument(profile, usedAnswers)).sort((a, b) => b.score - a.score);
+
+  return { answers: checkedAnswers, assumedAnswers, instruments };
 }
 
-module.exports = { scoreInstruments };
+module.exports = { WEIGHTS, scoreInstruments };
