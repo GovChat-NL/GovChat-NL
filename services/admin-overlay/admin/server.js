@@ -58,6 +58,7 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
@@ -348,6 +349,10 @@ registerVertalerRoutes(app, {
 // service. Off until an administrator enables it; settings saved in the admin
 // panel win over the environment and apply without a restart.
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een ongeldige
+// omgevingswaarde stopt het starten, zoals bij de andere instellingen.
+const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
+try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
 function readLauncherApps() {
   const apps = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
@@ -3125,6 +3130,7 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
 registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });

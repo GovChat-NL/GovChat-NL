@@ -155,6 +155,45 @@
       </div>
     </div>
   </div>
+  <div class="card" id="ocrCard">
+    <h2>Tekstherkenning in documenten</h2>
+    <p class="muted">Hoe de uitleesdienst gescande pagina’s leest bij uploads in de chat, de Versimpelaar, de Vertaler en de stukken bij Transcriptie.
+      Standaard doet Tesseract dat op de eigen server. Met een OCR-model via LiteLLM (bijvoorbeeld Azure Document Intelligence of Mistral OCR) gaat een PDF met gescande pagina’s naar dat model; lukt dat niet, dan leest Tesseract de scan alsnog.
+      Voorrang: keuze hier → omgevingsvariabelen (DOCUMENT_OCR_*) → standaard. Opslaan werkt vanaf de volgende upload. Dit blok heeft een eigen opslagknop.</p>
+    <p id="ocrStatus" class="source-line" role="status">Instellingen laden…</p>
+    <div class="row">
+      <div class="group">
+        <label for="ocr-provider">Methode voor gescande pagina’s</label>
+        <select id="ocr-provider" disabled>
+          <option value="tesseract">Tesseract op de eigen server (er gaat niets naar buiten)</option>
+          <option value="litellm">OCR-model via LiteLLM, met Tesseract als terugval</option>
+        </select>
+        <div class="muted" id="ocr-provider-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-model">OCR-model (naam in LiteLLM)</label>
+        <input id="ocr-model" type="text" maxlength="128" autocomplete="off" placeholder="bijv. ocr-documenten" disabled>
+        <div class="muted" id="ocr-model-source"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group">
+        <label for="ocr-max_pages">Maximaal aantal pagina’s per document voor het OCR-model</label>
+        <input id="ocr-max_pages" type="number" min="1" max="2000" step="1" disabled>
+        <div class="muted" id="ocr-max_pages-source"></div>
+      </div>
+      <div class="group">
+        <label for="ocr-timeout_ms">Wachttijd voor het OCR-model (milliseconden)</label>
+        <input id="ocr-timeout_ms" type="number" min="5000" max="240000" step="1000" disabled>
+        <div class="muted" id="ocr-timeout_ms-source"></div>
+      </div>
+    </div>
+    <p class="muted">Let op: met een OCR-model verlaten documenten de eigen server. Kies een aanbieder in een EU-regio die niets bewaart of gebruikt voor training, en werk de DPIA bij. Zie de handleiding Tekstherkenning.</p>
+    <div class="actions">
+      <button id="ocrSave" class="btn btn-primary" onclick="changeOcr('PUT')" disabled>Tekstherkenning opslaan</button>
+      <button id="ocrReset" class="btn btn-secondary" onclick="changeOcr('DELETE')" disabled>Serverwaarden gebruiken</button>
+    </div>
+  </div>
   <div class="card">
     <h2>Hulpmiddelen in de chat</h2>
     <p class="muted">Zet de hulpmiddelen (utility-tools) aan die de assistent mag gebruiken.</p>
@@ -566,6 +605,57 @@ async function syncCbsStatline() {
     toast('Sync starten mislukt: ' + err.message, 'error');
   }
 }
+const OCR_KEYS = ['provider', 'model', 'max_pages', 'timeout_ms'];
+const OCR_SOURCES = { admin: 'keuze in dit paneel', environment: 'omgevingsvariabele', default: 'standaard' };
+let ocrBusy = false;
+function setOcrBusy(busy, loaded) {
+  ocrBusy = busy;
+  for (const id of OCR_KEYS.map(key => 'ocr-' + key).concat(['ocrSave', 'ocrReset'])) document.getElementById(id).disabled = busy || !loaded;
+}
+function renderOcr(data) {
+  for (const row of data.settings) {
+    document.getElementById('ocr-' + row.key).value = row.value;
+    document.getElementById('ocr-' + row.key + '-source').textContent = 'Bron: ' + OCR_SOURCES[row.source] + (row.source === 'admin' ? ' (server: ' + (row.environmentValue === '' ? 'leeg' : row.environmentValue) + ')' : '');
+  }
+  document.getElementById('ocrStatus').textContent = data.method === 'litellm'
+    ? 'Actief: OCR-model via LiteLLM, Tesseract als terugval.'
+    : 'Actief: Tesseract op de eigen server.' + (document.getElementById('ocr-provider').value === 'litellm' ? ' Vul een modelnaam in om het OCR-model te gebruiken.' : '');
+}
+async function ocrRequest(method, body) {
+  const response = await fetch('api/admin/document-ocr', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(data.settings)) throw new Error(data.error?.message || 'Instellingen voor tekstherkenning niet beschikbaar');
+  return data;
+}
+async function loadOcr() {
+  setOcrBusy(true, false);
+  try { renderOcr(await ocrRequest('GET')); setOcrBusy(false, true); }
+  catch (error) { document.getElementById('ocrStatus').textContent = error.message; setOcrBusy(false, false); }
+}
+async function changeOcr(method) {
+  if (ocrBusy) return;
+  if (method === 'DELETE' && !confirm('Keuzes voor tekstherkenning verwijderen en de serverwaarden gebruiken?')) return;
+  const overrides = {};
+  if (method === 'PUT') {
+    for (const key of OCR_KEYS) {
+      const input = document.getElementById('ocr-' + key);
+      if (!input.checkValidity()) return toast('Vul geldige waarden in voor tekstherkenning', 'error');
+      overrides[key] = input.type === 'number' ? Number(input.value) : input.value.trim();
+    }
+    if (overrides.provider === 'litellm' && !overrides.model) return toast('Vul de modelnaam in LiteLLM in', 'error');
+    if (overrides.provider === 'litellm' && !confirm('Documenten met gescande pagina’s gaan dan naar het OCR-model via LiteLLM. Doorgaan?')) return;
+  }
+  setOcrBusy(true, true);
+  try {
+    renderOcr(await ocrRequest(method, method === 'PUT' ? { overrides } : undefined));
+    toast(method === 'PUT' ? 'Tekstherkenning opgeslagen; actief vanaf de volgende upload' : 'Serverwaarden voor tekstherkenning hersteld', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setOcrBusy(false, true); }
+}
+loadOcr();
 
 function toast(msg, type) {
   const el = document.createElement('div');
