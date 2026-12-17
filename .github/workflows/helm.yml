@@ -90,12 +90,10 @@ jobs:
 
       - name: Docker Hub anoniem
         # Zie images.yml: de inloggegevens op de runner zijn niet van dit project.
+        # Leegmaken op de vaste plek, net als in build.yml; geen eigen configuratiemap.
         run: |
-          mkdir -p "$RUNNER_TEMP/docker-config"
-          chmod 700 "$RUNNER_TEMP/docker-config"
-          echo '{}' > "$RUNNER_TEMP/docker-config/config.json"
-          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -sfn "$HOME/.docker/cli-plugins" "$RUNNER_TEMP/docker-config/cli-plugins"; fi
-          echo "DOCKER_CONFIG=$RUNNER_TEMP/docker-config" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
 
       - name: Python-pakketten
         run: pip install --quiet "PyYAML==${PYYAML_VERSION}"

@@ -8747,6 +8747,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/admin-setup.js",
+      "sha256": "916adc134d7522ab583a68fd5c9273a7510d462fe1ca50cab875655d612dc1fa",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/admin-shell.js",
       "sha256": "66fd855f3b38084d6a41235164598607876772e587a3dbb603f73cd79ee5db26",
       "entries": [],
@@ -11390,7 +11397,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/manual-store.js",
-      "sha256": "049ef338cd9a8cca7b48d69d35f768418050909ca8b7abc6c8fa55150c7f5dc1",
+      "sha256": "4e93cef9461461324ce991702c20215590ce487feec9c6229a1c2b6701b63501",
       "entries": [
         {
           "code": "INVALID_MANUAL",
@@ -11465,7 +11472,7 @@
         {
           "code": "REVISION_CONFLICT",
           "message": "",
-          "line": 176,
+          "line": 178,
           "article": "err-revision_conflict",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11475,7 +11482,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 185,
+          "line": 187,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11485,7 +11492,7 @@
         {
           "code": "INVALID_INPUT",
           "message": "",
-          "line": 194,
+          "line": 196,
           "article": "err-invalid_input",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11495,7 +11502,7 @@
         {
           "code": "PASSAGE_NOT_FOUND",
           "message": "",
-          "line": 205,
+          "line": 207,
           "article": "err-passage_not_found-7488f33e",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11505,7 +11512,7 @@
         {
           "code": "PUBLISH_FAILED",
           "message": "",
-          "line": 231,
+          "line": 233,
           "article": "err-publish_failed",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11515,7 +11522,7 @@
         {
           "code": "MANUAL_UNAVAILABLE",
           "message": "",
-          "line": 237,
+          "line": 239,
           "article": "err-manual_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -11525,7 +11532,7 @@
         {
           "code": "MANUAL_DISABLED",
           "message": "",
-          "line": 239,
+          "line": 241,
           "article": "err-manual_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -11535,7 +11542,7 @@
         {
           "code": "TOOL_DISABLED",
           "message": "",
-          "line": 240,
+          "line": 242,
           "article": "err-tool_disabled",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14529,12 +14536,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "5450be9a8e6d97de053aee0edc6e405a9aa9caec4b2737e6f0aa83596ea1d1f6",
+      "sha256": "0bb699c249c8c5b52f10c35259cc491cfefcd9d0020ebfc3f11e6e6f07470aed",
       "entries": [
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 297,
+          "line": 298,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14544,7 +14551,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 297,
+          "line": 298,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14554,7 +14561,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 311,
+          "line": 312,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14564,7 +14571,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 414,
+          "line": 415,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14574,7 +14581,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 414,
+          "line": 415,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14584,7 +14591,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 414,
+          "line": 415,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14594,7 +14601,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 963,
+          "line": 964,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14604,7 +14611,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1091,
+          "line": 1092,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14614,7 +14621,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1099,
+          "line": 1100,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -14624,7 +14631,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2220,
+          "line": 2221,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14634,7 +14641,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2542,
+          "line": 2543,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14644,7 +14651,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 2852,
+          "line": 2856,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
