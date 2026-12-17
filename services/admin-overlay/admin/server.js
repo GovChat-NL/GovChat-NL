@@ -89,6 +89,15 @@ const { createGeoLookup } = require("./lib/geoip");
 const { createSecurityGeo } = require("./lib/security-geo");
 const { startVisitLog } = require("./lib/visit-log");
 const { registerSecurityRoutes } = require("./lib/security-routes");
+const { createAlertSettings } = require("./lib/alert-settings");
+const { createAlerts } = require("./lib/alerts");
+const { createAlertRules } = require("./lib/alert-rules");
+const { registerAlertRoutes } = require("./lib/alert-routes");
+const { createSecretAges } = require("./lib/secret-ages");
+const { computeSignals } = require("./lib/security-signals");
+const { createSiem } = require("./lib/siem");
+const { smtpSettings, sendMail } = require("./lib/smtp");
+const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
 
 const app = express();
 app.disable("x-powered-by");
@@ -155,7 +164,51 @@ if (Number.isInteger(VISIT_LOG_PORT) && VISIT_LOG_PORT > 0 && VISIT_LOG_PORT < 6
     if (securitySettings.values().mapEnabled) securityGeo.record(layer, address);
   } });
 }
-for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => { securityGeo.flush(); process.exit(0); });
+// Signalering (docs/signalering.md): meldingen per mail en webhook, SIEM en sleutelleeftijd.
+const alertSettings = createAlertSettings({ dataDir: DATA_DIR });
+const SMTP = smtpSettings(process.env);
+const ALERT_WEBHOOK = webhookSettings(process.env);
+for (const problem of [...SMTP.problems, ALERT_WEBHOOK.problem].filter(Boolean)) console.warn(`[signalering] ${problem}`);
+const siem = createSiem({ enabled: () => alertSettings.values().siemEnabled });
+if (siem.status().problem) console.warn(`[signalering] ${siem.status().problem}`);
+const secretAges = createSecretAges({ dataDir: DATA_DIR });
+const alerts = createAlerts({
+  dataDir: DATA_DIR, settings: alertSettings, siem,
+  mail: { configured: () => SMTP.configured, problem: () => SMTP.problems[0] || "", send: (message) => sendMail(SMTP, message) },
+  webhook: { configured: () => ALERT_WEBHOOK.configured, host: () => ALERT_WEBHOOK.host || "", problem: () => ALERT_WEBHOOK.problem || "", send: (item) => sendWebhook(ALERT_WEBHOOK, item) },
+});
+const alertRules = createAlertRules({ alerts, settings: alertSettings, audit: adminAudit, geoLookup });
+adminAudit.subscribe((entry) => {
+  siem.audit(entry);
+  try { alertRules.onAudit(entry); } catch (error) { console.error(`[signalering] ${error.message}`); }
+});
+const alertSpend = createLitellmSpend();
+let spendCache = { at: 0, value: null };
+async function recentSpend() {
+  if (!alertSpend.configured) return null;
+  if (Date.now() - spendCache.at < 15 * 60_000) return spendCache.value;
+  const day = (offset) => new Date(Date.now() - offset * 86_400_000).toISOString().slice(0, 10);
+  const value = await alertSpend.daily({ from: day(16), to: day(0) }).then((results) => ({ results }), (error) => ({ error: error.code === "REFUSED" ? `LiteLLM weigerde (status ${error.status})` : error.message }));
+  spendCache = { at: Date.now(), value };
+  return value;
+}
+async function currentSignals() {
+  const values = alertSettings.values();
+  return computeSignals({
+    audit: adminAudit.all(),
+    errors: errorReferences.since(Date.now() - 7 * 86_400_000),
+    spend: values.costFactor ? await recentSpend() : null,
+    secrets: secretAges.list({ maxAgeDays: values.secretMaxAgeDays, warnDays: values.secretWarnDays, expiry: values.secretExpiry }),
+    backup: backupCheck(DATA_DIR, Date.now()),
+    settings: values,
+  });
+}
+secretAges.refresh();
+setTimeout(function checkSignals() {
+  currentSignals().then((list) => alertRules.onSignals(list)).catch((error) => console.error(`[signalering] ${error.message}`))
+    .finally(() => setTimeout(checkSignals, 5 * 60_000).unref());
+}, 60_000).unref();
+for (const signal of ["SIGTERM", "SIGINT"]) process.once(signal, () => { securityGeo.flush(); siem.close(); process.exit(0); });
 const PUBLISH_DIR = process.env.PUBLISH_DIR || "/publish";
 const APPS_DEFAULTS_FILE = path.join(__dirname, "defaults", "apps.json");
 const SESSION_SECRET = crypto.randomBytes(32).toString("hex");
@@ -3324,6 +3377,18 @@ registerSecurityRoutes(app, {
     geoDatabase: geoLookup.status(),
     visitLogPort: visitLog ? VISIT_LOG_PORT : null,
   }) }),
+  isAuthenticated, requireAdmin: requireAuth, sendView,
+});
+// Signalering: signalen, sleutels, meldingen en SIEM (docs/signalering.md).
+registerAlertRoutes(app, {
+  settings: alertSettings, alerts, signals: currentSignals, secrets: secretAges,
+  environmentOnly: () => ({
+    smtp: { configured: SMTP.configured, host: SMTP.host, port: SMTP.port, secure: SMTP.secure, from: SMTP.from, user: Boolean(SMTP.user), problem: SMTP.problems[0] || "" },
+    webhook: { configured: ALERT_WEBHOOK.configured, host: ALERT_WEBHOOK.host || "", secure: Boolean(ALERT_WEBHOOK.secure), problem: ALERT_WEBHOOK.problem || "" },
+    siem: siem.status(),
+    costKey: alertSpend.configured,
+  }),
+  actorOf: (req) => currentAdmin(req)?.name || "",
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });
 registerErrorReferenceRoutes(app, { references: errorReferences, requireAdmin: requireAuth, isAuthenticated, requireUser: requireLiveLibreChatUser, sendView });

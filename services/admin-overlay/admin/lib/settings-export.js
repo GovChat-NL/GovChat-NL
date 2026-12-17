@@ -36,6 +36,7 @@ const SECTIONS = [
   { id: "toegang-apps", files: ["private/app-access.json"], hashOnly: true },
   // Netwerken en drempels horen bij één server; alleen vergelijken.
   { id: "beveiliging", files: ["private/security-settings.json"], hashOnly: true },
+  { id: "signalering", files: ["private/alert-settings.json"], hashOnly: true },
   { id: "office", files: ["office-config.json"] },
   { id: "spraaktaal", files: ["private/speech-language.json"] },
   { id: "gedeelde-links", files: ["private/link-preview.json"] },

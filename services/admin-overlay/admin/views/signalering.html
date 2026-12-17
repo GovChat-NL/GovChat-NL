@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signalering - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  h3.sub { font-size: .9rem; color: #1a365d; margin: 1.1rem 0 .3rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .kpi.alarm .value { color: #b91c1c; } .kpi.goed .value { color: #15803d; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .5rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
+  td { padding: .55rem .75rem .55rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  .muted-cell { color: #5b6778; font-style: italic; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  .state { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.waarschuwing { background: #fef3c7; color: #92400e; }
+  .pill.fout { background: #fee2e2; color: #991b1b; } .pill.info { background: #e0f2fe; color: #075985; }
+  .checks td:first-child { width: 7.5rem; }
+  .advice { color: #334155; margin-top: .25rem; font-size: .82rem; }
+  .advice code { font-size: .78rem; }
+  .ev-fail { color: #b91c1c; font-weight: 600; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 1.25rem; }
+  .bars { width: 100%; height: auto; display: block; margin-top: .5rem; }
+  .bars rect { fill: #b91c1c; } .bars .axis { stroke: #e2e8f0; } .bars text { font: 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; fill: #56657a; }
+  .field { margin-top: 1rem; } .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
+  .field input[type="number"] { margin-top: .3rem; width: 8rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; }
+  .field textarea { margin-top: .3rem; width: 100%; max-width: 40rem; min-height: 4rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .84rem; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
+  .badge { display: inline-block; margin-top: .35rem; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; z-index: 70; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .btn-small { padding: .25rem .7rem; font-size: .78rem; }
+  .env-list { font-size: .84rem; margin-top: .4rem; } .env-list dt { font-weight: 600; color: #334155; margin-top: .4rem; } .env-list dd { margin: 0; color: #56657a; }
+  .note { font-size: .8rem; color: #56657a; margin-top: .5rem; }
+
+  .pill.ernstig { background: #fee2e2; color: #991b1b; } .pill.uit, .pill.onbekend { background: #f1f5f9; color: #475569; }
+  .signals td:first-child { width: 7.5rem; }
+  .spark { display: block; margin-top: .35rem; width: 100%; max-width: 240px; height: 28px; }
+  .spark rect { fill: #94a3b8; } .spark rect.hit { fill: #b91c1c; } .spark line.base { stroke: #e2e8f0; }
+  .parts { font-size: .78rem; color: #56657a; margin-top: .25rem; }
+  .channel { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: .25rem .75rem; padding: .6rem 0; border-top: 1px solid #e2e8f0; font-size: .86rem; overflow-wrap: anywhere; }
+  .channel:first-of-type { border-top: 0; }
+  .channel .name { font-weight: 700; color: #0f2238; }
+  .delivered { font-size: .78rem; color: #56657a; }
+  .field select { margin-top: .3rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; background: #fff; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Signalering</h1><p>Signalen die aandacht vragen, de leeftijd van sleutels, en meldingen per mail, webhook of naar de SIEM van je organisatie.</p></div></header>
+  <div id="state" class="state" hidden></div>
+  <section class="card" id="summary" hidden>
+    <p class="muted">Signalen zijn aantallen uit het wijzigingslogboek, het foutregister, de kosten in LiteLLM en de serverinstellingen. Geen gespreksinhoud en geen gebruikers.</p>
+    <div class="kpis" id="kpis"></div>
+  </section>
+
+  <section class="card" id="signals-card" hidden>
+    <h2>Signalen</h2>
+    <p class="muted">Elke vijf minuten bijgewerkt. Een signaal dat op "Let op" of "Ernstig" staat, geeft een melding als meldingen aan staan. De grenzen stel je onderaan in.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Signalen"><table class="signals"><thead><tr><th>Uitkomst</th><th>Signaal</th><th>Wat we zien</th></tr></thead><tbody id="signals"></tbody></table></div>
+  </section>
+
+  <section class="card" id="secrets-card" hidden>
+    <h2>Sleutels en tokens</h2>
+    <p class="muted">Het paneel bewaart per sleutel alleen een vingerafdruk en de datum waarop het hem voor het eerst zag. De leeftijd telt vanaf dat moment. Een vervaldatum bij de aanbieder (zoals een Azure-sleutel of een certificaat) voeg je toe onder Instellingen.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Sleutels en tokens"><table><thead><tr><th>Uitkomst</th><th>Variabele</th><th>Waarvoor</th><th class="num">Leeftijd</th><th>Verloopt</th></tr></thead><tbody id="secrets"></tbody></table></div>
+  </section>
+
+  <section class="card" id="channels-card" hidden>
+    <h2>Meldkanalen</h2>
+    <p class="muted" id="channels-intro"></p>
+    <div id="channels"></div>
+    <div class="actions" data-edit="beheer"><button class="btn btn-secondary" id="test" type="button">Testmelding versturen</button></div>
+  </section>
+
+  <section class="card" id="history-card" hidden>
+    <h2>Geschiedenis</h2>
+    <p class="muted">De vijftig nieuwste meldingen, ook die niet zijn verstuurd omdat meldingen uit staan of het niveau te laag is.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Geschiedenis van meldingen"><table><thead><tr><th>Wanneer</th><th>Niveau</th><th>Melding</th><th>Aflevering</th></tr></thead><tbody id="history"></tbody></table></div>
+  </section>
+
+  <form id="settings" class="card" novalidate><h2>Instellingen</h2><p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>).</p><div id="fields"></div>
+    <div class="actions" data-edit="beheer"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button></div>
+    <h3 class="sub">Alleen in de serverinstellingen</h3>
+    <p class="muted">Waar meldingen en het logboek naartoe gaan, staat bewust alleen in <code>.env</code>. Zo kan niemand via het paneel meldingen of het logboek naar een eigen adres omleiden. Na een wijziging herstart je het paneel.</p>
+    <dl class="env-list" id="env-only"></dl>
+  </form>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/alerts";
+  const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const STATE = { ok: "In orde", info: "Ter info", waarschuwing: "Let op", ernstig: "Ernstig", onbekend: "Onbekend", uit: "Uit" };
+  const LEVEL = { info: "Info", waarschuwing: "Waarschuwing", ernstig: "Ernstig" };
+  const num = new Intl.NumberFormat("nl-NL");
+  const when = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam" });
+  const fmt = iso => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? "–" : when.format(d); };
+  let data = null, settings = null;
+  function el(tag, props, text) { const e = document.createElement(tag); Object.assign(e, props || {}); if (text !== undefined) e.textContent = text; return e; }
+  function svg(tag, attrs) { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs || {})) e.setAttribute(k, v); return e; }
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function emptyRow(body, columns, text) { const tr = el("tr"); tr.append(el("td", { colSpan: columns, className: "muted-cell" }, text)); body.append(tr); }
+  const pill = state => el("span", { className: "pill " + state }, STATE[state] || state);
+
+  function spark(values, threshold, label) {
+    const wrap = el("div");
+    const max = Math.max(1, threshold || 0, ...values), w = 240, h = 28, step = w / values.length;
+    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "spark", role: "img", "aria-label": label });
+    s.append(svg("line", { x1: 0, x2: w, y1: h - 0.5, y2: h - 0.5, class: "base" }));
+    values.forEach((v, i) => { const bh = v ? Math.max(2, (v / max) * (h - 2)) : 0; s.append(svg("rect", { x: i * step + 1, y: h - bh, width: Math.max(1, step - 2), height: bh, class: threshold && v >= threshold ? "hit" : "" })); });
+    wrap.append(s, el("div", { className: "parts" }, label + ", hoogste " + num.format(Math.max(...values))));
+    return wrap;
+  }
+
+  function kpis() {
+    const box = $("kpis"); box.textContent = "";
+    const add = (value, label, cls) => { const k = el("div", { className: "kpi" + (cls ? " " + cls : "") }); k.append(el("div", { className: "value" }, value), el("div", { className: "label" }, label)); box.append(k); };
+    const count = state => data.signals.filter(s => s.state === state).length;
+    const serious = count("ernstig"), warn = count("waarschuwing");
+    add(num.format(serious), "ernstige signalen", serious ? "alarm" : "goed");
+    add(num.format(warn), warn === 1 ? "signaal vraagt aandacht" : "signalen vragen aandacht", warn ? "" : "goed");
+    const weekAgo = Date.now() - 7 * 86400000, recent = data.history.filter(h => !h.test && Date.parse(h.at) >= weekAgo).length;
+    add(num.format(recent), "meldingen, 7 dagen");
+    const keys = data.secrets.filter(r => r.state !== "ok").length;
+    add(num.format(keys), keys === 1 ? "sleutel vraagt aandacht" : "sleutels vragen aandacht", keys ? "alarm" : "goed");
+    const ch = data.channels, active = [ch.mail.configured && ch.mail.recipients, ch.webhook.configured, ch.siem.configured && ch.siem.enabled].filter(Boolean).length;
+    add(active + " van 3", "meldkanalen actief", active ? "" : "alarm");
+  }
+
+  function signals() {
+    const body = $("signals"); body.textContent = "";
+    for (const s of data.signals) {
+      const tr = el("tr"), what = el("td");
+      what.append(el("div", {}, s.detail));
+      if (Array.isArray(s.series)) what.append(spark(s.series, s.threshold, "Per uur, laatste 24 uur"));
+      if (Array.isArray(s.daily)) what.append(spark(s.daily, 0, "Per dag, laatste 7 dagen"));
+      if (Array.isArray(s.parts) && s.parts.length) what.append(el("div", { className: "parts" }, "Per onderdeel: " + s.parts.map(p => p.label + " " + num.format(p.count)).join(", ")));
+      if (s.id === "kosten" && Array.isArray(s.series)) what.append(spark(s.series.map(d => d.cost), 0, "Kosten per dag, laatste 15 dagen (dollar)"));
+      const state = el("td"); state.append(pill(s.state));
+      tr.append(state, el("td", {}, s.label), what); body.append(tr);
+    }
+  }
+
+  function secrets() {
+    const body = $("secrets"); body.textContent = "";
+    if (!data.secrets.length) { emptyRow(body, 5, "Het paneel heeft geen sleutels gevonden."); return; }
+    for (const r of data.secrets) {
+      const tr = el("tr"), state = el("td"); state.append(pill(r.state));
+      const name = el("td"); name.append(el("code", {}, r.name)); if (r.detail) name.append(el("div", { className: "advice" }, r.detail));
+      tr.append(state, name, el("td", {}, r.label), el("td", { className: "num" }, r.ageDays === null ? "–" : num.format(r.ageDays) + (r.ageDays === 1 ? " dag" : " dagen")), el("td", {}, r.expires || "–"));
+      body.append(tr);
+    }
+  }
+
+  function channels() {
+    const box = $("channels"); box.textContent = "";
+    const ch = data.channels;
+    $("channels-intro").textContent = data.enabled
+      ? "Meldingen staan aan, vanaf niveau " + (LEVEL[data.minSeverity] || data.minSeverity).toLowerCase() + ". Naar de SIEM gaat elke melding en elke regel van het wijzigingslogboek."
+      : "Meldingen staan uit: signalen komen alleen op deze pagina en in de geschiedenis. Zet ze aan onder Instellingen. De SIEM krijgt wel het logboek als die is ingesteld.";
+    const add = (name, state, text) => { const row = el("div", { className: "channel" }), left = el("div"); left.append(el("div", { className: "name" }, name), pill(state)); row.append(left, el("div", {}, text)); box.append(row); };
+    add("Mail", ch.mail.configured && ch.mail.recipients ? "ok" : ch.mail.problem ? "waarschuwing" : "uit",
+      ch.mail.configured ? (ch.mail.recipients ? num.format(ch.mail.recipients) + (ch.mail.recipients === 1 ? " ontvanger" : " ontvangers") + "." : "Mailserver ingesteld, maar nog geen ontvangers.") : (ch.mail.problem || "Geen mailserver ingesteld (GOVCHAT_SMTP_HOST)."));
+    add("Webhook", ch.webhook.configured ? "ok" : ch.webhook.problem ? "waarschuwing" : "uit", ch.webhook.configured ? "Naar " + ch.webhook.host + "." : (ch.webhook.problem || "Geen webhook ingesteld (GOVCHAT_ALERT_WEBHOOK_URL)."));
+    const siem = ch.siem;
+    let siemText = siem.configured ? (siem.enabled ? "Naar " + siem.target + " over " + siem.protocol.toUpperCase() + ". " : "Ingesteld (" + siem.target + "), maar doorsturen staat uit. ") : (siem.problem || "Geen SIEM ingesteld (GOVCHAT_SIEM_SYSLOG).");
+    if (siem.configured) siemText += num.format(siem.sent) + " verstuurd" + (siem.failed ? ", " + num.format(siem.failed) + " mislukt (" + siem.lastError + ")" : "") + (siem.dropped ? ", " + num.format(siem.dropped) + " overgeslagen" : "") + (siem.lastAt ? ", laatste " + fmt(siem.lastAt) : "") + ".";
+    add("SIEM", siem.configured && siem.enabled ? (siem.failed && !siem.sent ? "waarschuwing" : "ok") : siem.problem ? "waarschuwing" : "uit", siemText);
+  }
+
+  function history() {
+    const body = $("history"); body.textContent = "";
+    if (!data.history.length) { emptyRow(body, 4, "Nog geen meldingen."); return; }
+    for (const h of data.history) {
+      const tr = el("tr"), level = el("td"), msg = el("td"), out = el("td");
+      level.append(pill(h.severity === "info" ? "info" : h.severity));
+      msg.append(el("div", { className: h.severity === "ernstig" ? "ev-fail" : "" }, h.title + (h.test ? " (test)" : "")), el("div", { className: "advice" }, h.text));
+      const d = h.delivered || {};
+      out.append(el("div", { className: "delivered" }, ["mail", "webhook", "siem"].filter(k => d[k]).map(k => (k === "siem" ? "SIEM" : k[0].toUpperCase() + k.slice(1)) + ": " + d[k]).join(" · ") || "–"));
+      tr.append(el("td", {}, fmt(h.at)), level, msg, out); body.append(tr);
+    }
+  }
+
+  async function load() {
+    const state = $("state");
+    const response = await fetch(API, { cache: "no-store" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    if (!response || !response.ok) { state.hidden = false; state.textContent = body?.error?.message || "De signalen konden niet worden geladen."; return; }
+    data = body; state.hidden = true;
+    for (const id of ["summary", "signals-card", "secrets-card", "channels-card", "history-card"]) $(id).hidden = false;
+    kpis(); signals(); secrets(); channels(); history();
+  }
+
+  function textValue(row) {
+    if (row.type === "emails") return (row.value || []).join(", ");
+    if (row.type === "expiries") return Object.entries(row.value || {}).map(([k, v]) => k + "=" + v).join(", ");
+    return String(row.value ?? "");
+  }
+  function renderSettings() {
+    const box = $("fields"); box.textContent = "";
+    for (const row of settings.settings) {
+      if (row.group) box.append(el("h3", { className: "sub" }, row.group));
+      const field = el("div", { className: "field" }), id = "f-" + row.key;
+      if (row.type === "boolean") { const label = el("label", { className: "check", htmlFor: id }); label.append(el("input", { type: "checkbox", id, checked: row.value === true }), document.createTextNode(row.label)); field.append(label); }
+      else if (row.type === "choice") { const select = el("select", { id }); for (const option of row.options) select.append(el("option", { value: option, selected: option === row.value }, LEVEL[option] || option)); field.append(el("label", { htmlFor: id }, row.label), select); }
+      else if (row.type === "emails" || row.type === "expiries") field.append(el("label", { htmlFor: id }, row.label), el("textarea", { id, value: textValue(row), placeholder: row.type === "emails" ? "Bijvoorbeeld beheer@organisatie.example" : "Bijvoorbeeld AZURE_API_KEY=2027-03-31" }));
+      else field.append(el("label", { htmlFor: id }, row.label), el("input", { type: "number", id, value: row.value, min: row.min, max: row.max, step: 1 }));
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      field.append(el("span", { className: "badge " + row.source }, ORIGIN[row.source] || row.source)); box.append(field);
+    }
+    const env = settings.environmentOnly || {}, list = $("env-only"); list.textContent = "";
+    const add = (name, value) => { list.append(el("dt", {}, name), el("dd", {}, value)); };
+    const smtp = env.smtp || {};
+    add("GOVCHAT_SMTP_HOST en verwante", smtp.configured ? `${smtp.host}:${smtp.port}${smtp.secure ? " (TLS)" : " (STARTTLS)"}, afzender ${smtp.from}${smtp.user ? ", met aanmelden" : ""}.` : (smtp.problem || "Niet ingesteld: geen mail."));
+    const hook = env.webhook || {};
+    add("GOVCHAT_ALERT_WEBHOOK_URL", hook.configured ? `Naar ${hook.host}${hook.secure ? "" : " (zonder https)"}.` : (hook.problem || "Niet ingesteld: geen webhook."));
+    const siem = env.siem || {};
+    add("GOVCHAT_SIEM_SYSLOG en GOVCHAT_SIEM_PROTOCOL", siem.configured ? `${siem.target} over ${String(siem.protocol).toUpperCase()}.` : (siem.problem || "Niet ingesteld: niets naar de SIEM."));
+    add("GOVCHAT_USAGE_LITELLM_KEY", env.costKey ? "Ingesteld: het signaal kostenpiek werkt." : "Niet ingesteld: geen kostensignaal.");
+  }
+  async function loadSettings() {
+    const response = await fetch(API + "/settings", { cache: "no-store" }); settings = await response.json().catch(() => null);
+    if (response.ok) renderSettings(); else $("fields").textContent = settings?.error?.message || "Instellingen niet beschikbaar.";
+  }
+  $("settings").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {};
+    for (const row of settings.settings) {
+      const input = $("f-" + row.key);
+      overrides[row.key] = row.type === "boolean" ? input.checked : row.type === "number" ? Number(input.value) : input.value;
+    }
+    const response = await fetch(API + "/settings", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ overrides }) });
+    const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Opslaan is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("Opgeslagen.", true); load();
+  });
+  $("reset").addEventListener("click", async () => {
+    const response = await fetch(API + "/settings", { method: "DELETE" }); const body = await response.json().catch(() => null);
+    if (!response.ok) { toast(body?.error?.message || "Terugzetten is niet gelukt.", false); return; }
+    settings = body; renderSettings(); toast("De serverinstellingen gelden weer.", true); load();
+  });
+  $("test").addEventListener("click", async () => {
+    $("test").disabled = true;
+    const response = await fetch(API + "/test", { method: "POST" }).catch(() => null);
+    const body = response ? await response.json().catch(() => null) : null;
+    $("test").disabled = false;
+    if (!response || !response.ok) { toast(body?.error?.message || "De testmelding is niet verstuurd.", false); return; }
+    const d = body.alert.delivered || {};
+    const failed = Object.values(d).some(v => String(v).startsWith("mislukt"));
+    toast("Testmelding: " + Object.entries(d).map(([k, v]) => (k === "siem" ? "SIEM" : k) + " " + v).join(", ") + ".", !failed);
+    load();
+  });
+  load(); loadSettings();
+})();
+</script>
+</body>
+</html>

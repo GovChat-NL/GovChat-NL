@@ -512,6 +512,78 @@
     "GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS": {
       "soort": "getal"
     },
+    "GOVCHAT_ALERTS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ALERT_RECIPIENTS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ALERT_MIN_SEVERITY": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR": {
+      "soort": "getal"
+    },
+    "GOVCHAT_ALERT_NEW_COUNTRY_LOGIN": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ALERT_SENSITIVE_CHANGES": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ALERT_ERRORS_PER_HOUR": {
+      "soort": "getal"
+    },
+    "GOVCHAT_ALERT_FILTER_BLOCKS_PER_DAY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_ALERT_COST_FACTOR": {
+      "soort": "getal"
+    },
+    "GOVCHAT_ALERT_COOLDOWN_MINUTES": {
+      "soort": "getal"
+    },
+    "GOVCHAT_SECRET_MAX_AGE_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_SECRET_EXPIRY_WARN_DAYS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_SECRET_EXPIRY": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_SIEM_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_ALERT_WEBHOOK_URL": {
+      "soort": "url"
+    },
+    "GOVCHAT_SMTP_HOST": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_SMTP_PORT": {
+      "soort": "getal"
+    },
+    "GOVCHAT_SMTP_SECURE": {
+      "soort": "janee"
+    },
+    "GOVCHAT_SMTP_FROM": {
+      "soort": "email"
+    },
+    "GOVCHAT_SMTP_USER": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_SMTP_PASSWORD": {
+      "soort": "geheim"
+    },
+    "GOVCHAT_SMTP_ALLOW_PLAIN": {
+      "soort": "janee"
+    },
+    "GOVCHAT_SIEM_SYSLOG": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_SIEM_PROTOCOL": {
+      "soort": "tekst"
+    },
     "GOVCHAT_INSIGHTS_MONGO_URI": {
       "soort": "tekst"
     },

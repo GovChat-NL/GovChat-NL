@@ -149,3 +149,7 @@ Alleen in `.env`, met een herstart:
 ## Kaartcontouren
 
 De landcontouren komen uit Natural Earth (publiek domein). Ze staan al geprojecteerd en vereenvoudigd in `services/admin-overlay/admin/views/admin-assets/wereldkaart.json`. Pas dat bestand niet met de hand aan; maak het opnieuw met `scripts/wereldkaart-genereren.js` (de uitleg staat bovenin het script).
+
+## Meldingen
+
+Wil je een melding krijgen bij veel mislukte aanmeldingen, een aanmelding vanuit een nieuw land of een gevoelige wijziging, of het wijzigingslogboek naar de SIEM van je organisatie sturen? Dat stel je in op de pagina [Signalering](signalering.md).
