@@ -29,7 +29,7 @@ const USER_PAGES = [
 // De schermen van het beheerpaneel (zie services/admin-overlay/admin/lib/admin-navigation.js).
 const ADMIN_PAGES = ['/dashboard', '/status', '/apps-editor', '/app-access-editor', '/orchestrator-editor',
   '/help-editor', '/tour-editor', '/mededeling-editor', '/crawler-editor', '/beleidskompas-editor',
-  '/document-library', '/functionaliteiten', '/ingest-history', '/transcriptie-editor', '/vertaler-editor', '/anonimiseren-editor', '/office-editor', '/gebruik', '/waardering', '/foutmeldingen', '/beheerders', '/avg-verzoeken', '/audit'];
+  '/document-library', '/functionaliteiten', '/ingest-history', '/vector-sync', '/transcriptie-editor', '/vertaler-editor', '/anonimiseren-editor', '/office-editor', '/gebruik', '/waardering', '/foutmeldingen', '/beheerders', '/avg-verzoeken', '/audit'];
 
 const VARIANTS = [
   { id: 'licht', theme: 'light', viewport: { width: 1280, height: 800 } },

@@ -43,6 +43,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
 | Kennis en bronnen | Overheidscrawler | Toegestane bronnen, voorgestelde openbare bronnen, interval en handmatige runs |
 | Kennis en bronnen | Ingesthistorie | Alleen-lezen overzicht van de nachtelijke verwerking |
+| Kennis en bronnen | Vectordatabases | Gevulde Qdrant-collecties delen tussen prod en dev: status, schema, nu uitvoeren en terug naar de vorige versie ([uitleg](vectordatabases-synchroniseren.md)) |
 | Kennis en bronnen | Beleidskompas | Stappen, documenten, versies en publicatie |
 | Toepassingen | Functionaliteiten | Losse functionaliteiten zoals de Versimpelaar of het Beleidskompas aan- of uitzetten; zie [Functionaliteiten](functionaliteiten.md) |
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |

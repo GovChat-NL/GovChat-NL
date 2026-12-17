@@ -48,6 +48,11 @@ jobs:
             file: ./services/wetten-index/Dockerfile
             user: ''
             paths: /app/wetten_index.py
+          - name: vector-sync
+            context: ./services/vector-sync
+            file: ./services/vector-sync/Dockerfile
+            user: ''
+            paths: /app/vector_sync.py
           - name: openbesluitvorming-statistics
             context: ./services/openbesluitvorming-statistics
             file: ./services/openbesluitvorming-statistics/Dockerfile

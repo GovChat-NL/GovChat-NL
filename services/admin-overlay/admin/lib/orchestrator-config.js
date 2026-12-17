@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "omgevingsloket"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "omgevingsloket"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "omgevingsloket"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "omgevingsloket"]);
 const OMGEVINGSLOKET_MAX_RESULTS = Object.freeze({ min: 5, max: 50, default: 15 });
 
 // Omgevingsloket: omgevingsvariabelen geven de standaard, het beheerpaneel wint. De API-sleutel staat hier
