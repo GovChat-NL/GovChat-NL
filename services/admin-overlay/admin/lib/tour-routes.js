@@ -1,7 +1,7 @@
 "use strict";
 const rateLimit = require("express-rate-limit");
 const { validateOverride, MODE_CHOICES } = require("./tour");
-const { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, validateContent } = require("./tour-content");
+const { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, validateContent } = require("./tour-content");
 const { validateProgress } = require("./tour-progress");
 
 function sameOrigin(req) {
@@ -42,10 +42,11 @@ function registerTourProgressRoutes(app, { store, requireUser }) {
   });
   app.post(userPath, (req, res) => {
     if (!userId(req)) return res.status(401).json({ error: "Gebruiker niet gevonden" });
-    let progress;
-    try { progress = validateProgress(req.body); }
+    try { validateProgress(req.body); }
     catch (error) { return res.status(400).json({ error: error.message }); }
-    try { res.json(store.add(userId(req), progress)); }
+    // The store validates again; give it what the browser sent, not the normalised form
+    // (that one has done: false, which is not a valid message on its own).
+    try { res.json(store.add(userId(req), req.body)); }
     catch { res.status(503).json({ error: "Voortgang van de rondleiding kon niet worden opgeslagen" }); }
   });
 }
@@ -71,6 +72,7 @@ function registerTourRoutes(app, { store, isAuthenticated, requireAdmin, sendVie
   const contentResponse = value => ({
     ...value, defaults: DEFAULT_CONTENT, limits: LIMITS,
     steps: STEP_IDS.map(id => ({ id, label: STEP_LABELS[id] })),
+    whatsNew: WHATS_NEW_ITEMS.map(item => ({ ...item })),
   });
   app.get(contentPath, (req, res) => {
     try { res.json(contentResponse(store.readContent())); }
@@ -99,7 +101,7 @@ function registerTourRoutes(app, { store, isAuthenticated, requireAdmin, sendVie
   });
   app.delete(adminPath, (req, res) => {
     try { res.json(settingsResponse(store.reset())); }
-    catch { res.status(503).json({ error: "Reset mislukt; controleer opslag, GOVCHAT_TOUR_MODE en GOVCHAT_TOUR_QUIZ" }); }
+    catch { res.status(503).json({ error: "Reset mislukt; controleer opslag, GOVCHAT_TOUR_MODE, GOVCHAT_TOUR_QUIZ en GOVCHAT_TOUR_WHATS_NEW" }); }
   });
   // Publish the effective environment/default settings before accepting traffic.
   try { store.read(); }

@@ -25,6 +25,10 @@ De migraties draaien op volgorde van hun naam. Een migratie die al gedaan is, wo
 
 De migraties onthouden zelf niets. Of een migratie gedaan is, bepaalt het script steeds opnieuw aan de hand van de server. Zo werkt het ook als je een back-up hebt teruggezet.
 
+## Leesrechten van de repository
+
+De migratie `20261216-leesrechten-repository` doet bij elke update mee. Een server met een strenge `umask` maakt bij `git pull` nieuwe bestanden die alleen de eigenaar kan lezen, terwijl de containers ze als een andere gebruiker lezen. De migratie ziet dat en geeft de bestanden die git volgt leesrechten voor iedereen, en de mappen waarin ze staan zoekrechten. Ze haalt nooit rechten weg en raakt `.env` en andere bestanden die git niet volgt niet aan. De oude rechten staan daarna in `.leesrechten-voor.<tijd>.txt`. Je kunt de controle ook los draaien met `python3 scripts/leesrechten.py --check`.
+
 ## Terugdraaien
 
 Elke migratie zegt in zijn kop of hij terug kan (`terug: ja` of `terug: nee`) en, als dat kan, hoe. Een migratie die `.env` wijzigt, maakt vooraf een reservekopie naast het bestand. Een migratie met `terug: nee` (bijvoorbeeld een omzetting van data) kan alleen worden teruggedraaid met een back-up van vóór de update. Maak die back-up dus altijd eerst, zoals [Bijwerken](bijwerken.md) beschrijft.

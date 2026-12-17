@@ -1,0 +1,20 @@
+{
+  "id": "wetten-discover",
+  "beschrijving": "De actie discover van de wettentool komt door de hele keten. De e2e-stack bouwt geen wettenindex, dus de tool moet netjes melden dat zoeken in de index uit staat, zodat het model terugvalt op search en article.",
+  "turns": [
+    {
+      "user": "Binnen welke termijn moet iemand bezwaar maken tegen een besluit?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_wetten_tool", "arguments": { "request": "{\"action\":\"discover\",\"query\":\"termijn bezwaar besluit\"}" } }] },
+          { "text": "Zoeken in de wettenindex staat uit; ik zoek de wet daarom op naam." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_wetten_tool"],
+        "answer_contains": ["wettenindex staat uit"],
+        "stub": { "tool_result_pattern": "INDEX_DISABLED" }
+      }
+    }
+  ]
+}

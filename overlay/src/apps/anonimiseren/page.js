@@ -333,7 +333,7 @@ function render() {
     const share = progress?.totalPages ? progress.donePages / progress.totalPages : 0;
     $("busy-bar").value = progress?.step === "taalmodel" ? 60 + 40 * share : progress?.step === "tekstherkenning" ? 10 + 50 * share : record.status === "running" ? 10 : 0;
   }
-  if (record?.status === "failed") text("failed-detail", errorMessage({ code: record.error?.code }));
+  if (record?.status === "failed") text("failed-detail", errorMessage({ code: record.error?.code, reference: record.error?.reference }));
   if (record?.status === "ready") renderReview(record);
 }
 

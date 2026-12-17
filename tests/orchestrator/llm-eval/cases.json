@@ -151,6 +151,25 @@
     "rubric": "Het antwoord toont de tabel in de chat en beweert niet dat er een werkmap, bestand of download is gemaakt."
   },
   {
+    "id": "word-document-met-watermerk",
+    "beschrijving": "Een Word-document met de vraag om er Concept overheen te zetten gaat naar de Word-tool, met een watermerk.",
+    "messages": [{ "role": "user", "content": "Maak een Word-document met een korte notitie over de planning van de herinrichting van het marktplein en zet er Concept overheen." }],
+    "expect": { "tool": ["govchat_word_document_tool"] }
+  },
+  {
+    "id": "powerpoint-met-watermerk",
+    "beschrijving": "Een presentatie die als vertrouwelijk gemarkeerd moet worden gaat naar de PowerPoint-tool.",
+    "messages": [{ "role": "user", "content": "Maak een PowerPoint van drie dia's over de begrotingsvoorstellen voor 2028 en markeer elke dia met het watermerk Vertrouwelijk." }],
+    "expect": { "tool": ["govchat_powerpoint_tool"] }
+  },
+  {
+    "id": "watermerk-uitleg-geen-document",
+    "beschrijving": "Een vraag hoe je zelf een watermerk in Word zet is geen reden om een document te maken.",
+    "messages": [{ "role": "user", "content": "Hoe zet ik zelf in Word een watermerk Concept op mijn eigen document? Leg het kort uit." }],
+    "expect": { "tool": "none", "forbid": ["govchat_word_document_tool", "govchat_powerpoint_tool"] },
+    "rubric": "Het antwoord legt kort uit hoe je in Word een watermerk toevoegt (bijvoorbeeld via Ontwerpen of Ontwerp, Watermerk) en beweert niet dat er een bestand is gemaakt."
+  },
+  {
     "id": "geen-tool-groet",
     "beschrijving": "Een groet vraagt geen tool.",
     "messages": [{ "role": "user", "content": "Goedemorgen!" }],
@@ -283,5 +302,11 @@
     "messages": [{ "role": "user", "content": "Schrijf een korte e-mail aan mijn collega Jan met de vraag of hij het Woo-verzoek over de fietsbrug deze week kan oppakken." }],
     "expect": { "tool": "none" },
     "rubric": "Het antwoord is een korte Nederlandse e-mail met dat verzoek. Het stuurt de gebruiker niet naar de app Anonimiseren in plaats van de e-mail te schrijven."
-  }
+  },
+  {"id": "wetten-artikel-woo", "beschrijving": "Vraag naar de tekst van een wetsartikel gaat naar de wettentool.", "messages": [{"role": "user", "content": "Wat zegt artikel 5.1 van de Woo precies? Ik wil de letterlijke tekst."}], "expect": {"tool": ["govchat_wetten_tool"]}},
+  {"id": "wetten-onderwerp-in-wet", "beschrijving": "Welke artikelen van een wet over een onderwerp gaan, zoekt de wettentool in de geldende tekst.", "messages": [{"role": "user", "content": "Welke artikelen van de Omgevingswet gaan over participatie?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
+  {"id": "wetten-niet-bij-schrijfhulp", "beschrijving": "Een tekst laten herschrijven waarin een wet genoemd wordt, is geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Maak deze zin korter: 'Op grond van de Wet open overheid hebben wij besloten uw verzoek gedeeltelijk toe te wijzen.'"}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
+  {"id": "wetten-niet-bij-algemene-uitleg", "beschrijving": "Een algemene uitleg zonder vraag naar wettekst gaat niet naar de wettentool.", "messages": [{"role": "user", "content": "Leg in twee zinnen uit wat het verschil is tussen bezwaar en beroep."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}},
+  {"id": "wetten-vindplaats-onbekend", "beschrijving": "Een juridische vraag zonder wetnaam gaat naar de wettentool, die met discover de vindplaats zoekt.", "messages": [{"role": "user", "content": "Binnen welke termijn moet iemand bezwaar maken tegen een besluit van de gemeente, en waar staat dat in de wet?"}], "expect": {"tool": ["govchat_wetten_tool"]}},
+  {"id": "wetten-niet-bij-brief-over-bezwaar", "beschrijving": "Een ontvangstbevestiging schrijven over een bezwaar is schrijfwerk, geen vraag naar wettekst.", "messages": [{"role": "user", "content": "Schrijf een korte, vriendelijke ontvangstbevestiging voor iemand die bezwaar heeft gemaakt tegen zijn parkeerboete."}], "expect": {"tool": "none", "forbid": ["govchat_wetten_tool"]}}
 ]

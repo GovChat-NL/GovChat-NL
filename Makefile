@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env up up-n8n down logs reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1
+.PHONY: help env up up-kern opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -14,6 +14,12 @@ env: ## Create .env from .env.example if it doesn't exist yet
 up: env ## Start the full stack
 	$(COMPOSE) up -d
 
+up-kern: env ## Start alleen de kern: chat via LiteLLM, zonder n8n en bridge (zie docs/kern-en-profielen.md)
+	COMPOSE_PROFILES= LIBRECHAT_CONFIG_PATH=./librechat.kern.yaml $(COMPOSE) up -d
+
+opruimen-uitgezet: ## Toon containers van uitgezette profielen; met UITVOEREN=ja stoppen en verwijderen
+	UITVOEREN="$(UITVOEREN)" scripts/opruimen-uitgezet.sh "$(COMPOSE)"
+
 up-n8n: env ## Start only n8n and LiteLLM (to test workflows without the full UI)
 	$(COMPOSE) up -d n8n-postgres litellm-postgres litellm n8n n8n-runners
 
@@ -22,6 +28,9 @@ down: ## Stop and remove all containers and the network (keeps the data volumes 
 
 logs: ## Tail the logs of all services, or of one: make logs service=n8n
 	$(COMPOSE) logs -f $(service)
+
+referentie: ## Read-only: zoek de referentiecode uit een foutmelding op in de logregels: make referentie CODE=3f9a1c07be
+	@python3 scripts/referentie-zoeken.py "$(CODE)" --compose "$(COMPOSE)"
 
 reload-workflows: ## Re-import and publish the workflows from agents/n8n/workflows, then restart n8n
 	AGENTS_BOOTSTRAP_FORCE=true $(COMPOSE) up -d --force-recreate n8n-bootstrap
@@ -46,6 +55,20 @@ migraties: ## Run pending deployment migrations from migraties/ in order (option
 migraties-controleren: ## Read-only: show which deployment migrations are still pending (exit 1 if any)
 	python3 scripts/migraties.py controleren $(if $(FASE),--fase $(FASE))
 
+backup: ## Back-up van de draaiende installatie maken (databases, bestanden, .env); zie docs/back-up-en-herstel.md
+	COMPOSE="$(COMPOSE)" python3 scripts/backup.py maken $(if $(DOEL),--doel "$(DOEL)")
+
+restore: ## Een back-up terugzetten: make restore BACKUP=pad/naar/govchat-backup-....tar (JA=1 slaat de bevestiging over)
+	@test -n "$(BACKUP)" || { echo "Gebruik: make restore BACKUP=pad/naar/govchat-backup-JJJJMMDD-UUMMSS.tar"; exit 2; }
+	COMPOSE="$(COMPOSE)" python3 scripts/backup.py terugzetten "$(BACKUP)" $(if $(JA),--ja)
+
+backup-controleren: ## Een back-up controleren zonder iets te wijzigen: make backup-controleren BACKUP=...
+	@test -n "$(BACKUP)" || { echo "Gebruik: make backup-controleren BACKUP=pad/naar/back-up"; exit 2; }
+	python3 scripts/backup.py controleren "$(BACKUP)"
+
+hersteltest: ## Wegwerpinstallatie met verzonnen gegevens back-uppen, weggooien en terugzetten (needs Docker)
+	python3 tests/herstel/hersteltest.py
+
 rebuild-admin: ## Rebuild and restart the overlay admin
 	$(COMPOSE) up -d --build govchat-overlay-admin
 
@@ -67,6 +90,28 @@ lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (
 	node tests/orchestrator/llm-eval/run.js --static
 	node --test tests/orchestrator/llm-eval/llm-eval.test.js
 	python3 scripts/check-docs-index.py
+	python3 scripts/check-instellingen.py
+	python3 scripts/release.py check
+	python3 -m unittest tests.test_image_pins
+	@$(MAKE) --no-print-directory publiccode
+
+publiccode: ## Validate publiccode.yml with publiccode-parser (go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3)
+	@if command -v publiccode-parser >/dev/null; then publiccode-parser -no-network publiccode.yml && echo "publiccode.yml is geldig"; else echo "publiccode-parser ontbreekt: go install github.com/italia/publiccode-parser-go/v5/publiccode-parser@v5.4.3"; fi
+
+changelog: ## Rewrite the "Nog niet uitgebracht" section of CHANGELOG.md from the commits since the last release
+	python3 scripts/release.py changelog --write
+
+release-voorbereiden: ## Prepare a release on dev: make release-voorbereiden VERSIE=2027.1.0 (sets VERSION and the CHANGELOG.md section)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-voorbereiden VERSIE=2027.1.0"; exit 2; }
+	python3 scripts/release.py prepare "$(VERSIE)"
+
+release-volgende: ## After a release, on dev: make release-volgende VERSIE=2027.4.0 (VERSION becomes 2027.4.0-dev)
+	@test -n "$(VERSIE)" || { echo "Gebruik: make release-volgende VERSIE=2027.4.0"; exit 2; }
+	python3 scripts/release.py next-dev "$(VERSIE)"
+
+images-controleren: ## Check signature, provenance and SBOM of CI-built images: make images-controleren DIGESTS=image-digests.json (needs cosign and gh)
+	@test -n "$(DIGESTS)" || { echo "Gebruik: make images-controleren DIGESTS=image-digests.json"; exit 2; }
+	python3 scripts/controleer-images.py controleer --digests "$(DIGESTS)"
 
 eval-static: ## Validate the orchestrator LLM-eval cases against the workflow (no model needed)
 	node tests/orchestrator/llm-eval/run.js --static

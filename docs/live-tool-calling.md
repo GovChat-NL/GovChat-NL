@@ -187,19 +187,18 @@ after completion.
 
 ## Deployment
 
-From the GovChat-NL repository root, clone the bridge `main` branch beside this
-repository once, then use the single standard Compose file:
+From the GovChat-NL repository root, use the single standard Compose file:
 
 ```bash
-git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
 docker compose --env-file .env up -d
 docker compose --env-file .env logs -f librechat n8n-openai-bridge n8n n8n-runners
 ```
 
-Compose builds the bridge from the local `../n8n-openai-bridge-main` checkout
-when its image is missing. Keep that clone on `main`; no alternate Compose file
-or feature-branch switch is required. To rebuild after changing bridge source,
-run `docker compose --env-file .env build n8n-openai-bridge` explicitly. Keep the
+Compose builds the bridge from a fixed commit of GovChat-NL/n8n-openai-bridge
+(a Git build context in `docker-compose.yml`) when its image is missing; see
+[releases.md](releases.md#vastgepinde-images). To build your own reviewed
+checkout instead, set `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` to its path and run
+`docker compose --env-file .env build n8n-openai-bridge` explicitly. Keep the
 LibreChat `NODE_OPTIONS` preload and n8n streaming-patch mounts enabled; they
 are part of the default stack.
 
@@ -228,12 +227,13 @@ still reachable.
 LibreChat deployment configuration, its runtime overlays, n8n patches, workflows,
 and stack documentation are maintained in this monorepo. The sideband event
 producer remains in the separate `GovChat-NL/n8n-openai-bridge` repository. The
-standard stack builds the local clone of GovChat-NL's `main` branch, which
-includes the live tool-calling producer; no separate feature-branch build or
+standard stack builds a fixed commit of that repository, which includes the
+live tool-calling producer; no separate feature-branch build or
 Compose override is needed.
 
 No patch to the LibreChat source repository is needed. Keep the orchestrator
 model pointed at LiteLLM; pointing it at the bridge would recurse back to the
 same webhook. Do not stage `.env`, diagnostic-only edits, or the temporary
 `wait_test_tool` fixture in production changes. The bridge source revision used
-at deployment is the current commit checked out in `../n8n-openai-bridge-main`.
+at deployment is the commit in the default `N8N_OPENAI_BRIDGE_BUILD_CONTEXT` of
+`docker-compose.yml`, unless you override it.

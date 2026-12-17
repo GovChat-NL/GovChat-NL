@@ -1,0 +1,79 @@
+name: Images scannen
+
+# Scant elke week de images van main opnieuw op bekende kwetsbaarheden. Een
+# image dat vandaag schoon is, kan morgen een bekende kwetsbaarheid hebben,
+# ook als er niets aan de code verandert. De uitkomst gaat naar het
+# Security-tabblad, in dezelfde categorie als de scan in build.yml, zodat daar
+# altijd de laatste stand staat. Deze workflow bouwt en pusht niets.
+# tests/test_build_workflow.py controleert dat de lijst gelijk is aan build.yml.
+
+on:
+  schedule:
+    - cron: '17 5 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: images-scannen
+  cancel-in-progress: true
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  scan:
+    name: Scan ${{ matrix.image }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - admin
+          - n8n-log-pruner
+          - wetten-index
+          - openbesluitvorming-statistics
+          - openbesluitvorming-ingest
+          - document-library
+          - document-extractor
+          - tika-nl
+          - bestanden
+          - librechat-native-v0.8.8
+          - librechat-native-v0.8.9
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Imagenaam
+        id: meta
+        env:
+          IMAGE_SUFFIX: ${{ matrix.image }}
+          REPOSITORY: ${{ github.repository }}
+        run: echo "image=${REGISTRY}/${REPOSITORY,,}-${IMAGE_SUFFIX}:main" >> "$GITHUB_OUTPUT"
+
+      - name: Inloggen bij GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Scannen (Grype)
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: ${{ steps.meta.outputs.image }}
+          fail-build: false
+          output-format: sarif
+          output-file: grype.sarif
+
+      - name: Naar het Security-tabblad
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
+        with:
+          sarif_file: grype.sarif
+          category: image-${{ matrix.image }}

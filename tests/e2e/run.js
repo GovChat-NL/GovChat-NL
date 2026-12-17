@@ -5,9 +5,16 @@
  * (LibreChat, bridge, n8n, LiteLLM, tools) en controleert de uitkomst.
  *
  *   node tests/e2e/run.js up      stack starten
+ *   node tests/e2e/run.js rook    rooktest: containers, overlaybestanden, rechtenfouten
  *   node tests/e2e/run.js test    scenario's draaien en rapport schrijven
+ *   node tests/e2e/run.js browser browsertest: inloggen, startscherm, rondleiding, bestandskaart
+ *   node tests/e2e/run.js toegankelijkheid
+ *                                 axe, toetsenbord en herschikken op startscherm, chat, apps en beheerpaneel
+ *   node tests/e2e/run.js avg     AVG-verzoek: export en verwijdering van een testgebruiker
  *   node tests/e2e/run.js down    stack en gegevens verwijderen
- *   node tests/e2e/run.js all     up, test en down achter elkaar
+ *   node tests/e2e/run.js all     up, rook, test, browser, toegankelijkheid, avg en down achter elkaar
+ *   node tests/e2e/run.js kern    alleen de kern starten, een vraag stellen, controleren
+ *                                 dat de rest niet draait, en weer verwijderen
  *
  * Zie tests/e2e/README.md.
  */
@@ -16,9 +23,13 @@ const { randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { runAvg } = require('./lib/avg');
+const { loadPlaywright, runBrowser } = require('./lib/browser');
 const { evaluateTurn, validateScenario } = require('./lib/checks');
 const { createClient } = require('./lib/librechat');
+const { runSmoke } = require('./lib/rook');
 const { createScrubber, findLeaks } = require('./lib/scrub');
+const { runAccessibility } = require('./lib/toegankelijkheid');
 const stack = require('./lib/stack');
 const { secretNames } = require('./make-env');
 
@@ -101,7 +112,7 @@ async function runScenario(scenario, client, runMode) {
     if (!result.completed) break;
   }
   const complete = turns.length === scenario.turns.length;
-  return { id: scenario.id, beschrijving: scenario.beschrijving, ok: complete && turns.every((turn) => turn.ok), turns };
+  return { id: scenario.id, beschrijving: scenario.beschrijving, ok: complete && turns.every((turn) => turn.ok), turns, conversationId };
 }
 
 function markdown(report) {
@@ -178,27 +189,181 @@ async function test(p, env) {
   return report.passed === report.total ? 0 : 1;
 }
 
+/** Schrijft het verslag van de rooktest of de browsertest en geeft de exitcode. */
+function checksReport(p, env, name, title, checks) {
+  const lines = [`## ${title}`, '', '| Controle | Uitkomst | Toelichting |', '|---|---|---|'];
+  for (const item of checks) {
+    lines.push(`| ${item.check} | ${item.ok ? 'geslaagd' : 'MISLUKT'} | ${String(item.detail || '').replace(/[`\n|]/g, ' ').slice(0, 1200)} |`);
+  }
+  const summary = `${lines.join('\n')}\n`;
+  const secrets = secretsOf(env);
+  const leaked = writeOutputs(p.outputDir, { [`${name}.md`]: summary }, secrets);
+  process.stdout.write(`\n${createScrubber(secrets)(summary)}`);
+  if (leaked.length) {
+    console.error(`Eindcontrole mislukt: geheime waarde gevonden in de uitvoer (${leaked.join(', ')}).`);
+    return 3;
+  }
+  return checks.every((item) => item.ok) ? 0 : 1;
+}
+
+async function smoke(p, env) {
+  const checks = await runSmoke({
+    baseUrl: stack.BASE_URL,
+    repoRoot: stack.REPO_ROOT,
+    containers: async () => stack.containers(),
+    logs: async (service) => stack.serviceLogs(p.envFile, service),
+    waitHealthy: () => stack.waitHealthy(),
+  });
+  const code = checksReport(p, env, 'rook', `Rooktest van de stack (LibreChat ${stack.librechatVersion()})`, checks);
+  if (code !== 0) stack.collectLogs({ envFile: p.envFile, scrub: createScrubber(secretsOf(env)), targetDir: path.join(p.outputDir, 'logboeken') });
+  return code;
+}
+
+/** Laat het nepmodel een Word-document maken, voor de bestandskaart in de browsertest. */
+async function officeConversation(env) {
+  const scenario = loadScenarios().find((item) => item.id === 'word-document')
+    || JSON.parse(fs.readFileSync(path.join(__dirname, 'scenarios', 'word-document.json'), 'utf8'));
+  const client = createClient({ baseUrl: stack.BASE_URL });
+  await client.login(env.DEV_SEED_ADMIN_EMAIL, env.DEV_SEED_ADMIN_PASSWORD);
+  const result = await runScenario(scenario, client, 'stub');
+  if (!result.ok) throw new Error('het nepmodel kon geen Word-document laten maken (zie scenario word-document)');
+  return result.conversationId;
+}
+
+async function browserTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('Browsertest overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  let conversation = null;
+  const checks = [];
+  try {
+    conversation = await officeConversation(env);
+  } catch (error) {
+    checks.push({ check: 'Word-document laten maken voor de bestandskaart', ok: false, detail: error.message });
+  }
+  checks.push(...await runBrowser({
+    baseUrl: stack.BASE_URL, email: env.DEV_SEED_ADMIN_EMAIL, password: env.DEV_SEED_ADMIN_PASSWORD,
+    outputDir: p.outputDir, officeConversation: conversation,
+  }));
+  return checksReport(p, env, 'browser', `Browsertest (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
+/** Toegankelijkheidstoets op de draaiende stack; zie lib/toegankelijkheid.js en docs/toegankelijkheid.md. */
+async function accessibilityTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('Toegankelijkheidstoets overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  const { chromium } = loadPlaywright();
+  const checks = await runAccessibility({
+    chromium,
+    baseUrl: stack.BASE_URL,
+    userLogin: async (page) => {
+      await page.goto('/login', { waitUntil: 'domcontentloaded' });
+      await page.locator('input[name="email"], #email').first().fill(env.DEV_SEED_ADMIN_EMAIL);
+      await page.locator('input[name="password"], #password').first().fill(env.DEV_SEED_ADMIN_PASSWORD);
+      await page.locator('button[type="submit"]').first().click();
+      await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+    },
+    adminUrl: `http://127.0.0.1:${env.GOVCHAT_OVERLAY_ADMIN_PORT || '3002'}`,
+    adminPassword: env.GOVCHAT_ADMIN_PASSWORD,
+    outputDir: p.outputDir,
+  });
+  return checksReport(p, env, 'toegankelijkheid', `Toegankelijkheid (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
+/**
+ * De kern: een vraag gaat van LibreChat rechtstreeks via LiteLLM naar het model,
+ * en wat niet tot de kern hoort, draait niet. Zie docs/kern-en-profielen.md.
+ */
+async function kernTest(p, env) {
+  const checks = [];
+  const runMode = mode();
+  try {
+    const client = createClient({ baseUrl: stack.BASE_URL, endpoint: 'govchat' });
+    await client.login(env.DEV_SEED_ADMIN_EMAIL, env.DEV_SEED_ADMIN_PASSWORD);
+    const marker = `E2E-${randomUUID()}`;
+    const answer = 'De kern geeft antwoord zonder n8n en zonder bridge.';
+    const turn = { user: 'Wat is de hoofdstad van Nederland?', stub: { steps: [{ text: answer }] }, expect: { tools: [] } };
+    let requests = [];
+    if (runMode === 'stub') {
+      await stub('/__e2e/reset', {});
+      await stub('/__e2e/script', { match: marker, steps: turn.stub.steps, asides: [TITLE_ASIDE] });
+    }
+    const result = await client.chat({ text: runMode === 'stub' ? `${turn.user} [${marker}]` : turn.user, model: stack.KERN_MODEL });
+    if (runMode === 'stub') {
+      requests = (await stub('/__e2e/requests')).requests.filter((request) => request.matched === marker || request.unsupported);
+      checks.push({ check: 'vraag ging rechtstreeks naar het model (chat completions, niet via n8n)',
+        ok: requests.some((request) => /\/chat\/completions$/.test(request.path)) && !requests.some((request) => /\/responses$/.test(request.path)),
+        detail: requests.map((request) => request.path).join(', ') });
+    }
+    for (const item of evaluateTurn({ turn, result, requests, mode: runMode, expectedText: runMode === 'stub' ? answer : null })) {
+      checks.push({ ...item, check: `antwoord: ${item.check}` });
+    }
+  } catch (error) {
+    checks.push({ check: 'vraag gesteld aan de kern', ok: false, detail: error.message });
+  }
+
+  const allowed = new Set(stack.kernServices(p.envFile));
+  const forbidden = stack.NOT_IN_KERN.filter((name) => allowed.has(name));
+  checks.push({ check: 'Compose rekent geen uitgeschakeld onderdeel tot de kern', ok: forbidden.length === 0, detail: forbidden.join(', ') });
+  const present = stack.containers();
+  const services = new Set(present.map((item) => item.service));
+  for (const name of stack.NOT_IN_KERN) {
+    checks.push({ check: `draait niet: ${name}`, ok: !services.has(name), detail: 'er bestaat een container voor dit onderdeel' });
+  }
+  const extra = [...services].filter((name) => !allowed.has(name));
+  checks.push({ check: 'alleen kernonderdelen hebben een container', ok: extra.length === 0, detail: extra.join(', ') });
+  for (const name of ['librechat', 'librechat-proxy', 'mongodb', 'litellm', 'govchat-retention']) {
+    const container = present.find((item) => item.service === name);
+    checks.push({ check: `draait: ${name}`, ok: Boolean(container && container.state.Running && container.restarts === 0),
+      detail: container ? `status ${container.state.Status}, ${container.restarts} herstarts` : 'geen container' });
+  }
+  const code = checksReport(p, env, 'kern', `Kern zonder n8n en bridge (LibreChat ${stack.librechatVersion()})`, checks);
+  if (code !== 0) stack.collectLogs({ envFile: p.envFile, scrub: createScrubber(secretsOf(env)), targetDir: path.join(p.outputDir, 'logboeken') });
+  return code;
+}
+
+async function avgTest(p, env) {
+  if (mode() !== 'stub') {
+    console.log('AVG-test overgeslagen: die draait alleen met het nepmodel.');
+    return 0;
+  }
+  const checks = await runAvg({ baseUrl: stack.BASE_URL, adminUrl: stack.ADMIN_URL, env, stub });
+  return checksReport(p, env, 'avg', `AVG-verzoek: export en verwijdering (LibreChat ${stack.librechatVersion()})`, checks);
+}
+
 async function main(command) {
+  if (command === 'kern') process.env.E2E_STACK = 'kern';
   const p = stack.paths();
   if (command === 'down') {
     stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
     return 0;
   }
-  if (!['up', 'test', 'all'].includes(command)) {
-    console.error('Gebruik: node tests/e2e/run.js <up|test|down|all>');
+  if (!['up', 'rook', 'test', 'browser', 'toegankelijkheid', 'avg', 'all', 'kern'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|toegankelijkheid|avg|down|all|kern>');
     return 2;
   }
   const env = ensureEnv(p);
   const scrub = createScrubber(secretsOf(env));
   let code = 0;
   try {
-    if (command !== 'test') await stack.up({ envFile: p.envFile, scrub, env, budgetUsd: budgetUsd() });
-    if (command !== 'up') code = await test(p, env);
+    if (command === 'kern') {
+      await stack.up({ envFile: p.envFile, scrub, env, budgetUsd: budgetUsd() });
+      code = await kernTest(p, env);
+    }
+    if (command === 'up' || command === 'all') await stack.up({ envFile: p.envFile, scrub, env, budgetUsd: budgetUsd() });
+    if (command === 'rook' || command === 'all') code = Math.max(code, await smoke(p, env));
+    if (command === 'test' || command === 'all') code = Math.max(code, await test(p, env));
+    if (command === 'browser' || command === 'all') code = Math.max(code, await browserTest(p, env));
+    if (command === 'toegankelijkheid' || command === 'all') code = Math.max(code, await accessibilityTest(p, env));
+    if (command === 'avg' || command === 'all') code = Math.max(code, await avgTest(p, env));
   } catch (error) {
     console.error(scrub(`Fout: ${error.message}`));
     code = 1;
   } finally {
-    if (command === 'all' && process.env.E2E_KEEP_STACK !== 'true') stack.down({ envFile: p.envFile, workDir: p.workDir, scrub });
+    if ((command === 'all' || command === 'kern') && process.env.E2E_KEEP_STACK !== 'true') stack.down({ envFile: p.envFile, workDir: p.workDir, scrub });
   }
   return code;
 }
@@ -207,4 +372,4 @@ if (require.main === module) {
   main(process.argv[2]).then((code) => { process.exitCode = code; });
 }
 
-module.exports = { loadScenarios, markdown, secretsOf, writeOutputs };
+module.exports = { kernTest, loadScenarios, markdown, secretsOf, writeOutputs };

@@ -9,6 +9,8 @@
 
 const NAV_MARKER = "<!--admin-nav-->";
 const STYLESHEET = "admin.css";
+// Koppelt labels aan invoervelden die de editors zonder for/id opbouwen (zie het bestand zelf).
+const FORM_LABELS_SCRIPT = "form-labels.js";
 
 const ICONS = {
   home: "m2.25 12 8.954-8.955a1.126 1.126 0 0 1 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75",
@@ -28,6 +30,11 @@ const ICONS = {
   lock: "M16.5 10.5V6.75a4.5 4.5 0 1 0-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 0 0 2.25-2.25v-6.75a2.25 2.25 0 0 0-2.25-2.25H6.75a2.25 2.25 0 0 0-2.25 2.25v6.75a2.25 2.25 0 0 0 2.25 2.25Z",
   list: "M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm-.375 5.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z",
   map: "M9 6.75V15m6-6v8.25m.503 3.498 4.875-2.437c.381-.19.622-.58.622-1.006V4.82c0-.836-.88-1.38-1.628-1.006l-3.869 1.934c-.317.159-.69.159-1.006 0L9.503 3.252a1.125 1.125 0 0 0-1.006 0L3.622 5.689C3.24 5.88 3 6.27 3 6.695V19.18c0 .836.88 1.38 1.628 1.006l3.869-1.934c.317-.159.69-.159 1.006 0l4.994 2.497c.317.158.69.158 1.006 0Z",
+  thumb: "M6.633 10.25c.806 0 1.533-.446 2.031-1.08a9.041 9.041 0 0 1 2.861-2.4c.723-.384 1.35-.956 1.653-1.715a4.498 4.498 0 0 0 .322-1.672V2.75a.75.75 0 0 1 .75-.75 2.25 2.25 0 0 1 2.25 2.25c0 1.152-.26 2.243-.723 3.218-.266.558.107 1.282.725 1.282m0 0h3.126c1.026 0 1.945.694 2.054 1.715.045.422.068.85.068 1.285a11.95 11.95 0 0 1-2.649 7.521c-.388.482-.987.729-1.605.729H13.48c-.483 0-.964-.078-1.423-.23l-3.114-1.04a4.501 4.501 0 0 0-1.423-.23H5.904m10.598-9.75H14.25M5.904 18.5c.083.205.173.405.27.602.197.4-.078.898-.523.898h-.908c-.889 0-1.713-.518-1.972-1.368a12 12 0 0 1-.521-3.507c0-1.553.295-3.036.831-4.398C3.387 9.953 4.167 9.5 5 9.5h1.053c.472 0 .745.556.5.96a8.958 8.958 0 0 0-1.302 4.665c0 1.194.232 2.333.654 3.375Z",
+  chart: "M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z",
+  search: "m21 21-5.197-5.197m0 0A7.5 7.5 0 1 0 5.196 5.196a7.5 7.5 0 0 0 10.607 10.607Z",
+  shield: "M9 12.75 11.25 15 15 9.75m-3-7.036A11.959 11.959 0 0 1 3.598 6 11.99 11.99 0 0 0 3 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285Z",
+  users: "M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z",
   logout: "M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9",
 };
 
@@ -53,13 +60,21 @@ const NAV_GROUPS = [
     { page: "beleidskompas-editor", label: "Beleidskompas", icon: "compass" },
   ] },
   { label: "Toepassingen", items: [
+    { page: "functionaliteiten", label: "Functionaliteiten", icon: "grid" },
     { page: "transcriptie-editor", label: "Transcriptie", icon: "mic" },
     { page: "vertaler-editor", label: "Vertaler", icon: "language" },
     { page: "anonimiseren-editor", label: "Anonimiseren", icon: "eyeslash" },
     { page: "office-editor", label: "Office-documenten", icon: "document" },
   ] },
+  { label: "Inzicht", items: [
+    { page: "gebruik", label: "Gebruik", icon: "chart" },
+    { page: "waardering", label: "Waardering", icon: "thumb" },
+    { page: "foutmeldingen", label: "Foutmeldingen", icon: "search" },
+  ] },
   { label: "Toegang en controle", items: [
     { page: "app-access-editor", label: "Toegang tot apps", icon: "lock" },
+    { page: "avg-verzoeken", label: "AVG-verzoeken", icon: "shield" },
+    { page: "beheerders", label: "Beheerders en rollen", icon: "users" },
     { page: "audit", label: "Wijzigingslogboek", icon: "list" },
   ] },
 ];
@@ -73,13 +88,27 @@ function link(item, activePage) {
   return `<a href="${item.page}"${current}>${icon(item.icon)}<span>${item.label}</span></a>`;
 }
 
-/** Zijbalk voor de pagina die bij `viewName` hoort (bijv. "dashboard.html"). */
-function renderAdminNav(viewName = "") {
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]);
+}
+
+/**
+ * Zijbalk voor de pagina die bij `viewName` hoort (bijv. "dashboard.html").
+ * `version` is de tekst uit lib/version.js; zonder versie blijft de regel weg.
+ * `visible(page)` bepaalt welke pagina's de beheerder ziet (standaard alle);
+ * `account` ({ name, roles }) toont wie er is aangemeld.
+ */
+function renderAdminNav(viewName = "", { version = "", visible = () => true, account = null } = {}) {
   const activePage = String(viewName).replace(/\.html$/, "");
   const groups = NAV_GROUPS.map(group => {
+    const items = group.items.filter(item => visible(item.page));
+    if (!items.length) return "";
     const heading = group.label ? `<p class="admin-nav-heading">${group.label}</p>` : "";
-    return `<div class="admin-nav-group">${heading}${group.items.map(item => link(item, activePage)).join("")}</div>`;
+    return `<div class="admin-nav-group">${heading}${items.map(item => link(item, activePage)).join("")}</div>`;
   }).join("");
+  const who = account && account.name
+    ? `<p class="admin-nav-account"><span class="admin-nav-account-name">${escapeHtml(account.name)}</span>${account.roles && account.roles.length ? `<span class="admin-nav-account-roles">${escapeHtml(account.roles.join(", "))}</span>` : ""}</p>`
+    : "";
   return [
     '<a class="admin-skip" href="#inhoud">Naar de inhoud</a>',
     '<aside class="admin-side">',
@@ -87,18 +116,52 @@ function renderAdminNav(viewName = "") {
     '<input type="checkbox" id="admin-menu-toggle" class="admin-menu-toggle" aria-label="Menu tonen of verbergen">',
     '<label for="admin-menu-toggle" class="admin-menu-button" aria-hidden="true">Menu</label>',
     `<nav class="admin-nav" aria-label="Beheer">${groups}`,
-    `<div class="admin-nav-group admin-nav-end"><a href="logout">${icon("logout")}<span>Uitloggen</span></a></div>`,
+    `<div class="admin-nav-group admin-nav-end">${who}<a href="logout">${icon("logout")}<span>Uitloggen</span></a>`,
+    version ? `<p class="admin-nav-version">Versie ${escapeHtml(version)}</p>` : "",
+    "</div>",
     "</nav>",
     "</aside>",
   ].join("");
 }
 
-/** Vervangt de markering in een view; views zonder markering blijven ongewijzigd. */
-function applyAdminShell(html, viewName) {
-  return html.includes(NAV_MARKER) ? html.replace(NAV_MARKER, () => renderAdminNav(viewName)) : html;
+// Tegels op het overzicht naar pagina's die de beheerder niet ziet, verdwijnen;
+// een groep zonder tegels ook.
+function hideOverviewTiles(html, visible) {
+  return html.replace(/<section class="overview-section">[\s\S]*?<\/section>/g, (section) => {
+    let had = 0, kept = 0;
+    const next = section.replace(/<article class="tile">[\s\S]*?<\/article>/g, (tile) => {
+      had++;
+      const page = (tile.match(/<a href="([a-z-]+)"/) || [])[1];
+      if (page && !visible(page)) return "";
+      kept++;
+      return tile;
+    });
+    return had && !kept ? "" : next;
+  });
 }
 
-/** Alleen het vaste, niet-gevoelige stijlbestand van het paneel; ook nodig op de inlogpagina. */
+const READ_ONLY_NOTICE = '<p class="notice admin-readonly" role="note">Je kunt deze pagina bekijken, maar je rol geeft geen rechten om hier iets te wijzigen. Opslaan wordt geweigerd.</p>';
+
+/**
+ * Vervangt de markering in een view; views zonder markering blijven ongewijzigd.
+ * Met `readOnly` komt bovenaan de inhoud een melding dat de pagina alleen te lezen is.
+ */
+function applyAdminShell(html, viewName, options = {}) {
+  if (!html.includes(NAV_MARKER)) return html;
+  const script = `<script src="admin-assets/${FORM_LABELS_SCRIPT}" defer></script>`;
+  let out = html.replace(NAV_MARKER, () => renderAdminNav(viewName, options) + script);
+  if (options.readOnly) {
+    out = out.replace(/(<main\b[^>]*\bid="inhoud"[^>]*>)/, (match) => match + READ_ONLY_NOTICE);
+  }
+  // Zonder rolinformatie (oude aanroepen, tests) mag alles: dat was het gedrag met één wachtwoord.
+  const editable = Array.isArray(options.editable) ? options.editable : ["algemeen", "teksten", "apps", "beheer"];
+  const classes = ["admin", ...(options.readOnly ? ["admin-alleen-lezen"] : []), ...editable.map(area => `mag-${area}`)];
+  out = out.replace(/<body class="admin"/, () => `<body class="${classes.join(" ")}"`);
+  if (options.visible) out = hideOverviewTiles(out, options.visible);
+  return out;
+}
+
+/** Alleen de vaste, niet-gevoelige bestanden van het paneel: het stijlbestand (ook nodig op de inlogpagina) en het labelscript. */
 function registerAdminAssetRoutes(app, { directory }) {
   const path = require("node:path");
   const stylesheet = path.join(directory, STYLESHEET);
@@ -107,6 +170,12 @@ function registerAdminAssetRoutes(app, { directory }) {
     res.set("X-Content-Type-Options", "nosniff");
     res.type("text/css; charset=utf-8").sendFile(stylesheet);
   });
+  const formLabels = path.join(directory, FORM_LABELS_SCRIPT);
+  app.get(`/admin-assets/${FORM_LABELS_SCRIPT}`, (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.set("X-Content-Type-Options", "nosniff");
+    res.type("text/javascript; charset=utf-8").sendFile(formLabels);
+  });
 }
 
-module.exports = { NAV_MARKER, NAV_GROUPS, renderAdminNav, applyAdminShell, registerAdminAssetRoutes };
+module.exports = { FORM_LABELS_SCRIPT, NAV_MARKER, NAV_GROUPS, renderAdminNav, applyAdminShell, registerAdminAssetRoutes };

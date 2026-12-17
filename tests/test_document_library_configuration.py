@@ -151,7 +151,7 @@ class DocumentLibraryComposeTests(unittest.TestCase):
         self.assertTrue(service["build"]["context"].replace("\\", "/").endswith("/services/document-library"))
         self.assertEqual(service["build"]["dockerfile"], "Dockerfile")
         dockerfile = (ROOT / "services/document-library/Dockerfile").read_text()
-        self.assertIn("FROM python:3.14.4-slim@sha256:2ca02f32b4d9d893863367ce07ec1972819f476dd38d8612f2a9cb6a41cbb727", dockerfile)
+        self.assertIn("FROM python:3.14.11-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e", dockerfile)
 
     def test_healthy_existing_dependencies_and_authenticated_health(self):
         services = self.config(OVERLAY)["services"]

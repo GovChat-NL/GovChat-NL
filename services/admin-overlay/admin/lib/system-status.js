@@ -5,6 +5,7 @@
 // mee naar de browser.
 const fs = require('fs');
 const path = require('path');
+const { readVersion, versionLabel } = require('./version');
 
 const TIMEOUT_MS = 4000;
 const CACHE_MS = 15000;
@@ -80,6 +81,28 @@ function storageCheck(dataDir) {
   }
 }
 
+// `make backup` (scripts/backup.py) schrijft na elke geslaagde back-up dit bestand in de
+// opslagmap van het beheerpaneel. Zonder bestand gebruikt de server die back-up niet
+// en tonen we de regel niet. Zie docs/back-up-en-herstel.md.
+const BACKUP_STATUS_FILE = 'backup-status.json';
+const BACKUP_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
+function backupCheck(dataDir, nowMs) {
+  if (!dataDir) return null;
+  const file = path.join(dataDir, BACKUP_STATUS_FILE);
+  if (!fs.existsSync(file)) return null;
+  let status = null;
+  try { status = JSON.parse(fs.readFileSync(file, 'utf8')); } catch { /* onleesbaar; zie hieronder */ }
+  const base = { id: 'backup', name: 'Back-up', needed: 'Zonder recente back-up kun je na een storing of fout gegevens kwijtraken.', ms: null };
+  const made = Date.parse(status?.laatste || '');
+  if (!Number.isFinite(made)) return { ...base, state: 'onbekend', detail: 'Het statusbestand van de back-up is onleesbaar' };
+  const hours = Math.max(0, Math.floor((nowMs - made) / 3600000));
+  const age = hours < 1 ? 'minder dan een uur geleden' : hours < 48 ? `${hours} uur geleden` : `${Math.floor(hours / 24)} dagen geleden`;
+  const encrypted = status.versleuteld ? 'versleuteld' : 'niet versleuteld';
+  if (nowMs - made > BACKUP_MAX_AGE_MS) return { ...base, state: 'storing', detail: `De laatste back-up is van ${age}; dat is ouder dan twee dagen` };
+  return { ...base, state: 'ok', detail: `Laatste back-up ${age} (${encrypted})` };
+}
+
 function summarize(items) {
   const down = items.filter(item => item.state === 'storing').length;
   const unknown = items.filter(item => item.state === 'onbekend').length;
@@ -88,12 +111,18 @@ function summarize(items) {
   return { state: 'ok', text: 'Alle onderdelen zijn bereikbaar' };
 }
 
-function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS } = {}) {
+function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS, version = readVersion } = {}) {
   let cached = null, running = null;
   async function run() {
     const items = await Promise.all(components(env).map(component => probe(component, fetchImpl, now)));
     items.push(storageCheck(dataDir));
-    return { checkedAt: new Date(now()).toISOString(), summary: summarize(items), components: items };
+    const backup = backupCheck(dataDir, now());
+    if (backup) items.push(backup);
+    const info = version();
+    return {
+      checkedAt: new Date(now()).toISOString(), summary: summarize(items), components: items,
+      version: { label: versionLabel(info), version: info?.version || null, development: Boolean(info?.development) },
+    };
   }
   /** Eén controle tegelijk; een verse uitkomst wordt kort hergebruikt. */
   async function check({ fresh = false } = {}) {
@@ -116,4 +145,4 @@ function registerSystemStatusRoutes(app, { status, requireAdmin, isAuthenticated
   });
 }
 
-module.exports = { components, createSystemStatus, registerSystemStatusRoutes, summarize, TIMEOUT_MS };
+module.exports = { backupCheck, components, createSystemStatus, registerSystemStatusRoutes, summarize, TIMEOUT_MS };

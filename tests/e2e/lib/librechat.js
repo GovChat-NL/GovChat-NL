@@ -89,7 +89,12 @@ async function request(url, options, timeoutMs) {
   return response;
 }
 
-function createClient({ baseUrl, endpoint = 'govchat-orchestrator', timeoutMs = 180000 }) {
+// Statussen waarmee een nog niet gereed chatendpoint een verzoek weigert.
+const NOT_READY = new Set([502, 503, 504]);
+const CHAT_ATTEMPTS = 12;
+const CHAT_RETRY_MS = 5000;
+
+function createClient({ baseUrl, endpoint = 'govchat-orchestrator', timeoutMs = 180000, retryMs = CHAT_RETRY_MS }) {
   const headers = { 'content-type': 'application/json', 'user-agent': USER_AGENT };
 
   async function login(email, password) {
@@ -115,8 +120,17 @@ function createClient({ baseUrl, endpoint = 'govchat-orchestrator', timeoutMs = 
       parentMessageId: parentMessageId || ROOT_MESSAGE, conversationId,
       messageId: randomUUID(), isRegenerate: false, isContinued: false, files: [],
     };
-    let response = await request(`${baseUrl}/api/agents/chat/${endpoint}`,
-      { method: 'POST', headers, body: JSON.stringify(payload) }, timeoutMs);
+    // Vlak na het starten kan LibreChat al /api/config geven terwijl het chatendpoint
+    // nog 502, 503 of 504 antwoordt. Zo'n verzoek is niet aangenomen; opnieuw
+    // proberen is dan veilig. Na een minuut telt het als echte fout.
+    let response;
+    for (let attempt = 1; ; attempt += 1) {
+      response = await request(`${baseUrl}/api/agents/chat/${endpoint}`,
+        { method: 'POST', headers, body: JSON.stringify(payload) }, timeoutMs);
+      if (!NOT_READY.has(response.status) || attempt >= CHAT_ATTEMPTS) break;
+      console.log(`Chatendpoint nog niet klaar (status ${response.status}); over ${retryMs / 1000} seconden opnieuw.`);
+      await new Promise((resolve) => setTimeout(resolve, retryMs));
+    }
     if (response.status !== 200) throw new Error(`Chatverzoek geweigerd (status ${response.status})`);
     if (response.type.includes('application/json')) {
       const admission = JSON.parse(response.body);
@@ -128,7 +142,10 @@ function createClient({ baseUrl, endpoint = 'govchat-orchestrator', timeoutMs = 
     return summarize(parseEvents(response.body));
   }
 
-  return { login, chat };
+  /** De Authorization-header van de aangemelde gebruiker, voor routes van het beheerpaneel. */
+  const authorization = () => headers.authorization || '';
+
+  return { login, chat, authorization };
 }
 
 module.exports = { ROOT_MESSAGE, createClient, parseEvents, summarize };

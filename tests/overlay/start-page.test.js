@@ -144,7 +144,11 @@ test('example questions are escaped, limited to six and only shown with the ques
 });
 
 test('recent work comes from the offered apps only, newest first, and never blocks the page', async () => {
-  const now = Date.now(), hour = 3600000;
+  // Vast op het middaguur van vandaag: met de echte klok valt "twee uur geleden"
+  // tussen middernacht en twee uur 's nachts op gisteren.
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  const now = noon.getTime(), hour = 3600000;
   const responses = {
     '/api/convos?limit=10': { conversations: [
       { conversationId: 'c-1', title: 'Conceptbrief', updatedAt: new Date(now - hour).toISOString(), endpoint: 'agents' },

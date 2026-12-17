@@ -1,0 +1,22 @@
+{
+  "id": "wetten-tool",
+  "beschrijving": "De wettentool haalt de geldende tekst van een artikel op uit het Basiswettenbestand en het resultaat komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Wat zegt artikel 5.1 van de Woo?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_wetten_tool", "arguments": { "request": "{\"action\":\"article\",\"law\":\"Woo\",\"article\":\"5.1\"}" } }] },
+          { "text": "Artikel 5.1 van de Wet open overheid staat op {{tool.article.link}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_wetten_tool"],
+        "forbid": ["govchat_chart_tool"],
+        "answer_contains": ["https://wetten.overheid.nl/jci1.3:c:BWBR0045754&artikel=5.1"],
+        "stub": { "tool_result_pattern": "Het openbaar maken van informatie" },
+        "model": { "answer_pattern": "wetten\\.overheid\\.nl" }
+      }
+    }
+  ]
+}

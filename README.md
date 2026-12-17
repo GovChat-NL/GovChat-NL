@@ -41,7 +41,8 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
-| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie | [Office-documenten laten maken](docs/office-documenten.md) |
+| Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
+| Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept* | [Office-documenten laten maken](docs/office-documenten.md) |
 | Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document | [documenten in de chat](docs/chat-document-context.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
@@ -78,15 +79,21 @@ Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord 
 
 ### Beheer
 
-Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in **GovChat Admin**. Hoe dat paneel is ingedeeld, staat in [het beheerpaneel](docs/beheerpaneel.md). De volgorde is: eerst GovChat Admin, dan de omgevingsvariabele, dan de standaard van GovChat-NL.
+Hoe GovChat-NL is opgezet, wie wat doet (functioneel beheerder, technisch beheerder, FG, CISO en AI-officer) en hoe een nieuwe functionaliteit via toetsing en een eigen [uitrolrepository](docs/uitrolrepository.md) bij je in gebruik komt, staat in [hoe het werkt](docs/hoe-het-werkt.md). De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt) zet het beheerpaneel scherm voor scherm en alle omgevingsvariabelen bij elkaar.
+
+Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast aan te passen in **GovChat Admin**. Hoe dat paneel is ingedeeld, staat in [het beheerpaneel](docs/beheerpaneel.md). Na de installatie laat het blok **Inrichting** op het overzicht zien wat nog op de standaard staat (zie [eerste stap na de installatie](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting)). De volgorde is: eerst GovChat Admin, dan de omgevingsvariabele, dan de standaard van GovChat-NL.
 
 - **De assistent**: [naam in de chat](docs/orchestrator-display-name.md), [masterprompt](docs/orchestrator-prompt-management.md), [modelkeuze](docs/orchestrator-model-choice.md) en [beschrijvingen van hulpmiddelen](docs/tool-description-overrides.md).
 - **Huisstijl en teksten**: [branding](docs/BRANDING.md), [linkpreviews](docs/LINK_PREVIEWS.md), de [waarschuwing onder de chatinvoer](docs/chat-disclaimer.md), de [handleiding voor gebruikers](docs/configurable-manual.md) en de [Nederlandse vertalingen](docs/TRANSLATIONS.md).
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
-- **Bewaartermijnen**: [bewaarbeleid](docs/retention-policy.md).
-- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, en de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md).
-- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
-- **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken tussen servers](docs/instellingen-vergelijken.md).
+- **Kennisbronnen**: [voorgestelde openbare bronnen voor de crawler](docs/overheidscrawler-bronnen.md), zoals het Algoritmekader.
+- **Bewaartermijnen en AVG**: [bewaarbeleid](docs/retention-policy.md) en [AVG-verzoeken](docs/avg-verzoeken.md): alle gegevens van één medewerker exporteren of verwijderen.
+- **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
+- **Kwaliteit volgen**: een [overzicht van de waardering](docs/inzicht-waardering.md) van antwoorden per week, model, app en hulpmiddel, zonder gespreksinhoud.
+- **Verantwoorden**: een [maandoverzicht van gebruik en kosten](docs/inzicht-gebruik.md) met actieve gebruikers, gesprekken, apps, hulpmiddelen en kosten per model, te downloaden als CSV.
+- **Fouten terugvinden**: elke foutmelding heeft een [referentiecode](docs/referentiecodes.md) die de helpdesk opzoekt in GovChat Admin of met `make referentie CODE=…`.
+- **Toegang en controle**: [toegang tot apps](docs/toegang-tot-apps.md) per groep of gebruiker, de [statuspagina](docs/statuspagina.md), [metrics voor de eigen monitoring](docs/monitoring.md) en het [wijzigingslogboek](docs/wijzigingslogboek.md).
+- **Op de server**: [interne tokens](docs/interne-tokens.md), [serverspecifieke instellingen](docs/serverspecifieke-instellingen.md), [workflows gericht laden](docs/workflows-gericht-laden.md) en [instellingen vergelijken en overzetten tussen servers](docs/instellingen-vergelijken.md).
 
 ## Hoe zit het in elkaar?
 
@@ -137,19 +144,13 @@ Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/
 
 ## Hoe installeer je het?
 
-GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. De stappen hieronder brengen je van een lege machine naar een werkende chat. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. Draait jouw organisatie Kubernetes volgens Haven, gebruik dan de Helm-chart; zie [GovChat-NL op Kubernetes](docs/kubernetes.md). De stappen hieronder brengen je van een lege machine naar een werkende chat met Docker Compose. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
 
 ### Snel starten
 
 Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-plugin, `git`, `make` en internettoegang. Bij de eerste start bouwt Compose een paar images zelf; dat duurt enkele minuten.
 
-1. **Haal de GovChat-bridge op** naast deze repository:
-
-   ```sh
-   git clone --depth 1 --branch main https://github.com/GovChat-NL/n8n-openai-bridge.git ../n8n-openai-bridge-main
-   ```
-
-2. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
+1. **Maak de datamap aan.** De standaardplek is `/opt/librechat`; een andere plek stel je in met `GOVCHAT_DATA_ROOT`.
 
    ```sh
    sudo mkdir -p /opt/librechat/{data/mongodb,data/meilisearch,data/redis,data/litellm-postgres,uploads,logs/n8n,images,overlay/data,overlay/publish}
@@ -157,7 +158,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    Met het optionele profiel `rag` komt daar `data/pgvector` bij. De gegevens van n8n en Qdrant staan in Docker-volumes en niet in deze map.
 
-3. **Maak een `.env`** met `make env` (kopieert [`.env.example`](.env.example); een bestaande `.env` blijft staan) en vul de waarden hieronder in. Deel of commit dit bestand nooit.
+2. **Maak een `.env`** met `make env` (kopieert [`.env.example`](.env.example); een bestaande `.env` blijft staan) en vul de waarden hieronder in. Deel of commit dit bestand nooit.
 
    Zet eerst `PUBLIC_BASE_URL` op het adres waarop gebruikers de chat openen, bijvoorbeeld `http://servernaam:3080`. De chat weigert elk ander adres. Laat je de standaardwaarde staan, dan werkt alleen `http://localhost:3080` op de server zelf of via een SSH-tunnel.
 
@@ -175,27 +176,29 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
 
    **Sluit een taalmodel aan.** De meegeleverde [`litellm/config.yaml`](litellm/config.yaml) gaat uit van Azure OpenAI: vul `AZURE_OPENAI_API_BASE` en `AZURE_OPENAI_API_KEY` in. Heet je deployment anders dan in dat bestand of gebruik je een andere aanbieder, pas dan de regels `model:` aan. Laat de namen onder `model_name` staan (zoals `govchat-default` en `govchat-versimpelaar`), want de chat en de apps verwijzen ernaar.
 
-   Draai daarna `scripts/migrate-function-tokens.sh`. Dat geeft elke interne functie een eigen token; zie [interne tokens](docs/interne-tokens.md).
+   Draai daarna `make migraties FASE=voor-start`. Dat geeft elke interne functie een eigen token (zie [interne tokens](docs/interne-tokens.md)) en maakt de bestanden van de repository leesbaar voor de containers, ook als je server een strenge `umask` gebruikt (zie [Migraties](docs/migraties.md)).
 
    Bewaar `N8N_ENCRYPTION_KEY` en `CREDS_KEY` op een veilige plek: zonder die sleutels zijn opgeslagen inloggegevens na een herstel niet meer te lezen.
 
-4. **Regel hoe de eerste gebruiker inlogt.** Standaard staan registreren en inloggen met e-mail en wachtwoord uit. Zonder SSO kan dan niemand inloggen. Kies één van deze twee:
+3. **Regel hoe de eerste gebruiker inlogt.** Standaard staan registreren en inloggen met e-mail en wachtwoord uit. Zonder SSO kan dan niemand inloggen. Kies één van deze twee:
 
    - **Lokaal uitproberen:** zet `DEV_SEED_ADMIN_ENABLED='true'` en kies een eigen `DEV_SEED_ADMIN_EMAIL` en `DEV_SEED_ADMIN_PASSWORD`. Bij het starten wordt die gebruiker aangemaakt. Zolang deze instelling aan staat, kan iedereen die de chat bereikt een account registreren. Gebruik dit dus niet in productie.
    - **Met de accounts van de organisatie:** richt SSO in met Microsoft Entra ID en vul `ENTRA_TENANT_ID`, `OPENID_CLIENT_ID`, `OPENID_CLIENT_SECRET` en `OPENID_SESSION_SECRET` in. Zie [SSO-configuratie](https://govchat-nl.github.io/docs/handleidingen/sso-configuratie) en [deploymentconfiguratie](docs/deployment-configuration.md).
 
-5. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
+4. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
 
    ```sh
    docker compose --env-file .env config --quiet
    docker compose --env-file .env --profile admin-overlay up -d
    ```
 
-   Het eerste commando controleert alleen of de Compose-bestanden geldig zijn. Het merkt niet of een geheim leeg is; loop de tabel uit stap 3 dus zelf na.
+   Het eerste commando controleert alleen of de Compose-bestanden geldig zijn. Het merkt niet of een geheim leeg is; loop de tabel uit stap 2 dus zelf na.
 
    Zonder `--profile admin-overlay` starten de chat, n8n, LiteLLM en het beheerpaneel van LibreChat wel, maar GovChat Admin niet. Dan werken de apps niet, en ook niet de hulpmiddelen die via GovChat Admin lopen, zoals grafieken, diagrammen en Office-documenten. `make up` start zonder dit profiel.
 
-6. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
+   Wil je alleen chatten, zonder n8n, de bridge, Tika en Qdrant? Start dan de kern met `make up-kern`, of zet in `.env` `COMPOSE_PROFILES=` en `LIBRECHAT_CONFIG_PATH='./librechat.kern.yaml'`. Welke profielen er zijn en hoe je onderdelen los aanzet, staat in [Kern en profielen](docs/kern-en-profielen.md). Functionaliteiten zoals de Versimpelaar en het Beleidskompas zet je aan met `GOVCHAT_FUNCTIONALITEITEN` of in GovChat Admin → Functionaliteiten; een nieuwe installatie begint met alles uit. Zie [Functionaliteiten](docs/functionaliteiten.md).
+
+5. **Open de chat** op het adres uit `PUBLIC_BASE_URL` (standaard `http://localhost:3080`; de poort stel je in met `LC_PORT`).
 
 De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont ze allemaal.
 
@@ -203,7 +206,7 @@ De [`Makefile`](Makefile) bundelt de gebruikelijke commando's; `make help` toont
 
 | Ingang | Standaardadres | Waarvoor |
 | --- | --- | --- |
-| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met alleen het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`. Draait alleen met het profiel `admin-overlay`. |
+| GovChat Admin | `http://127.0.0.1:3002` (`GOVCHAT_OVERLAY_ADMIN_PORT`) | De assistent, de apps, de kennisbank en de bewaartermijnen. Inloggen met het wachtwoord uit `GOVCHAT_ADMIN_PASSWORD`, of met een eigen account en rol via de identiteitsprovider (zie [beheerders en rollen](docs/beheerders-en-rollen.md)). Draait alleen met het profiel `admin-overlay`. |
 | Beheerpaneel van LibreChat | `http://127.0.0.1:3100` (`ADMIN_PANEL_PORT`) | Gebruikers en instellingen van LibreChat zelf. Inloggen met een LibreChat-account met beheerrechten; de eerste gebruiker die wordt aangemaakt krijgt die. |
 | LiteLLM | `http://127.0.0.1:4000` (`LITELLM_PORT`) | Modellen, sleutels en verbruik. Inloggen met `LITELLM_UI_USERNAME` en `LITELLM_UI_PASSWORD`. |
 | n8n | standaard geen adres; met het optionele [`docker-compose.management.yml`](docker-compose.management.yml) op `http://127.0.0.1:5678` (`N8N_MANAGEMENT_PORT`) | Workflows en agents bekijken en aanpassen. Inloggen met `N8N_OWNER_EMAIL` en `N8N_OWNER_PASSWORD`. |
@@ -214,9 +217,10 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 
 - **HTTPS en toegang.** Zet een reverse proxy met TLS voor de chat en publiceer databases, n8n en LiteLLM niet op het internet. Zie [deploymentconfiguratie](docs/deployment-configuration.md) en [nginx-beveiliging](docs/nginx-security.md).
 - **Aanmelden.** Gebruik SSO en zet de testgebruiker uit (`DEV_SEED_ADMIN_ENABLED='false'`).
-- **Back-ups.** Maak back-ups van de datamap (`GOVCHAT_DATA_ROOT`), van de Docker-volumes `n8n-postgres-data`, `n8n-data`, `qdrant-storage` en `openbesluitvorming-ingest-state`, en van `.env` met daarin `N8N_ENCRYPTION_KEY` en `CREDS_KEY`. Test of je ze kunt terugzetten.
-- **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt.
-- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
+- **Back-ups.** Plan `make backup` elke nacht in, versleutel met `GOVCHAT_BACKUP_GPG_RECIPIENT` en kopieer de back-up naar een plek buiten de server. `make restore` zet een complete installatie terug. Zie [back-up en herstel](docs/back-up-en-herstel.md).
+- **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt. Het [compliancepakket](docs/compliance/README.md) bevat sjablonen voor de DPIA, het verwerkingsregister, het Algoritmeregister en de BIO2, met de feiten van GovChat-NL al ingevuld.
+- **Versies.** Elke uitgebrachte versie heeft een nummer zoals `2027.1.0`, releasenotes en een sectie in het [wijzigingsoverzicht](CHANGELOG.md). Hoe dat werkt en welke versies beveiligingsfixes krijgen, staat in [Versies en releases](docs/releases.md) en [SECURITY.md](SECURITY.md#ondersteunde-versies).
+- **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen; die images zijn ondertekend en hebben een SBOM, en je controleert ze met `make images-controleren`. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 
 ## In de praktijk
@@ -227,14 +231,18 @@ De Provincie Limburg deelt haar Data Protection Impact Assessment (DPIA) als voo
 
 ## Meedoen
 
-- **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance).
+- **Meepraten.** Een stuurgroep van overheidsorganisaties bepaalt de koers; elke organisatie heeft één stem. Hoe dat werkt en hoe je aansluit, staat bij [governance](https://govchat-nl.github.io/docs/visie/governance). Wie maintainer is, hoe besluiten vallen, hoe een grote wijziging wordt besproken en hoe het roadmapoverleg werkt, staat in [GOVERNANCE.md](GOVERNANCE.md) en [MAINTAINERS.md](MAINTAINERS.md).
 - **Zien wat er komt.** De [roadmap](https://govchat-nl.github.io/docs/visie/roadmap) laat zien waar de community aan werkt.
-- **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
+- **Elkaar vinden.** Op de website staat [wie GovChat-NL gebruikt](https://govchat-nl.github.io/docs/community/wie-gebruikt-govchat-nl), verschijnt bij elke versie een [releasebericht](https://govchat-nl.github.io/nieuws) en staan de [community-bijeenkomsten](https://govchat-nl.github.io/docs/community/bijeenkomsten) met een demo en het roadmapoverleg, elk kwartaal.
+- **Bijdragen.** Maak een branch vanaf `dev` en open een pull request naar `dev`. Lees eerst [bijdragen](CONTRIBUTING.md) en de [werkregels](AGENTS.md), en voor een nieuw hulpmiddel of een nieuwe koppeling [bijdragen aan agents en workflows](agents/CONTRIBUTING.md).
+- **Vragen en meldingen.** Stel een vraag in [Discussions](https://github.com/govchat-nl/govchat-nl/discussions) en meld een fout of wens met [een issueformulier](https://github.com/govchat-nl/govchat-nl/issues/new/choose). Iedereen die meedoet, houdt zich aan de [gedragscode](CODE_OF_CONDUCT.md).
 - **Een kwetsbaarheid melden.** Doe dat volgens [SECURITY.md](SECURITY.md), niet in een openbaar issue.
 
 ## Documentatie
 
 - [Overzicht van alle documentatie](docs/README.md), ingedeeld per lezer en onderwerp
+- [Hoe het werkt, en waarom zo](docs/hoe-het-werkt.md): de opzet, de rollen, de uitrol en de versies
+- [Beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/hoe-het-werkt): het beheerpaneel scherm voor scherm, alle omgevingsvariabelen en de deploymentopties
 - [Website](https://govchat-nl.github.io/), met de [architectuur](https://govchat-nl.github.io/docs/architectuur/librechat), de [omgevingsvariabelen](https://govchat-nl.github.io/docs/handleidingen/librechat-omgevingsvariabelen) en de [snelle start](https://govchat-nl.github.io/docs/handleidingen/librechat-pre-release)
 - [Kwaliteit en beveiliging van de repository](docs/kwaliteit-en-beveiliging.md)
 - [LibreChat-overrides](docs/OVERRIDES.md)
@@ -253,6 +261,7 @@ op de EUPL-1.2 staan in [`REUSE.toml`](REUSE.toml) en de licentieteksten in [`LI
 - `agents/` valt onder Apache-2.0, omdat die map uit een eigen repository met die licentie komt.
 - Het Nederlandse OCR-taalmodel in `services/tika/` valt onder Apache-2.0 (tesseract-ocr/tessdata).
 - De patches in `overlay/native/` passen LibreChat aan en vallen onder de MIT-licentie van LibreChat.
+- De [gedragscode](CODE_OF_CONDUCT.md) is een bewerking van de Contributor Covenant en valt onder CC BY 4.0.
 - De bestanden `scripts/n8n-*.patched.js` zijn aangepaste n8n-bestanden en vallen onder de
   Sustainable Use License van n8n. Die staat gebruik binnen de eigen organisatie toe, maar beperkt commercieel aanbieden.
 

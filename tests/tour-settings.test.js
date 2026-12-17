@@ -15,31 +15,35 @@ function tempStore(env = {}) {
   return { root, store: createTourStore({ dataDir: root, publishDir: path.join(root, "publish"), env }) };
 }
 
-test("default is a tour on first use with questions; environment and admin override take precedence in that order", t => {
+test("default is a tour on first use with questions and what is new; environment and admin override take precedence in that order", t => {
   const env = {};
   const { root, store } = tempStore(env);
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  assert.deepEqual(store.read(), { version: 1, mode: "first-use", quiz: true, sources: { mode: "default", quiz: "default" } });
+  assert.deepEqual(store.read(), { version: 1, mode: "first-use", quiz: true, whatsNew: true, sources: { mode: "default", quiz: "default", whatsNew: "default" } });
   env.GOVCHAT_TOUR_MODE = " On-Request ";
   env.GOVCHAT_TOUR_QUIZ = "false";
-  assert.deepEqual(store.read(), { version: 1, mode: "on-request", quiz: false, sources: { mode: "environment", quiz: "environment" } });
+  env.GOVCHAT_TOUR_WHATS_NEW = " False ";
+  assert.deepEqual(store.read(), { version: 1, mode: "on-request", quiz: false, whatsNew: false, sources: { mode: "environment", quiz: "environment", whatsNew: "environment" } });
   // An override of one setting leaves the other following the environment.
-  assert.deepEqual(store.save({ quiz: true }), { version: 1, mode: "on-request", quiz: true, sources: { mode: "environment", quiz: "admin" } });
-  assert.deepEqual(store.save({ mode: "off" }), { version: 1, mode: "off", quiz: true, sources: { mode: "admin", quiz: "admin" } });
+  assert.deepEqual(store.save({ quiz: true }), { version: 1, mode: "on-request", quiz: true, whatsNew: false, sources: { mode: "environment", quiz: "admin", whatsNew: "environment" } });
+  assert.deepEqual(store.save({ mode: "off" }), { version: 1, mode: "off", quiz: true, whatsNew: false, sources: { mode: "admin", quiz: "admin", whatsNew: "environment" } });
+  assert.deepEqual(store.save({ whatsNew: true }), { version: 1, mode: "off", quiz: true, whatsNew: true, sources: { mode: "admin", quiz: "admin", whatsNew: "admin" } });
   env.GOVCHAT_TOUR_MODE = "first-use";
   assert.equal(store.read().mode, "off", "admin wins over a changed environment");
-  assert.deepEqual(store.reset(), { version: 1, mode: "first-use", quiz: false, sources: { mode: "environment", quiz: "environment" } });
-  env.GOVCHAT_TOUR_MODE = "  "; env.GOVCHAT_TOUR_QUIZ = "";
-  assert.deepEqual(store.read().sources, { mode: "default", quiz: "default" });
+  assert.deepEqual(store.reset(), { version: 1, mode: "first-use", quiz: false, whatsNew: false, sources: { mode: "environment", quiz: "environment", whatsNew: "environment" } });
+  env.GOVCHAT_TOUR_MODE = "  "; env.GOVCHAT_TOUR_QUIZ = ""; env.GOVCHAT_TOUR_WHATS_NEW = "";
+  assert.deepEqual(store.read().sources, { mode: "default", quiz: "default", whatsNew: "default" });
 });
 
 test("invalid values are rejected instead of silently replaced", () => {
   assert.throws(() => settingsFromEnv({ GOVCHAT_TOUR_MODE: "altijd" }), /first-use, on-request, off/);
   assert.throws(() => settingsFromEnv({ GOVCHAT_TOUR_QUIZ: "ja" }), /GOVCHAT_TOUR_QUIZ/);
-  for (const value of [null, [], {}, { mode: "aan" }, { quiz: "true" }, { mode: "off", extra: 1 }, "off"]) {
+  assert.throws(() => settingsFromEnv({ GOVCHAT_TOUR_WHATS_NEW: "aan" }), /GOVCHAT_TOUR_WHATS_NEW/);
+  for (const value of [null, [], {}, { mode: "aan" }, { quiz: "true" }, { whatsNew: 1 }, { mode: "off", extra: 1 }, "off"]) {
     assert.throws(() => validateOverride(value), undefined, JSON.stringify(value));
   }
   assert.deepEqual(validateOverride({ mode: "OFF", quiz: false }), { mode: "off", quiz: false });
+  assert.deepEqual(validateOverride({ whatsNew: false }), { whatsNew: false });
 });
 
 test("only effective values and their origin are published; the override stays private", t => {
@@ -47,7 +51,7 @@ test("only effective values and their origin are published; the override stays p
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   store.save({ quiz: false });
   const published = JSON.parse(fs.readFileSync(store.publicFilename, "utf8"));
-  assert.deepEqual(published, { version: 1, mode: "on-request", quiz: false, sources: { mode: "environment", quiz: "admin" } });
+  assert.deepEqual(published, { version: 1, mode: "on-request", quiz: false, whatsNew: true, sources: { mode: "environment", quiz: "admin", whatsNew: "default" } });
   assert.deepEqual(JSON.parse(fs.readFileSync(store.filename, "utf8")), { version: 1, quiz: false });
   assert.equal(fs.statSync(store.filename).mode & 0o777, 0o600);
   assert.ok(!store.filename.startsWith(path.dirname(store.publicFilename) + path.sep));
@@ -60,7 +64,7 @@ test("a damaged override is an error, not a silent fall back; reset repairs it",
   store.save({ quiz: false });
   fs.writeFileSync(path.join(root, "private", "tour.json"), '{"version":1,"mode":"altijd"}');
   assert.throws(() => store.read(), /herstel of reset/);
-  assert.deepEqual(store.reset().sources, { mode: "default", quiz: "default" });
+  assert.deepEqual(store.reset().sources, { mode: "default", quiz: "default", whatsNew: "default" });
 });
 
 test("the store refuses symlinked storage", t => {
@@ -74,7 +78,7 @@ test("the store refuses symlinked storage", t => {
   assert.throws(() => store.save({ mode: "off" }), /symlink/);
 });
 
-test("admin routes require a session, block cross-site writes and only accept the two settings", async t => {
+test("admin routes require a session, block cross-site writes and only accept the three settings", async t => {
   const { root, store } = tempStore({});
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   let authenticated = false;
@@ -100,12 +104,14 @@ test("admin routes require a session, block cross-site writes and only accept th
   assert.equal((await post({ mode: "soms" })).status, 400);
   assert.equal((await post({})).status, 400);
   assert.equal((await fetch(base, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "mode=off" })).status, 415);
-  const saved = await post({ mode: "on-request", quiz: false });
+  assert.equal((await post({ whatsNew: "ja" })).status, 400);
+  const saved = await post({ mode: "on-request", quiz: false, whatsNew: false });
   assert.equal(saved.status, 200);
-  assert.deepEqual((await saved.json()).sources, { mode: "admin", quiz: "admin" });
+  assert.deepEqual((await saved.json()).sources, { mode: "admin", quiz: "admin", whatsNew: "admin" });
   const reset = await (await fetch(base, { method: "DELETE" })).json();
   assert.equal(reset.mode, "first-use");
   assert.equal(reset.quiz, true);
+  assert.equal(reset.whatsNew, true);
 });
 
 test("own texts are validated strictly, stored privately and published as one set", t => {

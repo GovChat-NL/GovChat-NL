@@ -30,10 +30,12 @@
   </div>
   <h1>GovChat-<b>NL</b> Admin</h1>
   <p class="sub">Log in om de configuratie te beheren</p>
-  <form method="POST" action="login">
+  {{oidc}}
+  <p class="login-or"{{orHidden}}>of met het gedeelde wachtwoord</p>
+  <form method="POST" action="login"{{formHidden}}>
     <label for="password">Wachtwoord</label>
-    <input type="password" id="password" name="password" placeholder="Voer het beheerderswachtwoord in" required autofocus>
-    <button class="btn btn-primary" type="submit">Inloggen</button>
+    <input type="password" id="password" name="password" placeholder="Voer het beheerderswachtwoord in" required{{autofocus}}>
+    <button class="btn {{passwordButton}}" type="submit">Inloggen</button>
   </form>
   {{error}}
   <div class="footer">GovChat-NL &middot; alleen voor beheerders</div>

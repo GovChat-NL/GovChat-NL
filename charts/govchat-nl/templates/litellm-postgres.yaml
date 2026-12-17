@@ -1,0 +1,20 @@
+{{- define "govchat.probes.litellmPostgres" -}}
+readinessProbe:
+  exec: {command: [pg_isready, -U, litellm, -d, litellm]}
+  periodSeconds: 10
+  timeoutSeconds: 5
+livenessProbe:
+  exec: {command: [pg_isready, -U, litellm, -d, litellm]}
+  periodSeconds: 30
+  timeoutSeconds: 5
+  failureThreshold: 5
+{{- end -}}
+{{- define "govchat.extraEnv.postgres" -}}
+# Een submap: een nieuw volume bevat vaak al lost+found, en dan weigert initdb.
+- name: PGDATA
+  value: /var/lib/postgresql/data/pgdata
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "litellmPostgres" "name" "litellm-postgres" "kind" "StatefulSet"
+      "ports" (list (dict "name" "postgres" "port" 5432))
+      "probes" (include "govchat.probes.litellmPostgres" .)
+      "extraEnv" (include "govchat.extraEnv.postgres" .)) }}

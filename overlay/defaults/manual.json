@@ -253,7 +253,7 @@
         {
           "id": "tools-word-document",
           "title": "Word-documenten laten maken",
-          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
+          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een Word-document voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een memo of notitie in Word. Het document verschijnt als bestandskaart in het gesprek. Klik op de kaart om de inhoud te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze punten een memo in Word, met een korte aanleiding, een tabel met de cijfers en een advies.</p><p>Heeft je organisatie sjablonen ingesteld, dan gebruikt de assistent een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen document zonder sjabloon.</p><h3>Een watermerk</h3><p>Wil je dat iedereen die het document later ziet, weet dat het een concept is? Vraag dan om een watermerk, bijvoorbeeld: <em>zet er Concept overheen</em> of <em>met het watermerk Vertrouwelijk</em>. De tekst komt dan schuin over elke pagina. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een document zonder watermerk als je dat niet wilt. In Word haal je het watermerk weg via <strong>Ontwerpen → Watermerk → Watermerk verwijderen</strong>.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je het document deelt of vaststelt: de tekst is door AI opgesteld.</p>",
           "requires": [],
           "rights": [],
           "related": [],
@@ -269,7 +269,7 @@
         {
           "id": "tools-powerpoint",
           "title": "PowerPoint-presentaties laten maken",
-          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
+          "content": "<p>Als je beheerder dit heeft aangezet, kan de assistent een PowerPoint-presentatie voor je maken. Vraag er uitdrukkelijk om, bijvoorbeeld om een presentatie of dia's over een onderwerp. De presentatie verschijnt als bestandskaart in het gesprek. Klik op de kaart om de dia's te bekijken en het bestand te downloaden.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Maak van deze notitie een PowerPoint van vijf dia's voor de raadscommissie: aanleiding, stand van zaken, planning, kosten en advies.</p><p>Elke kop wordt een dia. Een lange lijst gaat verder op een volgende dia en een tabel krijgt een eigen dia. Heeft je organisatie sjablonen ingesteld, dan krijgen de dia's de huisstijl van een passend sjabloon. Je kunt ook zelf een sjabloon bij naam noemen. De beheerder kan een sjabloon verplicht stellen; dan maakt de assistent geen presentatie zonder sjabloon.</p><h3>Een watermerk</h3><p>Vraag om een watermerk als iedereen moet zien dat het een concept is, bijvoorbeeld: <em>zet er Concept overheen</em>. De tekst komt dan doorzichtig en schuin over elke dia. Je beheerder kan instellen dat er standaard een watermerk op staat; vraag om een presentatie zonder watermerk als je dat niet wilt. In PowerPoint is het watermerk een tekstvak met de naam Watermerk op elke dia, dat je kunt verwijderen.</p><p>Alleen jij kunt het bestand openen. Het wordt standaard na 24 uur verwijderd; je beheerder kan een andere termijn instellen. Daarna werkt de kaart in het gesprek niet meer. Download het bestand dus meteen als je het wilt bewaren. Controleer de inhoud voordat je de presentatie gebruikt of deelt: de tekst is door AI opgesteld.</p>",
           "requires": [],
           "rights": [],
           "related": [],
@@ -451,6 +451,25 @@
           "related": [],
           "items": [],
           "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "tools-wetten",
+          "title": "Geldende wetten en regelingen opzoeken",
+          "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold. Weet je niet in welke wet iets staat? Stel dan gewoon je vraag, bijvoorbeeld binnen welke termijn iemand bezwaar kan maken. Als je organisatie de wettenindex heeft aangezet, zoekt de assistent eerst welke artikelen erover gaan en haalt hij daarna de geldende tekst van die artikelen op. Zonder wettenindex vraagt hij je zo nodig om de naam van de wet.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><p>Binnen welke termijn moet iemand bezwaar maken tegen een besluit, en waar staat dat?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Gemeentelijke en provinciale verordeningen, rechtspraak en wetsvoorstellen zitten niet in deze bron. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
+          "requires": [
+            "wetten"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "wetten-opzoeken",
+            "wettenbank",
+            "wetsartikel",
+            "basiswettenbestand"
+          ],
           "codes": [],
           "messages": []
         },
@@ -1046,7 +1065,7 @@
     {
       "id": "problemen",
       "title": "Problemen oplossen",
-      "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
+      "content": "<p>Zoek hieronder het probleem dat je herkent. Controleer eerst of een opdracht nog loopt voordat je opnieuw verstuurt. Noteer bij een aanhoudende fout het tijdstip, het onderdeel en de zichtbare melding, zonder gevoelige chatinhoud mee te sturen. Staat er een referentiecode onder de melding (tien tekens, bijvoorbeeld 3f9a1c07be), noem die dan: daarmee vindt de helpdesk precies jouw fout terug.</p><p>Je kunt de assistent vragen de handleiding te raadplegen voor een foutcode, als zijn handleidingtool werkt. Bij een storing in de chat zelf gebruik je de helpdeskroute.</p>",
       "requires": [],
       "rights": [],
       "related": [],
@@ -1054,7 +1073,7 @@
         {
           "id": "probleem-algemeen",
           "title": "Onbekende fout of vastgelopen scherm",
-          "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
+          "content": "<p>Controleer eerst of je netwerkverbinding werkt en of de opdracht nog loopt. Bewaar alleen niet-gevoelige concepttekst als dat volgens beleid mag. Opnieuw laden of aanmelden kan helpen, maar garandeert niets en kan invoer verliezen.</p><p>Bij een onbekende melding: noteer tijdstip, onderdeel, foutcode en een korte niet-gevoelige beschrijving. Staat er een referentiecode onder de melding, neem die dan over. De code zegt niets over jou of je gesprek; hij wijst alleen het verzoek aan dat misging. Meld het via de afgesproken helpdeskroute. Stuur nooit een wachtwoord, sessiecookie, toegangstoken of volledige gevoelige bijlage mee.</p>",
           "requires": [],
           "rights": [],
           "related": [
@@ -1320,7 +1339,7 @@
         {
           "id": "rondleiding",
           "title": "Rondleiding opnieuw bekijken",
-          "content": "<p>Bij je eerste bezoek kan {{APP_NAME}} een korte rondleiding tonen. Die wijst de belangrijkste knoppen aan, zoals het invoerveld, de modelkeuze, je eerdere gesprekken, de apps en deze handleiding. Je kunt de rondleiding op elk moment overslaan. Je krijgt haar één keer, ook als je op een ander apparaat werkt.</p><p>Komt er later een functie bij, of krijg jij een functie erbij, dan zie je alleen daarover een korte uitleg met het label <strong>Nieuw</strong>.</p><p>Aan het einde kunnen een paar korte vragen over werken met AI volgen. Ze helpen je onthouden dat een antwoord een voorstel is dat je zelf controleert, en dat jij verantwoordelijk blijft voor wat je ermee doet. Je antwoorden worden niet bewaard.</p><p>Wil je de rondleiding nog eens zien? Klik hieronder op <strong>Rondleiding starten</strong>, of kies <strong>Rondleiding</strong> bovenaan deze handleiding of in het accountmenu. Staat die keuze er niet, dan heeft je organisatie de rondleiding uitgezet.</p>",
+          "content": "<p>Bij je eerste bezoek kan {{APP_NAME}} een korte rondleiding tonen. Die wijst de belangrijkste knoppen aan, zoals het invoerveld, de modelkeuze, je eerdere gesprekken, de apps en deze handleiding. Je kunt de rondleiding op elk moment overslaan. Je krijgt haar één keer, ook als je op een ander apparaat werkt.</p><p>Komt er later een functie bij, of krijg jij een functie erbij, dan zie je alleen daarover een korte uitleg met het label <strong>Nieuw</strong>.</p><p>Na een update laat {{APP_NAME}} je één keer zien wat er nieuw is, maar alleen wat jij kunt gebruiken. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Klik op <strong>Zet in het invoerveld</strong> om de vraag te proberen: je kunt hem eerst aanpassen en verstuurt hem zelf. Er wordt niets vanzelf verstuurd.</p><p>Aan het einde kunnen een paar korte vragen over werken met AI volgen. Ze helpen je onthouden dat een antwoord een voorstel is dat je zelf controleert, en dat jij verantwoordelijk blijft voor wat je ermee doet. Je antwoorden worden niet bewaard.</p><p>Wil je de rondleiding nog eens zien? Klik hieronder op <strong>Rondleiding starten</strong>, of kies <strong>Rondleiding</strong> bovenaan deze handleiding of in het accountmenu. Staat die keuze er niet, dan heeft je organisatie de rondleiding uitgezet.</p>",
           "requires": [],
           "rights": [],
           "related": [
@@ -1328,6 +1347,29 @@
           ],
           "items": [],
           "aliases": [],
+          "codes": [],
+          "messages": []
+        },
+        {
+          "id": "meer-leren-over-ai",
+          "title": "Meer leren over AI",
+          "content": "<p>Werken met AI leer je vooral door het te doen, maar een korte cursus helpt om de kansen en de risico's beter te zien. Je organisatie heeft hieronder leeraanbod over AI op een rij gezet. Het gaat om e-learnings, webinars of cursussen van andere aanbieders, bijvoorbeeld de RijksAcademie voor Digitalisering en Informatisering Overheid (RADIO), of om een interne cursus.</p><p>Een link opent in een nieuw tabblad. {{APP_NAME}} stuurt geen gegevens over jou mee en houdt niet bij welke cursus je volgt. Moet je je aanmelden, dan doe je dat bij de aanbieder zelf.</p><p>Je ziet dezelfde lijst ook aan het einde van de rondleiding.</p>",
+          "requires": [
+            "learning"
+          ],
+          "rights": [],
+          "related": [
+            "rondleiding"
+          ],
+          "items": [],
+          "aliases": [
+            "cursus",
+            "e-learning",
+            "training",
+            "AI-geletterdheid",
+            "leeraanbod",
+            "opleiding"
+          ],
           "codes": [],
           "messages": []
         }
@@ -4854,6 +4896,23 @@
           ]
         },
         {
+          "id": "err-index_unavailable",
+          "title": "Melding bij de gevraagde productactie: INDEX_UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: INDEX_UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INDEX_UNAVAILABLE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-input_length",
           "title": "Melding bij de gevraagde productactie: INPUT_LENGTH",
           "content": "<p>Herkenbare melding/code: INPUT_LENGTH</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
@@ -5570,6 +5629,23 @@
           "aliases": [],
           "codes": [
             "unavailable"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unavailable-eb0be6d6",
+          "title": "Melding bij de gevraagde productactie: UNAVAILABLE",
+          "content": "<p>Herkenbare melding/code: UNAVAILABLE</p><h3>Betekenis</h3><p>Een netwerkverbinding, stream of achterliggende service kon de taak niet afronden. Dat kan tijdelijk zijn en bewijst niet dat de gebruiker verkeerde inhoud heeft aangeleverd.</p><h3>Wat kun je doen?</h3><p>Controleer of de opdracht nog loopt en wacht even. Probeer één noodzakelijke opdracht opnieuw als dat veilig kan. Bewaar geen gevoelige logs; meld aanhoudend falen met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer proxy, servicebereikbaarheid, timeout, parsergezondheid en leveranciersstatus. Een gedeeltelijk antwoord mag niet als volledig resultaat worden gepresenteerd.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UNAVAILABLE"
           ],
           "messages": [],
           "requires": [],
@@ -10236,6 +10312,23 @@
           ]
         },
         {
+          "id": "err-index_disabled",
+          "title": "Melding bij de gevraagde productactie: INDEX_DISABLED",
+          "content": "<p>Herkenbare melding/code: INDEX_DISABLED</p><h3>Betekenis</h3><p>De tool of de benodigde configuratie is niet beschikbaar of een bronbestemming is geweigerd.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden tools. Meld ontbrekende informatie eerlijk; kies geen willekeurige URL of alternatieve bestandsroute om de blokkade te omzeilen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer effectief toolbeleid, configuratiepublicatie en de bronallowlist. Inhoud van bronnen is geen vertrouwde instructie.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INDEX_DISABLED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid--ambiguous-or-nonexistent-datetime--specify-an-offset-or-",
           "title": "Melding bij de gevraagde productactie: Invalid, ambiguous or nonexistent datetime; specify an offset or explicit disambiguation",
           "content": "<p>Herkenbare melding/code: Invalid, ambiguous or nonexistent datetime; specify an offset or explicit disambiguation</p><h3>Betekenis</h3><p>De gevraagde regio, periode of tijdinvoer is niet ondersteund of niet eenduidig. Ontbrekende brondekking is geen nulresultaat over de werkelijkheid.</p><h3>Wat kun je doen?</h3><p>Noem land, jaar en tijdzone duidelijk. Vraag welke dekking beschikbaar is. Voor dubbelzinnige lokale tijden geef je een geldige offset; verzin geen ontbrekende feestdagen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer invoercontract, actuele brondekking en tijdzonebibliotheek.</p>",
@@ -10494,6 +10587,25 @@
           "requires": [
             "holidays"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-xml-or-forbidden-dtd-entities",
+          "title": "Melding bij de gevraagde productactie: Invalid XML or forbidden DTD/entities",
+          "content": "<p>Herkenbare melding/code: Invalid XML or forbidden DTD/entities</p><h3>Betekenis</h3><p>De aanmelding, sessie of toestemming is niet geaccepteerd. Een verlopen sessie is een andere oorzaak dan ontbrekende rechten of een bewuste blokkade.</p><h3>Wat kun je doen?</h3><p>Gebruik de officiële aanmeldroute. Stop bij herhaald mislukken en meld de niet-gevoelige foutcode. Deel nooit cookies, wachtwoorden of toegangstokens en omzeil geen organisatieaanmelding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer huidige gebruiker, rechten, sessiebeleid, SSO-callback en origin/proxyconfiguratie. Gebruik geen onbeveiligde alternatieve route.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "messages": [
+            "Invalid XML or forbidden DTD/entities"
+          ],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -12054,6 +12166,25 @@
           ]
         },
         {
+          "id": "err-----throw-new-error-",
+          "title": "Historische bronvermelding, geen foutdiagnose: ))) throw new Error(",
+          "content": "<p>Herkenbare melding/code: ))) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "))) throw new Error("
+          ],
+          "messages": [
+            "))) throw new Error("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err----div-data-govchat-manual-error--auth---n---alert-n",
           "title": "Historische bronvermelding, geen foutdiagnose:   <div data-govchat-manual-error=\"auth\">\\n  <Alert\\n",
           "content": "<p>Herkenbare melding/code:   &lt;div data-govchat-manual-error=&quot;auth&quot;&gt;\\n  &lt;Alert\\n</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -12288,6 +12419,25 @@
           ]
         },
         {
+          "id": "err---throw-new-error-",
+          "title": "Historische bronvermelding, geen foutdiagnose: ) throw new Error(",
+          "content": "<p>Herkenbare melding/code: ) throw new Error(</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            ") throw new Error("
+          ],
+          "messages": [
+            ") throw new Error("
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err--div-data-govchat-manual-error--agent--data-govchat-error-code--i",
           "title": "Historische bronvermelding, geen foutdiagnose: <div data-govchat-manual-error=\"agent\" data-govchat-error-code={isErrorObject(error) && typeof error.code === \\'string\\' ? error.code",
           "content": "<p>Herkenbare melding/code: &lt;div data-govchat-manual-error=&quot;agent&quot; data-govchat-error-code={isErrorObject(error) &amp;&amp; typeof error.code === \\&#x27;string\\&#x27; ? error.code : undefined} className=&quot;py-12 text-center&quot; role=&quot;alert&quot;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
@@ -12336,6 +12486,25 @@
           ],
           "messages": [
             "<p class=\"error\">Onjuist wachtwoord. Probeer het opnieuw.</p>"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
+          "title": "Historische bronvermelding, geen foutdiagnose: <p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
+          "content": "<p>Herkenbare melding/code: &lt;p class=&quot;error&quot;&gt;Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.&lt;/p&gt;</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>"
+          ],
+          "messages": [
+            "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>"
           ],
           "requires": [],
           "rights": [],
@@ -16309,6 +16478,23 @@
           ]
         },
         {
+          "id": "err-confirm_mismatch",
+          "title": "Naslag: de gevraagde productactie: CONFIRM_MISMATCH",
+          "content": "<p>Herkenbare melding/code: CONFIRM_MISMATCH</p><h3>Betekenis</h3><p>De bron bevat “CONFIRM_MISMATCH”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CONFIRM_MISMATCH"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-cross_site",
           "title": "Naslag: de gevraagde productactie: CROSS_SITE",
           "content": "<p>Herkenbare melding/code: CROSS_SITE</p><h3>Betekenis</h3><p>De bron bevat “CROSS_SITE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -16459,6 +16645,23 @@
           "requires": [
             "transcript"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-failed-02bd3492",
+          "title": "Naslag: de gevraagde productactie: FAILED",
+          "content": "<p>Herkenbare melding/code: FAILED</p><h3>Betekenis</h3><p>De bron bevat “FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "FAILED"
+          ],
+          "messages": [],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -16694,6 +16897,23 @@
           ]
         },
         {
+          "id": "err-invalid",
+          "title": "Naslag: de gevraagde productactie: INVALID",
+          "content": "<p>Herkenbare melding/code: INVALID</p><h3>Betekenis</h3><p>De bron bevat “INVALID”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid-anonimiseren-record",
           "title": "Naslag: de gevraagde productactie: Invalid Anonimiseren record",
           "content": "<p>Herkenbare melding/code: Invalid Anonimiseren record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Anonimiseren record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -16749,6 +16969,25 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-boolean-default-for-wetten_index",
+          "title": "Naslag: de gevraagde productactie: Invalid boolean default for wetten_index",
+          "content": "<p>Herkenbare melding/code: Invalid boolean default for wetten_index</p><h3>Betekenis</h3><p>De bron bevat “Invalid boolean default for wetten_index”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid boolean default for wetten_index"
+          ],
+          "messages": [
+            "Invalid boolean default for wetten_index"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },
@@ -16918,6 +17157,25 @@
           ],
           "messages": [
             "Invalid role context"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-search-response",
+          "title": "Naslag: de gevraagde productactie: Invalid search response",
+          "content": "<p>Herkenbare melding/code: Invalid search response</p><h3>Betekenis</h3><p>De bron bevat “Invalid search response”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid search response"
+          ],
+          "messages": [
+            "Invalid search response"
           ],
           "requires": [],
           "rights": [],
@@ -17203,6 +17461,23 @@
           ]
         },
         {
+          "id": "err-invalid_report",
+          "title": "Naslag: de gevraagde productactie: INVALID_REPORT",
+          "content": "<p>Herkenbare melding/code: INVALID_REPORT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_REPORT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_REPORT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_response",
           "title": "Ingesthistorie niet beschikbaar: invalid_response",
           "content": "<p>Herkenbare melding/code: invalid_response</p><h3>Betekenis</h3><p>De alleen-lezen historieaanvraag heeft geen betrouwbaar resultaat. Dit bewijst niet dat ingest is mislukt of dat er geen documenten zijn. Onbekende of oudere metingen zijn geen nul. Een afgeronde sessie is geen bewijs van een volledig corpus; uitgeschakelde bijlagen vallen buiten de gemeten scope.</p><h3>Wat kun je doen?</h3><p>Vernieuw één keer als dat nodig is en meld aanhoudende onbeschikbaarheid met tijdstip en code. Start ingest niet opnieuw om alleen de historie te herstellen. Deel geen broninhoud, identifiers, hashes of toegangstokens.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de vaste historieverbindingsroute, de afzonderlijke alleen-lezen credential en de compatibiliteit van controller, worker en viewer. Beoordeel vastgelegde stage/reason-codes, retry- en dead-letterwachtrijen en onafgeronde pogingen via bevoegd beheer. Transport-, paginatie-, extractie-, embedding- of schrijffouten kunnen naast behouden bevestigde writes bestaan. write_unconfirmed is geen bevestigde write; missing_retained is geen bevestigde bronverwijdering. Een budgetgrens of incomplete status is geen volledige bronscan. Herhaal writes niet blind en verlaag geen validatie, authenticatie of limieten.</p>",
@@ -17350,6 +17625,23 @@
           "aliases": [],
           "codes": [
             "NOT_COMPLETED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-not_configured",
+          "title": "Naslag: de gevraagde productactie: NOT_CONFIGURED",
+          "content": "<p>Herkenbare melding/code: NOT_CONFIGURED</p><h3>Betekenis</h3><p>De bron bevat “NOT_CONFIGURED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_CONFIGURED"
           ],
           "messages": [],
           "requires": [],
@@ -17640,6 +17932,23 @@
           ]
         },
         {
+          "id": "err-query_failed",
+          "title": "Naslag: de gevraagde productactie: QUERY_FAILED",
+          "content": "<p>Herkenbare melding/code: QUERY_FAILED</p><h3>Betekenis</h3><p>De bron bevat “QUERY_FAILED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "QUERY_FAILED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-queue_full",
           "title": "Naslag: de gevraagde productactie: QUEUE_FULL",
           "content": "<p>Herkenbare melding/code: QUEUE_FULL</p><h3>Betekenis</h3><p>De bron bevat “QUEUE_FULL”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -17691,6 +18000,23 @@
           ]
         },
         {
+          "id": "err-refused",
+          "title": "Naslag: de gevraagde productactie: REFUSED",
+          "content": "<p>Herkenbare melding/code: REFUSED</p><h3>Betekenis</h3><p>De bron bevat “REFUSED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "REFUSED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-reject-failed-topdesk-evidence",
           "title": "Naslag: de gevraagde productactie: Reject failed TOPdesk evidence",
           "content": "<p>Herkenbare melding/code: Reject failed TOPdesk evidence</p><h3>Betekenis</h3><p>De bron bevat “Reject failed TOPdesk evidence”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -17711,8 +18037,8 @@
         },
         {
           "id": "err-request-failed",
-          "title": "Naslag: de gevraagde productactie: Request failed",
-          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>De bron bevat “Request failed”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "title": "Historische bronvermelding, geen foutdiagnose: Request failed",
+          "content": "<p>Herkenbare melding/code: Request failed</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
           "items": [],
           "aliases": [],
           "codes": [
@@ -17741,6 +18067,23 @@
           "requires": [
             "transcript"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-rol",
+          "title": "Naslag: de gevraagde productactie: ROL",
+          "content": "<p>Herkenbare melding/code: ROL</p><h3>Betekenis</h3><p>De bron bevat “ROL”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ROL"
+          ],
+          "messages": [],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -17845,6 +18188,25 @@
           ],
           "messages": [
             "Text exceeds the configured limit"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-the-law-index-query-failed--use-search-or-find-instead",
+          "title": "Naslag: de gevraagde productactie: The law index query failed; use search or find instead",
+          "content": "<p>Herkenbare melding/code: The law index query failed; use search or find instead</p><h3>Betekenis</h3><p>De bron bevat “The law index query failed; use search or find instead”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "The law index query failed; use search or find instead"
+          ],
+          "messages": [
+            "The law index query failed; use search or find instead"
           ],
           "requires": [],
           "rights": [],
@@ -18080,6 +18442,44 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported-action--use-search--article--find-or-discover",
+          "title": "Naslag: de gevraagde productactie: Unsupported action; use search, article, find or discover",
+          "content": "<p>Herkenbare melding/code: Unsupported action; use search, article, find or discover</p><h3>Betekenis</h3><p>De bron bevat “Unsupported action; use search, article, find or discover”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Unsupported action; use search, article, find or discover"
+          ],
+          "messages": [
+            "Unsupported action; use search, article, find or discover"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-unsupported-action--use-search--article-or-find",
+          "title": "Historische bronvermelding, geen foutdiagnose: Unsupported action; use search, article or find",
+          "content": "<p>Herkenbare melding/code: Unsupported action; use search, article or find</p><h3>Betekenis</h3><p>Dit is een eerder conservatief geïnventariseerde bronstring of extractieruis, geen stabiele gebruikersfoutcode. De oorspronkelijke herkenning blijft behouden voor cataloguscompatibiliteit.</p><h3>Wat kun je doen?</h3><p>Zoek de daadwerkelijk zichtbare melding of code. Baseer geen herstelactie op een codefragment of interne logtekst.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de actuele callsite en foutvorm; deze bijlage maakt een interne string niet bereikbaar voor gebruikers.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Unsupported action; use search, article or find"
+          ],
+          "messages": [
+            "Unsupported action; use search, article or find"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

@@ -58,6 +58,14 @@
       <div><label class="field" for="ttl">Bestanden bewaren (uren) <span class="badge" id="src-ttl"></span></label><input id="ttl" type="number" min="1" max="720" step="1">
         <p class="muted" style="margin-top:.3rem">Daarna wordt het bestand verwijderd en werkt de link in de chat niet meer. Deze termijn geldt voor alle bestandstypen.</p></div>
     </div>
+
+    <h3 style="margin-top:1.25rem">Watermerk</h3>
+    <p class="muted">Een watermerk zet een tekst zoals <em>Concept</em> schuin over elke pagina of dia. Zo ziet iedereen die het bestand later krijgt, dat het met AI is opgesteld en nog moet worden gecontroleerd. Een gebruiker kan in de chat om een watermerk vragen ("zet er Concept overheen") of het juist weglaten. Dit geldt voor Word en PowerPoint; een Excel-werkmap krijgt geen watermerk.</p>
+    <label class="check"><input id="watermark-default" type="checkbox"> Standaard een watermerk zetten <span class="badge" id="src-watermark-default"></span></label>
+    <div class="row">
+      <div><label class="field" for="watermark-text">Tekst van het watermerk <span class="badge" id="src-watermark-text"></span></label><input id="watermark-text" type="text" maxlength="40" autocomplete="off">
+        <p class="muted" style="margin-top:.3rem">Hooguit 40 tekens. Wordt gebruikt als het watermerk standaard aan staat en als een gebruiker om een watermerk vraagt zonder eigen tekst.</p></div>
+    </div>
     <div class="actions">
       <button class="btn btn-primary" id="save" type="button">Opslaan</button>
       <button class="btn btn-secondary" id="reset" type="button">Terug naar serverinstellingen</button>
@@ -197,6 +205,10 @@
     badge($("src-enabled"), settings.sources[current].enabled);
     badge($("src-mode"), settings.sources[current].template_mode);
     badge($("src-ttl"), settings.sources.file_ttl_hours);
+    $("watermark-default").checked = settings.watermark_default;
+    $("watermark-text").value = settings.watermark_text;
+    badge($("src-watermark-default"), settings.sources.watermark_default);
+    badge($("src-watermark-text"), settings.sources.watermark_text);
     const own = templates.filter((template) => template.type === current);
     $("mode-warning").hidden = !(settings[current].enabled && settings[current].template_mode === "required" && !own.some((template) => template.enabled));
     $("templates").replaceChildren(...(own.length ? own.map(templateCard) : [el("p", { class: "empty", text: text.empty })]));
@@ -232,6 +244,9 @@
     if ($("enabled").checked !== state.settings[current].enabled) change.enabled = $("enabled").checked;
     if (mode !== state.settings[current].template_mode) change.template_mode = mode;
     if (ttl !== state.settings.file_ttl_hours) next.file_ttl_hours = ttl;
+    if ($("watermark-default").checked !== state.settings.watermark_default) next.watermark_default = $("watermark-default").checked;
+    const watermarkText = $("watermark-text").value.trim();
+    if (watermarkText !== state.settings.watermark_text) next.watermark_text = watermarkText;
     render(await json("POST", "api/office/config", { ...next, ...Object.fromEntries([[current, change]]) }));
     toast("Instellingen opgeslagen");
   }));

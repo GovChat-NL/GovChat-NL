@@ -1,0 +1,17 @@
+{{- define "govchat.probes.librechat" -}}
+startupProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 5
+  failureThreshold: 60
+readinessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 10
+livenessProbe:
+  httpGet: {path: /health, port: http}
+  periodSeconds: 30
+  timeoutSeconds: 10
+  failureThreshold: 5
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "librechat" "name" "librechat" "kind" "Deployment"
+      "ports" (list (dict "name" "http" "port" 3080))
+      "probes" (include "govchat.probes.librechat" .)) }}

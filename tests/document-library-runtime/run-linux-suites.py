@@ -96,7 +96,7 @@ def main():
     (OUT / "synthetic.env").write_text("# No real credentials; private .env masked.\n", encoding="utf-8")
     manual = "govchat-manual-pr-check:local"
     native = "docker.n8n.io/n8nio/n8n:2.25.7"
-    python = "python:3.14.4-slim"
+    python = "python:3.14.11-slim"
     feature = ["tests/document-library-admin-" + name + ".test.cjs" for name in ("routes", "server", "ui")]
     feature += ["tests/orchestrator/document-library-integration.test.cjs", "tests/orchestrator/document-library-ingestion.test.cjs"]
     broad = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests/manual").glob("*.test.js"))

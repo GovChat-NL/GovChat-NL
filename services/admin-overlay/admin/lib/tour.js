@@ -5,6 +5,7 @@
 // Precedence per setting: admin override → environment variable → default.
 //   mode: GOVCHAT_TOUR_MODE  first-use (default) | on-request | off
 //   quiz: GOVCHAT_TOUR_QUIZ  true (default) | false
+//   whatsNew: GOVCHAT_TOUR_WHATS_NEW  true (default) | false  ("Wat is er nieuw" after an update)
 // The private file holds only the overrides an administrator saved; the public
 // file holds the effective values and where each comes from. Neither contains
 // user data: which steps someone has had is kept by tour-progress.js.
@@ -19,6 +20,8 @@ const PUBLIC_FILENAME = "tour.json";
 const CONTENT_FILENAME = "tour-content.json";
 const MODE_ENV = "GOVCHAT_TOUR_MODE";
 const QUIZ_ENV = "GOVCHAT_TOUR_QUIZ";
+const WHATS_NEW_ENV = "GOVCHAT_TOUR_WHATS_NEW";
+const KEYS = ["mode", "quiz", "whatsNew"];
 const DEFAULT_MODE = "first-use";
 const MODE_CHOICES = [
   { value: "first-use", label: "Automatisch bij het eerste bezoek, daarna op verzoek" },
@@ -39,37 +42,51 @@ function validateQuiz(value) {
   return value;
 }
 
+function validateWhatsNew(value) {
+  if (typeof value !== "boolean") throw new Error("Wat is er nieuw moet true of false zijn");
+  return value;
+}
+
+function booleanFromEnv(env, name) {
+  const value = String(env[name] ?? "").trim().toLowerCase();
+  if (value !== "" && value !== "true" && value !== "false") throw new Error(`${name} moet true of false zijn`);
+  return { value: value !== "false", source: value === "" ? "default" : "environment" };
+}
+
 function settingsFromEnv(env = process.env) {
   const mode = String(env[MODE_ENV] ?? "").trim();
-  const quiz = String(env[QUIZ_ENV] ?? "").trim().toLowerCase();
-  if (quiz !== "" && quiz !== "true" && quiz !== "false") throw new Error(`${QUIZ_ENV} moet true of false zijn`);
+  const quiz = booleanFromEnv(env, QUIZ_ENV);
+  const whatsNew = booleanFromEnv(env, WHATS_NEW_ENV);
   return {
     mode: mode === "" ? DEFAULT_MODE : validateMode(mode),
-    quiz: quiz !== "false",
-    sources: { mode: mode === "" ? "default" : "environment", quiz: quiz === "" ? "default" : "environment" },
+    quiz: quiz.value,
+    whatsNew: whatsNew.value,
+    sources: { mode: mode === "" ? "default" : "environment", quiz: quiz.source, whatsNew: whatsNew.source },
   };
 }
 
 function validateMetadata(value) {
   const keys = value && !Array.isArray(value) ? Object.keys(value).filter(key => key !== "content").sort().join(",") : "";
-  if (keys !== "mode,quiz,sources,version" || value.version !== 1 ||
-      !value.sources || Object.keys(value.sources).sort().join(",") !== "mode,quiz" ||
-      !SOURCES.includes(value.sources.mode) || !SOURCES.includes(value.sources.quiz)) {
+  if (keys !== "mode,quiz,sources,version,whatsNew" || value.version !== 1 ||
+      !value.sources || Object.keys(value.sources).sort().join(",") !== KEYS.join(",") ||
+      KEYS.some(key => !SOURCES.includes(value.sources[key]))) {
     throw new Error("Ongeldige publieke rondleidingmetadata");
   }
-  const metadata = { version: 1, mode: validateMode(value.mode), quiz: validateQuiz(value.quiz), sources: { mode: value.sources.mode, quiz: value.sources.quiz } };
+  const metadata = { version: 1, mode: validateMode(value.mode), quiz: validateQuiz(value.quiz), whatsNew: validateWhatsNew(value.whatsNew),
+    sources: { mode: value.sources.mode, quiz: value.sources.quiz, whatsNew: value.sources.whatsNew } };
   if ("content" in value) metadata.content = validateContent(value.content);
   return metadata;
 }
 
-// An override may set one or both settings; a missing one keeps following the environment.
+// An override may set any of the settings; a missing one keeps following the environment.
 function validateOverride(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("Ongeldige rondleidinginstelling");
   const keys = Object.keys(value);
-  if (keys.length === 0 || keys.some(key => !["mode", "quiz"].includes(key))) throw new Error("Uitsluitend mode en quiz toegestaan");
+  if (keys.length === 0 || keys.some(key => !KEYS.includes(key))) throw new Error("Uitsluitend mode, quiz en whatsNew toegestaan");
   const override = {};
   if ("mode" in value) override.mode = validateMode(value.mode);
   if ("quiz" in value) override.quiz = validateQuiz(value.quiz);
+  if ("whatsNew" in value) override.whatsNew = validateWhatsNew(value.whatsNew);
   return override;
 }
 
@@ -174,6 +191,6 @@ function createTourStore({ dataDir, publishDir, env = process.env }) {
 }
 
 module.exports = {
-  DEFAULT_MODE, MODE_ENV, QUIZ_ENV, MODE_CHOICES, PUBLIC_FILENAME, CONTENT_FILENAME,
-  validateMode, validateQuiz, validateOverride, validateMetadata, settingsFromEnv, createTourStore,
+  DEFAULT_MODE, MODE_ENV, QUIZ_ENV, WHATS_NEW_ENV, MODE_CHOICES, PUBLIC_FILENAME, CONTENT_FILENAME,
+  validateMode, validateQuiz, validateWhatsNew, validateOverride, validateMetadata, settingsFromEnv, createTourStore,
 };

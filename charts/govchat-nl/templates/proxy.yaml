@@ -1,0 +1,24 @@
+{{- define "govchat.probes.proxy" -}}
+readinessProbe:
+  tcpSocket: {port: http}
+  periodSeconds: 10
+livenessProbe:
+  tcpSocket: {port: http}
+  periodSeconds: 30
+{{- end -}}
+{{- define "govchat.extraEnv.proxy" -}}
+{{- $domain := printf "%s.svc.%s" .Release.Namespace .Values.clusterDomain -}}
+# Kubernetes: nginx gebruikt de DNS-server van de pod en volledige namen, want
+# zijn eigen resolver kent de zoekdomeinen van het cluster niet.
+- name: GOVCHAT_PROXY_RESOLVER
+  value: auto
+- name: GOVCHAT_LIBRECHAT_UPSTREAM
+  value: {{ printf "librechat.%s:3080" $domain | quote }}
+- name: GOVCHAT_ADMIN_UPSTREAM
+  value: {{ printf "govchat-overlay-admin.%s:3002" $domain | quote }}
+{{- end -}}
+{{- include "govchat.workload" (dict "root" . "key" "proxy" "name" "librechat-proxy" "kind" "Deployment"
+      "ports" (list (dict "name" "http" "port" 3080))
+      "serviceType" .Values.proxy.service.type
+      "probes" (include "govchat.probes.proxy" .)
+      "extraEnv" (include "govchat.extraEnv.proxy" .)) }}

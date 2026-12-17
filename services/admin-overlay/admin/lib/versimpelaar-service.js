@@ -92,7 +92,7 @@ function createRateLimiter({ now = Date.now, sleep = ms => new Promise(r => setT
     },
   };
 }
-function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, ...options }) {
+function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fetch, now = Date.now, onFailure = () => '', ...options }) {
   const config = configuration(env);
   const limiter = options.limiter || createRateLimiter({ now });
   limiter.set({ tpm: config.tpm, rpm: config.rpm });
@@ -247,6 +247,9 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
         record.status = 'failed'; record.updatedAt = now();
         const codes = ['FACT_CHECK_FAILED', 'INVALID_MODEL_OUTPUT', 'INVALID_WORKFLOW_OUTPUT', 'WORKFLOW_NOT_CONFIGURED', 'WORKFLOW_FAILED', 'UPSTREAM_RESPONSE_TOO_LARGE', 'INVALID_UPSTREAM_JSON', 'MODEL_UNAVAILABLE'];
         record.error = { code: codes.includes(e.code) ? e.code : e.name === 'TimeoutError' ? 'WORKFLOW_TIMEOUT' : 'WORKFLOW_UNAVAILABLE', message: 'De vereenvoudigingsdienst was niet bereikbaar. Probeer het later opnieuw of neem contact op met de beheerder.' };
+        // Referentiecode voor de helpdesk; staat ook in de logregel van deze fout.
+        const reference = onFailure({ part: 'versimpelaar', code: record.error.code });
+        if (reference) record.error.reference = reference;
         persist();
       }
     } finally { controllers.delete(id); }
@@ -405,6 +408,16 @@ function createVersimpelaarService({ dataDir, env = process.env, fetchImpl = fet
     getHistory: (user, id) => { const r = find(user, id, 'job'); if (r.status !== 'completed') error(404, 'NOT_FOUND', 'Item niet gevonden'); return publicRecord(r); },
     rename: (user, id, title) => { const r = find(user, id, 'job'); r.title = safeTitle(title); r.updatedAt = now(); persist(); return publicRecord(r); },
     uploads: user => list(user, 'upload').map(r => { const visible = publicRecord(r); delete visible.text; return visible; }),
+    // AVG-verzoeken (docs/avg-verzoeken.md): alles van één gebruiker tellen, exporteren of verwijderen.
+    privacyCount: user => records.filter(r => r.owner === owner(user)).length,
+    privacyExport: user => records.filter(r => r.owner === owner(user)).map(r => ({ name: `${r.type === 'job' ? 'opdrachten' : 'uploads'}/${r.id}.json`, data: JSON.stringify(publicRecord(r), null, 2) })),
+    privacyRemove: user => {
+      const ids = new Set(records.filter(r => r.owner === owner(user)).map(r => r.id));
+      for (const id of ids) controllers.get(id)?.abort();
+      records = records.filter(r => !ids.has(r.id));
+      if (ids.size) persist();
+      return ids.size;
+    },
     close: () => { closed = true; queue.length = 0; clearInterval(timer); clearInterval(limitsTimer); for (const controller of controllers.values()) controller.abort(); },
   };
 }
