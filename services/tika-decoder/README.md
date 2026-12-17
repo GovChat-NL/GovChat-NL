@@ -22,6 +22,11 @@ private files are inputs to validation. No commits, pushes or live operations oc
   Its Maven Central SHA-1 also matched the downloaded bytes. The SHA-256 is
   computed from public artifact bytes and committed here, not an upstream signature
   or independently authenticated publisher attestation. Build fails on mismatch.
+  The build downloads it from Google's official Maven Central mirror
+  (`maven-central.storage-download.googleapis.com`, EU copy as second choice)
+  and falls back to `repo1.maven.org` and `repo.maven.apache.org`, because Maven
+  Central itself rate-limits CI runners (429, and sometimes 404). Every host must
+  serve the same bytes: the fixed SHA-256 above is checked after download.
 - The plugin's declared runtime dependency, JAI ImageIO Core 1.4.0, is already
   inside the pinned Tika server bundle. Its embedded Maven metadata and required
   common classes were inspected. No duplicate Core dependency is installed.
