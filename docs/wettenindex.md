@@ -54,12 +54,12 @@ Het beheerpaneel gebruikt dezelfde `WETTEN_INDEX_EMBEDDING_MODEL`, zodat een zoe
 
 ## Kosten en ruimte
 
-Gemeten bij de opbouw van de index met `wet,rijkswet,AMvB` (ruim 4.400 regelingen):
+Gemeten bij de opbouw van de index met `wet,rijkswet,AMvB` op 17 december 2026 (3.537 geldende regelingen):
 
-- **Omvang**: ongeveer 165.000 stukken tekst (artikelen, lange artikelen in delen van hooguit 1.500 tekens), gemiddeld ruim 700 tekens.
-- **Eerste opbouw**: enkele uren, vooral door de pauze tussen downloads. Daarna haalt de dienst alleen gewijzigde regelingen op, meestal enkele tientallen per nacht en rond 1 januari en 1 juli een paar honderd.
-- **Embeddings**: de eerste opbouw kost grofweg 30 tot 40 miljoen tokens. Bij een klein embeddingmodel is dat minder dan een euro, bij een groot model enkele euro's. Bijwerken kost daarna een fractie daarvan. Een zoekvraag kost een paar tokens.
-- **Opslag in Qdrant**: zonder embeddings een paar honderd MB. Met embeddings komt daar per 1.000 dimensies ongeveer 0,7 GB bij.
+- **Omvang**: bijna 99.000 stukken tekst (artikelen, lange artikelen in delen van hooguit 1.500 tekens), gemiddeld ruim 700 tekens.
+- **Eerste opbouw**: één à twee uur zonder embeddings, vooral door de pauze tussen downloads; met embeddings langer, afhankelijk van het model. Daarna haalt de dienst alleen gewijzigde regelingen op, meestal enkele tientallen per nacht en rond 1 januari en 1 juli een paar honderd.
+- **Embeddings**: de eerste opbouw kost grofweg 20 tot 25 miljoen tokens. Bij een klein embeddingmodel is dat minder dan een euro, bij een groot model enkele euro's. Bijwerken kost daarna een fractie daarvan. Een zoekvraag kost een paar tokens.
+- **Opslag in Qdrant**: zonder embeddings ongeveer 200 MB. Met embeddings komt daar per 1.000 dimensies ongeveer 0,4 GB bij.
 - **Geheugen**: de dienst zelf gebruikt hooguit 512 MB.
 
 ## Hoe goed het werkt
@@ -73,7 +73,17 @@ node tests/wetten-eval/run.js            # de index (Qdrant op localhost:6333)
 node tests/wetten-eval/run.js --baseline # ter vergelijking: de bestaande actie search
 ```
 
-<!-- RESULTATEN -->
+**Uitkomst op 17 december 2026** (96 vragen, index op alleen woorden, zonder embeddingmodel):
+
+| Maat | Bestaande actie `search` | Wettenindex, alleen woorden |
+| --- | --- | --- |
+| Juiste artikel op plek 1 | 0% | 18% |
+| Juiste artikel in de eerste 5 | 0% | 36% |
+| Juiste artikel in de eerste 10 | 0% | 47% |
+| Juiste wet in de eerste 5 | 0% | 65% |
+| Juiste wet in de eerste 10 | 0% | 76% |
+
+De bestaande actie `search` zoekt alleen op titels en vindt bij een vraag in gewone taal niets. De index op alleen woorden vindt bij ongeveer de helft van de vragen het juiste artikel in de eerste tien, en bij driekwart de juiste wet. Daarna kan de assistent met `find` en `article` verder zoeken in die wet. Het zwakst zijn vragen waarin andere woorden staan dan in de wet (bijvoorbeeld privacy tegenover *persoonsgegevens*); juist daar helpt zoeken op betekenis. Die meting volgt zodra de index met een embeddingmodel is opgebouwd: draai dan het meetscript opnieuw en zet de uitkomst in deze tabel.
 
 De testset is een begin. Hij wordt beter als juristen van de eigen organisatie hem nalopen en aanvullen tot 150 à 300 vragen. Voeg vragen toe in hetzelfde formaat; gebruik nooit echte vragen van inwoners of medewerkers.
 
