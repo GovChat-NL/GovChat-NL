@@ -6,7 +6,7 @@ Wat hij doet:
 
 - **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
 - **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
-- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
+- **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen, wetten en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
 - **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
 Zonder deze container werkt de assistent in de chat niet, en de apps ook niet. Start hem dus mee bij een normale installatie.
@@ -51,6 +51,8 @@ De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_
 | Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
 | Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
 | Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
+| Gebruik | Gebruik en kosten per maand, met CSV-export. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md) |
+| Waardering | Duim omhoog en omlaag per week en per onderdeel. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md) |
 | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md) |
 
 De Versimpelaar heeft geen eigen pagina. Die stel je in met `VERSIMPELAAR_*` in `.env`; zie [docs/versimpelaar.md](../../docs/versimpelaar.md).
@@ -69,6 +71,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het 
 - **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
 - **Anonimiseren** — Aan/uit, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Gebruik** — Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en per hulpmiddel, en de tokens en geschatte kosten per model uit LiteLLM. Te downloaden als CSV. Alleen totalen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest de gesprekkendatabase met hetzelfde leesaccount als Waardering, en de kosten met een eigen leessleutel voor LiteLLM (`GOVCHAT_USAGE_LITELLM_KEY`, alleen via de omgeving). Gaat vóór `GOVCHAT_USAGE_INSIGHTS_ENABLED`, `GOVCHAT_USAGE_INSIGHTS_MONTHS` en `GOVCHAT_INSIGHTS_MIN_GROUP`. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md)
+- **Waardering** — Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en uitgesplitst naar model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest LibreChat's database met een account dat alleen mag lezen (`GOVCHAT_INSIGHTS_MONGO_URI`, alleen via de omgeving). Gaat vóór `GOVCHAT_FEEDBACK_INSIGHTS_ENABLED`, `GOVCHAT_INSIGHTS_MIN_GROUP` en `GOVCHAT_FEEDBACK_INSIGHTS_WEEKS`. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md)
 - **Foutmeldingen** — Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt, bekijk de laatste fouten, en kies of gebruikers de code zien en hoe lang het foutregister bewaard blijft. Gaat vóór `GOVCHAT_ERROR_REFERENCE_ENABLED` en `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS`. Het register (`overlay/data/private/error-references.jsonl`) bevat geen gespreksinhoud, namen of adressen. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md)
 - **Direct gepubliceerd** — Wijzigingen staan direct klaar voor de chat en de apps, via een gedeelde map
 
@@ -96,6 +100,8 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `GOVCHAT_STT_DEFAULT_LANGUAGE` | Standaardtaal spraak-naar-tekst in de chat (leeg = `nl-NL`, `auto` = browser kiest) | `nl-NL` |
 | `GOVCHAT_TOUR_MODE` | Rondleiding voor nieuwe gebruikers: `first-use`, `on-request` of `off` (leeg = `first-use`) | `first-use` |
 | `GOVCHAT_TOUR_QUIZ` | Controlevragen over werken met AI aan het einde van de rondleiding (leeg = `true`) | `true` |
+| `GOVCHAT_METRICS_ENABLED` | Metrics in het Prometheus-formaat op `/metrics` (alleen met `GOVCHAT_METRICS_TOKEN` als Bearer-sleutel); in het paneel te wijzigen onder Status. Zie [docs/monitoring.md](../../docs/monitoring.md) | `false` |
+| `GOVCHAT_METRICS_TOKEN` | Sleutel voor `/metrics`; alleen via de omgeving | leeg |
 | `GOVCHAT_LEARNING_LINKS` | Leeraanbod over AI als JSON-lijst met `title`, `description` en `url`; na de rondleiding en in de handleiding (leeg = geen links) | leeg |
 | `DOCUMENT_LIBRARY_SOURCE_LINKS` | Klikbare bronnen uit de kennisbank in de chat (leeg = `true`) | `true` |
 | `DOCUMENT_LIBRARY_SOURCE_ORIGINALS` | Origineel bestand (echte PDF) tonen in het leespaneel (leeg = `true`) | `true` |

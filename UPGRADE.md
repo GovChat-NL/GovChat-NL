@@ -1,3 +1,71 @@
+# Metrics voor de eigen monitoring (december 2026)
+
+GovChat Admin kan cijfers in het Prometheus-formaat aanbieden op `/metrics`:
+verzoeken, antwoordtijden en fouten per onderdeel, zonder gespreksinhoud of
+persoonsgegevens. Dit staat standaard uit en verandert niets totdat je het
+aanzet met `GOVCHAT_METRICS_ENABLED` of onder **Status** in het beheerpaneel;
+opvragen kan alleen met de sleutel uit `GOVCHAT_METRICS_TOKEN`. n8n kan zijn
+eigen metrics aanbieden met `N8N_METRICS=true` (standaard uit); de beheeringang
+van n8n geeft op `/metrics` voortaan altijd 404. Zie
+[docs/monitoring.md](docs/monitoring.md).
+
+# Overzicht van gebruik en kosten in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Gebruik**: per maand het aantal
+actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en
+de tokens en geschatte kosten per model, te downloaden als CSV. De aantallen
+komen uit de gesprekkendatabase met het leesaccount van de waardering. Voor de
+kosten maakt de migratie `20261218-gebruik-kostensleutel` in LiteLLM een sleutel
+die alleen mag lezen en zet die in `.env` (`make migraties FASE=na-start`); maak
+daarna het beheerpaneel opnieuw aan. Zonder die sleutel toont de pagina alles
+behalve de kosten. Zie [docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
+# Overzicht van de waardering in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Inzicht → Waardering**: hoe vaak
+gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per
+model, app en hulpmiddel. De pagina leest de gesprekkendatabase met een eigen
+account dat alleen tellingen mag opvragen. De migratie
+`20261217-inzicht-leesaccount` maakt dat account aan en zet het adres in `.env`
+(`make migraties FASE=na-start`); maak daarna het beheerpaneel opnieuw aan. Zonder
+die stap blijft de pagina leeg met uitleg. Zie
+[docs/inzicht-waardering.md](docs/inzicht-waardering.md).
+
+# Instellingen overzetten van de testserver naar productie (december 2026)
+
+Naast `export` en `vergelijk` heeft `lib/settings-export.js` nu `importeer`,
+`reservekopieen` en `terugzetten`. Er is niets om te doen; bestaande exports
+werken ook bij het importeren. Zie
+[docs/instellingen-vergelijken.md](docs/instellingen-vergelijken.md#instellingen-overzetten).
+
+# Inrichtingsoverzicht in GovChat Admin (december 2026)
+
+Bovenaan het overzicht van GovChat Admin staat een blok **Inrichting** met per
+onderdeel of het is ingesteld, nog op de standaard staat of bewust standaard
+is gelaten. Er is niets om te doen. De nieuwe variabele
+`GOVCHAT_ADMIN_SETUP_ACCEPTED` is optioneel. Zie
+[docs/beheerpaneel.md](docs/beheerpaneel.md#eerste-stap-na-de-installatie-inrichting).
+
+# Helm-chart voor Kubernetes (december 2026)
+
+GovChat-NL is nu ook met een Helm-chart op Kubernetes te installeren, met
+dezelfde instellingen als bij Docker Compose. Zie
+[docs/kubernetes.md](docs/kubernetes.md). Voor een installatie met Docker
+Compose verandert er niets: de proxy kent drie nieuwe variabelen
+(`GOVCHAT_PROXY_RESOLVER`, `GOVCHAT_LIBRECHAT_UPSTREAM` en
+`GOVCHAT_ADMIN_UPSTREAM`), maar hun standaardwaarden zijn precies wat de proxy
+tot nu toe vast gebruikte. CI bouwt een nieuw image, `bestanden`, dat alleen de
+chart gebruikt.
+
+# Functionaliteiten los aan- en uitzetten (december 2026)
+
+De Versimpelaar, de Vertaler, Transcriptie, Anonimiseren, het Beleidskompas en
+Afbeeldingen maken zijn nu losse functionaliteiten met één schakelaar:
+`GOVCHAT_FUNCTIONALITEITEN` in `.env`, of GovChat Admin → Functionaliteiten.
+Een bestaande installatie merkt niets: zonder die regel in `.env` staat alles
+aan zoals voorheen. Een nieuwe installatie vanuit `.env.example` begint met alles
+uit. Zie [docs/functionaliteiten.md](docs/functionaliteiten.md).
+
 # Referentiecodes bij foutmeldingen (december 2026)
 
 Elke foutmelding in de chat en in de apps toont nu een referentiecode van tien

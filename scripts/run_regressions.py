@@ -23,7 +23,9 @@ else:
 
 # Only public, tracked source is copied. No ignored/untracked integration assets.
 DIRECTORIES = {"agents", "branding", "custom-branding", "overlay", "scripts", "tests", "migraties",
-               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge"}
+               "services", "nginx", "litellm", "n8n", "bridge", "cron", "n8n-openai-bridge",
+               # De Helm-chart; tests/test_helm_chart.py rendert hem.
+               "charts"}
 FILES = {"docker-compose.ingest-history.yml", ".env.example", ".gitignore", ".gitattributes", "librechat.yaml", "docker-compose.yml",
          "docker-compose.override.yml", "docker-compose.sso-only.yml", "docker-compose.management.yml",
          "docker-compose.admin-panel-build.yml", "docker-compose.manual-native-build.yml",
@@ -100,6 +102,10 @@ FILES.update({"GOVERNANCE.md", "MAINTAINERS.md", "AGENTS.md", "CODE_OF_CONDUCT.m
               "REUSE.toml", "docs/releases.md", "docs/OVERRIDES.md", "docs/TRANSLATIONS.md",
               ".github/CODEOWNERS", ".github/ISSUE_TEMPLATE/4-rfc.yml"})
 DIRECTORIES.add("security")
+# Manifests van de functionaliteiten (docs/functionaliteiten.md).
+DIRECTORIES.add("functionaliteiten")
+# De toets in elke functionaliteit telt de vragen in docs/toetsvragen.md.
+FILES.add("docs/toetsvragen.md")
 # Checked by tests/test_compliance_docs.py: the compliance pack, the overview that lists it
 # and every file the pack links to, so its links stay checkable without opening all of docs/.
 COMPLIANCE_DIR = ROOT / "docs" / "compliance"

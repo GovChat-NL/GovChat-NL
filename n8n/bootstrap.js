@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const { applyTopdeskSecurity, removeTopdeskAvailability } = require('../scripts/topdesk-workflow-security');
 const { applyInternalWorkflows } = require('../scripts/internal-orchestrator-workflow');
+const functionaliteiten = require('../services/admin-overlay/admin/lib/functionaliteiten');
 
 const N8N_URL = 'http://n8n:5678';
 const WORKFLOWS_DIR = String(
@@ -105,10 +106,13 @@ function configureTopdeskIntegration(template, env = process.env) {
 // Set once per run from the admin panel; kept apart from the environment so that
 // a remote answer never becomes part of the configuration used to render workflows.
 let adminDisabledIds = null;
+// Workflows of functionaliteiten that are switched off (docs/functionaliteiten.md).
+// Set once per run by applyFunctionaliteiten; they count as deliberately off.
+let featureDisabledIds = [];
 
 function disabledWorkflowIds(env = process.env) {
   const raw = adminDisabledIds !== null ? adminDisabledIds.join(',') : String(env.N8N_DISABLED_WORKFLOWS || '');
-  const ids = raw.split(',').map(id => id.trim()).filter(Boolean);
+  const ids = [...raw.split(',').map(id => id.trim()).filter(Boolean), ...featureDisabledIds];
   for (const id of ids) {
     if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) throw new Error(`N8N_DISABLED_WORKFLOWS bevat een ongeldige workflow-id: ${id}`);
   }
@@ -579,10 +583,47 @@ async function applyAdminDisabledWorkflows(env = process.env, fetchImpl = global
   return 'admin';
 }
 
-function resetAdminDisabledWorkflows() { adminDisabledIds = null; }
+function resetAdminDisabledWorkflows() { adminDisabledIds = null; featureDisabledIds = []; }
+
+// Which functionaliteiten are on: the admin panel's saved choice, else
+// GOVCHAT_FUNCTIONALITEITEN. Without manifests nothing changes.
+async function applyFunctionaliteiten(env = process.env, fetchImpl = globalThis.fetch) {
+  const dir = env.GOVCHAT_FUNCTIONALITEITEN_DIR || '/workspace/functionaliteiten';
+  const manifests = functionaliteiten.loadManifests(dir);
+  if (!manifests.length) { featureDisabledIds = []; return 'none'; }
+  let enabled = functionaliteiten.parseSelection(env.GOVCHAT_FUNCTIONALITEITEN, manifests);
+  let source = 'environment';
+  const url = String(env.CRAWLER_ADMIN_BASE_URL || '').trim().replace(/\/+$/, '');
+  const token = String(env.CRAWLER_INTERNAL_TOKEN || '').trim();
+  if (url && token && typeof fetchImpl === 'function') {
+    let response = null;
+    try {
+      response = await fetchImpl(`${url}/api/internal/functionaliteiten`, {
+        headers: { Authorization: `Bearer ${token}` }, redirect: 'error', signal: AbortSignal.timeout(5000),
+      });
+    } catch { response = null; }
+    if (response && response.status !== 404) {
+      // A configured but broken choice must not silently switch functionaliteiten on.
+      if (!response.ok) throw new Error(`Beheerpaneel gaf HTTP ${response.status} voor de functionaliteiten; herstel de keuze in GovChat Admin`);
+      const body = await response.json().catch(() => null);
+      if (!body || !Array.isArray(body.aan) || !['admin', 'environment'].includes(body.source)) {
+        throw new Error('Onverwacht antwoord van het beheerpaneel voor de functionaliteiten');
+      }
+      if (body.source === 'admin') {
+        enabled = functionaliteiten.parseSelection(body.aan.filter(id => manifests.some(item => item.id === id)), manifests, 'Beheerpaneel');
+        source = 'admin';
+      }
+    }
+  }
+  featureDisabledIds = functionaliteiten.disabledWorkflows(manifests, enabled);
+  console.log(`[bootstrap] Functionaliteiten aan (${source}): ${enabled.join(', ') || 'geen'}`);
+  if (featureDisabledIds.length) console.log(`[bootstrap] Workflows van uitgezette functionaliteiten: ${featureDisabledIds.join(', ')}`);
+  return source;
+}
 
 async function main() {
   await applyAdminDisabledWorkflows();
+  await applyFunctionaliteiten();
   const workflows = discoverWorkflows();
   console.log(`[bootstrap] Ontdekte workflows: ${workflows.map((workflow) => workflow.file).join(', ')}`);
   console.log('[bootstrap] Controleer n8n owner setup...');
@@ -618,6 +659,7 @@ async function main() {
 
 module.exports = {
   applyAdminDisabledWorkflows,
+  applyFunctionaliteiten,
   assertCredentialCompatibility,
   buildMcpCredentialProfiles,
   buildBridgeCredential,

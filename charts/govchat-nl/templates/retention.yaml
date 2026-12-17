@@ -1,0 +1,1 @@
+{{- include "govchat.workload" (dict "root" . "key" "retention" "name" "govchat-retention" "kind" "Deployment" "strategy" "Recreate") }}

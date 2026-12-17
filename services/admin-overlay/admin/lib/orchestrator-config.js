@@ -3,7 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten"]);
+// Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten"]);
 const { FEATURE_DEFAULTS } = require("./manual-features");
 function validateFeatures(input = {}) {
   object(input, "Features");
@@ -55,7 +57,7 @@ function environmentDefaults(env = process.env) {
   for (const tool of TOOL_NAMES) {
     const raw = env[`N8N_ORCHESTRATOR_ENABLE_${tool.toUpperCase()}`];
     if (raw !== undefined && raw !== "true" && raw !== "false") throw new Error(`Invalid boolean default for ${tool}`);
-    tools[tool] = raw === undefined || raw === "true";
+    tools[tool] = raw === undefined ? !TOOLS_DEFAULT_OFF.includes(tool) : raw === "true";
   }
   return {
     image_data_url_max_chars: Math.max(50000, parseInt(env.N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS, 10) || 450000),
@@ -114,4 +116,4 @@ function atomicWriteJSON(directory, filename, value) {
   }
 }
 
-module.exports = { TOOL_NAMES, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };
+module.exports = { TOOL_NAMES, TOOLS_DEFAULT_OFF, DOCUMENT_LIMITS, validateDocumentLimits, validateTimezone, environmentDefaults, normalizeConfig, mergeConfig, atomicWriteJSON };

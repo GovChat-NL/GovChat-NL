@@ -1,0 +1,34 @@
+{
+  "id": "transcriptie",
+  "naam": "Transcriptie",
+  "beschrijving": "Zet een opname of live vergadering om in tekst en maakt daar notulen, een actielijst of een samenvatting van.",
+  "contract": 1,
+  "versie": "1.0.1",
+  "kern": ">=2027.1.0",
+  "standaard": "uit",
+  "vereist": {},
+  "workflows": [
+    "govchat-transcriptie-litellm",
+    "govchat-transcriptie-title-litellm"
+  ],
+  "apps": [
+    "transcriptie"
+  ],
+  "profielen": [
+    "govchat-admin"
+  ],
+  "api": [
+    "/api/transcriptie"
+  ],
+  "data": {
+    "taalmodel": "LiteLLM: spraak-naar-tekst (TRANSCRIPTIE_STT_MODEL) en tekst (TRANSCRIPTIE_LLM_MODEL)",
+    "externe_diensten": []
+  },
+  "tests": [
+    "tests/transcriptie/service.test.js",
+    "tests/transcriptie/documents.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/transcriptie/testgegevens/README.md"
+  ]
+}

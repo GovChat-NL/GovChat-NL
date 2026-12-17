@@ -7,10 +7,10 @@
       "pagina": "dashboard",
       "naam": "Overzicht",
       "groep": "",
-      "wat": "Startpagina met een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
-      "documenten": ["docs/speech-to-text-language.md", "docs/rondleiding.md"],
-      "bestanden": ["private/speech-language.json", "private/tour.json"],
-      "omgevingsvariabelen": ["GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
+      "wat": "Startpagina met het inrichtingsoverzicht (per onderdeel ingesteld, nog standaard of bewust standaard gelaten), een tegel per onderdeel, en twee snelle instellingen: de standaardtaal van de microfoonknop en of de rondleiding en de controlevragen aan staan.",
+      "documenten": ["docs/beheerpaneel.md", "docs/speech-to-text-language.md", "docs/rondleiding.md"],
+      "bestanden": ["admin-setup.json", "private/speech-language.json", "private/tour.json"],
+      "omgevingsvariabelen": ["GOVCHAT_ADMIN_SETUP_ACCEPTED", "GOVCHAT_STT_DEFAULT_LANGUAGE", "GOVCHAT_TOUR_MODE", "GOVCHAT_TOUR_QUIZ"],
       "terug": "Terug naar standaard",
       "direct": "Na het herladen van de chatpagina."
     },
@@ -18,11 +18,18 @@
       "pagina": "status",
       "naam": "Status",
       "groep": "",
-      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait.",
-      "documenten": ["docs/statuspagina.md"],
-      "bestanden": [],
-      "omgevingsvariabelen": [],
-      "alleenLezen": "Deze pagina toont alleen de toestand. De adressen die ze controleert, komen uit de omgevingsvariabelen van de onderdelen zelf."
+      "wat": "Of de chat, de taalmodellen, de workflows, de documentverwerking en de kennisbank bereikbaar zijn, en welke versie van GovChat-NL draait. Onder Eigen monitoring zet je de metrics voor Prometheus aan of uit.",
+      "documenten": ["docs/statuspagina.md", "docs/monitoring.md"],
+      "bestanden": ["private/metrics-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_METRICS_ENABLED"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_METRICS_TOKEN"],
+          "reden": "De sleutel waarmee de monitoring /metrics opvraagt, is een geheim; die hoort niet in de datamap."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
     },
     {
       "pagina": "orchestrator-editor",
@@ -49,6 +56,7 @@
         "N8N_ORCHESTRATOR_ENABLE_TIME",
         "N8N_ORCHESTRATOR_ENABLE_CHART",
         "N8N_ORCHESTRATOR_ENABLE_DIAGRAM",
+        "N8N_ORCHESTRATOR_ENABLE_WETTEN",
         "N8N_DISABLED_WORKFLOWS"
       ],
       "alleenEnv": [
@@ -192,6 +200,23 @@
       "direct": "Na Publiceren."
     },
     {
+      "pagina": "functionaliteiten",
+      "naam": "Functionaliteiten",
+      "groep": "Toepassingen",
+      "wat": "Welke functionaliteiten aan staan, zoals de Versimpelaar, de Vertaler en Transcriptie. Staat er een uit, dan verdwijnt de app uit het menu, geeft de API 404 en biedt de assistent de tools niet meer aan. De pagina toont ook welke Compose-profielen de server daarvoor nodig heeft.",
+      "documenten": ["docs/functionaliteiten.md", "docs/kern-en-profielen.md"],
+      "bestanden": ["private/functionaliteiten.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FUNCTIONALITEITEN"],
+      "alleenEnv": [
+        {
+          "variabelen": ["COMPOSE_PROFILES"],
+          "reden": "Welke containers draaien, bepaalt Docker Compose bij het starten. Het paneel kan geen containers starten of stoppen; het toont welke profielen nodig zijn."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Het app-menu en de API direct na opslaan; de workflows en tools van de assistent bij de volgende herlaad van n8n-bootstrap."
+    },
+    {
       "pagina": "transcriptie-editor",
       "naam": "Transcriptie",
       "groep": "Toepassingen",
@@ -298,6 +323,40 @@
         "GOVCHAT_OFFICE_FILE_TTL_HOURS"
       ],
       "terug": "Terug naar serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
+      "pagina": "waardering",
+      "naam": "Waardering",
+      "groep": "Inzicht",
+      "wat": "Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-waardering.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_INSIGHTS_ENABLED", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI"],
+          "reden": "Het adres bevat het wachtwoord van het leesaccount voor de gesprekkendatabase. Dat hoort niet in de datamap; de migratie 20261217-inzicht-leesaccount vult het."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
+      "pagina": "gebruik",
+      "naam": "Gebruik",
+      "groep": "Inzicht",
+      "wat": "Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en tokens en geschatte kosten per model uit LiteLLM, te downloaden als CSV. Alleen totalen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-gebruik.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_USAGE_INSIGHTS_ENABLED", "GOVCHAT_USAGE_INSIGHTS_MONTHS", "GOVCHAT_INSIGHTS_MIN_GROUP"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI", "GOVCHAT_USAGE_LITELLM_KEY"],
+          "reden": "Het adres van de gesprekkendatabase en de leessleutel voor LiteLLM zijn geheimen; die horen niet in de datamap. De migraties 20261217-inzicht-leesaccount en 20261218-gebruik-kostensleutel vullen ze."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
       "direct": "Direct na opslaan."
     },
     {

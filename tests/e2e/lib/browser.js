@@ -148,4 +148,4 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
   return checks;
 }
 
-module.exports = { WATCHED, runBrowser };
+module.exports = { WATCHED, loadPlaywright, runBrowser };
