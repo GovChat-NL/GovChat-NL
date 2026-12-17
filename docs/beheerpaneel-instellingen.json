@@ -336,6 +336,23 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "gebruik",
+      "naam": "Gebruik",
+      "groep": "Inzicht",
+      "wat": "Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en tokens en geschatte kosten per model uit LiteLLM, te downloaden als CSV. Alleen totalen, zonder gespreksinhoud.",
+      "documenten": ["docs/inzicht-gebruik.md"],
+      "bestanden": ["private/insights-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_USAGE_INSIGHTS_ENABLED", "GOVCHAT_USAGE_INSIGHTS_MONTHS", "GOVCHAT_INSIGHTS_MIN_GROUP"],
+      "alleenEnv": [
+        {
+          "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI", "GOVCHAT_USAGE_LITELLM_KEY"],
+          "reden": "Het adres van de gesprekkendatabase en de leessleutel voor LiteLLM zijn geheimen; die horen niet in de datamap. De migraties 20261217-inzicht-leesaccount en 20261218-gebruik-kostensleutel vullen ze."
+        }
+      ],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
       "pagina": "foutmeldingen",
       "naam": "Foutmeldingen",
       "groep": "Inzicht",
