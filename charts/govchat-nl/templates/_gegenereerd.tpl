@@ -2034,6 +2034,78 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_API_BASE_URL" "op" ":-" "default" "https://service.omgevingswet.overheid.nl")) | quote }}
 - name: OMGEVINGSLOKET_GEOCODER_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "OMGEVINGSLOKET_GEOCODER_URL" "op" ":-" "default" "https://api.pdok.nl/bzk/locatieserver/search/v3_1")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_RECHTSPRAAK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_RECHTSPRAAK" "op" ":-" "default" "false")) | quote }}
+- name: RECHTSPRAAK_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RECHTSPRAAK_MAX_RESULTS" "op" ":-" "default" "10")) | quote }}
+- name: RECHTSPRAAK_DEFAULT_MONTHS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RECHTSPRAAK_DEFAULT_MONTHS" "op" ":-" "default" "24")) | quote }}
+- name: RECHTSPRAAK_MAX_TEXT_CHARS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RECHTSPRAAK_MAX_TEXT_CHARS" "op" ":-" "default" "8000")) | quote }}
+- name: RECHTSPRAAK_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RECHTSPRAAK_API_BASE_URL" "op" ":-" "default" "https://data.rechtspraak.nl")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_KVK
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_KVK" "op" ":-" "default" "false")) | quote }}
+- name: KVK_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KVK_MAX_RESULTS" "op" ":-" "default" "10")) | quote }}
+- name: KVK_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: KVK_API_KEY
+      optional: true
+- name: KVK_OPEN_DATA_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KVK_OPEN_DATA_BASE_URL" "op" ":-" "default" "https://opendata.kvk.nl")) | quote }}
+- name: KVK_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KVK_API_BASE_URL" "op" ":-" "default" "https://api.kvk.nl")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_RUIMTELIJKE_PLANNEN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_RUIMTELIJKE_PLANNEN" "op" ":-" "default" "false")) | quote }}
+- name: RUIMTELIJKE_PLANNEN_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RUIMTELIJKE_PLANNEN_MAX_RESULTS" "op" ":-" "default" "10")) | quote }}
+- name: RUIMTELIJKE_PLANNEN_ADDRESS_LOOKUP
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RUIMTELIJKE_PLANNEN_ADDRESS_LOOKUP" "op" ":-" "default" "true")) | quote }}
+- name: RUIMTELIJKE_PLANNEN_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: RUIMTELIJKE_PLANNEN_API_KEY
+      optional: true
+- name: RUIMTELIJKE_PLANNEN_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "RUIMTELIJKE_PLANNEN_API_BASE_URL" "op" ":-" "default" "https://ruimte.omgevingswet.overheid.nl/ruimtelijke-plannen/api/opvragen/v4")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_KNMI
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_KNMI" "op" ":-" "default" "false")) | quote }}
+- name: KNMI_DEFAULT_STATION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KNMI_DEFAULT_STATION" "op" ":-" "default" "")) | quote }}
+- name: KNMI_MAX_YEARS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KNMI_MAX_YEARS" "op" ":-" "default" "30")) | quote }}
+- name: KNMI_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: KNMI_API_KEY
+      optional: true
+- name: KNMI_EDR_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KNMI_EDR_BASE_URL" "op" ":-" "default" "https://api.dataplatform.knmi.nl/edr/v1")) | quote }}
+- name: KNMI_EDR_COLLECTION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KNMI_EDR_COLLECTION" "op" ":-" "default" "daily-in-situ-meteorological-observations-validated")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_ERFGOED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_ERFGOED" "op" ":-" "default" "false")) | quote }}
+- name: ERFGOED_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ERFGOED_MAX_RESULTS" "op" ":-" "default" "20")) | quote }}
+- name: ERFGOED_ADDRESS_LOOKUP
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ERFGOED_ADDRESS_LOOKUP" "op" ":-" "default" "true")) | quote }}
+- name: ERFGOED_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ERFGOED_API_BASE_URL" "op" ":-" "default" "https://api.pdok.nl/rce/beschermde-gebieden-cultuurhistorie/ogc/v1")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_TED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_TED" "op" ":-" "default" "false")) | quote }}
+- name: TED_MAX_RESULTS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "TED_MAX_RESULTS" "op" ":-" "default" "10")) | quote }}
+- name: TED_DEFAULT_COUNTRY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "TED_DEFAULT_COUNTRY" "op" ":-" "default" "")) | quote }}
+- name: TED_API_BASE_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "TED_API_BASE_URL" "op" ":-" "default" "https://api.ted.europa.eu")) | quote }}
+- name: KOPPELINGEN_GEOCODER_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "KOPPELINGEN_GEOCODER_URL" "op" ":-" "default" "https://api.pdok.nl/bzk/locatieserver/search/v3_1")) | quote }}
 - name: N8N_ORCHESTRATOR_DEFAULT_TIMEZONE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE" "op" ":-" "default" "Europe/Amsterdam")) | quote }}
 - name: N8N_ORCHESTRATOR_MAX_STEPS
@@ -2548,6 +2620,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "JEMS_MCP_USERNAME"
 - "JWT_REFRESH_SECRET"
 - "JWT_SECRET"
+- "KNMI_API_KEY"
+- "KVK_API_KEY"
 - "LITELLM_API_KEY"
 - "LITELLM_MASTER_KEY"
 - "LITELLM_POSTGRES_PASSWORD"
@@ -2573,6 +2647,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "OMGEVINGSLOKET_API_KEY"
 - "OPENID_CLIENT_SECRET"
 - "OPENID_SESSION_SECRET"
+- "RUIMTELIJKE_PLANNEN_API_KEY"
 - "SESSION_SECRET"
 - "TOPDESK_API_PASSWORD"
 - "TOPDESK_API_USERNAME"
