@@ -156,6 +156,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Bijdragen](../CONTRIBUTING.md) | Hoe je bijdraagt aan GovChat-NL |
 | [Een app aansluiten](apps/aansluiten.md) | Een eigen app op GovChat aansluiten |
 | [End-to-end tests](../tests/e2e/README.md) | De hele keten testen |
+| [Gebruikersronde](gebruikersronde.md) | Gesimuleerde gebruikers klikken GovChat door, op de teststack en op de devserver |
 | [Toegankelijkheid](toegankelijkheid.md) | De toegankelijkheidstoets in CI en de regels voor nieuwe schermen |
 | [Bijdragen aan agents en workflows](../agents/CONTRIBUTING.md) | Een hulpmiddel of workflow toevoegen |
 | [Een tool toevoegen](tool-toevoegen.md) | Stappengids voor een nieuwe utility-tool |

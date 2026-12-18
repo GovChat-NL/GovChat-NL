@@ -248,10 +248,14 @@ test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () 
   assert.ok(assets.includes('/govchat-overlay/src/shared/tour.js'));
   assert.ok(assets.includes('/govchat-overlay/src/apps/start/index.html'));
 
-  // Een proxy die één bestand weigert, zoals bij onleesbare bestanden.
+  // Een proxy die één bestand weigert, zoals bij onleesbare bestanden, en een app-locatie die
+  // ontbreekt en dus de indexpagina van LibreChat geeft (met status 200).
   const server = http.createServer((req, res) => {
     res.statusCode = req.url === '/govchat-overlay/src/overlay.js' ? 403 : 200;
-    res.end('x');
+    const app = req.url.match(/^\/([a-z-]+)\/$/);
+    if (app && app[1] === 'anonimiseren') res.end('<div id="root"></div><script type="module" src="/assets/index-abc.js"></script>');
+    else if (app) res.end(`<link rel="stylesheet" href="/govchat-overlay/src/apps/${app[1]}/x.css">`);
+    else res.end('x');
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
   try {
@@ -260,12 +264,14 @@ test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () 
       containers: async () => [{ service: 'librechat', state: { Status: 'running' }, restarts: 0 }],
       logs: async (service) => (service === 'anonimiseren' ? 'PermissionError: /app/app.py' : ''),
     });
-    assert.equal(checks.length, 3);
+    assert.equal(checks.length, 4);
     assert.ok(checks[0].ok);
     assert.ok(!checks[1].ok);
     assert.match(checks[1].detail, /overlay\.js → 403/);
-    assert.ok(!checks[2].ok);
-    assert.match(checks[2].detail, /^anonimiseren:/);
+    assert.ok(!checks[2].ok, 'een 200 met de pagina van LibreChat telt niet als de app');
+    assert.equal(checks[2].detail, '/anonimiseren/ geeft de pagina van LibreChat in plaats van de app');
+    assert.ok(!checks[3].ok);
+    assert.match(checks[3].detail, /^anonimiseren:/);
   } finally {
     server.close();
   }
@@ -379,4 +385,33 @@ test('een mislukte bootstrap zet het gefilterde logboek in de joblog, maar nooit
   assert.deepEqual(written, []);
   const source = fs.readFileSync(path.join(__dirname, 'lib', 'stack.js'), 'utf8');
   assert.match(source, /printBootstrapLog\(envFile, scrub\);\s*throw new Error\('n8n-bootstrap is mislukt'\)/);
+});
+
+test('gebruikersronde: foutteksten, maten van de pagina en de markering van de rondleiding', () => {
+  const { errorTextsIn, judgeFit, judgeTourStep, PERSONAS } = require('./lib/gebruikersronde');
+  assert.equal(errorTextsIn('Je bent niet ingelogd. Log in om verder te gaan.').length, 1);
+  assert.match(errorTextsIn('404 Not Found')[0], /404/);
+  assert.equal(errorTextsIn('Er ging iets mis bij het laden.').length, 1);
+  assert.deepEqual(errorTextsIn('Waarmee kan ik je helpen? Transcriptie Vertaler'), []);
+
+  assert.deepEqual(judgeFit({ scrollHeight: 800, scrollWidth: 1280, innerHeight: 800, innerWidth: 1280 }), []);
+  assert.deepEqual(judgeFit({ scrollHeight: 2400, scrollWidth: 1280, innerHeight: 800, innerWidth: 1280 }), [], 'een lange pagina mag scrollen');
+  assert.match(judgeFit({ scrollHeight: 844, scrollWidth: 1280, innerHeight: 800, innerWidth: 1280 })[0], /44 px hoger .*net te hoog/);
+  assert.match(judgeFit({ scrollHeight: 844, scrollWidth: 420, innerHeight: 844, innerWidth: 390 })[0], /30 px breder/);
+
+  const viewport = { width: 1366, height: 768 };
+  const spot = { left: 10, top: 100, width: 52, height: 52 };
+  const button = { name: 'button[data-testid=nav-panel-conversations]', rect: { left: 16, top: 106, width: 40, height: 40 }, visible: true, why: '' };
+  assert.deepEqual(judgeTourStep({ spot: null }), []);
+  assert.deepEqual(judgeTourStep({ spot, viewport, dialog: { left: 80, top: 100, width: 360, height: 240 }, hits: [button] }), []);
+  // De fout uit de praktijk: de markering stond op een doorzichtige gesprekkenlijst.
+  const hidden = { name: 'button', rect: { left: 16, top: 106, width: 40, height: 40 }, visible: false, why: 'doorzichtig (nav)' };
+  assert.match(judgeTourStep({ spot, viewport, dialog: null, hits: [hidden] })[0], /niet op een zichtbaar onderdeel.*doorzichtig/);
+  // Een leeg vlak: alleen de grote achtergrond ligt onder de markering.
+  const background = { name: 'main', rect: { left: 0, top: 0, width: 1366, height: 768 }, visible: true, why: '' };
+  assert.equal(judgeTourStep({ spot, viewport, dialog: null, hits: [background, null] }).length, 1);
+  assert.match(judgeTourStep({ spot, viewport, dialog: { left: 0, top: 90, width: 300, height: 200 }, hits: [button] })[0], /bedekt de markering/);
+  assert.match(judgeTourStep({ spot: { left: 1300, top: 100, width: 120, height: 40 }, viewport, dialog: null, hits: [button] })[0], /buiten het venster/);
+
+  assert.deepEqual(PERSONAS.map((persona) => persona.id), ['nieuwe-medewerker', 'ervaren-gebruiker', 'telefoon']);
 });

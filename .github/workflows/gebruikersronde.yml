@@ -1,0 +1,75 @@
+name: Gebruikersronde op de devserver
+
+# Gesimuleerde gebruikers klikken de devserver door zoals een medewerker: inloggen via Entra,
+# de rondleiding volgen, een vraag stellen en elke app openen. Zie docs/gebruikersronde.md.
+#
+# Staat uit totdat een beheerder de repositoryvariabele RONDE_DEV_ENABLED op 'true' zet.
+# Draait in de GitHub-environment 'gebruikersronde-dev' (alleen vanaf dev), met:
+#   variabele E2E_BASE_URL                  adres van de devserver (staat niet in de repository)
+#   secrets   E2E_ENTRA_EMAIL, E2E_ENTRA_PASSWORD
+#                                           een Entra-testaccount zonder MFA en zonder echte gegevens
+# De devserver moet bereikbaar zijn vanaf een GitHub-runner. Is dat niet zo, draai de ronde
+# dan op een machine die er wel bij kan: make ronde-inloggen en make ronde (zie de documentatie).
+
+on:
+  workflow_dispatch:
+    inputs:
+      schermafbeeldingen:
+        description: 'Schermafbeeldingen meeleveren als artefact (alleen als de devserver geen echte gegevens toont)'
+        type: boolean
+        default: false
+  schedule:
+    - cron: '47 5 * * 1-5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gebruikersronde-dev
+  cancel-in-progress: false
+
+jobs:
+  ronde:
+    name: Gebruikersronde
+    if: vars.RONDE_DEV_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: gebruikersronde-dev
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Playwright installeren
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: Gebruikersronde
+        env:
+          E2E_BASE_URL: ${{ vars.E2E_BASE_URL }}
+          E2E_LOGIN: entra
+          E2E_ENTRA_EMAIL: ${{ secrets.E2E_ENTRA_EMAIL }}
+          E2E_ENTRA_PASSWORD: ${{ secrets.E2E_ENTRA_PASSWORD }}
+        run: |
+          if [ -z "$E2E_BASE_URL" ] || [ -z "$E2E_ENTRA_EMAIL" ] || [ -z "$E2E_ENTRA_PASSWORD" ]; then
+            echo "::warning::Gebruikersronde overgeslagen: E2E_BASE_URL, E2E_ENTRA_EMAIL of E2E_ENTRA_PASSWORD ontbreekt in de environment gebruikersronde-dev."
+            exit 0
+          fi
+          node tests/e2e/run.js ronde
+      - name: Samenvatting
+        if: always()
+        run: |
+          rapport="$RUNNER_TEMP/govchat-e2e/rapport/gebruikersronde.md"
+          if [ -f "$rapport" ]; then cat "$rapport" >> "$GITHUB_STEP_SUMMARY"; fi
+      - name: Alleen het verslag bewaren
+        if: always() && !inputs.schermafbeeldingen
+        run: rm -rf "$RUNNER_TEMP/govchat-e2e/rapport/gebruikersronde"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: gebruikersronde-dev
+          path: ${{ runner.temp }}/govchat-e2e/rapport
+          if-no-files-found: ignore
+          retention-days: 7

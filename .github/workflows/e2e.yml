@@ -101,6 +101,8 @@ jobs:
         run: |
           npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
           npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: Metingen van de gebruikersronde op testpagina's
+        run: node --test tests/e2e/gebruikersronde-browser.test.js
       - name: Stack starten
         run: node tests/e2e/run.js up
       - name: Rooktest (containers, overlaybestanden, rechtenfouten)
@@ -111,6 +113,9 @@ jobs:
       - name: Browsertest (inloggen, startscherm, rondleiding, bestandskaart)
         if: success() || failure()
         run: node tests/e2e/run.js browser
+      - name: Gebruikersronde (persona's klikken rondleiding, vraag en alle apps door)
+        if: success() || failure()
+        run: node tests/e2e/run.js ronde
       - name: Toegankelijkheid (axe, toetsenbord, herschikken)
         if: success() || failure()
         run: node tests/e2e/run.js toegankelijkheid
@@ -122,7 +127,7 @@ jobs:
         run: |
           rapport="$RUNNER_TEMP/govchat-e2e/rapport"
           found=false
-          for name in rook.md rapport.md browser.md toegankelijkheid.md avg.md; do
+          for name in rook.md rapport.md browser.md gebruikersronde.md toegankelijkheid.md avg.md; do
             if [ -f "$rapport/$name" ]; then cat "$rapport/$name" >> "$GITHUB_STEP_SUMMARY"; found=true; fi
           done
           if [ "$found" = false ]; then

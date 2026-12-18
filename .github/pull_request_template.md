@@ -13,6 +13,7 @@
 - [ ] `make lint`
 - [ ] Relevante tests uit de tabel in AGENTS.md
 - [ ] Bij een tool- of promptwijziging: eval-cases toegevoegd en `make eval-static` groen
+- [ ] Bij een wijziging aan wat gebruikers zien: de [gebruikersronde](../docs/gebruikersronde.md) groen en de schermafbeeldingen bekeken
 
 ## Uitrol
 
