@@ -1,6 +1,6 @@
 "use strict";
 
-const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
+const { HttpError } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
@@ -16,6 +16,9 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return rows[0];
   }
 
+  /** Stores `flow` as the next version of a template. `db` is a client
+   *  inside a transaction. A version ticks only documents of the library of
+   *  its own template. */
   async function insertVersion(db, templateId, flow, note = "") {
     const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
     const { rows } = await db.query(
@@ -23,18 +26,17 @@ function createTemplateRepository(pool, defaultSettings = {}) {
        SELECT $1, COALESCE(MAX(version), 0) + 1, $2, $3::jsonb FROM template_versions WHERE template_id = $1 RETURNING *`,
       [templateId, String(note).trim(), JSON.stringify(flow)],
     );
-    try {
-      if (docIds.length) await db.query("INSERT INTO version_documents (version_id, document_id) SELECT $1, unnest($2::int[])", [rows[0].id, docIds]);
-    } catch (err) {
-      if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(400, "Een gekozen document bestaat niet meer");
-      throw err;
-    }
+    const linked = await db.query(
+      "INSERT INTO version_documents (version_id, document_id) SELECT $1, id FROM documents WHERE id = ANY($2::int[]) AND template_id = $3",
+      [rows[0].id, docIds, templateId],
+    );
+    if (linked.rowCount !== docIds.length) throw new HttpError(400, "Een gekozen document staat niet in de documentenbibliotheek van dit template");
     return versionView(rows[0]);
   }
 
-  /** Stores a template with its first version and returns the id of the
-   *  template. `db` is a client inside a transaction. */
-  async function insertTemplate(db, name, flow) {
+  /** Stores a template without versions and returns its id. `db` is a
+   *  client inside a transaction. */
+  async function insertTemplate(db, name) {
     const base = String(name || "").trim();
     if (!base) throw new HttpError(400, "Naam van het template is verplicht");
     // A name that is taken gets the first free number, so the picker can tell the templates apart.
@@ -42,7 +44,6 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     let title = base;
     for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
-    await insertVersion(db, rows[0].id, flow, "Eerste versie");
     return String(rows[0].id);
   }
 
@@ -92,11 +93,6 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return template;
   }
 
-  async function createTemplate(name, flow) {
-    const templateId = await inTransaction(pool, (db) => insertTemplate(db, name, flow));
-    return getTemplate(templateId);
-  }
-
   async function saveVersion(templateId, flow, note) {
     return inTransaction(pool, async (db) => {
       await requireTemplate(db, templateId, true); // Serialize numbering for concurrent saves.
@@ -122,8 +118,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     });
   }
 
-  /** Deletes a template that is not live, with its versions. Its documents
-   *  stay; only their links to the versions go. */
+  /** Deletes a template that is not live, with its versions and the
+   *  documents of its library (the foreign key deletes those). */
   async function deleteTemplate(templateId) {
     await inTransaction(pool, async (db) => {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE"); // A deploy cannot make it live meanwhile.
@@ -141,7 +137,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, deleteTemplate, saveSettings };
+  return { getState, getLiveDocumentIds, getTemplate, insertTemplate, insertVersion, saveVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
 module.exports = { createTemplateRepository };

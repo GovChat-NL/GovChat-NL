@@ -89,7 +89,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
   });
   const transferCard = card(
     "Export en import",
-    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de gekoppelde documenten. Importeren maakt een nieuw template; live zetten doe je via Deploy live."),
+    h("p", { class: "muted" }, "Exporteer de geselecteerde versie met de documenten van de Documentenbibliotheek. Importeren maakt een nieuw template met zijn eigen Documentenbibliotheek; live zetten doe je via Deploy live."),
     h(
       "div",
       { class: "card-actions" },
@@ -104,12 +104,12 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
     "Template verwijderen",
     h("p", { class: "muted" }, live
       ? "Dit template is live en kan niet worden verwijderd. Zet eerst een ander template live via Deploy live."
-      : "Verwijdert het template met al zijn versies. Documenten blijven in de Documentenbibliotheek; casussen en feedback blijven leesbaar."),
+      : "Verwijdert het template met al zijn versies en de documenten van zijn Documentenbibliotheek. Casussen en feedback blijven leesbaar."),
     h("div", { class: "card-actions" }, h("button", {
       class: "btn btn-danger",
       disabled: live,
       onClick: async () => {
-        if ((await askText({ title: `Template “${tpl.name}” verwijderen?`, message: "Het template en al zijn versies worden verwijderd. Dit kan niet ongedaan worden gemaakt.", confirm: "Verwijderen" })) === null) return;
+        if ((await askText({ title: `Template “${tpl.name}” verwijderen?`, message: "Het template, al zijn versies en de documenten van zijn Documentenbibliotheek worden verwijderd. Dit kan niet ongedaan worden gemaakt.", confirm: "Verwijderen" })) === null) return;
         try {
           await api.deleteTemplate(tpl.id);
           if (store.ui.fbTemplate === tpl.id) Object.assign(store.ui, { fbTemplate: "all", fbVersion: "all" }); // Feedback filter on the deleted template.

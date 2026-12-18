@@ -23,6 +23,7 @@ const { createCitationService } = require("./lib/beleidskompas/citations/citatio
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
 const { feedbackWorkbook } = require("./lib/beleidskompas/feedback-export");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
+const { normalizeTags } = require("./lib/beleidskompas/shared/tags");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
 const { createGeneralFeedbackHandlers, librechatEmailFromBearer } = require("./lib/beleidskompas/general-feedback");
 let templateRepository = null;
@@ -389,11 +390,6 @@ function cloneJSON(input) {
   return JSON.parse(JSON.stringify(input));
 }
 
-function normalizeTags(value) {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.map((v) => String(v || "").trim()).filter(Boolean))];
-}
-
 function normalizeBeleidskompasDocuments(input) {
   const documentsRaw = Array.isArray(input) ? input : [];
   return documentsRaw.map((d) => ({
@@ -555,7 +551,7 @@ async function publishStoredBeleidskompasLive() {
 // At startup: when nothing is live yet, the default template goes live as "SiS 4.0".
 async function ensureLiveBeleidskompasTemplate() {
   if ((await templateRepository.getState()).live) return publishStoredBeleidskompasLive();
-  const template = await templateRepository.createTemplate("SiS 4.0", normalizeBeleidskompasFlow(defaultBeleidskompasFlow()));
+  const template = await templateService.importTemplate({ name: "SiS 4.0", flow: normalizeBeleidskompasFlow(defaultBeleidskompasFlow()) });
   await templateRepository.deployVersion(template.id, template.versions[0].id, publishTemplateLive);
 }
 

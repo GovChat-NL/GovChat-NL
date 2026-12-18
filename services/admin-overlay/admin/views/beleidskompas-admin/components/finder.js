@@ -1,7 +1,7 @@
 import { h, icon } from "../dom.js";
 
-// macOS Finder column view: files on the left, a wide preview on the right.
-export function finder({ files, selectedFile, onFile, preview }) {
+// macOS Finder column view: files on the left with `filter` above them, a wide preview on the right.
+export function finder({ files, selectedFile, onFile, filter, preview }) {
   const fileCol = h(
     "ul",
     { class: "finder-col finder-files", role: "listbox", "aria-label": "Documenten" },
@@ -28,6 +28,6 @@ export function finder({ files, selectedFile, onFile, preview }) {
   return h(
     "div",
     { class: "finder" },
-    h("div", { class: "finder-columns" }, fileCol, h("section", { class: "finder-preview", "aria-label": "Voorbeeld" }, preview)),
+    h("div", { class: "finder-columns" }, h("div", { class: "finder-side" }, filter, fileCol), h("section", { class: "finder-preview", "aria-label": "Voorbeeld" }, preview)),
   );
 }

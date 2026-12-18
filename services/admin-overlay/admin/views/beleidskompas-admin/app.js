@@ -32,10 +32,10 @@ export const store = {
   get dirty() {
     return this.flow !== null && flowText() !== this.saved;
   },
-  documents: [],
+  documents: [], // the documents of the libraries of all templates; a page shows those of its template
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, docQuery: "", docTag: "", stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
@@ -146,11 +146,11 @@ async function saveVersion() {
 
 async function saveAsNewTemplate() {
   const base = template();
-  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`;
+  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}, en met een kopie van zijn Documentenbibliotheek.`;
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
-    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
+    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow, base?.id);
     await reload();
     await selectTemplate(tpl.id);
     toast(`Template “${tpl.name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");

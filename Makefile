@@ -56,7 +56,7 @@ test-beleidskompas: ## Run the Beleidskompas unit tests: the workflows, the page
 	cd overlay/src/apps/beleidskompas && node --test
 	cd services/admin-overlay/admin && node --test
 
-replenish-beleidskompas-db: env ## Recreate versioning tables and load the demo seed (asks for confirmation; keeps user cases)
+replenish-beleidskompas-db: env ## Recreate versioning tables empty; the admin restarts with the SiS 4.0 template (asks for confirmation; keeps user cases)
 	@printf "This DROPS all Beleidskompas templates, versions, documents and settings. Type 'yes' to continue: "; \
 	read -r answer; [ "$$answer" = yes ] || { echo "Aborted."; exit 1; }
 	$(COMPOSE) up -d --wait beleidskompas-postgres

@@ -38,29 +38,31 @@ export const deleteTemplate = (templateId) => request("DELETE", `${BASE}/templat
 export const exportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/export?version=${versionId}`;
 export const importState = (json) => request("POST", `${BASE}/import`, json);
 export const listTemplates = (state) => state.templates;
-export const saveAsNewTemplate = (name, flow) => request("POST", `${BASE}/templates`, { name, flow }).then((data) => data.template);
+// The new template gets a copy of the documents of the library of template fromTemplateId.
+export const saveAsNewTemplate = (name, flow, fromTemplateId) =>
+  request("POST", `${BASE}/templates`, { name, flow, from_template_id: fromTemplateId }).then((data) => data.template);
 
 // ── Documents ──────────────────────────────────────────────────────
 
-// WIRED: GET /api/beleidskompas/documents (one shared library, without file contents)
+// WIRED: GET /api/beleidskompas/documents (the libraries of all templates, each document with its template_id; without file contents)
 export const listDocuments = () => request("GET", `${BASE}/documents`).then((d) => d.documents || []);
 
-// WIRED: POST /api/beleidskompas/documents (file sent as base64)
-export async function uploadDocument(file) {
+// WIRED: POST /api/beleidskompas/templates/:id/documents (file sent as base64)
+export async function uploadDocument(templateId, file) {
   const contentBase64 = await new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
-  return request("POST", `${BASE}/documents`, {
+  return request("POST", `${BASE}/templates/${templateId}/documents`, {
     filename: file.name,
     mime_type: file.type || "application/octet-stream",
     content_base64: contentBase64,
   });
 }
 
-// WIRED: PATCH /api/beleidskompas/documents/:id (rename)
+// WIRED: PATCH /api/beleidskompas/documents/:id (rename, tags)
 export const updateDocument = (id, patch) =>
   request("PATCH", `${BASE}/documents/${encodeURIComponent(id)}`, patch);
 
