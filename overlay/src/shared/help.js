@@ -35,8 +35,9 @@ function fillAppName(text, appName) {
 }
 
 // With `helpData.tabs`, each `{ id, title, sections }`, the manual has a tab
-// row and opens on the tab with id `tabId`, else on the first.
-export function openHelpModal(helpData, { appName, storageKey, tabId }) {
+// row and opens on the tab with id `tabId`, else on the first. With `onTour`
+// the manual has a button that closes it and starts the tour of the page.
+export function openHelpModal(helpData, { appName, storageKey, tabId, onTour }) {
   if (!helpData || document.getElementById("gc-help-backdrop")) return;
 
   const tabs = helpData.tabs || [{ sections: helpData.sections || [] }];
@@ -70,6 +71,7 @@ export function openHelpModal(helpData, { appName, storageKey, tabId }) {
       </div>`
         )
         .join("")}
+      ${onTour ? `<button type="button" id="gc-help-tour" class="gc-mini-nav-btn">Rondleiding starten</button>` : ""}
       <label class="gc-dont-show"><input id="gc-help-dont-show" type="checkbox"/> Niet meer automatisch tonen</label>
     </div>`;
 
@@ -77,6 +79,10 @@ export function openHelpModal(helpData, { appName, storageKey, tabId }) {
     if (e.target === backdrop) closeHelpModal();
     const tab = e.target.closest("[data-tab]");
     if (tab) showTab(Number(tab.dataset.tab));
+    if (e.target.id === "gc-help-tour") {
+      closeHelpModal();
+      onTour();
+    }
   });
   document.body.appendChild(backdrop);
   document.body.style.overflow = "hidden";

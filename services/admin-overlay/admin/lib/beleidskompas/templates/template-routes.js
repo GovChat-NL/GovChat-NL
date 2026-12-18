@@ -25,8 +25,9 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
     res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
   });
-  repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
-    const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()));
+  // "Opslaan als nieuw template"; from_template_id is the template whose library the new one copies.
+  serviceRoute("post", "/api/beleidskompas/templates", async (service, req, res) => {
+    const template = await service.copyTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), req.body?.from_template_id);
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {

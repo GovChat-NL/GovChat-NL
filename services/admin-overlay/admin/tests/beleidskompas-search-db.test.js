@@ -43,7 +43,8 @@ test("searchChunks ranks by meaning and by words, within the given documents", {
   await applyMigrations((sql, params) => pool.query(sql, params));
 
   const repository = createDocumentRepository(pool);
-  const upload = (filename) => repository.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64") });
+  const { rows: [template] } = await pool.query("INSERT INTO templates (name) VALUES ('Test') RETURNING id");
+  const upload = (filename) => repository.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64"), template_id: template.id });
   const kader = await upload("kader.txt");
   const other = await upload("other.txt");
 
