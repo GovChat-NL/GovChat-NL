@@ -23,7 +23,10 @@ function maxAgeSeconds(env = process.env) {
 function beat(file = heartbeatFile(), now = Date.now()) {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   const temporary = `${file}.tmp`;
-  fs.writeFileSync(temporary, `${Math.floor(now / 1000)}\n`);
+  // Exclusief aanmaken met alleen rechten voor de eigen gebruiker: geen
+  // bestaand bestand of symlink van een ander proces volgen.
+  fs.rmSync(temporary, { force: true });
+  fs.writeFileSync(temporary, `${Math.floor(now / 1000)}\n`, { flag: 'wx', mode: 0o600 });
   fs.renameSync(temporary, file);
 }
 

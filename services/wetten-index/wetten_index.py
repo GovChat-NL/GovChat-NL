@@ -508,7 +508,11 @@ HEARTBEAT_MAX_AGE = 1800
 def beat(now=None):
     temporary = f'{HEARTBEAT_FILE}.tmp'
     try:
-        with open(temporary, 'w', encoding='ascii') as handle:
+        # Exclusief en alleen voor de eigen gebruiker: geen symlink volgen.
+        if os.path.lexists(temporary):
+            os.unlink(temporary)
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, 'w', encoding='ascii') as handle:
             handle.write(f'{int(now if now is not None else time.time())}\n')
         os.replace(temporary, HEARTBEAT_FILE)
     except OSError as error:

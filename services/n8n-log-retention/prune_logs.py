@@ -87,7 +87,11 @@ HEARTBEAT_FILE = Path(os.getenv("GOVCHAT_HEARTBEAT_FILE", "/tmp/govchat-heartbea
 
 def beat(now: float | None = None) -> None:
     temporary = HEARTBEAT_FILE.with_name(HEARTBEAT_FILE.name + ".tmp")
-    temporary.write_text(f"{int(now if now is not None else time.time())}\n", encoding="ascii")
+    # Exclusief en alleen voor de eigen gebruiker: geen symlink volgen.
+    temporary.unlink(missing_ok=True)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    with os.fdopen(descriptor, "w", encoding="ascii") as handle:
+        handle.write(f"{int(now if now is not None else time.time())}\n")
     temporary.replace(HEARTBEAT_FILE)
 
 
