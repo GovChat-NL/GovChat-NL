@@ -8,6 +8,10 @@ const path = require('path');
 const N8N_URL = 'http://n8n:5678';
 const WORKFLOWS_DIR = '/workspace/agents/n8n/workflows';
 const MARKER_FILE = '/home/node/.n8n/.govchat-seeded-v6';
+// The API key of the Beleidskompas workflow-sync; the admin reads it from the n8n-data volume.
+const SYNC_KEY_FILE = '/home/node/.n8n/govchat-workflow-sync.key';
+const SYNC_KEY_LABEL = 'govchat-workflow-sync';
+const SYNC_KEY_SCOPES = ['workflow:list', 'workflow:read', 'workflow:create', 'workflow:update', 'workflow:activate', 'workflow:delete'];
 
 function runN8n(args) {
   execFileSync('n8n', args, { stdio: 'inherit' });
@@ -181,6 +185,40 @@ function importVerifyAndPublish(workflows) {
   console.log('[bootstrap] Workflow import/publish geverifieerd');
 }
 
+/** Makes an API key for the workflow-sync, unless the saved one still works. */
+async function ensureSyncKey() {
+  const email = String(process.env.N8N_OWNER_EMAIL || '').trim();
+  const password = String(process.env.N8N_OWNER_PASSWORD || '');
+  if (!email || !password) return;
+  await waitForSettings(); // n8n may still be busy after the import and publish.
+  if (fs.existsSync(SYNC_KEY_FILE)) {
+    const key = fs.readFileSync(SYNC_KEY_FILE, 'utf8').trim();
+    if ((await fetch(`${N8N_URL}/api/v1/workflows?limit=1`, { headers: { 'X-N8N-API-KEY': key } })).ok) {
+      console.log('[bootstrap] API-sleutel voor de workflow-sync werkt');
+      return;
+    }
+  }
+  const login = await fetch(`${N8N_URL}/rest/login`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ emailOrLdapLoginId: email, password }),
+  });
+  if (!login.ok) throw new Error(`login (status ${login.status})`);
+  const cookie = login.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
+  const rest = async (method, route, body) => {
+    const response = await fetch(`${N8N_URL}/rest${route}`, { method, headers: { cookie, 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    if (!response.ok) throw new Error(`${method} /rest${route} (status ${response.status}): ${await response.text()}`);
+    return (await response.json()).data;
+  };
+  // n8n shows a key only when it is made, so an old key with this label is replaced.
+  for (const old of (await rest('GET', '/api-keys?take=250')).items) {
+    if (old.label === SYNC_KEY_LABEL) await rest('DELETE', `/api-keys/${old.id}`);
+  }
+  const created = await rest('POST', '/api-keys', { label: SYNC_KEY_LABEL, scopes: SYNC_KEY_SCOPES, expiresAt: null });
+  fs.writeFileSync(SYNC_KEY_FILE, created.rawApiKey, { mode: 0o600 });
+  console.log('[bootstrap] API-sleutel voor de workflow-sync aangemaakt');
+}
+
 async function main() {
   const workflows = discoverWorkflows();
   console.log(`[bootstrap] Ontdekte workflows: ${workflows.map((workflow) => workflow.file).join(', ')}`);
@@ -188,6 +226,8 @@ async function main() {
   await ensureOwner();
   importLiteLLMCredential();
   importVerifyAndPublish(workflows);
+  // Without the key the sync stays off; the rest of the stack works.
+  await ensureSyncKey().catch((error) => console.warn(`[bootstrap] Geen API-sleutel voor de workflow-sync: ${error.message}${error.cause ? ` (${error.cause.code || error.cause.message})` : ''}`));
 }
 
 module.exports = { discoverWorkflows };

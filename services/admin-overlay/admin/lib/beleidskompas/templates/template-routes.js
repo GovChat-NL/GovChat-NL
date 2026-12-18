@@ -6,12 +6,20 @@
 const { HttpError } = require("../shared/errors");
 const { createRoute } = require("../shared/route");
 
-function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive }) {
+// A step id is a property name in the n8n expressions of the orchestrator, so no dash.
+const STEP_ID = /^[a-z][a-z0-9_]{0,31}$/;
+
+function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive, afterDeploy = async () => {}, syncProblem = () => "" }) {
   const failure = "Template request failed";
   const repositoryRoute = createRoute(app, { requireAuth, get: getRepository, failure });
   const serviceRoute = createRoute(app, { requireAuth, get: getService, failure });
   const flow = (input) => {
-    if (!input || typeof input !== "object" || !Array.isArray(input.steps)) throw new HttpError(400, "A template flow with steps is required");
+    if (!input || typeof input !== "object" || !Array.isArray(input.steps) || !input.steps.length) throw new HttpError(400, "Een template heeft minstens één stap nodig");
+    const stepIds = input.steps.map((step) => String(step?.id ?? "").trim());
+    const badStep = stepIds.find((id) => !STEP_ID.test(id));
+    if (badStep !== undefined) throw new HttpError(400, `Stap-id "${badStep}" is ongeldig: kleine letters, cijfers en _, beginnend met een letter, hoogstens 32 tekens`);
+    const duplicateStep = stepIds.find((id, i) => stepIds.indexOf(id) !== i);
+    if (duplicateStep) throw new HttpError(400, `Stap-id ${duplicateStep} wordt meer dan één keer gebruikt`);
     const normalized = normalizeFlow(input);
     // Reports and feedback are stored by substep id. The editor gives every substep one, so a
     // substep without an id comes from a hand-edited import.
@@ -23,7 +31,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   };
 
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
-    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
+    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow(), workflow_sync_problem: syncProblem() } });
   });
   repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
     const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()));
@@ -35,6 +43,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/deploy", async (repository, req, res) => {
     const live = await repository.deployVersion(req.params.templateId, req.params.versionId, publishLive);
+    await afterDeploy(live); // After the commit; never throws.
     res.json({ ok: true, live });
   });
   repositoryRoute("delete", "/api/beleidskompas/templates/:templateId", async (repository, req, res) => {

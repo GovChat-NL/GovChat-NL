@@ -58,5 +58,11 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn('"127.0.0.1:${ADMIN_PANEL_PORT:-3100}:3000"', self.compose)
 
 
+    def test_nginx_proxies_no_n8n_path_but_the_versimpelaar_webhook(self):
+        # The n8n public API is on for the admin's workflow-sync; it must stay inside the Docker network.
+        self.assertEqual(re.findall(r"proxy_pass http://n8n:5678(\S*);", self.nginx), ["/webhook/versimpelaar"])
+        self.assertRegex(self.nginx, r"location \^~ /n8n/ \{\s*return 404;")
+
+
 if __name__ == "__main__":
     unittest.main()

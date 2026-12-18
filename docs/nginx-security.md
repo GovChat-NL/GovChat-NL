@@ -12,6 +12,13 @@ LibreChat, MongoDB, n8n, or the model gateway.
   behind an ingress after its source ranges are configured.
 - Only `POST /n8n/webhook/versimpelaar` is proxied publicly. Other `/n8n/`
   requests receive 404. The n8n editor port is no longer published by Compose.
+- The n8n public API is enabled for the overlay admin's workflow-sync, with a
+  key limited to workflow scopes, made by n8n-bootstrap. The admin reads that
+  key from the n8n-data volume, mounted read-only, so it can read n8n's data
+  too. The API is reachable only on the Docker network: nginx proxies no
+  `/n8n/api` path, and
+  `tests/test_security_hardening.py` checks that only the Versimpelaar webhook
+  is proxied to n8n.
 - The overlay-admin port is bound to loopback for host-side maintenance only;
   use an SSH tunnel or the Docker network instead of publishing it publicly.
 - MongoDB, LiteLLM, the LibreChat Admin Panel, PgAdmin, and overlay-admin host
