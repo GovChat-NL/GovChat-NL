@@ -9010,7 +9010,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-routes.js",
-      "sha256": "3807f3d381f507cd3491a0aab0f14007437828f7a52ffb9b30581d83368601a2",
+      "sha256": "752d2554c4e694a34747a157191e22b2a43199a0dc767943223dd9230c89f8a9",
       "entries": [
         {
           "code": "SERVICE_UNAVAILABLE",
@@ -9594,12 +9594,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/anonimiseren-settings.js",
-      "sha256": "f6cc344146e41c5cdbda30f9b1182952d56591ebbb5606cf2f7a4840890b4d10",
+      "sha256": "9b44cff4a54b5b6253c55c55597ed38b2cf0da177ca8d387e76102d0573ae625",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 109,
+          "line": 110,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
