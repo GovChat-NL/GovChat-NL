@@ -1,6 +1,6 @@
 # Vernieuwd dashboard in GovChat Admin (december 2026)
 
-Het **Dashboard** heeft een nieuwe uitstraling. De blokken tonen de kerncijfers
+Het **Dashboard** heeft een nieuwe uitstraling, met een licht en een donker thema en bovenaan kerncijfers met het verloop per dag. De blokken tonen de kerncijfers
 groot en de details als balken en grafieken in plaats van tabellen. Met
 tabbladen bekijk je een voorinstelling zonder iets op te slaan. Aanpassen gebeurt
 op het dashboard zelf: per blok kies je de grootte, de volgorde of verwijder je

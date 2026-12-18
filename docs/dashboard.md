@@ -11,6 +11,7 @@ Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signa
 | Onderwerp | Blok | Wat het toont | Details op |
 |---|---|---|---|
 | Algemeen | Wat vraagt aandacht | Signalen, controles en sleutels die niet in orde zijn, het ernstigste eerst | Signalering, Beveiliging |
+| Algemeen | Kerncijfers | Tegels met fouten, het deel geslaagde aanroepen van hulpmiddelen, het aantal aanroepen, taken in de apps, mislukte aanmeldingen en kosten, elk met het verloop per dag | Signalering |
 | Algemeen | Signalen | Alle signalen met hun uitkomst | Signalering |
 | Algemeen | Fouten per soort | Fouten per foutcode in 7 dagen, de meest voorkomende eerst, en het aantal per dag | Foutmeldingen |
 | Cybersecurity | Aanmeldingen op het beheerpaneel | Gelukt en mislukt per dag, week en maand, mislukte pogingen per uur | Beveiliging |
@@ -41,9 +42,9 @@ De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCH
 
 | Voorinstelling | Blokken |
 |---|---|
-| Overzicht (standaard) | Wat vraagt aandacht, bereik, kosten, budget, fouten per soort, hulpmiddelen van de assistent, apps buiten de chat, responstijd, aanmeldingen, sleutels |
-| Cybersecurity | Wat vraagt aandacht, aanmeldingen, adressen, plaatsen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
-| Gebruik | Bereik, gebruik per maand, apps en hulpmiddelen in de chat, hulpmiddelen van de assistent, apps buiten de chat, responstijd, uploads, waardering |
+| Overzicht (standaard) | Kerncijfers, wat vraagt aandacht, bereik, kosten, budget, fouten per soort, hulpmiddelen van de assistent, apps buiten de chat, responstijd, aanmeldingen, sleutels |
+| Cybersecurity | Kerncijfers, wat vraagt aandacht, aanmeldingen, adressen, plaatsen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
+| Gebruik | Kerncijfers, bereik, gebruik per maand, apps en hulpmiddelen in de chat, hulpmiddelen van de assistent, apps buiten de chat, responstijd, uploads, waardering |
 | Kosten | Kosten deze maand, budget, bereik, kosten per model, kosten per maand |
 
 ## Bekijken
@@ -54,11 +55,15 @@ Bovenaan staan tabbladen. Het eerste tabblad is wat je normaal ziet: je eigen in
 
 Onder de tabbladen kies je de periode: **Vandaag**, **7 dagen**, **30 dagen**, **90 dagen** of een **eigen periode** met de velden *Van* en *Tot en met* (hooguit 400 dagen terug). Je kunt ook over de tijdlijn slepen. De tijdlijn toont voor de laatste 90 dagen per dag de aanroepen van hulpmiddelen en taken in de apps (boven) en de fouten (onder). Ga met de muis over een dag om de aantallen te zien.
 
-De blokken *Fouten per soort*, *Hulpmiddelen van de assistent* en *Apps buiten de chat* volgen de gekozen periode. Ze vergelijken de cijfers met de periode van dezelfde lengte ervoor, bijvoorbeeld "+12% t.o.v. vorige periode". Rood betekent dat het slechter gaat, zoals meer fouten. Groen betekent dat het beter gaat. De andere blokken hebben een vaste periode, zoals *Deze maand* of *Nu*; dat staat bij de titel van het blok. Het foutregister bewaart fouten zo lang als de bewaartermijn van de [referentiecodes](referentiecodes.md#instellingen) (standaard 14 dagen). Kies je een oudere periode, dan zegt het blok dat de dagen ervoor leeg zijn.
+De blokken *Kerncijfers*, *Fouten per soort*, *Hulpmiddelen van de assistent* en *Apps buiten de chat* volgen de gekozen periode. Ze vergelijken de cijfers met de periode van dezelfde lengte ervoor, bijvoorbeeld "+12% t.o.v. vorige periode". Rood betekent dat het slechter gaat, zoals meer fouten. Groen betekent dat het beter gaat. De andere blokken hebben een vaste periode, zoals *Deze maand* of *Nu*; dat staat bij de titel van het blok. Het foutregister bewaart fouten zo lang als de bewaartermijn van de [referentiecodes](referentiecodes.md#instellingen) (standaard 14 dagen). Kies je een oudere periode, dan zegt het blok dat de dagen ervoor leeg zijn.
 
 De gekozen weergave en periode staan in het adres van de pagina, bijvoorbeeld `mijn-dashboard?weergave=cybersecurity&periode=30`. Zo kun je een collega met beheerrechten precies dezelfde weergave sturen.
 
 Klik je in *Fouten per soort* op een soort, dan opent Foutmeldingen met alleen die fouten.
+
+## Licht of donker
+
+Het dashboard heeft een licht en een donker thema. Zonder eigen keuze volgt het de instelling van je systeem. Met de knop met de maan kies je zelf; de browser onthoudt die keuze. Het thema geldt alleen voor het dashboard.
 
 ## Presenteren
 
