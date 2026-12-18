@@ -10,7 +10,7 @@ const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
-const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("./lib/app-access");
+const { createAppAccess, createAppAccessStore, createTokenVerifier, strategyCookie } = require("./lib/app-access");
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
@@ -2055,9 +2055,13 @@ function extractToken(req) {
 // apply when BAN_VIOLATIONS is on).
 async function resolveLibreChatUserByBearer(req) {
   const auth = String(req.headers?.authorization || "").trim();
-  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,4096}$/.test(auth)) return null;
+  // Entra ID access tokens with many group claims are longer than 4 KB.
+  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,8192}$/.test(auth)) return null;
+  // After an OpenID login the token is Entra's own; LibreChat only accepts it
+  // together with the cookie that names the provider (token_provider=openid).
+  const cookie = strategyCookie(req);
   const ask = (endpoint) => fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
-    headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
+    headers: { accept: "application/json", authorization: auth, ...(cookie ? { cookie } : {}), "x-requested-with": "govchat-overlay-admin" },
     redirect: "error", signal: AbortSignal.timeout(5000),
   });
   try {

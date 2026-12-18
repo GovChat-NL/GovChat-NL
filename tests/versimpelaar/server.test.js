@@ -15,8 +15,16 @@ test('integrated admin server asks LibreChat about the access token and isolates
   const secret = crypto.randomBytes(32).toString('hex');
   // Synthetic LibreChat: knows two access tokens; a logged-out or banned user gets 401.
   const sessions = new Map([['synthetic-access-token-alice-0001', 'alice'], ['synthetic-access-token-bob-00000001', 'bob']]);
+  // After an OpenID login with OPENID_REUSE_TOKENS the access token is Entra's
+  // own (with group claims often longer than 4 KB). LibreChat only accepts it
+  // together with the cookie token_provider=openid, as in its requireJwtAuth.
+  const openidToken = 'synthetic-entra-token-' + 'g'.repeat(5000);
+  const seenCookies = [];
   const librechat = http.createServer((req, res) => {
-    const id = sessions.get(String(req.headers.authorization || '').replace(/^Bearer /, ''));
+    const presented = String(req.headers.authorization || '').replace(/^Bearer /, '');
+    seenCookies.push(String(req.headers.cookie || ''));
+    const openid = /(^|; )token_provider=openid(;|$)/.test(String(req.headers.cookie || ''));
+    const id = openid ? (presented === openidToken ? 'carol' : undefined) : sessions.get(presented);
     if (!id) { res.writeHead(401); return res.end('{}'); }
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(req.url === '/api/user' ? JSON.stringify({ id }) : '[]');
@@ -53,6 +61,14 @@ test('integrated admin server asks LibreChat about the access token and isolates
   assert.equal(created.status, 202); const { job } = await created.json();
   assert.equal((await fetch(base + '/api/versimpelaar/jobs/' + job.id, { headers: bearer('bob') })).status, 404);
   assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: { authorization: 'Bearer synthetic-access-token-unknown-01' } })).status, 401);
+  // OpenID login: the strategy cookies go along to LibreChat, the refresh token never does.
+  const openidHeaders = { authorization: 'Bearer ' + openidToken, cookie: 'refreshToken=synthetic-refresh; token_provider=openid; openid_user_id=aaa.bbb.ccc' };
+  assert.equal((await fetch(base + '/api/versimpelaar/config', { headers: openidHeaders })).status, 200);
+  assert.equal((await fetch(base + '/api/vertaler/config', { headers: openidHeaders })).status, 200);
+  assert.equal((await fetch(base + '/api/transcriptie/config', { headers: openidHeaders })).status, 200);
+  assert.ok(seenCookies.includes('token_provider=openid; openid_user_id=aaa.bbb.ccc'));
+  assert.ok(!seenCookies.some(c => c.includes('refreshToken')), 'the refresh token stays with the browser');
+  assert.equal((await fetch(base + '/api/transcriptie/config', { headers: { authorization: 'Bearer ' + openidToken } })).status, 401);
   // The old transcript sessions route was removed together with the built-in live transcription view.
   assert.equal((await fetch(base + '/api/transcript-sessions', { headers: { cookie: cookie('alice') } })).status, 404);
   assert.equal((await fetch(base + '/api/realtime-stt')).status, 404);
