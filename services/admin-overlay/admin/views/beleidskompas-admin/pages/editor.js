@@ -58,7 +58,7 @@ export function renderEditor({ store, render, markDirty, selectTemplate, saveAsN
                 { class: "version-badges" },
                 v.id === tpl.live_version_id ? h("span", { class: "badge badge-live" }, "Live") : null,
                 v.id === selectedVersion(tpl).id ? h("span", { class: "badge badge-waiting" }, "Geselecteerd") : null,
-                api.ticksDeletedDocument(v, store.documents) ? h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Document Verwijderd") : null,
+                v.deleted_documents.length ? h("span", { class: "badge badge-failed", title: "Vinkt een verwijderd document aan en kan niet live" }, "Document Verwijderd") : null,
               ),
             ),
             h("td", {}, formatDate(v.published_at)),

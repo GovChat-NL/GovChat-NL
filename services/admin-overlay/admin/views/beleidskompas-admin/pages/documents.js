@@ -38,7 +38,7 @@ function watchIndexing(store, render) {
   refreshTimer = setTimeout(async () => {
     if (!onThisPage()) return;
     const before = statusesOf(store.documents);
-    store.documents = await api.listDocuments().catch(() => store.documents);
+    store.documents = await api.listDocuments(store.templateId).catch(() => store.documents);
     if (statusesOf(store.documents) !== before) render();
     else watchIndexing(store, render);
   }, REFRESH_EVERY_MS);
@@ -49,12 +49,14 @@ function watchIndexing(store, render) {
 const matches = (doc, query, tag) => [doc.filename, ...doc.tags].some((text) => text.toLowerCase().includes(query.trim().toLowerCase())) && (!tag || doc.tags.includes(tag));
 
 export function renderDocuments({ store, render }) {
-  const docs = store.documents.filter((d) => d.available && d.template_id === store.templateId);
+  const docs = store.documents.filter((d) => d.available);
   const ui = store.ui;
   const selected = docs.find((d) => d.id === ui.docId) || null;
 
+  // The versions come along: which of them tick a deleted document changes with a delete or an upload.
   const reloadDocs = async () => {
-    store.documents = await api.listDocuments();
+    store.documents = await api.listDocuments(store.templateId);
+    store.templates = api.listTemplates((await api.getState()).state);
     render();
   };
 

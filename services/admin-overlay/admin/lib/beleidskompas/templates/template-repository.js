@@ -49,15 +49,18 @@ function createTemplateRepository(pool, defaultSettings = {}) {
 
   async function getState() {
     // One statement gives the picker, versions and global live pointer a consistent snapshot.
+    // deleted_documents are the deleted documents a version ticks; such a version cannot go live.
     const { rows: [row] } = await pool.query(`SELECT
       COALESCE((SELECT jsonb_agg(t ORDER BY t.id) FROM templates t), '[]') AS templates,
       COALESCE((SELECT jsonb_agg(v ORDER BY v.template_id, v.version DESC) FROM template_versions v), '[]') AS versions,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object('version_id', vd.version_id, 'id', d.id::text, 'filename', d.filename))
+                FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE NOT d.available), '[]') AS deleted_documents,
       (SELECT row_to_json(l) FROM live l WHERE key = 'live') AS live,
       (SELECT data FROM settings WHERE key = 'settings') AS settings`);
     const templates = row.templates.map((t) => ({
       id: String(t.id), name: t.name,
       live_version_id: row.live?.template_id === t.id ? String(row.live.version_id) : null,
-      versions: row.versions.filter((v) => v.template_id === t.id).map((v) => ({ ...versionView(v), is_live: row.live?.version_id === v.id })),
+      versions: row.versions.filter((v) => v.template_id === t.id).map((v) => ({ ...versionView(v), is_live: row.live?.version_id === v.id, deleted_documents: row.deleted_documents.filter((d) => d.version_id === v.id) })),
     }));
     const liveTemplate = templates.find((t) => t.live_version_id);
     return {

@@ -47,8 +47,12 @@ function withoutNul(text) {
 }
 
 function createDocumentRepository(pool) {
-  async function listDocuments() {
-    return (await pool.query(`SELECT ${documentColumns} FROM documents WHERE case_id IS NULL ORDER BY created_at DESC, id DESC`)).rows;
+  /** The documents of the library of a template, or of every library without `templateId`. */
+  async function listDocuments(templateId) {
+    return (await pool.query(
+      `SELECT ${documentColumns} FROM documents WHERE case_id IS NULL AND ($1::int IS NULL OR template_id = $1) ORDER BY created_at DESC, id DESC`,
+      [templateId ? requireId(templateId) : null],
+    )).rows;
   }
 
   /** Stores a file, or returns the document that already holds the same

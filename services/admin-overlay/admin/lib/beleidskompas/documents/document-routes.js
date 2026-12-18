@@ -1,15 +1,14 @@
 "use strict";
 
-/** The endpoints of the document libraries. The list holds the documents of
- *  every template; an upload goes to the library of one template. */
+/** The endpoints of the document library of a template. */
 
 const { createRoute } = require("../shared/route");
 
 function mount(app, { requireAuth, getRepository }) {
   const route = createRoute(app, { requireAuth, get: getRepository, failure: "Document request failed" });
 
-  route("get", "/api/beleidskompas/documents", async (repository, req, res) => {
-    res.json({ ok: true, documents: await repository.listDocuments() });
+  route("get", "/api/beleidskompas/templates/:templateId/documents", async (repository, req, res) => {
+    res.json({ ok: true, documents: await repository.listDocuments(req.params.templateId) });
   });
   route("post", "/api/beleidskompas/templates/:templateId/documents", async (repository, req, res) => {
     res.status(201).json({ ok: true, document: await repository.uploadDocument({ ...req.body, template_id: req.params.templateId }) });

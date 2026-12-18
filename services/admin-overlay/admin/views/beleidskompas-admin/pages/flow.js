@@ -96,8 +96,8 @@ const LABELS = {
 
 function stepEditor(step, { store, markDirty, render }) {
   const docIds = api.stepDocumentIds(step);
-  // The documents of the library of this template. A deleted document shows, grayed, only while the step still ticks it.
-  const docs = store.documents.filter((d) => d.template_id === store.templateId && (d.available || docIds.has(d.id)));
+  // A deleted document shows, grayed, only while the step still ticks it.
+  const docs = store.documents.filter((d) => d.available || docIds.has(d.id));
 
   const texts = h(
     "div",

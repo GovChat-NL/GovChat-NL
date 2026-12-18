@@ -32,7 +32,7 @@ export const store = {
   get dirty() {
     return this.flow !== null && flowText() !== this.saved;
   },
-  documents: [], // the documents of the libraries of all templates; a page shows those of its template
+  documents: [], // the documents of the library of the selected template
   answerFeedback: null,
   generalFeedback: null,
   ui: { docId: null, docQuery: "", docTag: "", stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
@@ -89,9 +89,8 @@ function flowOf(tpl) {
   return tpl ? structuredClone(selectedVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
-// Also without a selected template: Deploy checks the versions against the library.
 async function loadDocuments() {
-  store.documents = await api.listDocuments();
+  store.documents = store.templateId ? await api.listDocuments(store.templateId) : [];
 }
 
 export async function reload() {
@@ -113,6 +112,7 @@ export async function selectTemplate(id, versionId = null) {
   store.saved = flowText();
   store.ui.stepId = null;
   store.ui.docId = null;
+  store.ui.docQuery = "";
   await loadDocuments();
   render();
 }

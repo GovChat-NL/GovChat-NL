@@ -44,8 +44,8 @@ export const saveAsNewTemplate = (name, flow, fromTemplateId) =>
 
 // ── Documents ──────────────────────────────────────────────────────
 
-// WIRED: GET /api/beleidskompas/documents (the libraries of all templates, each document with its template_id; without file contents)
-export const listDocuments = () => request("GET", `${BASE}/documents`).then((d) => d.documents || []);
+// WIRED: GET /api/beleidskompas/templates/:id/documents (the library of one template, without file contents)
+export const listDocuments = (templateId) => request("GET", `${BASE}/templates/${templateId}/documents`).then((d) => d.documents || []);
 
 // WIRED: POST /api/beleidskompas/templates/:id/documents (file sent as base64)
 export async function uploadDocument(templateId, file) {
@@ -84,9 +84,6 @@ export const stepDocumentIds = (step) =>
 // All feedback, of both kinds, as one Excel file.
 export const feedbackExportUrl = "/api/beleidskompas-feedback-export";
 
-// A version that ticks a deleted document. It cannot go live, so it is never the live one.
-export const ticksDeletedDocument = (version, documents) =>
-  (version.snapshot.steps || []).some((s) => documents.some((d) => !d.available && stepDocumentIds(s).has(d.id)));
 
 export const listGeneralFeedback = async () => (await request("GET", "/api/beleidskompas-general-feedback")).items || [];
 

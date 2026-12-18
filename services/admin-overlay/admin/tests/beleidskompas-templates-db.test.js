@@ -96,13 +96,13 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     });
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
-    assert.deepEqual([(await api.listDocuments())[0].preview_text, document.template_id], [content.toString(), first.id]);
+    assert.deepEqual([(await api.listDocuments(first.id))[0].preview_text, document.template_id], [content.toString(), first.id]);
     assert.deepEqual((await api.updateDocument(document.id, { tags: [" visie ", "visie", "", "provincie"] })).document.tags, ["visie", "provincie"]);
     const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit")).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow, first.id);
-    copy = (await api.listDocuments()).find((doc) => doc.template_id === second.id);
+    [copy] = await api.listDocuments(second.id);
     assert.deepEqual([copy.filename, copy.tags, copy.index_status], ["visie.md", ["visie", "provincie"], "pending"], "the new template gets its own copy, which is indexed again");
     assert.deepEqual(second.versions[0].snapshot.steps[0].document_ids, [copy.id], "and ticks the copy");
     assert.deepEqual(second.versions[0].snapshot.steps[0].substeps.map((sub) => sub.document_ids), [undefined, []], "a substep keeps its choice");
@@ -165,7 +165,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const imported = (await api.importState({ ...exported, name: "Imported" })).template;
     assert.equal(imported.live_version_id, null);
     assert.deepEqual(exported.documents.map((doc) => doc.tags), [["visie", "provincie"]], "the export holds the tags");
-    const importedDoc = (await api.listDocuments()).find((doc) => doc.template_id === imported.id);
+    const [importedDoc] = await api.listDocuments(imported.id);
     assert.deepEqual([imported.versions[0].snapshot.steps[0].document_ids, importedDoc.tags], [[importedDoc.id], ["visie", "provincie"]], "an import gets its own copy");
     assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
     assert.equal((await api.saveAsNewTemplate("Imported", defaultFlow())).name, "Imported (3)", "the first free number, also from Opslaan als nieuw template");
@@ -199,7 +199,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents WHERE version_id = ANY($1)", [versionIds])).rows[0].n, 0);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM documents WHERE id = ANY($1)", [[own.id, document.id]])).rows[0].n, 0, "its documents are gone");
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1", [own.id])).rows[0].n, 0, "and their chunks");
-    assert.ok((await api.listDocuments()).some((doc) => doc.id === copy.id), "the documents of another template stay");
+    assert.ok((await api.listDocuments(second.id)).some((doc) => doc.id === copy.id), "the documents of another template stay");
     assert.equal((await pool.query("SELECT user_id FROM cases WHERE id = 'conv-1'")).rows[0].user_id, "user-1");
     assert.equal((await pool.query("SELECT rating FROM answer_feedback WHERE version_id = $1", [saved.id])).rows[0].rating, "up");
   });
@@ -209,8 +209,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const old = await upload(third.id, "old.md", "# Not live");
     const version = (await api.saveVersion(third.id, { title: "Third", steps: [{ id: "one", document_ids: [old.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] })).version;
     await api.deleteDocument(old.id);
-    assert.ok(api.ticksDeletedDocument(version, await api.listDocuments()), "the version gets the badge");
-    assert.equal((await api.listDocuments()).find((doc) => doc.id === old.id).available, false, "the name stays, marked unavailable");
+    const { templates } = (await api.getState()).state;
+    assert.deepEqual(templates.find((t) => t.id === third.id).versions.find((v) => v.id === version.id).deleted_documents.map((d) => d.filename), ["old.md"], "the version gets the badge");
+    assert.equal((await api.listDocuments(third.id)).find((doc) => doc.id === old.id).available, false, "the name stays, marked unavailable");
     assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.id])).rows[0].n, 0);
     await assert.rejects(api.deployVersion(third, version.id), /verwijst naar een verwijderd document/);
     const exported = await (await global.fetch(api.exportUrl(third.id, version.id))).json();
@@ -227,7 +228,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const text = "# Doel\n\nEerste alinea.\n\n# Aanpak\n\nTweede alinea.";
     const kader = await upload(second.id, "kader.md", text);
     assert.equal(kader.index_status, "pending");
-    const listed = async () => (await api.listDocuments()).find((d) => d.id === kader.id);
+    const listed = async () => (await api.listDocuments(second.id)).find((d) => d.id === kader.id);
     const chunks = async () => (await pool.query(
       "SELECT chunk_number, heading, text, embedding_model, index_version FROM document_chunks WHERE document_id = $1 ORDER BY chunk_number", [kader.id],
     )).rows;
