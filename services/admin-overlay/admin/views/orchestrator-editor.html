@@ -249,6 +249,18 @@
         <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Staat na installatie uit; zet hem aan na de toets in docs/officiele-bekendmakingen.md. Uit: de tool wordt niet aangeboden.</div>
         <label class="check tool"><input id="tool-omgevingsloket" type="checkbox"> Omgevingsloket: omgevingsdocumenten opzoeken</label>
         <div class="muted">Omgevingsloket: de assistent zoekt omgevingsdocumenten (zoals omgevingsvisie, omgevingsverordening en omgevingsplan) op naam of op locatie bij het Digitaal Stelsel Omgevingswet. Dit vraagt een API-sleutel en uitgaand verkeer naar service.omgevingswet.overheid.nl en, voor adressen, api.pdok.nl. Uit: geen Omgevingslokettool. Zie de instellingen onder Omgevingsloket.</div>
+        <label class="check tool"><input id="tool-rechtspraak" type="checkbox"> Rechtspraak: uitspraken van de Raad van State en andere hoogste rechters</label>
+        <div class="muted">Rechtspraak: de assistent zoekt uitspraken met ECLI in de open data van de Rechtspraak (data.rechtspraak.nl), standaard van de Afdeling bestuursrechtspraak van de Raad van State. Geen sleutel nodig; alleen filters en zoekwoorden gaan naar de bron. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-kvk" type="checkbox"> KVK Handelsregister: bedrijfsgegevens opzoeken</label>
+        <div class="muted">KVK: op KVK-nummer de rechtsvorm, activiteiten en status uit de gratis open dataset (opendata.kvk.nl, zonder namen en zonder eenmanszaken). Zoeken op naam kan alleen met een eigen KVK-sleutel in <code>KVK_API_KEY</code>. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-ruimtelijke_plannen" type="checkbox"> Ruimtelijke plannen: bestemmingsplan op een adres</label>
+        <div class="muted">Ruimtelijke plannen: welk bestemmingsplan en welke bestemming op een adres gelden, via de Ruimtelijke Plannen API van het DSO. Vraagt een gratis sleutel in <code>RUIMTELIJKE_PLANNEN_API_KEY</code> en, voor adressen, uitgaand verkeer naar api.pdok.nl. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-knmi" type="checkbox"> KNMI: gemeten weer- en klimaatgegevens</label>
+        <div class="muted">KNMI: dagwaarden van KNMI-weerstations (neerslag, temperatuur, zon, wind) per dag, maand of jaar, ook als grafiek. Vraagt een gratis sleutel van het KNMI Data Platform in <code>KNMI_API_KEY</code>. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-erfgoed" type="checkbox"> Erfgoed: rijksmonumenten en beschermde gezichten</label>
+        <div class="muted">Erfgoed: is een adres een rijksmonument of ligt het in een beschermd stads- of dorpsgezicht of werelderfgoed, uit de open data van de Rijksdienst voor het Cultureel Erfgoed via api.pdok.nl. Geen sleutel nodig. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-ted" type="checkbox"> TED: Europese aanbestedingen zoeken</label>
+        <div class="muted">TED: aankondigingen en gunningen boven de Europese drempels uit Tenders Electronic Daily van de EU (api.ted.europa.eu). Geen sleutel nodig; alleen zoekwoorden en filters gaan naar de bron. Staat standaard uit.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -366,6 +378,111 @@
     <label>API-sleutel en verbinding</label>
     <div id="omgevingsloketStatus" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
     <div style="margin-top:.5rem"><button class="btn btn-secondary" id="omgevingsloketTest" type="button" onclick="testOmgevingsloket()">Verbinding testen</button></div>
+  </div>
+</div>
+
+<div class="card" id="koppelingen-card">
+  <h2>Externe koppelingen</h2>
+  <div class="muted" style="margin-bottom:.75rem">Instellingen voor Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed en TED. Ze gelden als de tool hierboven aan staat. De omgevingsvariabelen geven de standaardwaarden; wat je hier opslaat gaat voor. Opslaan gaat met de knop Opslaan hierboven. API-sleutels en bronadressen stel je niet hier in maar in de omgeving, zodat ze niet in het beheerpaneel te lezen zijn. Zie docs/externe-koppelingen.md.</div>
+  <h3>Rechtspraak</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-rechtspraak-max_results">Maximaal aantal uitspraken per antwoord</label>
+      <input id="koppeling-rechtspraak-max_results" type="number" step="1" min="1" max="25">
+      <div class="muted">Standaard 10, maximaal 25.</div>
+    </div>
+    <div class="group">
+      <label for="koppeling-rechtspraak-default_months">Standaardperiode (maanden)</label>
+      <input id="koppeling-rechtspraak-default_months" type="number" step="1" min="1" max="120">
+      <div class="muted">Geldt als de gebruiker geen periode noemt. Standaard 24.</div>
+    </div>
+    <div class="group">
+      <label for="koppeling-rechtspraak-max_text_chars">Maximale tekstlengte van één uitspraak (tekens)</label>
+      <input id="koppeling-rechtspraak-max_text_chars" type="number" step="1" min="1000" max="40000">
+      <div class="muted">Langere uitspraken worden afgekapt; de assistent meldt dat en geeft de link. Standaard 8.000.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-rechtspraak-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-rechtspraak-test" type="button" onclick="testKoppeling('rechtspraak')">Verbinding testen</button></div>
+  </div>
+  <h3>KVK Handelsregister</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-kvk-max_results">Maximaal aantal resultaten bij zoeken op naam</label>
+      <input id="koppeling-kvk-max_results" type="number" step="1" min="1" max="25">
+      <div class="muted">Alleen met een eigen KVK-sleutel. Standaard 10.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-kvk-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-kvk-test" type="button" onclick="testKoppeling('kvk')">Verbinding testen</button></div>
+  </div>
+  <h3>Ruimtelijke plannen</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-ruimtelijke_plannen-max_results">Maximaal aantal plannen per antwoord</label>
+      <input id="koppeling-ruimtelijke_plannen-max_results" type="number" step="1" min="1" max="25">
+      <div class="muted">Standaard 10. Van hooguit vijf geldende plannen haalt de tool ook de bestemming op.</div>
+    </div>
+    <div class="group">
+      <label><input id="koppeling-ruimtelijke_plannen-address_lookup" type="checkbox"> Zoeken op adres toestaan</label>
+      <div class="muted">Aan: het adres uit de vraag gaat naar de PDOK Locatieserver (Kadaster) voor een coördinaat. Een adres kan een persoonsgegeven zijn. Uit: alleen RD-coördinaten.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-ruimtelijke_plannen-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-ruimtelijke_plannen-test" type="button" onclick="testKoppeling('ruimtelijke_plannen')">Verbinding testen</button></div>
+  </div>
+  <h3>KNMI</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-knmi-default_station">Standaardstation</label>
+      <input id="koppeling-knmi-default_station" type="text" maxlength="60" placeholder="Bijvoorbeeld Maastricht of De Bilt" autocomplete="off">
+      <div class="muted">Wordt gebruikt als de gebruiker geen plaats noemt. Leeg: de assistent vraagt welk station.</div>
+    </div>
+    <div class="group">
+      <label for="koppeling-knmi-max_years">Langste periode per opvraging (jaren)</label>
+      <input id="koppeling-knmi-max_years" type="number" step="1" min="1" max="40">
+      <div class="muted">Standaard 30, genoeg voor een klimaatgemiddelde over 1991-2020.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-knmi-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-knmi-test" type="button" onclick="testKoppeling('knmi')">Verbinding testen</button></div>
+  </div>
+  <h3>Erfgoed</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-erfgoed-max_results">Maximaal aantal monumenten per antwoord</label>
+      <input id="koppeling-erfgoed-max_results" type="number" step="1" min="1" max="50">
+      <div class="muted">Standaard 20.</div>
+    </div>
+    <div class="group">
+      <label><input id="koppeling-erfgoed-address_lookup" type="checkbox"> Zoeken op adres toestaan</label>
+      <div class="muted">Aan: het adres uit de vraag gaat naar de PDOK Locatieserver voor een coördinaat. Uit: alleen coördinaten.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-erfgoed-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-erfgoed-test" type="button" onclick="testKoppeling('erfgoed')">Verbinding testen</button></div>
+  </div>
+  <h3>TED-aanbestedingen</h3>
+  <div class="row">
+    <div class="group">
+      <label for="koppeling-ted-max_results">Maximaal aantal aanbestedingen per antwoord</label>
+      <input id="koppeling-ted-max_results" type="number" step="1" min="1" max="25">
+      <div class="muted">Standaard 10.</div>
+    </div>
+    <div class="group">
+      <label for="koppeling-ted-default_country">Standaardland</label>
+      <input id="koppeling-ted-default_country" type="text" maxlength="3" placeholder="Bijvoorbeeld NLD" autocomplete="off">
+      <div class="muted">Landcode van drie letters die geldt als de gebruiker geen land noemt. Leeg: heel Europa.</div>
+    </div>
+  </div>
+  <div class="group">
+    <div id="koppeling-ted-status" class="muted" role="status" aria-live="polite">Status wordt geladen…</div>
+    <div style="margin-top:.5rem"><button class="btn btn-secondary" id="koppeling-ted-test" type="button" onclick="testKoppeling('ted')">Verbinding testen</button></div>
   </div>
 </div>
 
@@ -584,7 +701,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN]) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
@@ -601,6 +718,7 @@ function render() {
   document.getElementById('cbsMaxRows').value = cbs.max_rows ?? 200;
   document.getElementById('cbsLanguageEn').checked = Array.isArray(cbs.languages) && cbs.languages.includes('en');
   document.getElementById('cbsSemanticSearch').checked = cbs.semantic_search !== false;
+  renderKoppelingen();
   const documents = orchestratorData.documents || {};
   for (const [id, key, fallback] of [['documentMaxChars', 'max_chars', 1000000], ['documentMaxBytes', 'max_bytes', 10485760],
     ['documentMaxCount', 'max_count', 10], ['documentTimeoutMs', 'timeout_ms', 60000]]) {
@@ -621,7 +739,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN]) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
@@ -647,6 +765,7 @@ function readForm() {
     languages: document.getElementById('cbsLanguageEn').checked ? ['nl', 'en'] : ['nl'],
     semantic_search: document.getElementById('cbsSemanticSearch').checked,
   };
+  readKoppelingen();
   orchestratorData.documents = {};
   for (const [id, key] of [['documentMaxChars', 'max_chars'], ['documentMaxBytes', 'max_bytes'],
     ['documentMaxCount', 'max_count'], ['documentTimeoutMs', 'timeout_ms']]) {
@@ -681,6 +800,101 @@ async function save() {
     toast('Orchestrator-configuratie opgeslagen; actief vanaf de volgende aanvraag', 'success');
   } catch (err) {
     toast('Opslaan mislukt: ' + err.message, 'error');
+  }
+}
+
+// Externe koppelingen: velden per bron. Getallen en vinkjes; tekstvelden zonder geheimen.
+const KOPPELINGEN = ['rechtspraak', 'kvk', 'ruimtelijke_plannen', 'knmi', 'erfgoed', 'ted'];
+const KOPPELING_VELDEN = {
+  rechtspraak: { max_results: ['number', 10], default_months: ['number', 24], max_text_chars: ['number', 8000] },
+  kvk: { max_results: ['number', 10] },
+  ruimtelijke_plannen: { max_results: ['number', 10], address_lookup: ['boolean', true] },
+  knmi: { default_station: ['text', ''], max_years: ['number', 30] },
+  erfgoed: { max_results: ['number', 20], address_lookup: ['boolean', true] },
+  ted: { max_results: ['number', 10], default_country: ['text', ''] },
+};
+const KOPPELING_NAMEN = { rechtspraak: 'de Rechtspraak', kvk: 'de KVK', ruimtelijke_plannen: 'de Ruimtelijke Plannen API', knmi: 'het KNMI', erfgoed: 'de erfgoedgegevens', ted: 'TED' };
+const KOPPELING_SLEUTELS = { kvk: 'KVK_API_KEY', ruimtelijke_plannen: 'RUIMTELIJKE_PLANNEN_API_KEY', knmi: 'KNMI_API_KEY' };
+function renderKoppelingen() {
+  const settings = orchestratorData.koppelingen || {};
+  for (const [source, fields] of Object.entries(KOPPELING_VELDEN)) {
+    for (const [key, [type, fallback]] of Object.entries(fields)) {
+      const element = document.getElementById('koppeling-' + source + '-' + key);
+      if (!element) continue;
+      const value = settings[source]?.[key];
+      if (type === 'boolean') element.checked = value === undefined ? fallback : value === true;
+      else element.value = value ?? fallback;
+    }
+  }
+}
+function readKoppelingen() {
+  const result = {};
+  for (const [source, fields] of Object.entries(KOPPELING_VELDEN)) {
+    result[source] = {};
+    for (const [key, [type, fallback]] of Object.entries(fields)) {
+      const element = document.getElementById('koppeling-' + source + '-' + key);
+      if (!element) { result[source][key] = orchestratorData.koppelingen?.[source]?.[key] ?? fallback; continue; }
+      if (type === 'boolean') result[source][key] = element.checked;
+      else if (type === 'number') {
+        if (!element.checkValidity() || !String(element.value).trim()) throw new Error('Vul geldige instellingen in voor ' + KOPPELING_NAMEN[source]);
+        result[source][key] = Number(element.value);
+      } else result[source][key] = String(element.value).trim();
+    }
+  }
+  orchestratorData.koppelingen = result;
+}
+function renderKoppelingStatus(source, status) {
+  const box = document.getElementById('koppeling-' + source + '-status');
+  if (!box || !status) return;
+  box.textContent = '';
+  const line = (text) => { const row = document.createElement('div'); row.textContent = text; box.appendChild(row); return row; };
+  if (status.configuration_error) line('De instellingen in de omgeving kloppen niet: ' + status.configuration_error + '.');
+  if (status.key_required || status.key_optional) {
+    const name = KOPPELING_SLEUTELS[source] || 'de omgeving';
+    if (status.key_configured) line('API-sleutel: ingesteld in de omgeving.');
+    else {
+      const row = line(status.key_required ? 'API-sleutel: nog niet ingesteld. Zonder sleutel kan de tool niets opzoeken. ' : 'Eigen sleutel: niet ingesteld. De tool gebruikt alleen de gratis open dataset (opzoeken op KVK-nummer). ');
+      if (typeof status.key_request_url === 'string' && status.key_request_url.startsWith('https://')) {
+        const link = document.createElement('a');
+        link.href = status.key_request_url; link.target = '_blank'; link.rel = 'noopener noreferrer';
+        link.textContent = 'Sleutel aanvragen';
+        row.appendChild(link);
+        row.appendChild(document.createTextNode(' en zet hem in ' + name + '.'));
+      }
+    }
+  } else line('Geen sleutel nodig.');
+  if (status.api_host) line('Bron: ' + status.api_host + (status.extra_host ? ' en ' + status.extra_host : ''));
+  const check = status.last_check;
+  if (check) line('Laatste controle (' + formatOmgevingsloketMoment(check.at) + '): ' + (check.ok ? 'gelukt. ' : 'mislukt. ') + (check.message || ''));
+  else line('De verbinding is sinds de laatste herstart nog niet getest.');
+}
+async function loadKoppelingenStatus() {
+  if (!document.getElementById('koppeling-rechtspraak-status')) return;
+  try {
+    const response = await fetch('api/orchestrator/koppelingen/status', { headers: { Accept: 'application/json' } });
+    const payload = await response.json();
+    if (!response.ok || !payload.ok) throw new Error('status niet beschikbaar');
+    for (const source of KOPPELINGEN) renderKoppelingStatus(source, payload.status[source]);
+  } catch {
+    for (const source of KOPPELINGEN) {
+      const box = document.getElementById('koppeling-' + source + '-status');
+      if (box) box.textContent = 'De status van deze koppeling kon niet worden geladen.';
+    }
+  }
+}
+async function testKoppeling(source) {
+  const button = document.getElementById('koppeling-' + source + '-test');
+  button.disabled = true;
+  try {
+    const response = await fetch('api/orchestrator/koppelingen/' + encodeURIComponent(source) + '/test', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok || !payload.ok) throw new Error(payload.error || 'HTTP ' + response.status);
+    renderKoppelingStatus(source, payload.status);
+    toast(payload.check.ok ? 'Verbinding met ' + KOPPELING_NAMEN[source] + ' werkt' : 'Verbinding met ' + KOPPELING_NAMEN[source] + ' mislukt', payload.check.ok ? 'success' : 'error');
+  } catch (err) {
+    toast('Testen mislukt: ' + err.message, 'error');
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -902,6 +1116,7 @@ loadPrompt();
 // De status is alleen informatief en wordt pas opgehaald als de pagina klaar is.
 if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadOmgevingsloketStatus);
 if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadCbsStatus);
+if (typeof document.addEventListener === 'function') document.addEventListener('DOMContentLoaded', loadKoppelingenStatus);
 </script>
 </body>
 </html>

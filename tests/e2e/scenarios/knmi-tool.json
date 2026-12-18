@@ -1,0 +1,43 @@
+{
+  "id": "knmi-tool",
+  "beschrijving": "De KNMI-tool wordt in de keten uitgevoerd. De teststack heeft geen sleutel, dus de tool meldt dat netjes en de melding komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Hoeveel neerslag viel er in juli 2024 in De Bilt?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_knmi_tool",
+                "arguments": {
+                  "request": "{\"action\": \"metingen\", \"station\": \"De Bilt\", \"van\": \"2024-07-01\", \"tot\": \"2024-07-31\", \"per\": \"maand\", \"grootheden\": [\"neerslag\"]}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "De koppeling meldt: {{tool.error.message}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_knmi_tool"
+        ],
+        "forbid": [
+          "govchat_cbs_statline_tool"
+        ],
+        "answer_contains": [
+          "API-sleutel"
+        ],
+        "stub": {
+          "tool_result_pattern": "API-sleutel voor het KNMI Data Platform"
+        },
+        "model": {
+          "answer_pattern": "sleutel|niet beschikbaar|neerslag"
+        }
+      }
+    }
+  ]
+}

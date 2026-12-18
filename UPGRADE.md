@@ -17,6 +17,20 @@ opnieuw aan, omdat hun logconfiguratie verandert; dat geeft een korte
 onderbreking. Zie
 [docs/deployment-configuration.md](docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen).
 
+# Zes nieuwe externe koppelingen voor de assistent (december 2026)
+
+De assistent kan nu ook uitspraken van de Rechtspraak, bedrijfsgegevens uit het
+KVK Handelsregister, bestemmingsplannen uit de Ruimtelijke Plannen API, weer- en
+klimaatgegevens van het KNMI, rijksmonumenten en beschermde gezichten (RCE via
+PDOK) en Europese aanbestedingen uit TED opzoeken. Alle zes staan standaard uit;
+een beheerder zet ze aan in **Assistent en modellen** of met
+`N8N_ORCHESTRATOR_ENABLE_<BRON>`. Op dezelfde pagina staat een nieuwe kaart
+**Externe koppelingen** met instellingen per bron en een knop om de verbinding te
+testen. Ruimtelijke plannen en KNMI werken alleen met een eigen gratis sleutel in
+`.env`; KVK zoekt op naam alleen met een eigen betaalde sleutel. Er is niets om te
+doen zolang je ze niet aanzet. Zet je ze aan, sta dan uitgaand verkeer naar de
+bron toe. Zie [docs/externe-koppelingen.md](docs/externe-koppelingen.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude
