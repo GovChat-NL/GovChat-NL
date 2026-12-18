@@ -13,6 +13,7 @@ import { setupChat } from "./panels/chat.js";
 import { setupStepper } from "./panels/stepper.js";
 import { setupStepCard } from "./panels/step-card.js";
 import { setupOverview } from "./panels/overview.js";
+import { startAppTour } from "../../shared/tour.js?v=20261218-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
 const FLOW_CONFIG_URL = "/govchat-overlay/beleidskompas-config.json";
@@ -93,3 +94,5 @@ async function fetchJson(url) {
     return null;
   }
 }
+// The short tour of this app, the first time someone opens it (see shared/tour.js).
+startAppTour("beleidskompas");

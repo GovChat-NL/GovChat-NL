@@ -6,10 +6,12 @@
 // worden. Antwoorden op de controlevragen worden niet bewaard.
 // Na een update toont de rondleiding ook "Wat is er nieuw": nieuwe functies die voor deze gebruiker
 // aan staan, met een voorbeeldvraag die hij met één klik in het invoerveld zet en zelf verstuurt.
+// De startpagina en de apps met een eigen scherm hebben een eigen, korte rondleiding (zie
+// initializeTour met `scope`); op de startpagina kiest iemand voor welke apps hij die wil.
 import { librechatFetch } from './librechat-api.js';
 import { loadLearningLinks, learningListNode } from './learning-links.js?v=20261216-1';
 import { loadTourFeatures } from './tour-features.js?v=20261217-1';
-import { TOUR_STEPS, WHATS_NEW, parseTourConfig, parseProgress, mergeProgress, unseenSteps, unseenWhatsNew, whatsNewAvailable, whatsNewId, seenAfterTour, shouldAutoStart, shouldShowNew, fillText, placePopover } from './tour-content.js?v=20261217-1';
+import { TOUR_STEPS, WHATS_NEW, START_STEPS, START_CHOICE, START_DONE_ID, APP_TOURS, appTourId, appPageId, parseTourConfig, parseProgress, mergeProgress, unseenSteps, unseenWhatsNew, whatsNewAvailable, whatsNewId, seenAfterTour, shouldAutoStart, shouldShowNew, shouldStartPageTour, shouldStartAppTour, startChoiceSeen, fillText, placePopover } from './tour-content.js?v=20261218-1';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
 const PROGRESS_URL = '/govchat-api/tour-progress';
@@ -31,6 +33,8 @@ let features = null;       // tools, Office file types and apps that are on for 
 let state = null;          // { available, done, seen, record() } for the signed-in user
 let booting = null, lifecycle = 0;
 let active = null;         // the running tour
+// Where the tour runs: the chat, the start page (with the apps it can offer a tour for) or one app.
+let scope = { kind: 'chat' };
 let autoTimer = null, menuObserver = null;
 
 function element(name, className, text) {
@@ -44,7 +48,7 @@ function loadStyles() {
   if (document.getElementById(STYLE_ID)) return;
   const link = element('link');
   link.id = STYLE_ID; link.rel = 'stylesheet';
-  link.href = new URL('./tour.css?v=20261217-1', import.meta.url).href;
+  link.href = new URL('./tour.css?v=20261218-1', import.meta.url).href;
   document.head.append(link);
 }
 
@@ -104,8 +108,9 @@ async function loadConfig() {
 
 // Loads the setting and the user's state. Resolves to true when the tour is going to start by
 // itself, so the caller can hold back other automatic windows such as the manual.
-export function initializeTour({ auto = true } = {}) {
+export function initializeTour({ auto = true, scope: where = null } = {}) {
   if (!booting) {
+    if (where) scope = where;
     const generation = lifecycle;
     booting = (async () => {
       const [nextConfig, nextState, nextLearning, nextFeatures] = await Promise.all([loadConfig(), userState(), loadLearningLinks(), loadTourFeatures().catch(() => null)]);
@@ -113,13 +118,46 @@ export function initializeTour({ auto = true } = {}) {
       config = nextConfig; state = nextState; learning = nextLearning; features = nextFeatures;
       if (config.mode === 'off') { removeMenuEntry(); setAvailable(false); return false; }
       loadStyles();
-      watchAccountMenu();
       setAvailable(true);
+      if (scope.kind !== 'chat') return auto && autoWanted();
+      watchAccountMenu();
       if (auto && shouldShowNew(config, state)) scheduleNewSteps();
       return auto && shouldAutoStart(config, state);
     })();
   }
   return booting;
+}
+
+// The steps of the tour where it runs now.
+function scopeSteps() {
+  if (scope.kind === 'start') return START_STEPS;
+  if (scope.kind === 'app') return APP_TOURS[scope.id]?.steps || [];
+  return TOUR_STEPS;
+}
+
+// Whether the tour starts by itself here.
+function autoWanted() {
+  if (scope.kind === 'start') return shouldStartPageTour(config, state);
+  if (scope.kind === 'app') return shouldStartAppTour(config, state, scope.id);
+  return shouldAutoStart(config, state);
+}
+
+// The page is ready when the first part the tour points at is in view.
+// In the chat that is the message box; on another page any part will do, because not every
+// installation shows every part of the start page.
+function pageReady() {
+  if (scope.kind === 'chat') return !!firstTarget(TOUR_STEPS[1]);
+  return scopeSteps().some(step => step.targets && firstTarget(step));
+}
+
+// Apps on the start page that have a tour of their own, for the choice at the end.
+function offeredApps() {
+  return scope.kind === 'start' ? (scope.apps || []).filter(app => app && APP_TOURS[app.id]) : [];
+}
+
+// For an app with a screen of its own: loads the tour of that app and starts it when it is due.
+export function startAppTour(id) {
+  initializeTour({ scope: { kind: 'app', id } }).then(starts => { if (starts) scheduleTourAuto(); }, () => {});
 }
 
 // Starts the automatic tour once nothing else is open, such as the terms dialog for a new account.
@@ -128,8 +166,8 @@ export function scheduleTourAuto() {
   let tries = 0;
   const generation = lifecycle;
   const attempt = () => {
-    if (generation !== lifecycle || active || !shouldAutoStart(config, state)) return;
-    if (!document.querySelector(COMPETING) && firstTarget(TOUR_STEPS[1])) { startTour({ automatic: true }); return; }
+    if (generation !== lifecycle || active || !autoWanted()) return;
+    if (!document.querySelector(COMPETING) && pageReady()) { startTour({ automatic: true }); return; }
     if (++tries < AUTO_RETRY_LIMIT) autoTimer = setTimeout(attempt, AUTO_RETRY_MS);
   };
   autoTimer = setTimeout(attempt, 400);
@@ -279,6 +317,16 @@ function firstTarget(step) {
 }
 
 function buildPages() {
+  if (scope.kind !== 'chat') {
+    // Own texts of the organisation, per screen, or the defaults.
+    const own = config.content.pages || {};
+    const text = id => own[scope.kind === 'app' ? appPageId(scope.id, id) : id] || {};
+    const pages = scopeSteps().filter(step => !step.targets || firstTarget(step)).map(step => ({ kind: 'step', step: { ...step, ...text(step.id) } }));
+    const apps = offeredApps();
+    if (apps.length) pages.push({ kind: 'choice', step: { ...START_CHOICE, ...text(START_CHOICE.id) }, apps });
+    if (pages.length) pages[pages.length - 1].last = true;
+    return pages;
+  }
   // Titles and texts come from the publication (own texts of the organisation) or the defaults.
   const content = config.content;
   const pages = TOUR_STEPS.filter(step => !step.targets || firstTarget(step)).map(step => ({ kind: 'step', step: { ...step, ...content.steps[step.id] } }));
@@ -321,10 +369,12 @@ export function startTour({ automatic = false, steps = null, news = null } = {})
     ? [...(steps || []).map(step => ({ kind: 'step', step: { ...step, ...config.content.steps[step.id] } })), ...newsPages(news || [])]
     : buildPages();
   if (update) pages[pages.length - 1].last = true;
+  if (!pages.length) { root.remove(); return false; }
   active = {
     root, spot, dialog, automatic, update, index: 0, target: null, firstTime: !state?.done,
     pages,
-    answers: new Map(), firstTry: 0, returnFocus: document.activeElement,
+    answers: new Map(), firstTry: 0, returnFocus: document.activeElement, prompted: false,
+    chosen: new Set(offeredApps().map(app => app.id)),
     watch: setInterval(reposition, 250),
   };
   window.addEventListener('resize', reposition);
@@ -348,7 +398,15 @@ export function closeTour({ finished = true, through = null } = {}) {
   document.removeEventListener('focusin', keepFocus, true);
   tour.root.remove();
   // Finishing and skipping both count: the tour does not come back by itself.
-  if (finished && state) {
+  if (finished && state && scope.kind === 'start') {
+    // Skipped before the choice: the apps keep their own tour, as if all were chosen.
+    const choice = tour.pages.find(page => page.kind === 'choice');
+    const reached = choice && tour.pages[tour.index] === choice;
+    const offered = offeredApps().map(app => app.id);
+    state.record({ seen: startChoiceSeen(offered, reached ? [...tour.chosen] : offered) });
+  } else if (finished && state && scope.kind === 'app') {
+    state.record({ seen: [appTourId(scope.id)] });
+  } else if (finished && state) {
     const pages = through === null ? tour.pages : tour.pages.slice(0, through + 1);
     const shown = pages.filter(page => page.kind === 'step' && !page.intro).map(page => page.step.id);
     // Someone who just had the whole tour for the first time knows the chat as it is now: what is on
@@ -356,7 +414,10 @@ export function closeTour({ finished = true, through = null } = {}) {
     if (!tour.update && tour.firstTime) for (const item of WHATS_NEW) if (whatsNewAvailable(item, features)) shown.push(whatsNewId(item));
     state.record({ done: true, seen: seenAfterTour(TOUR_STEPS, shown, step => !!firstTarget(step), !tour.update) });
   }
-  if (tour.returnFocus?.isConnected && typeof tour.returnFocus.focus === 'function') tour.returnFocus.focus();
+  // An example question was put in the message box: that is where the user goes on.
+  const input = tour.prompted ? chatInput() : null;
+  if (input) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+  else if (tour.returnFocus?.isConnected && typeof tour.returnFocus.focus === 'function') tour.returnFocus.focus();
   else document.querySelector('#prompt-textarea')?.focus?.();
 }
 
@@ -406,10 +467,11 @@ function render() {
   const dialog = tour.dialog;
   dialog.replaceChildren();
 
-  const steps = tour.pages.filter(item => item.kind === 'step').length;
+  const isStep = item => item.kind === 'step' || item.kind === 'choice';
+  const steps = tour.pages.filter(isStep).length;
   const counter = page.kind === 'quiz'
     ? `Vraag ${page.index + 1} van ${page.total}`
-    : `Stap ${tour.pages.slice(0, tour.index + 1).filter(item => item.kind === 'step').length} van ${steps}`;
+    : `Stap ${tour.pages.slice(0, tour.index + 1).filter(isStep).length} van ${steps}`;
   const head = element('div', 'gc-tour-head');
   const label = element('span', 'gc-tour-counter');
   if (tour.update) label.append(element('span', 'gc-tour-new', 'Nieuw'));
@@ -432,12 +494,17 @@ function render() {
   body.id = 'gc-tour-body';
   dialog.append(title, body);
 
-  const nextLabel = page.last ? (tour.update && total === 1 ? 'Begrepen' : 'Afronden') : tour.index === 0 && !tour.update ? 'Start rondleiding' : 'Volgende';
+  const nextLabel = page.last ? (tour.update && total === 1 ? 'Begrepen' : 'Afronden') : tour.index === 0 && !tour.update && !page.step?.targets ? 'Start rondleiding' : 'Volgende';
   const next = button(nextLabel, 'gc-tour-button gc-tour-primary', () => go(1));
 
   if (page.kind === 'quiz') {
     title.textContent = page.question.question;
     renderQuestion(tour, page, body, next);
+    tour.target = null;
+  } else if (page.kind === 'choice') {
+    title.textContent = fillText(page.step.title, appName());
+    body.append(element('p', null, fillText(page.step.text, appName())));
+    renderChoice(tour, page, body);
     tour.target = null;
   } else {
     title.textContent = fillText(page.step.title, appName());
@@ -493,21 +560,43 @@ function fillChatInput(text) {
   return true;
 }
 
-// An example question for a new tool, with a button that puts it in the message box. The tour closes
-// so the user can read, change and send it; the items not yet shown come back on the next visit.
+// An example question for a new tool, with a button that puts it in the message box. The tour goes on
+// with the next item; afterwards the question is ready to read, change and send.
 function examplePrompt(tour, prompt) {
   const box = element('div', 'gc-tour-example');
   const label = element('p', 'gc-tour-example-label', 'Probeer bijvoorbeeld');
   const quote = element('blockquote', 'gc-tour-example-text', prompt);
   quote.id = 'gc-tour-example-text';
   const take = button('Zet in het invoerveld', 'gc-tour-button gc-tour-example-button', () => {
-    const index = tour.index;
-    closeTour({ through: index });
-    fillChatInput(prompt);
+    if (!fillChatInput(prompt)) return;
+    tour.prompted = true;
+    go(1);
   });
   take.setAttribute('aria-describedby', 'gc-tour-example-text');
   box.append(label, quote, take);
   return box;
+}
+
+// The choice at the end of the start page tour: the chat always, the apps as the user likes.
+function renderChoice(tour, page, body) {
+  const group = element('fieldset', 'gc-tour-choice');
+  const legend = element('legend', 'gc-tour-sr', 'Rondleidingen');
+  group.append(legend);
+  const option = (label, checked, disabled, onChange) => {
+    const row = element('label', 'gc-tour-answer');
+    const input = element('input');
+    input.type = 'checkbox'; input.checked = checked; input.disabled = disabled;
+    if (onChange) input.addEventListener('change', () => onChange(input.checked));
+    row.append(input, element('span', null, label));
+    group.append(row);
+  };
+  option('Chat (altijd)', true, true, null);
+  for (const app of page.apps) {
+    option(String(app.name || APP_TOURS[app.id].name).slice(0, 60), tour.chosen.has(app.id), false, checked => {
+      if (checked) tour.chosen.add(app.id); else tour.chosen.delete(app.id);
+    });
+  }
+  body.append(group);
 }
 
 function renderQuestion(tour, page, body, next) {

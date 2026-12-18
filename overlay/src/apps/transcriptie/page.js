@@ -7,6 +7,7 @@ import { renderMarkdown, escapeHtml } from "./markdown.js";
 import { LivePreview, localStatus, installLocal, speechLang, coverage } from "./preview.js?v=20261216-3";
 import { chatMaterial, loadHandoffTargets, setupContinueMenu } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
+import { startAppTour } from "../../shared/tour.js?v=20261218-1";
 
 const $ = id => document.getElementById(id);
 const WORKLET_URL = "/govchat-overlay/src/apps/transcriptie/worklet.js?v=20261215-1";
@@ -1234,3 +1235,5 @@ $("settings-dialog").addEventListener("close", async () => {
 });
 
 boot();
+// The short tour of this app, the first time someone opens it (see shared/tour.js).
+startAppTour("transcriptie");

@@ -158,7 +158,7 @@
       "pagina": "tour-editor",
       "naam": "Rondleiding",
       "groep": "Voor gebruikers",
-      "wat": "De teksten van de rondleiding voor nieuwe gebruikers, de controlevragen over werken met AI en de teksten en voorbeeldvragen van Wat is er nieuw.",
+      "wat": "De teksten van de rondleiding voor nieuwe gebruikers, de controlevragen over werken met AI, de teksten en voorbeeldvragen van Wat is er nieuw, en de teksten van de rondleidingen van het startscherm en de apps.",
       "documenten": ["docs/rondleiding.md"],
       "bestanden": ["private/tour-content.json"],
       "omgevingsvariabelen": [],

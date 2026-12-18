@@ -40,7 +40,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, [tekstherkenning en beschrijving van afbeeldingen in documentuploads](tekstherkenning.md), hulpmiddelen in de chat (zoals [wetten opzoeken](wetten-opzoeken.md)) |
 | Assistent | Apps | De apps in het app-menu en het startscherm |
 | Voor gebruikers | Handleiding | De handleiding en transparantieverklaring voor gebruikers |
-| Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers, teksten en voorbeeldvragen van Wat is er nieuw, en links naar leeraanbod over AI |
+| Voor gebruikers | Rondleiding | Teksten en controlevragen van de rondleiding voor nieuwe gebruikers, teksten en voorbeeldvragen van Wat is er nieuw, teksten van de rondleidingen van het startscherm en de apps, en links naar leeraanbod over AI |
 | Voor gebruikers | Mededeling | Een korte mededeling boven de chat en de apps, met begin- en eindtijd |
 | Kennis en bronnen | Documenten | De centrale documentenbibliotheek en de bronnen in de chat |
 | Kennis en bronnen | Overheidscrawler | Toegestane bronnen, voorgestelde openbare bronnen, interval en handmatige runs |

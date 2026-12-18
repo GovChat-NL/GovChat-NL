@@ -29,6 +29,14 @@ export const TOUR_STEPS = [
     text: 'Begin voor elk nieuw onderwerp een nieuw gesprek. De assistent kijkt alleen naar wat in het huidige gesprek staat.' },
   { id: 'gesprekken', layout: true, title: 'Eerdere gesprekken', targets: ['[data-testid="chat-filter-menu"]', '[data-testid="nav-panel-conversations"]'], closest: '[role="region"]',
     text: 'Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam.' },
+  // Functies van LibreChat zelf, in de smalle balk links. Ze staan er alleen als de beheerder ze aan
+  // heeft gezet en de gebruiker er toegang toe heeft; anders valt de stap weg.
+  { id: 'prompts', title: 'Promptbibliotheek', targets: ['[data-testid="nav-panel-prompts"]'],
+    text: 'Hier bewaar je opdrachten die je vaker gebruikt, en vind je opdrachten die collega\'s met je delen. Typ / in het invoerveld om er snel een te kiezen.' },
+  { id: 'geheugen', title: 'Geheugen', targets: ['[data-testid="nav-panel-memories"]'],
+    text: 'De assistent kan dingen over jou onthouden, zoals je functie of dat je korte antwoorden wilt. Hier zie je wat hij onthoudt, en pas je dat aan of wis je het.' },
+  { id: 'bladwijzers', title: 'Bladwijzers', targets: ['[data-testid="nav-panel-bookmarks"]'],
+    text: 'Geef een gesprek een bladwijzer om het snel terug te vinden. Hier beheer je je bladwijzers en filter je je gesprekken erop.' },
   { id: 'apps', title: 'Apps', targets: ['#gc-launcher-btn'],
     text: 'Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie. Met Ctrl+K (op een Mac Cmd+K) open je het menu ook vanaf het toetsenbord.' },
   { id: 'handleiding', title: 'Handleiding', targets: ['#gc-header-manual-btn'],
@@ -36,6 +44,93 @@ export const TOUR_STEPS = [
   { id: 'account', layout: true, title: 'Account en instellingen', targets: ['[data-testid="nav-user"]'],
     text: 'Hier pas je instellingen aan, zoals het thema, en log je uit. Je start hier ook deze rondleiding opnieuw, net als in de handleiding.' },
 ];
+
+// Rondleiding over de startpagina. Ze eindigt met de keuze voor welke apps iemand ook een eigen
+// rondleiding wil; de chat hoort er altijd bij. Wat iemand van de startpagina heeft gezien, onthoudt
+// de voortgang als `start`; een app die iemand niet koos als `app-<id>`, een gekozen app als `kies-<id>`.
+export const START_STEPS = [
+  { id: 'start-welkom', title: 'Je startpagina',
+    text: 'Dit is je startpagina. Hier stel je een vraag, open je een app of ga je verder met eerder werk. In een paar stappen zie je hoe het werkt.' },
+  { id: 'start-vraag', title: 'Stel direct een vraag', targets: ['#gc-landing-ask'],
+    text: 'Typ je vraag en druk op Enter. De vraag opent in een nieuw gesprek in de chat.' },
+  { id: 'start-document', title: 'Begin met een document', targets: ['#gc-landing-doc-choose'],
+    text: 'Kies een document of sleep het naar deze pagina. Daarna kies je wat je ermee wilt doen, zoals samenvatten, vertalen of versimpelen.' },
+  { id: 'start-apps', title: 'Apps', targets: ['#gc-landing-apps'],
+    text: 'Elke app helpt bij een vaste taak. Welke apps je ziet, bepaalt je organisatie.' },
+  { id: 'start-recent', title: 'Verder waar je was', targets: ['#gc-landing-recent'],
+    text: 'Hier staan je laatste gesprekken en wat je in de apps hebt gedaan. Eén klik en je gaat verder.' },
+  { id: 'start-account', title: 'Account en instellingen', targets: ['#gc-landing-account'],
+    text: 'Hier kies je het thema, open je de handleiding en log je uit. In de handleiding start je deze rondleiding opnieuw.' },
+];
+export const START_CHOICE = { id: 'start-keuze', title: 'Welke rondleidingen wil je?',
+  text: 'De rondleiding door de chat krijg je altijd. Kies de apps waarvoor je ook een korte rondleiding wilt. Die start als je de app opent.' };
+export const START_DONE_ID = 'start';
+
+// Alle schermen van de startpagina en de apps, elk met een eigen naam, zodat een beheerder de teksten
+// kan aanpassen (`pages` in de teksten). De volgorde is die van de rondleidingen.
+export function appPageId(app, step) { return `${app}-${step}`; }
+export function pageDefaults() {
+  const pages = [...START_STEPS, START_CHOICE].map(step => [step.id, { title: step.title, text: step.text }]);
+  for (const [app, tour] of Object.entries(APP_TOURS)) for (const step of tour.steps) pages.push([appPageId(app, step.id), { title: step.title, text: step.text }]);
+  return Object.fromEntries(pages);
+}
+export function appTourId(id) { return `app-${id}`; }
+export function chosenAppId(id) { return `kies-${id}`; }
+
+// Korte rondleiding per app, bij het openen van de app. Alleen apps met een eigen scherm.
+// Stappen zonder zichtbaar onderdeel vallen weg, zoals de zijbalk op een telefoon.
+export const APP_TOURS = {
+  vertaler: { name: 'Vertaler', steps: [
+    { id: 'tekst', title: 'Tekst of document', targets: ['#source', '#dropzone'],
+      text: 'Plak de tekst die je wilt vertalen, of upload een document.' },
+    { id: 'talen', title: 'Talen en aanspreekvorm', targets: ['#languages'],
+      text: 'Kies de taal van de tekst en de taal waarin je hem wilt hebben. Bij Aanspreekvorm kies je tussen u en je.' },
+    { id: 'woorden', title: 'Woorden die blijven staan', targets: ['.terms > summary'],
+      text: 'Namen, afkortingen en vaktermen die letterlijk moeten blijven staan, zet je hier. Getallen en datums bewaakt de Vertaler zelf.' },
+    { id: 'starten', title: 'Vertalen', targets: ['#run'],
+      text: 'Klik op Vertalen. Lees de vertaling altijd na voordat je hem gebruikt, zeker namen, bedragen en datums.' },
+    { id: 'eerder', title: 'Je vertalingen', targets: ['#history-section'],
+      text: 'Je vertalingen worden bewaard en staan hier. Zoek ze terug op titel.' },
+  ] },
+  versimpelaar: { name: 'Versimpelaar', steps: [
+    { id: 'tekst', title: 'Tekst of document', targets: ['#source', '#dropzone'],
+      text: 'Plak de tekst die duidelijker moet, of upload een document.' },
+    { id: 'niveau', title: 'Taalniveau', targets: ['#levels'],
+      text: 'B1 is voor inwoners: korte zinnen en alledaagse woorden. B2 is voor professionals en houdt meer nuance.' },
+    { id: 'woorden', title: 'Woorden die niet veranderen', targets: ['.terms > summary'],
+      text: 'Namen en vaktermen die letterlijk moeten blijven staan, zet je hier. Getallen, datums en wetsartikelen bewaakt de Versimpelaar zelf.' },
+    { id: 'starten', title: 'Vereenvoudigen', targets: ['#run'],
+      text: 'Klik op Vereenvoudigen. Vergelijk daarna het resultaat met je tekst: is de betekenis gelijk gebleven?' },
+    { id: 'eerder', title: 'Je teksten', targets: ['#history-section'],
+      text: 'Je eerdere teksten worden bewaard en staan hier.' },
+  ] },
+  anonimiseren: { name: 'Anonimiseren', steps: [
+    { id: 'bestand', title: 'Document kiezen', targets: ['#dropzone'],
+      text: 'Kies of sleep het document dat je openbaar wilt maken: een PDF, Word-document, e-mail, scan of foto.' },
+    { id: 'werkwijze', title: 'Jij beslist', targets: ['.steps'],
+      text: 'De app stelt voor wat gelakt moet worden. Jij beoordeelt elk voorstel en lakt zelf wat de app niet zag. Zonder jouw beslissing wordt niets gelakt.' },
+    { id: 'eerder', title: 'Je documenten', targets: ['#history-section'],
+      text: 'Documenten waar je mee bezig bent, staan hier. Je kunt later verder gaan.' },
+  ] },
+  transcriptie: { name: 'Transcriptie', steps: [
+    { id: 'bron', title: 'Wat neem je op?', targets: ['.sources'],
+      text: 'Neem een overleg op met je microfoon, een online vergadering met het geluid van je scherm, of upload een opname.' },
+    { id: 'extra', title: 'Aanwezigen en woordenlijst', targets: ['.extras > summary'],
+      text: 'Vul hier aanwezigen, agenda en moeilijke namen in. Dan worden namen beter herkend en worden de notulen beter.' },
+    { id: 'starten', title: 'Starten', targets: ['#start-btn'],
+      text: 'Start de opname. Vraag vooraf toestemming aan de aanwezigen. Na afloop laat je notulen, een actielijst of een besluitenlijst maken.' },
+    { id: 'eerder', title: 'Je opnames', targets: ['#history'],
+      text: 'Je eerdere transcripties staan hier, en wat collega\'s met je hebben gedeeld.' },
+  ] },
+  beleidskompas: { name: 'Beleidskompas', steps: [
+    { id: 'stappen', title: 'Stap voor stap', targets: ['#gc-bk-overview-cards'],
+      text: 'Het Beleidskompas helpt je in vaste stappen bij het maken van beleid. Kies een stap om te beginnen.' },
+    { id: 'eerder', title: 'Je dossiers', targets: ['#gc-bk-recent-cases-list'],
+      text: 'Dossiers waar je eerder aan werkte, staan hier. Je gaat verder waar je was.' },
+    { id: 'hulp', title: 'Hulp', targets: ['#gc-bk-help'],
+      text: 'Uitleg over het Beleidskompas en de stappen vind je hier.' },
+  ] },
+};
 
 // "Wat is er nieuw": functies die in een nieuwe versie zijn bijgekomen en die geen eigen knop hebben om
 // aan te wijzen, zoals een nieuw hulpmiddel van de assistent. Wie de rondleiding al had, krijgt ze na
@@ -193,6 +288,26 @@ export function shouldShowNew(config, state) {
   return config?.mode === 'first-use' && !!state && state.available === true && state.done === true;
 }
 
+// De startpagina: één keer vanzelf bij de stand "bij eerste gebruik", ook voor wie de chat al kent.
+export function shouldStartPageTour(config, state) {
+  return config?.mode === 'first-use' && !!state && state.available === true && !parseProgress(state).seen.includes(START_DONE_ID);
+}
+
+// Een app: één keer vanzelf, tenzij iemand de app bij de keuze op de startpagina niet aanvinkte. Bij
+// de stand "op verzoek" alleen als iemand hem daar wel aanvinkte.
+export function shouldStartAppTour(config, state, id) {
+  if (!APP_TOURS[id] || !state || state.available !== true || config?.mode === 'off') return false;
+  const seen = parseProgress(state).seen;
+  if (seen.includes(appTourId(id))) return false;
+  return config.mode === 'first-use' || seen.includes(chosenAppId(id));
+}
+
+// Wat de keuze op de startpagina oplevert: gekozen apps krijgen hun rondleiding, de rest niet.
+export function startChoiceSeen(offered, chosen) {
+  const wanted = new Set(chosen);
+  return [START_DONE_ID, ...offered.filter(id => APP_TOURS[id]).map(id => wanted.has(id) ? chosenAppId(id) : appTourId(id))];
+}
+
 export function fillText(text, appName) {
   const name = String(appName || '').trim().slice(0, 100) || 'de chat';
   return String(text).replaceAll('{{APP_NAME}}', name);
@@ -211,7 +326,18 @@ export function defaultContent() {
       intro: { title: WHATS_NEW_INTRO.title, text: WHATS_NEW_INTRO.text },
       items: Object.fromEntries(WHATS_NEW.map(item => [item.id, { title: item.title, text: item.text, prompt: item.prompt }])),
     },
+    pages: pageDefaults(),
   };
+}
+
+// Eigen teksten voor de startpagina en de apps. Ontbreekt het deel (teksten van vóór deze functie) of een
+// scherm (later toegevoegd), dan gelden daar de standaardteksten. Een onbekend scherm of iets ongeldigs geeft null.
+function resolvePages(value, fallback) {
+  if (value === undefined) return fallback;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const pair = item => item && typeof item === 'object' && plainText(item.title, CONTENT_LIMITS.title) && plainText(item.text, CONTENT_LIMITS.text);
+  if (Object.keys(value).some(id => !(id in fallback) || !pair(value[id]))) return null;
+  return Object.fromEntries(Object.keys(fallback).map(id => [id, id in value ? { title: value[id].title, text: value[id].text } : fallback[id]]));
 }
 
 // Een voorbeeldvraag mag leeg zijn: dan staat er geen knop bij.
@@ -259,12 +385,15 @@ export function resolveContent(published) {
   }
   const whatsNew = resolveWhatsNew(value.whatsNew, fallback.whatsNew);
   if (!whatsNew) return fallback;
+  const pages = resolvePages(value.pages, fallback.pages);
+  if (!pages) return fallback;
   return {
     steps: Object.fromEntries(TOUR_STEPS.map(step => [step.id, step.id in value.steps ? { title: value.steps[step.id].title, text: value.steps[step.id].text } : fallback.steps[step.id]])),
     quizIntro: value.quizIntro,
     questions: value.questions.map(item => ({ question: item.question, answers: item.answers.map(answer => ({ text: answer.text, correct: answer.correct, why: answer.why })) })),
     done: { title: value.done.title, text: value.done.text },
     whatsNew,
+    pages,
   };
 }
 

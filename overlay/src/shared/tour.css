@@ -65,6 +65,10 @@ html.dark {
 }
 .gc-tour-answer:hover { background: var(--gc-tour-soft-hover); }
 .gc-tour-answer input { flex: none; margin: .3rem 0 0; accent-color: var(--gc-tour-accent); }
+.gc-tour-choice { display: grid; gap: .45rem; margin: .6rem 0 .7rem; padding: 0; border: 0; min-width: 0; }
+.gc-tour-choice .gc-tour-answer:has(input:disabled) { cursor: default; opacity: .8; }
+.gc-tour-choice .gc-tour-answer:has(input:disabled):hover { background: inherit; }
+.gc-tour-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .gc-tour-answer.gc-tour-right { border-color: var(--gc-tour-right-edge); background: var(--gc-tour-right); }
 .gc-tour-answer.gc-tour-wrong { border-color: var(--gc-tour-wrong-edge); background: var(--gc-tour-wrong); }
 .gc-tour-feedback { margin: 0 0 .6rem; padding: .55rem .7rem; border-left: 4px solid var(--gc-tour-border); border-radius: .4rem; background: var(--gc-tour-soft); }

@@ -112,7 +112,7 @@ Deze onderdelen zijn gedeelde functies. Sluit je app erop aan zodra ze in `dev` 
 
 - **Toegang per groep of gebruiker.** Laad de toegangscontrole in `index.html`, zodat een beheerder de app per groep kan aan- of uitzetten.
 - **Verder in…** Laat de gebruiker zijn resultaat meenemen naar de chat of naar een andere app, en neem tekst aan die uit de chat of een andere app binnenkomt. Gebruik de gedeelde overdracht, niet een eigen variant.
-- **Rondleiding.** Voeg een stap over je app toe aan de rondleiding voor nieuwe gebruikers, met wat de app doet en waar de gebruiker zelf op moet letten.
+- **Rondleiding.** Geef je app een eigen korte rondleiding: een blok in `APP_TOURS` in `overlay/src/shared/tour-content.js` en `startAppTour("<id>")` in je `page.js`, met wat de app doet en waar de gebruiker zelf op moet letten. Zie [Een rondleiding voor een app](../rondleiding.md#een-rondleiding-voor-een-app-voor-ontwikkelaars). Staat je app op het startscherm, dan kan de gebruiker daar kiezen of hij deze rondleiding wil.
 
 ## 6. Handleiding en hulp
 
