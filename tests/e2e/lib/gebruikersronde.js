@@ -198,7 +198,18 @@ async function inspectAppPage(page, app) {
   // Laat meldingen die na het laden komen (zoals een 401 op de configuratie) eerst verschijnen.
   await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
   await page.waitForTimeout(500);
-  const seen = await measurePage(page);
+  // Een pagina die zelf nog doorstuurt (zoals het startscherm na het inloggen) meten we na die navigatie.
+  let seen = null;
+  for (let attempt = 0; attempt < 3 && !seen; attempt += 1) {
+    seen = await measurePage(page).catch(async (error) => {
+      if (!/context was destroyed|navigat/i.test(error.message) || attempt === 2) throw error;
+      await page.waitForLoadState('load', { timeout: 15000 }).catch(() => {});
+      await page.waitForLoadState('networkidle', { timeout: 10000 }).catch(() => {});
+      return null;
+    });
+  }
+  const expected = app.url && app.url.startsWith('/') ? new URL(app.url, 'http://x').pathname : '';
+  if (expected && seen.path !== expected) problems.push(`${expected} stuurde door naar ${seen.path}`);
   if (seen.librechat) problems.push(`dit is de pagina van LibreChat, niet de app (titel "${seen.title}")`);
   else if (known.title && !known.title.test(seen.title)) problems.push(`verkeerde titel "${seen.title}"`);
   problems.push(...errorTextsIn(seen.text));
@@ -375,7 +386,7 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
               if (landed && landed !== '/start/') throw new Error(`na het inloggen geen startscherm maar ${landed}`);
               if (new URL(page.url()).pathname !== '/start/') await page.goto('/start/', { waitUntil: 'domcontentloaded' });
               if (new URL(page.url()).pathname !== '/start/') throw new Error(`/start/ stuurt door naar ${new URL(page.url()).pathname}: het startscherm staat uit`);
-              return inspectAppPage(page, { id: 'start' });
+              return inspectAppPage(page, { id: 'start', url: '/start/' });
             });
           } else if (stap === 'zijbalk-inklappen') {
             await step('zijbalk inklappen', async () => {
@@ -428,7 +439,21 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
 
 async function openChat(page) {
   if (!/^\/c\//.test(new URL(page.url()).pathname)) await page.goto('/c/new', { waitUntil: 'domcontentloaded' });
-  await page.locator('[data-testid="nav-user"], #gc-launcher-btn').first().waitFor({ state: 'visible', timeout: 60000 });
+  const visible = await page.locator('#gc-launcher-btn').first().waitFor({ state: 'visible', timeout: 60000 }).then(() => true, () => false);
+  if (!visible) {
+    // Zeg wat er wel is, zodat het verslag zonder schermafbeelding te begrijpen is.
+    const where = await page.evaluate(() => {
+      const describe = (selector) => {
+        const node = document.querySelector(selector);
+        if (!node) return `${selector} ontbreekt`;
+        const r = node.getBoundingClientRect();
+        const style = getComputedStyle(node);
+        return `${selector} op ${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} (display ${style.display}, visibility ${style.visibility})`;
+      };
+      return `${location.pathname}; ${describe('#gc-launcher-btn')}; ${describe('[data-testid="nav-user"]')}`;
+    }).catch(() => new URL(page.url()).pathname);
+    throw new Error(`de knop Apps is niet zichtbaar in de chat: ${where}`);
+  }
   await page.waitForFunction(() => window.__govchatOverlayInitialized === true, null, { timeout: 30000 }).catch(() => {});
 }
 
@@ -554,7 +579,7 @@ async function openAppsFromTiles(page, step) {
       const card = page.locator(`a.gc-landing-card[data-id="${tile.id}"]`);
       await card.waitFor({ state: 'visible', timeout: 20000 });
       await Promise.all([page.waitForURL((url) => url.pathname !== '/start/', { timeout: 30000 }), card.click()]);
-      return inspectAppPage(page, { id: tile.id });
+      return inspectAppPage(page, { id: tile.id, url: tile.href });
     });
   }
 }
