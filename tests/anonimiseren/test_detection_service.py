@@ -1032,3 +1032,19 @@ def test_detect_text_for_the_chat(client):
     too_long = client.post("/detect-text", json={"text": "a" * (service.MAX_TEXT + 1)})
     assert too_long.status_code == 413 and too_long.json() == {"code": "TEXT_TOO_LONG"}
     assert service._utf16("a🙂b", 2) == 3
+
+
+def test_detect_text_reads_a_long_message_in_pieces(client):
+    """Long runs of one character cost time per piece, not for the whole message."""
+    import time
+    line = "Bel de heer J. Jansen via jjansen@example.com.\n"
+    text = line * 200 + "+" * 30_000
+    started = time.monotonic()
+    response = client.post("/detect-text", json={"text": text})
+    assert response.status_code == 200
+    assert time.monotonic() - started < 15
+    emails = [hit for hit in response.json()["hits"] if hit["kind"] == "email"]
+    assert len(emails) == 200 and all(text[hit["start"]:hit["end"]] == "jjansen@example.com" for hit in emails)
+    pieces = list(service._chunks(text))
+    assert "".join(piece for _, piece in pieces) == text
+    assert all(len(piece) <= service.CHUNK for _, piece in pieces)

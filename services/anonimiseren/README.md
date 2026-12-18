@@ -20,7 +20,7 @@ en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
 Voor de chat ([persoonsgegevens verbergen](../../docs/persoonsgegevens-verbergen.md))
 heeft de service ook `POST /detect-text`: JSON `{"text": "..."}` (hooguit 50.000
 tekens) en terug `{"hits": [{"start", "end", "kind"}]}`, met plaatsen in UTF-16-eenheden
-zoals de browser ze telt. Dezelfde regels als voor documenten; de tekst wordt niet bewaard.
+zoals de browser ze telt. Dezelfde regels als voor documenten; de tekst wordt in stukken van hooguit 4.000 tekens gelezen (zoals een pagina) en niet bewaard.
 
 Tests draaien zonder draaiende stack:
 

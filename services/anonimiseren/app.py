@@ -38,6 +38,25 @@ def _fail(status: int, code: str):
 _STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413, "OCR_FAILED": 502, "CONVERTER_MISSING": 501, "CONVERSION_FAILED": 422}
 
 
+# A chat message is read in pieces of at most a page. Some rules take time that
+# grows with the square of a long run of the same character; per piece that
+# stays below a second, as for a page of a document.
+CHUNK = 4_000
+
+
+def _chunks(text: str):
+    """(offset, piece) pairs that cover `text`, cut at a line break or a space."""
+    start = 0
+    while start < len(text):
+        end = min(len(text), start + CHUNK)
+        if end < len(text):
+            cut = max(text.rfind("\n", start, end), text.rfind(" ", start, end))
+            if cut > start + CHUNK // 2:
+                end = cut + 1
+        yield start, text[start:end]
+        start = end
+
+
 def _utf16(text: str, index: int) -> int:
     """Place `index` (in code points) of `text` in UTF-16 code units."""
     return index + sum(1 for ch in text[:index] if ord(ch) > 0xFFFF)
@@ -207,7 +226,10 @@ def create_app() -> FastAPI:
             _fail(400, "INVALID_INPUT")
         if len(text) > MAX_TEXT:
             _fail(413, "TEXT_TOO_LONG")
-        return {"hits": [{**hit, "start": _utf16(text, hit["start"]), "end": _utf16(text, hit["end"])} for hit in detect.detect(text)]}
+        hits = []
+        for offset, part in _chunks(text):
+            hits += [{**hit, "start": _utf16(text, offset + hit["start"]), "end": _utf16(text, offset + hit["end"])} for hit in detect.detect(part)]
+        return {"hits": hits}
 
     @app.post("/find")
     async def find(file: UploadFile = File(...), spec: str = Form(...), authorization: str | None = Header(None)):
