@@ -9,12 +9,12 @@
 <style>
   /* Dashboard in de stijl van een operations-scherm: panelen in een raster, tijdreeksen met een verloop,
      statuskleuren altijd met tekst erbij. Twee thema's: licht en donker (volgt het systeem, of je eigen keuze). */
-  html { --bg: #f2f4f8; --panel: #ffffff; --panel-2: #f5f7fb; --line: #e2e7ee; --grid: #edf0f5; --ink: #0f2238; --muted: #5d6c82; --faint: #8b98aa;
-    --brand: #d9480f; --series: #2563eb; --series-soft: rgba(37, 99, 235, .16); --good: #13803c; --good-soft: rgba(19, 128, 60, .12); --warn: #b45309; --warn-soft: rgba(217, 119, 6, .12);
-    --bad: #c62828; --bad-soft: rgba(198, 40, 40, .10); --chip: #e9edf3; --shadow: 0 1px 2px rgba(15, 34, 56, .05); --tip: #0f2238; --tip-ink: #fff;
+  html { --bg: #f2f4f8; --panel: #ffffff; --panel-2: #f5f7fb; --line: #e2e7ee; --grid: #edf0f5; --ink: #0f2238; --muted: #56657a; --faint: #687587;
+    --brand: #d9480f; --series: #1d4ed8; --series-soft: rgba(37, 99, 235, .11); --good: #0f6b32; --good-soft: rgba(19, 128, 60, .11); --warn: #b45309; --warn-soft: rgba(217, 119, 6, .12);
+    --bad: #b42318; --bad-soft: rgba(198, 40, 40, .09); --chip: #e9edf3; --shadow: 0 1px 2px rgba(15, 34, 56, .05); --tip: #0f2238; --tip-ink: #fff;
     --l-bezoek: #0e7490; --l-chat-ok: #13803c; --l-chat-fout: #d97706; --l-beheer-ok: #2563eb; --l-beheer-fout: #c62828; --globe-sea: #e8eef7; --globe-land: #7d8ca3; }
-  html[data-theme="dark"] { color-scheme: dark; --bg: #0a111d; --panel: #101a2a; --panel-2: #152238; --line: #1f2e45; --grid: #1a273b; --ink: #e8eef7; --muted: #93a5bf; --faint: #6c7f99;
-    --brand: #ff8a4c; --series: #5aa9ff; --series-soft: rgba(90, 169, 255, .20); --good: #3ecf8e; --good-soft: rgba(62, 207, 142, .14); --warn: #f2b84b; --warn-soft: rgba(242, 184, 75, .14);
+  html[data-theme="dark"] { color-scheme: dark; --bg: #0a111d; --panel: #101a2a; --panel-2: #152238; --line: #1f2e45; --grid: #1a273b; --ink: #e8eef7; --muted: #9aabc4; --faint: #8497b0;
+    --brand: #ff8a4c; --series: #6cb2ff; --series-soft: rgba(90, 169, 255, .13); --good: #3ecf8e; --good-soft: rgba(62, 207, 142, .14); --warn: #f2b84b; --warn-soft: rgba(242, 184, 75, .14);
     --bad: #ff6369; --bad-soft: rgba(255, 99, 105, .14); --chip: #1b2a42; --shadow: none; --tip: #e8eef7; --tip-ink: #0a111d;
     --l-bezoek: #2dd4bf; --l-chat-ok: #3ecf8e; --l-chat-fout: #f2b84b; --l-beheer-ok: #5aa9ff; --l-beheer-fout: #ff6369; --globe-sea: #0d1a2c; --globe-land: #4b6283; }
   body.admin { background: var(--bg); }
@@ -265,7 +265,7 @@
   .layers { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .7rem; }
   .layers button { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: .2rem .65rem .2rem .5rem; font-size: .74rem; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
   .layers button i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
-  .layers button[aria-pressed="false"] { opacity: .5; } .layers button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+  .layers button[aria-pressed="false"] { color: var(--muted); border-style: dashed; } .layers button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
   .layers button b { color: var(--muted); font-weight: 600; }
   .places { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; font-size: .82rem; }
   .places li { display: grid; grid-template-columns: .6rem minmax(0, 1fr) auto; gap: .55rem; align-items: center; padding: .3rem .2rem; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
