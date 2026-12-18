@@ -46,6 +46,8 @@ Deze waarde staat alleen in `.env`, niet op de pagina: een verkeerde waarde zou 
 
 Het paneel zoekt in de gegevens die het al heeft naar patronen die op een aanval kunnen wijzen. Je ziet ze in het blok *Mogelijke aanvallen* op het [dashboard](dashboard.md), als stip op de tijdlijn en als signaal op [Signalering](signalering.md#signalen). Elke vondst heeft een ernst, een uitleg waarom het paneel hem herkent en een advies. Het is een aanwijzing, geen bewijs: **het paneel blokkeert zelf niets**. Jij beslist of je een adres blokkeert in de firewall of de proxy.
 
+![Het blok Mogelijke aanvallen op het dashboard, met verzonnen gegevens](img/dashboard-aanvallen.png)
+
 | Patroon | Herkend aan | Ernst |
 |---|---|---|
 | Wachtwoord raden (brute force) | Vanaf één adres in een uur zoveel mislukte aanmeldingen als de grens van Signalering (`GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR`, standaard 20; staat die uit, dan 10) | Waarschuwing, ernstig bij vijf keer de grens |

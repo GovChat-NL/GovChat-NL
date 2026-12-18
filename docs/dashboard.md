@@ -78,6 +78,8 @@ Elk blok toont de belangrijkste cijfers bovenaan en daaronder een lijst met balk
 
 De **wereldbol** in *Waar verbindingen vandaan komen* toont dezelfde gegevens als de kaart op de pagina [Beveiliging](beveiliging.md#de-kaart): alleen plaatsen, nooit adressen, en een plaats met te weinig verschillende adressen telt mee bij het land. Elke laag (mislukt of gelukt op het beheerpaneel of in de chat, en bezoek) zet je aan of uit met de knoppen ernaast. Sleep de bol om hem te draaien, of pauzeer het draaien met de knop eronder. Wie in het besturingssysteem minder beweging heeft gekozen, krijgt een stilstaande bol. De lijst naast de bol toont dezelfde plaatsen als tekst.
 
+![De wereldbol met plaatsen van verbindingen in het donkere thema, met verzonnen gegevens](img/dashboard-wereldbol.png)
+
 ## Zelf inrichten
 
 Kies **Aanpassen**. Elk blok krijgt dan knoppen en je kunt:

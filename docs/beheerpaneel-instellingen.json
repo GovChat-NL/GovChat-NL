@@ -18,7 +18,7 @@
       "pagina": "mijn-dashboard",
       "naam": "Dashboard",
       "groep": "",
-      "wat": "Een eigen dashboard met blokken over beveiliging, gebruik en kosten. Elke beheerder kiest een voorinstelling (Overzicht, Cybersecurity, Gebruik, Kosten) of stelt zelf blokken, volgorde en grootte samen. Een beheerder kan een indeling opslaan als standaard voor iedereen en die vastzetten. Vanaf hier open je ook het maandrapport, dat je als PDF opslaat.",
+      "wat": "Een eigen dashboard met blokken over beveiliging, gebruik en kosten, in een licht of donker thema, met een periodekiezer, een tijdlijn, een wereldbol van verbindingen en mogelijke aanvallen met uitleg en advies. Elke beheerder kiest een voorinstelling (Overzicht, Cybersecurity, Gebruik, Kosten) of stelt zelf blokken, volgorde en grootte samen. Een beheerder kan een indeling opslaan als standaard voor iedereen en die vastzetten. Vanaf hier open je ook het maandrapport, dat je als PDF opslaat.",
       "documenten": ["docs/dashboard.md"],
       "bestanden": ["private/dashboard-settings.json", "private/dashboards.json"],
       "omgevingsvariabelen": ["GOVCHAT_DASHBOARD_PRESET", "GOVCHAT_DASHBOARD_LOCKED", "GOVCHAT_DASHBOARD_HOME"],
