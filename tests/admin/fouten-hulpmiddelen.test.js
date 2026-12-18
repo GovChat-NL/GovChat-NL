@@ -17,7 +17,7 @@ const lib = path.resolve(__dirname, "../../services/admin-overlay/admin/lib");
 const { summarizeErrors, labelOf } = require(path.join(lib, "error-kinds"));
 const { createToolCalls } = require(path.join(lib, "tool-calls"));
 const { computeSignals } = require(path.join(lib, "security-signals"));
-const express = require(path.join(lib, "../node_modules/express"));
+const express = require("express");
 
 const NOW = Date.parse("2026-12-18T12:00:00Z");
 const tempDir = (t) => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), "govchat-fouten-")); t.after(() => fs.rmSync(dir, { recursive: true, force: true })); return dir; };
