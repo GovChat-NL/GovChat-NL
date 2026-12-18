@@ -28,6 +28,10 @@ standaard uit, vraagt een API-sleutel van het DSO in de omgeving en heeft eigen 
 `omgevingsloket`. Zie [Omgevingsloket (DSO) in de chat](omgevingsloket.md) voor werking, instellingen,
 privacy en uitrol.
 
+De externe koppelingen `rechtspraak`, `kvk`, `ruimtelijke_plannen`, `knmi`, `erfgoed` en `ted` gebruiken dezelfde
+configuratie, policy en interne route. Ze staan standaard uit en hebben hun instellingen samen onder `koppelingen`,
+één blok per bron. Sleutels en bronadressen komen alleen uit de omgeving. Zie [externe koppelingen](externe-koppelingen.md).
+
 De later toegevoegde grafiektool (`chart`) gebruikt dezelfde configuratie, policy en interne route, maar doet
 geen bronaanvragen. Zie [grafieken in de chat](grafieken-in-de-chat.md) voor werking, veiligheid en uitrol.
 
@@ -71,6 +75,12 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "bekendmakingen": false,
     "omgevingsloket": false,
     "cbs_statline": false,
+    "rechtspraak": false,
+    "kvk": false,
+    "ruimtelijke_plannen": false,
+    "knmi": false,
+    "erfgoed": false,
+    "ted": false,
     "lokale_regelgeving": false
   },
   "wetten_index": false,
@@ -91,6 +101,14 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
   "lokale_regelgeving": {
     "own_organisations": [],
     "default_own": true
+  },
+  "koppelingen": {
+    "rechtspraak": { "max_results": 10, "default_months": 24, "max_text_chars": 8000 },
+    "kvk": { "max_results": 10 },
+    "ruimtelijke_plannen": { "max_results": 10, "address_lookup": true },
+    "knmi": { "default_station": "", "max_years": 30 },
+    "erfgoed": { "max_results": 20, "address_lookup": true },
+    "ted": { "max_results": 10, "default_country": "" }
   }
 }
 ```
@@ -112,6 +130,12 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE | false |
 | N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
 | N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
+| N8N_ORCHESTRATOR_ENABLE_RECHTSPRAAK | false |
+| N8N_ORCHESTRATOR_ENABLE_KVK | false |
+| N8N_ORCHESTRATOR_ENABLE_RUIMTELIJKE_PLANNEN | false |
+| N8N_ORCHESTRATOR_ENABLE_KNMI | false |
+| N8N_ORCHESTRATOR_ENABLE_ERFGOED | false |
+| N8N_ORCHESTRATOR_ENABLE_TED | false |
 | N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING | false |
 | N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS | leeg |
 | N8N_LOKALE_REGELGEVING_DEFAULT_OWN | true |

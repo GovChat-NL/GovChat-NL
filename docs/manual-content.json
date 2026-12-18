@@ -619,6 +619,134 @@
         "messages": []
       },
       {
+        "id": "tools-rechtspraak",
+        "title": "Uitspraken van de Raad van State en andere rechters opzoeken",
+        "content": "<p>De assistent kan uitspraken opzoeken in de open data van de Rechtspraak. Daar staan ook de uitspraken van de Afdeling bestuursrechtspraak van de Raad van State, de hoogste rechter voor omgevingsrecht, Woo-zaken, subsidies en ander bestuursrecht. Standaard zoekt de assistent bij de Raad van State; je kunt ook vragen naar de Centrale Raad van Beroep, het College van Beroep voor het bedrijfsleven of de Hoge Raad. Je krijgt per uitspraak het ECLI-nummer, de datum, een korte inhoudsindicatie en een link naar de uitspraak.</p><p>De bron zoekt niet in de volledige tekst. De assistent zoekt in de titel en de inhoudsindicatie van de nieuwste uitspraken binnen de periode. Gebruik daarom één of twee korte woorden die in een uitspraak staan, zoals Woo, dwangsom of windturbine. Een uitspraak gaat over één zaak. De assistent geeft geen juridisch advies; lees de uitspraak zelf voordat je erop vertrouwt. Alleen je zoekwoorden en filters gaan naar de Rechtspraak, niet je gesprek.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoe heeft de Raad van State de afgelopen twee jaar geoordeeld over Woo-verzoeken en dwangsommen? Geef per uitspraak het ECLI-nummer, de datum en de link.</p>",
+        "requires": [
+          "rechtspraak"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "rechtspraak",
+          "raad-van-state",
+          "jurisprudentie",
+          "ecli",
+          "uitspraak",
+          "bestuursrechter"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-kvk",
+        "title": "Bedrijfsgegevens opzoeken in het Handelsregister",
+        "content": "<p>De assistent kan basisgegevens van een onderneming opzoeken in het Handelsregister van de KVK. Met een KVK-nummer krijg je uit de gratis open dataset de rechtsvorm, of de onderneming actief is, de startdatum, de eerste twee cijfers van de postcode, de activiteiten (SBI-codes) en een eventueel faillissement of surseance. De open dataset bevat geen namen, geen adressen en geen eenmanszaken.</p><p>Heeft je organisatie een eigen KVK-abonnement, dan kan de assistent ook op naam zoeken en het profiel tonen met naam, handelsnamen en vestigingsplaats. Bij een eenmanszaak laat de assistent straat en huisnummer weg, omdat dat vaak een woonadres is. Gebruik de gegevens alleen voor het doel van je vraag; dit is een momentopname en geen uittreksel.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Wat is de rechtsvorm van de onderneming met KVK-nummer 12345678, en is die nog actief? Noem de KVK als bron.</p>",
+        "requires": [
+          "kvk"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "kvk",
+          "handelsregister",
+          "kamer-van-koophandel",
+          "kvk-nummer",
+          "rechtsvorm",
+          "sbi"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-ruimtelijke-plannen",
+        "title": "Bestemmingsplan op een adres opzoeken",
+        "content": "<p>De assistent kan opzoeken welk bestemmingsplan op een adres geldt en welke bestemming de plek daarin heeft, zoals wonen, bedrijf, agrarisch of groen. Waar het plan dat aangeeft, krijg je ook functieaanduidingen en maatvoering, zoals de maximale bouwhoogte, en een link naar het plan op ruimtelijkeplannen.nl. De gegevens komen uit de Ruimtelijke Plannen API van het Digitaal Stelsel Omgevingswet.</p><p>Bestemmingsplannen van vóór de Omgevingswet gelden tot uiterlijk 2032 als tijdelijk deel van het omgevingsplan. Er kunnen dus ook regels in het nieuwe deel van het omgevingsplan gelden; die zoek je met het Omgevingsloket. Het antwoord is een samenvatting en geen juridisch advies of vergunningcheck: de planregels zelf bepalen wat mag. Je adres gaat naar de Locatieserver van PDOK om er een coördinaat van te maken; noem alleen een adres dat voor je vraag nodig is.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welk bestemmingsplan geldt op Markt 1 in Voorbeeldstad, en welke bestemming en bouwhoogte staan daarin? Geef de link naar het plan.</p>",
+        "requires": [
+          "ruimtelijke_plannen"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "ruimtelijke-plannen",
+          "ruimtelijkeplannen",
+          "bestemming",
+          "bouwhoogte",
+          "planregels",
+          "wro"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-knmi",
+        "title": "Weer- en klimaatgegevens van het KNMI ophalen",
+        "content": "<p>De assistent kan gemeten weergegevens ophalen van de KNMI-weerstations: neerslag, temperatuur, zonneschijn, wind en verdamping. Je kunt vragen per dag, per maand of per jaar, en ook naar een gemiddelde over veel jaren, zoals de gemiddelde neerslag in juli over 1991 tot 2020. De assistent kan de cijfers als grafiek tonen of in een Excel-bestand zetten zonder ze over te typen.</p><p>Een station meet op één plek. Noem de plaats; de assistent kiest het dichtstbijzijnde station en noemt welk station hij gebruikt. De tool heeft alleen metingen uit het verleden, geen weersverwachting. Ontbrekende meetdagen worden gemeld.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoeveel neerslag viel er in juli 2024 in Maastricht, en hoe verhoudt dat zich tot het gemiddelde van juli over de afgelopen dertig jaar? Toon het als staafgrafiek.</p>",
+        "requires": [
+          "knmi"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "knmi",
+          "weer",
+          "neerslag",
+          "temperatuur",
+          "klimaat",
+          "weerstation"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-erfgoed",
+        "title": "Rijksmonumenten en beschermde gezichten opzoeken",
+        "content": "<p>De assistent kan opzoeken of een adres een rijksmonument is of in de buurt van rijksmonumenten ligt, en of de plek in een beschermd stads- of dorpsgezicht of in UNESCO-werelderfgoed ligt. Je krijgt per monument het monumentnummer en een link naar het monumentenregister van de Rijksdienst voor het Cultureel Erfgoed, waar de omschrijving staat.</p><p>Gemeentelijke en provinciale monumenten staan niet in deze bron; die vraag je na bij de gemeente of provincie. Of je voor een verbouwing een vergunning nodig hebt, controleer je in het Omgevingsloket. Je adres gaat naar de Locatieserver van PDOK om er een coördinaat van te maken.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Is Markt 1 in Voorbeeldstad een rijksmonument, en ligt het in een beschermd stadsgezicht? Geef de links naar het monumentenregister.</p>",
+        "requires": [
+          "erfgoed"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "erfgoed",
+          "monument",
+          "rijksmonument",
+          "stadsgezicht",
+          "dorpsgezicht",
+          "werelderfgoed",
+          "rce"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-ted",
+        "title": "Europese aanbestedingen zoeken in TED",
+        "content": "<p>De assistent kan aanbestedingen zoeken in TED (Tenders Electronic Daily), het Europese publicatieblad voor aankondigingen en gunningen boven de Europese drempels. Zo zie je wat andere overheden in Nederland en Europa hebben aanbesteed of gegund. Zoek op een onderwerp, een CPV-code, een land of de naam van de aanbestedende dienst. Je krijgt per aanbesteding de titel, de koper, de datum, de soort en een link naar de aankondiging.</p><p>Kleinere opdrachten onder de Europese drempels staan niet in TED maar alleen op TenderNed. Aankondigingen staan vaak in de taal van het land. Controleer voorwaarden en termijnen altijd in de aankondiging zelf. Alleen je zoekwoorden en filters gaan naar TED.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke provincies hebben de afgelopen twee jaar laadpalen aanbesteed of gegund? Geef per aanbesteding de koper, de datum en de link.</p>",
+        "requires": [
+          "ted"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "ted",
+          "aanbesteding",
+          "aanbestedingen",
+          "tenderned",
+          "inkoop",
+          "cpv",
+          "gunning"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",
