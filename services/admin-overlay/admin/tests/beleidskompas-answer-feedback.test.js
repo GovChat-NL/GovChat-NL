@@ -15,10 +15,10 @@ function fakeQuery(rows = []) {
 test("answer feedback is stored anonymously and only the newest items are kept", async () => {
   const { calls, query } = fakeQuery();
   const handlers = createAnswerFeedbackHandlers({ getQuery: () => query, max: 500 });
-  const res = await handlers.submit({ body: { rating: "UP", comment: " Helder ", step_id: "stap2", substep_id: "2.1", version_id: "7", email: "a@example.nl" } });
+  const res = await handlers.submit({ body: { rating: "UP", comment: " Helder ", step_id: "stap2", substep_id: "2.1", version_id: "7", kind: "instrumenten", email: "a@example.nl" } });
   assert.equal(res.status, 201);
   assert.match(calls[0].sql, /^INSERT INTO answer_feedback/);
-  assert.deepEqual(calls[0].params, ["up", "Helder", "stap2", "2.1", "7"]);
+  assert.deepEqual(calls[0].params, ["up", "Helder", "stap2", "2.1", "7", "instrumenten"]);
   assert.match(calls[1].sql, /^DELETE FROM answer_feedback/);
   assert.deepEqual(calls[1].params, [500]);
 });

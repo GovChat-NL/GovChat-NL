@@ -13,8 +13,8 @@ import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, sho
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
-/** A rating per answer, sent anonymously (no user or case id) to the
- *  admin overlay, where administrators can see it. A comment is optional
+/** A rating per answer or card with scores, sent anonymously (no user or
+ *  case id) to the admin overlay, where administrators can see it. A comment is optional
  *  and appears after a thumb is chosen. */
 function feedbackHTML(message, index) {
   if (message.feedbackSent) {
@@ -87,7 +87,7 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               ? `<div data-scores-for="${idx}">${instrumentScoresHTML(scores, m.instrumentsShown)}</div>`
               : formatRichText(m.text)
           }</div>
-          ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -230,6 +230,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
         stepId,
         substepId: substep && substep.step.id === stepId ? substep.id : null,
         versionId,
+        kind: message.kind,
       });
       store.updateMessage(message, { feedbackSent: true });
     } catch (err) {
