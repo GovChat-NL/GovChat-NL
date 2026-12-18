@@ -14,6 +14,9 @@ export function newSubstepId() {
   return `sub_${randomCode()}`;
 }
 
+// The default without its SiS 4.0 deelstappen and sources; the page needs one deelstap per fixed step.
+export const standardStart = (d) => ({ ...d, sources: [], steps: d.steps.map((s) => ({ ...s, substeps: [{ id: newSubstepId(), title: "Nieuwe deelstap", prompt: "", answer_format: "" }] })) });
+
 // Not crypto.randomUUID: that only works over HTTPS or on localhost.
 function randomCode() {
   const characters = "abcdefghijklmnopqrstuvwxyz0123456789";
