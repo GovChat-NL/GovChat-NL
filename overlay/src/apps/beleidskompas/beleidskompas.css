@@ -565,6 +565,17 @@
   text-overflow: clip;
 }
 
+/* The App Launcher button: an icon as high as the text buttons next to it. */
+#gc-bk-launcher {
+  display: inline-flex;
+  padding: 5px 9px;
+}
+
+#gc-bk-launcher svg {
+  width: 16px;
+  height: 16px;
+}
+
 .gc-bk-head-btn {
   display: inline-flex;
   padding: 4px;

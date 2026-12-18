@@ -6,6 +6,7 @@ import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { fetchHelpContent, openHelpModal } from "../../shared/help.js";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { requireElement } from "../../shared/dom.js";
+import { LAUNCHER_ICON, openAppLauncher, appHrefFromPage } from "../../shared/app-launcher.js";
 import { buildConfig } from "./config.js";
 import { createStore } from "./store.js";
 import { setupCases } from "./panels/cases.js";
@@ -57,7 +58,7 @@ async function start() {
     showStartupError(String(err?.message || err));
     return;
   }
-  openBeleidskompas(config, { data: helpData, appName });
+  openBeleidskompas(config, { data: helpData, appName }, apps);
 }
 
 function showStartupError(message) {
@@ -67,8 +68,8 @@ function showStartupError(message) {
 }
 
 // `help` holds what the manual needs: its text (`data`) and the name of
-// the installation (`appName`).
-function openBeleidskompas(config, help) {
+// the installation (`appName`). `apps` is apps.json, for the App Launcher.
+function openBeleidskompas(config, help, apps) {
   const store = createStore(config.steps);
 
   const container = requireElement("gc-bk");
@@ -79,7 +80,14 @@ function openBeleidskompas(config, help) {
   // Hidden until the page is opened again.
   requireElement("gc-bk-note-close").addEventListener("click", () => { requireElement("gc-bk-note").hidden = true; });
 
-  requireElement("gc-bk-back").addEventListener("click", () => {
+  const launcherBtn = requireElement("gc-bk-launcher");
+  launcherBtn.innerHTML = LAUNCHER_ICON;
+  launcherBtn.hidden = !apps || apps.enabled === false;
+  launcherBtn.addEventListener("click", () => openAppLauncher(apps, openApp));
+  // Without the App Launcher, "← Chat" is the way out of this page.
+  const backBtn = requireElement("gc-bk-back");
+  backBtn.hidden = !launcherBtn.hidden;
+  backBtn.addEventListener("click", () => {
     window.location.href = CHAT_URL;
   });
   // The manual can be opened from this page too; the overlay's floating help
@@ -119,6 +127,14 @@ function openBeleidskompas(config, help) {
       showError(`Kon vorige casus niet laden: ${String(err?.message || err).replace(/\.+$/, "")}. Start een nieuwe chat.`);
     });
   }
+}
+
+// Opens the app of a launcher tile; the tile of this page only closes the launcher.
+function openApp(app) {
+  const href = appHrefFromPage(app, window.location.pathname);
+  if (!href) return;
+  if ((app.target || "blank") === "blank") window.open(href, "_blank", "noopener,noreferrer");
+  else window.location.href = href;
 }
 
 async function fetchJson(url) {
