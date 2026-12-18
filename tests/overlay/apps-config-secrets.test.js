@@ -38,7 +38,7 @@ test('the admin service filters the apps configuration wherever it is read, save
   assert.match(server, /function readAppsConfig\(\) \{\s+return sanitizeAppsConfig\(readJSON\("apps\.json"\)\);/);
   // Published as the launcher shows it: the filtered configuration plus the Anonimiseren tile when that app is on,
   // without the apps of functionaliteiten that are off (docs/functionaliteiten.md).
-  assert.match(server, /function readLauncherApps\(\) \{\s+const apps = withAnonimiserenTile\(readAppsConfig\(\), /);
+  assert.match(server, /function readLauncherApps\(\) \{\s+const withAnonimiseren = withAnonimiserenTile\(readAppsConfig\(\), /);
   assert.match(server, /return filterApps\(apps, functionaliteitenStore\.manifests, state \? state\.aan : \[\]\);/);
   assert.match(server, /const apps = readLauncherApps\(\);\s+if \(apps\) publishFile\("apps\.json", apps\);/);
 });
