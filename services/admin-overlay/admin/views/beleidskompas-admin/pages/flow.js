@@ -61,7 +61,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", prompt: "", substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
@@ -104,6 +104,7 @@ function stepEditor(step, { store, markDirty, render }) {
     { class: "stack-sm" },
     field("Titel", bound(step, "title", { onInput: markDirty })),
     field("Beschrijving", bound(step, "description", { multiline: true, rows: 2, onInput: markDirty }), "Getoond in het overzicht en de uitleg van de stap op de Beleidskompas-pagina."),
+    field("Toelichting", bound(step, "info", { multiline: true, rows: 6, onInput: markDirty }), "Getoond achter de infoknop van de stap op de Beleidskompas-pagina. Ondersteunt markdown: koppen (##), vet (**tekst**) en lijsten (- of 1.)."),
     field("Instructies", bound(step, "prompt", { multiline: true, rows: 6, onInput: markDirty }), "De rol van het model voor deze stap."),
   );
 
