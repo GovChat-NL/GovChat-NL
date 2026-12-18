@@ -1077,7 +1077,7 @@
           },
           "sendBody": true,
           "specifyBody": "json",
-          "jsonBody": "={{ JSON.stringify({\n  user_id: $('Antwoord opbouwen').first().json.user_id,\n  role: 'assistant',\n  step_id: \"kennisteam\",\n  asked_from: $('Antwoord opbouwen').first().json.asked_from,\n  text: $('Antwoord opbouwen').first().json.referral,\n}) }}"
+          "jsonBody": "={{ JSON.stringify({\n  user_id: $('Antwoord opbouwen').first().json.user_id,\n  role: 'assistant',\n  asked_from: $('Antwoord opbouwen').first().json.asked_from,\n  kind: \"kennisteam\",\n  text: $('Antwoord opbouwen').first().json.referral,\n}) }}"
         },
         "id": "Verwijzingopslaan",
         "name": "Verwijzing opslaan",

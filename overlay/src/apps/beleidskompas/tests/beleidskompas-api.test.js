@@ -5,7 +5,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { composePrompt, readCaseState, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { composePrompt, fetchLastMessage, listenForAnswer, readCaseState, readRequest, runningRequest, runningSubsteps, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 
 const SUBSTEP = { id: "sub_k3x9q2m7", label: "2.1", title: "Rolbepaling" };
 
@@ -37,7 +37,7 @@ test("composePrompt keeps what the user typed as it is, also when it looks like 
 test("readCaseState turns the state from the store into the cards and the chat", () => {
   const read = readCaseState({
     reports: {
-      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, behind: true, created_at: "2026-11-08T10:00:00.000Z" },
+      "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, behind: true, new: true, progress: "75", created_at: "2026-11-08T10:00:00.000Z" },
       "1.2": { text: "## Samenvatting\nTwee.", retrieval_trace: null, created_at: "2026-11-08T10:05:00.000Z" },
     },
     turns: [
@@ -46,14 +46,15 @@ test("readCaseState turns the state from the store into the cards and the chat",
     ],
   });
 
-  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z", behind: true });
-  // A report the store does not call behind is up to date.
+  assert.deepEqual(read.results["1.1"], { report_text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, updated_at: "2026-11-08T10:00:00.000Z", behind: true, isNew: true, progress: "75" });
+  // A report the store does not call behind is up to date, and one it does not call new is seen.
   assert.equal(read.results["1.2"].behind, false);
+  assert.equal(read.results["1.2"].isNew, false);
   assert.equal(read.lastReportSubstepId, "1.2");
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [
-    { role: "user", text: "Hoezo?", agent: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
-    { role: "assistant", text: "Daarom.", agent: "stap3", substepId: "1.1", ts: "2026-11-08T10:02:00.000Z" },
+    { role: "user", text: "Hoezo?", agent: null, kind: null, data: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
+    { role: "assistant", text: "Daarom.", agent: "stap3", kind: null, data: null, substepId: "1.1", ts: "2026-11-08T10:02:00.000Z" },
   ]);
 });
 
@@ -119,4 +120,77 @@ test("any other failure is not sent again, because the message may already be th
   assert.deepEqual(await sendWithStartResponses([504]), { starts: 1, pauses: [], message: "Beleidskompas deed er te lang over (time-out)." });
   assert.deepEqual(await sendWithStartResponses([400]), { starts: 1, pauses: [], message: "Kon geen antwoord starten (HTTP 400)." });
   assert.deepEqual(await sendWithStartResponses([429]), { starts: 1, pauses: [], message: "De limiet voor het aantal berichten is bereikt." });
+});
+
+/** Runs `work` against a LibreChat that answers a GET of `path` with
+ *  `answers[path]`: a value for JSON, or a function for a whole response.
+ *  Returns what `work` returns. */
+async function withLibreChat(answers, work) {
+  const realFetch = globalThis.fetch;
+  globalThis.window = {};
+  globalThis.fetch = async (url) => {
+    if (url === "/api/auth/refresh") return { ok: true, json: async () => ({ token: "t" }) };
+    const answer = answers[url];
+    if (typeof answer === "function") return answer();
+    return answer === undefined ? { ok: false, status: 404, json: async () => ({}) } : { ok: true, status: 200, json: async () => answer };
+  };
+  try {
+    return await work();
+  } finally {
+    globalThis.fetch = realFetch;
+    delete globalThis.window;
+  }
+}
+
+test("readRequest reads back what composePrompt put behind a message", () => {
+  assert.deepEqual(readRequest(composePrompt({ substep: SUBSTEP, message: " Wat is de rol? ë " })), { substep_id: SUBSTEP.id, message: "Wat is de rol? ë" });
+  assert.deepEqual(readRequest(composePrompt({ substep: SUBSTEP, message: "" })), { substep_id: SUBSTEP.id, message: "" });
+  assert.equal(readRequest("Een bericht zonder blok"), null);
+  assert.equal(readRequest(undefined), null);
+});
+
+test("the request that is running in a case is found with its substep, and the cases with one are listed", async () => {
+  const text = composePrompt({ substep: SUBSTEP, message: "" });
+  const libreChat = {
+    "/api/agents/chat/active": { activeJobIds: ["conv-1", "conv-2"] },
+    "/api/agents/chat/status/conv-1": { active: true, resumeState: { userMessage: { text } } },
+    // A request of LibreChat's own chat has no block of the page.
+    "/api/agents/chat/status/conv-2": { active: true, resumeState: { userMessage: { text: "hallo" } } },
+    "/api/agents/chat/status/conv-3": { active: false },
+  };
+  await withLibreChat(libreChat, async () => {
+    assert.deepEqual(await runningRequest("conv-1"), { substep_id: SUBSTEP.id, message: "" });
+    assert.deepEqual(await runningRequest("conv-2"), {});
+    assert.equal(await runningRequest("conv-3"), null);
+    assert.equal(await runningRequest("unknown"), null);
+    assert.deepEqual([...(await runningSubsteps())], [["conv-1", SUBSTEP.id], ["conv-2", ""]]);
+  });
+  assert.deepEqual([...(await withLibreChat({}, runningSubsteps))], []);
+});
+
+test("listening again to a running request asks LibreChat to resume, and gives the final answer", async () => {
+  const stream = (url) => () => ({
+    ok: true,
+    status: 200,
+    body: new Response(
+      [`data: ${JSON.stringify({ sync: true, resumeState: { runSteps: [] } })}`, `data: ${JSON.stringify({ final: true, conversation: { conversationId: "conv-1" }, responseMessage: { messageId: "m2", text: "Het antwoord." } })}`, ""].join("\n\n"),
+    ).body,
+    url,
+  });
+  const asked = [];
+  const libreChat = new Proxy({}, { get: (_, url) => (String(url).startsWith("/api/agents/chat/stream/") ? (asked.push(url), stream(url)) : undefined) });
+  const answer = await withLibreChat(libreChat, () => listenForAnswer("conv-1", true));
+  assert.deepEqual(asked, ["/api/agents/chat/stream/conv-1?resume=true"]);
+  assert.deepEqual(answer, { conversationId: "conv-1", messageId: "m2", text: "Het antwoord." });
+});
+
+test("the last message of a case comes with the request it answered", async () => {
+  const asked = { messageId: "m1", parentMessageId: "m0", isCreatedByUser: true, createdAt: "2026-12-14T10:00:00Z", text: composePrompt({ substep: SUBSTEP, message: "Waarom?" }) };
+  const answered = { messageId: "m2", parentMessageId: "m1", isCreatedByUser: false, createdAt: "2026-12-14T10:00:05Z", text: "Dat lukte niet." };
+  await withLibreChat({ "/api/messages/conv-1": [answered, asked], "/api/messages/conv-2": [asked], "/api/messages/conv-3": [] }, async () => {
+    assert.deepEqual(await fetchLastMessage("conv-1"), { id: "m2", text: "Dat lukte niet.", request: { substep_id: SUBSTEP.id, message: "Waarom?" } });
+    // The answer is not there yet: the last message is the user's.
+    assert.deepEqual(await fetchLastMessage("conv-2"), { id: "m1", text: "", request: null });
+    assert.deepEqual(await fetchLastMessage("conv-3"), { id: null, text: "", request: null });
+  });
 });

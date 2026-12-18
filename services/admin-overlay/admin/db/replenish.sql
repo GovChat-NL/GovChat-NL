@@ -1,5 +1,7 @@
 -- Drop only the versioning tables; user cases and migration history are kept.
--- The Makefile asks for confirmation. The scripts run this, 0001-init.sql and
--- seed.sql in one transaction, so a failure restores the previous tables and data.
+-- The Makefile asks for confirmation. The scripts run this and the migrations
+-- that create these tables in one transaction, so a failure restores the
+-- previous tables and data. At its restart the admin service makes the
+-- SiS 4.0 template and puts it live.
 
 DROP TABLE IF EXISTS live, version_documents, document_chunks, documents, template_versions, templates, settings;

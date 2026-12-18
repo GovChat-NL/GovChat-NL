@@ -118,6 +118,70 @@ test('only the agent of a step that lists the instrument score can ask for it, a
   assert.throws(() => buildStepAgentWorkflow({ ...STEPS[0], tools: ['unknown_tool'] }), /stap1.*unknown_tool/);
 });
 
+test('a step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
+  for (const [i, agent] of agents.entries()) {
+    const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));
+    if (STEPS[i].id !== 'stap3') {
+      assert.deepEqual(stores, [], agent.name);
+      continue;
+    }
+    const [store] = stores;
+    assert.equal(store.name, 'Uitkomst opslaan (Passende instrumenten berekenen)');
+    assert.match(store.parameters.url, /\/turns$/);
+    assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
+
+    const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
+    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Passende instrumenten berekenen)');
+    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 0), store.name);
+    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 1), 'Rapport gemaakt?');
+    assert.equal(next(store.name), 'Rapport gemaakt?');
+
+    // A failure in either node does not stop the workflow, so the report is still made.
+    const lookUp = agent.nodes.find((n) => n.name.startsWith('Uitkomst voor de chat'));
+    assert.deepEqual([lookUp.onError, store.onError], ['continueRegularOutput', 'continueRegularOutput']);
+  }
+});
+
+test('the turn for the chat says in its text what the instrument score returned', () => {
+  const stepAgent = agents[STEPS.findIndex((step) => step.id === 'stap3')];
+  const agentNode = stepAgent.nodes.find((n) => n.type === '@n8n/n8n-nodes-langchain.agent');
+
+  // What the score returns for a case without an answer about steering.
+  // Twelve instruments with the same score and points. The first two have
+  // the same name.
+  const scored = (instrument, category) => ({ instrument, category, score: 86, points: { steering: 94, role: 100, intervention_reasons: 90, legal_basis: 60, stakeholders: 60 } });
+  const instruments = [
+    scored('Projectbesluit', 'Omgevingswet'),
+    scored('Projectbesluit', 'Grond & Vastgoed'),
+    ...Array.from({ length: 10 }, (_, index) => scored(`Instrument ${index + 3}`, 'Financieel')),
+  ];
+  const points = '(sturing 94, rol 100, reden voor overheidsinterventie 90, wettelijke basis 60, belanghebbenden 60)';
+  const returned = {
+    answers: { intervention_reasons: ['marktfalen', 'publiek_goed_dienst'], role: 'stimuleren', stakeholders: [] },
+    assumed_answers: { steering: 'neutraal' },
+    weights: { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 },
+    instruments,
+  };
+  const agentReply = { intermediateSteps: [{ action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: JSON.stringify(returned) }] };
+
+  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Passende instrumenten berekenen)', {}, {
+    'Opdracht opbouwen': { case_id: 'c1', user_id: 'u1', step_id: 'stap3', substep_id: 's1' },
+    [agentNode.name]: agentReply,
+  });
+
+  assert.deepEqual(turn.data, returned);
+  assert.deepEqual(turn.text.split('\n'), [
+    'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
+    'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',
+    'Zo zwaar telt elk antwoord mee in de score: sturing 30%, rol 24%, reden voor overheidsinterventie 22%, wettelijke basis 14%, belanghebbenden 10%.',
+    'De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:',
+    `1. Projectbesluit (Omgevingswet) 86 ${points}`,
+    `2. Projectbesluit (Grond & Vastgoed) 86 ${points}`,
+    ...Array.from({ length: 8 }, (_, index) => `${index + 3}. Instrument ${index + 3} 86 ${points}`),
+    'De gebruiker kan in de chat ook de andere 2 instrumenten met hun score zien.',
+  ]);
+});
+
 test('every agent and chain has a model, and a failing model or store call does not stop its workflow', () => {
   for (const w of workflows) {
     for (const agent of w.nodes.filter((n) => /\.(agent|chainLlm)$/.test(n.type))) {
@@ -183,7 +247,7 @@ test('the orchestrator has the kennisteam tool, and a referral is stored as a tu
   assert.equal(next('Verwezen naar het kennisteam?', 1), 'Antwoord afronden');
   assert.equal(next('Verwijzing opslaan'), 'Antwoord afronden');
   const stored = orchestrator.nodes.find((n) => n.name === 'Verwijzing opslaan').parameters.jsonBody;
-  assert.ok(stored.includes('step_id: "kennisteam"') && stored.includes(".referral"));
+  assert.ok(stored.includes('kind: "kennisteam"') && !stored.includes('step_id') && stored.includes(".referral"));
 });
 
 test('a referral that could not be stored is reported like an answer that could not be stored', () => {

@@ -184,134 +184,338 @@
   color: inherit;
 }
 
-/* --- Overview of the four steps ----------------------------------------- */
+/* --- Overview of the cases ------------------------------------------------ */
 
+/* The step names and the starred cases stay in view; the other cases scroll under them.
+   The starred cases take at most half the height, so the others keep room. */
 .gc-bk-overview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 24px 0;
+  background: #fff;
+}
+
+/* A case is 8px wider than its text on both sides, for its highlight. */
+.gc-bk-cases {
+  flex-shrink: 0;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+
+#gc-bk-favorites {
+  flex-shrink: 1;
+  max-height: 50%;
+  overflow: auto;
+}
+
+#gc-bk-cases {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 20px;
-  background: #f3f7fb;
+  padding-bottom: 14px;
 }
 
-.gc-bk-overview-intro h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-.gc-bk-overview-intro p {
-  margin: 0 0 16px;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.gc-bk-overview-cards {
+/* The head and every case share four columns: the case on the left, then
+   the star, the delete button, then the steps. */
+.gc-bk-overview-head,
+.gc-bk-case {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(200px, 24%) 44px 44px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
 }
 
-.gc-bk-overview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+.gc-bk-overview-head > span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+}
+
+/* The button for a new case stands at the top of the overview, above the head. */
+#gc-bk-new-case {
+  align-self: flex-start;
+  margin-bottom: 14px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #15803d;
+  border: none;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.gc-bk-overview-card:hover {
-  border-color: #bfd4ff;
-  background: #f8fbff;
+#gc-bk-new-case:hover {
+  background: #166534;
 }
 
-.gc-bk-overview-card.is-active {
-  border-color: #2563eb;
+/* The starred cases and the others each have a heading; a line stands between the two. */
+#gc-bk-favorites:not(:empty) {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5e5ea;
 }
 
-.gc-bk-overview-card.is-done {
-  border-color: #86efac;
+#gc-bk-favorites:not(:empty) + #gc-bk-cases h4 {
+  margin-top: 26px;
 }
 
-.gc-bk-overview-nr {
+.gc-bk-cases h4 {
+  margin: 14px 0 4px;
   font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #6b7280;
+  font-weight: 600;
+  color: #86868b;
 }
 
-.gc-bk-overview-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
+/* A case is a row. On the left its name and, under that, when it was last
+   worked on; then its star; then its blocks. */
+.gc-bk-case {
+  margin: 0 -8px;
+  padding: 11px 8px;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
-.gc-bk-overview-short {
+.gc-bk-case-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.gc-bk-case:hover {
+  background: #f5f5f7;
+}
+
+.gc-bk-case button {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.gc-bk-case .gc-bk-case-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1d1d1f;
+}
+
+.gc-bk-case.is-active .gc-bk-case-title {
+  font-weight: 700;
+}
+
+/* A closed case stands back: its name is smaller and grey. */
+.gc-bk-case:not(.is-open) {
+  padding: 7px 8px;
+}
+
+.gc-bk-case:not(.is-open) .gc-bk-case-star,
+.gc-bk-case:not(.is-open) .gc-bk-case-delete {
+  margin: -7px 0;
+}
+
+.gc-bk-case:not(.is-open) .gc-bk-case-title {
   font-size: 12px;
-  line-height: 1.45;
-  color: #4b5563;
+  font-weight: 400;
+  color: #86868b;
 }
 
-.gc-bk-overview-status {
-  align-self: flex-start;
-  margin-top: 6px;
-  padding: 2px 8px;
+.gc-bk-case-date,
+.gc-bk-cases-note,
+.gc-bk-overview-head .gc-bk-case-steps {
   font-size: 11px;
-  font-weight: 700;
-  color: #4b5563;
-  background: #f3f4f6;
-  border-radius: 999px;
+  color: #86868b;
 }
 
-.gc-bk-overview-status.is-active {
-  color: #92400e;
-  background: #fef3c7;
+.gc-bk-cases-note {
+  margin: 0;
+  padding: 10px 0;
 }
 
-.gc-bk-overview-status.is-done {
-  color: #166534;
-  background: #dcfce7;
+/* The star fills its column over the full height of the row, so a click
+   near it lands on it. */
+.gc-bk-case .gc-bk-case-star {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
+  color: #aeaeb2;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+/* The star answers the pointer, so it is clear that a click does something. */
+.gc-bk-case .gc-bk-case-star:hover {
+  color: #ff9f0a;
+  transform: scale(1.3);
+}
+
+/* The star of a case without one shows while the pointer is on the case. */
+.gc-bk-case-star svg {
+  fill: none;
+}
+
+.gc-bk-case-star[aria-pressed="false"] {
+  opacity: 0;
+}
+
+.gc-bk-case:hover .gc-bk-case-star,
+.gc-bk-case-star:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case-star[aria-pressed="true"] {
+  color: #ff9f0a;
+}
+
+.gc-bk-case-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* The delete button is built like the star: a column of its own, full row height.
+   It shows while the pointer is on the case, and turns red under the pointer. */
+.gc-bk-case .gc-bk-case-delete {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
+  color: #aeaeb2;
+  opacity: 0;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.gc-bk-case:hover .gc-bk-case-delete,
+.gc-bk-case-delete:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case .gc-bk-case-delete:hover {
+  color: #dc2626;
+  transform: scale(1.2);
+}
+
+/* The steps stand next to each other, each as wide as the others, in the
+   head (their names) and under every open case (a block per substep). */
+.gc-bk-case-steps {
+  display: grid;
+  grid-column: 4;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 48px;
+}
+
+
+/* The name of a step stands in the middle of its column, on a soft tint.
+   It is a button: a click opens the explanation of the step. */
+.gc-bk-overview-head .gc-bk-case-steps button {
+  overflow: hidden;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-bk-overview-head .gc-bk-case-steps button:hover {
+  background: #dbeafe;
+}
+
+.gc-bk-case-steps > div {
+  display: flex;
+  gap: 3px;
+}
+
+.gc-bk-case .gc-bk-case-block {
+  flex: 1;
+  height: 9px;
+  background: #ececf0;
+  border-radius: 5px;
+  transition: transform 0.12s ease;
+}
+
+.gc-bk-case .gc-bk-case-block.is-yes {
+  background: #34c759;
+}
+
+.gc-bk-case .gc-bk-case-block.is-unclear {
+  background: #ffcc00;
+}
+
+/* The block of a substep that is being worked on moves in light blue, and
+   stays light blue until the user has seen its answer. It stays still for
+   someone who asked the system for less motion. */
+.gc-bk-case .gc-bk-case-block.is-busy,
+.gc-bk-case .gc-bk-case-block.is-new {
+  background: #7dd3fc;
+}
+
+.gc-bk-case .gc-bk-case-block.is-busy {
+  animation: gc-bk-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes gc-bk-busy {
+  from {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-bk-case .gc-bk-case-block.is-busy {
+    animation: none;
+  }
+}
+
+/* The block under the pointer grows. */
+.gc-bk-case-block:hover,
+.gc-bk-case-block:focus-visible {
+  outline: none;
+  transform: scale(1.06, 1.9);
 }
 
 .dark .gc-bk-overview {
   background: #0b1220;
 }
 
-.dark .gc-bk-overview-intro p,
-.dark .gc-bk-overview-short {
-  color: #9ca3af;
+.dark #gc-bk-favorites {
+  border-bottom-color: #1f2937;
 }
 
-.dark .gc-bk-overview-card {
+.dark .gc-bk-case:hover {
   background: #111827;
-  border-color: #374151;
 }
 
-.dark .gc-bk-overview-card:hover {
-  border-color: #1d4ed8;
+.dark .gc-bk-overview-head > span,
+.dark .gc-bk-case .gc-bk-case-title {
+  color: #f5f5f7;
+}
+
+.dark .gc-bk-overview-head .gc-bk-case-steps button {
+  color: #bfdbfe;
   background: #1f2937;
 }
 
-.dark .gc-bk-overview-title {
-  color: #f9fafb;
-}
-
-.dark .gc-bk-overview-status {
-  color: #d1d5db;
+.dark .gc-bk-overview-head .gc-bk-case-steps button:hover {
   background: #374151;
 }
 
-.dark .gc-bk-overview-status.is-active {
-  color: #fde68a;
-  background: rgba(146, 64, 14, 0.4);
+.dark .gc-bk-case:not(.is-open) .gc-bk-case-title {
+  color: #9ca3af;
 }
 
-.dark .gc-bk-overview-status.is-done {
-  color: #bbf7d0;
-  background: rgba(22, 101, 52, 0.4);
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy, .is-new) {
+  background: #1f2937;
 }
 
 /* --- Cards --------------------------------------------------------------- */
@@ -423,6 +627,224 @@
 .gc-bk-msg-row.is-user .gc-bk-msg {
   background: #e0ecff;
   border-color: #bfd4ff;
+}
+
+/* The scores of the instruments: a card in the chat with an instrument per
+   line. A line opens to the points per answer. */
+.gc-bk-scores-title {
+  margin: 10px 0 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.gc-bk-scores-title:first-child {
+  margin-top: 2px;
+}
+
+.gc-bk-scores-note {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.gc-bk-scores-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gc-bk-score {
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-score > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 2px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.gc-bk-score > summary::-webkit-details-marker {
+  display: none;
+}
+
+.gc-bk-score > summary::after {
+  content: "›";
+  font-size: 15px;
+  line-height: 1;
+  color: #6b7280;
+  transition: transform 150ms ease;
+}
+
+.gc-bk-score[open] > summary::after {
+  transform: rotate(90deg);
+}
+
+.gc-bk-score-place {
+  flex: 0 0 18px;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.gc-bk-score-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-weight: 600;
+}
+
+.gc-bk-score-bar {
+  flex: 0 0 90px;
+  height: 6px;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  appearance: none;
+  background: #e2e8f0;
+}
+
+.gc-bk-score-bar::-webkit-progress-bar {
+  background: #e2e8f0;
+}
+
+.gc-bk-score-bar::-webkit-progress-value {
+  background: #2563eb;
+}
+
+.gc-bk-score-bar::-moz-progress-bar {
+  background: #2563eb;
+}
+
+.gc-bk-score-value {
+  flex: 0 0 26px;
+  text-align: right;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.gc-bk-score-points,
+.gc-bk-scores-answers {
+  margin: 0;
+  font-size: 12px;
+}
+
+/* The points per answer: a line per answer, with the bar and the number
+   in the same columns as the bar and the score of the instrument above. */
+.gc-bk-score-points {
+  padding: 0 18px 10px 12px;
+}
+
+.gc-bk-score-points > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+}
+
+.gc-bk-score-points dt {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: #475569;
+}
+
+.gc-bk-score-points dd {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.gc-bk-score-points .gc-bk-score-bar::-webkit-progress-value {
+  background: #93c5fd;
+}
+
+.gc-bk-score-points .gc-bk-score-bar::-moz-progress-bar {
+  background: #93c5fd;
+}
+
+.gc-bk-score-points .gc-bk-score-value {
+  font-weight: 500;
+}
+
+/* An answer that was not given: the line says so behind the name of the
+   answer, and has an empty bar and a dash in place of the number. */
+.gc-bk-score-empty {
+  margin-left: 8px;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.gc-bk-score-points .gc-bk-score-bar.is-empty + .gc-bk-score-value {
+  color: #94a3b8;
+}
+
+/* The answers the scores are calculated with: a line per answer, with
+   the answer right next to its name. */
+.gc-bk-scores-answers > div {
+  display: flex;
+  gap: 12px;
+  padding: 5px 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-scores-answers > div:first-child {
+  border-top: 0;
+}
+
+.gc-bk-scores-answers dt {
+  flex: 0 0 210px;
+  color: #64748b;
+}
+
+.gc-bk-scores-answers dd {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-weight: 600;
+}
+
+.gc-bk-scores-answers .is-empty dd {
+  font-weight: 400;
+  font-style: italic;
+  color: #94a3b8;
+}
+
+.gc-bk-scores-more {
+  display: flex;
+  gap: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-scores-more > button {
+  padding: 7px 2px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  cursor: pointer;
+}
+
+/* An arrow behind each button: down to show more instruments, up to go
+   back to the first ones. */
+.gc-bk-scores-more > button::after {
+  content: "›";
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.gc-bk-scores-more > [data-show-instruments="more"]::after {
+  transform: rotate(90deg);
+}
+
+.gc-bk-scores-more > [data-show-instruments="fewer"]::after {
+  transform: rotate(-90deg);
 }
 
 /* A referral to the kennisteam: a card that asks the user something, set
@@ -1125,62 +1547,21 @@
   color: #15803d;
 }
 
+/* A substep with a report that is not at Uitstekend yet. */
+.gc-bk-step-link.is-substep.is-ongoing {
+  color: #b45309;
+}
+
+/* A substep with a report the user did not open yet or has to work out again, and the step it is in. */
+.gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.gc-bk-step-link.is-substep.is-new,
+.gc-bk-step-link.is-substep.is-behind {
+  color: #0284c7;
+}
+
 .gc-bk-startup-error {
   margin: 24px;
   color: #b91c1c;
-}
-
-.gc-bk-recent-cases {
-  flex-shrink: 0;
-  padding-top: 8px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.gc-bk-recent-cases h4 {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.gc-bk-recent-cases-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 150px;
-  overflow: auto;
-}
-
-.gc-bk-recent-case-link {
-  padding: 4px 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  text-align: left;
-  color: #4b5563;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gc-bk-recent-case-link:hover {
-  color: #111827;
-  background: #f3f4f6;
-}
-
-.gc-bk-recent-case-link.is-active {
-  font-weight: 600;
-  color: #1e3a8a;
-  background: #eff6ff;
-}
-
-.gc-bk-recent-cases-empty {
-  font-size: 11px;
-  color: #6b7280;
 }
 
 /* --- Sources ------------------------------------------------------------- */
@@ -1929,13 +2310,11 @@
   color: #4ade80;
 }
 
-.dark .gc-bk-step-link,
-.dark .gc-bk-recent-case-link {
+.dark .gc-bk-step-link {
   color: #9ca3af;
 }
 
-.dark .gc-bk-step-link:hover,
-.dark .gc-bk-recent-case-link:hover {
+.dark .gc-bk-step-link:hover {
   color: #93c5fd;
   background: transparent;
 }
@@ -1952,13 +2331,14 @@
   color: #4ade80;
 }
 
-.dark .gc-bk-recent-cases {
-  border-top-color: #374151;
+.dark .gc-bk-step-link.is-substep.is-ongoing {
+  color: #fbbf24;
 }
 
-.dark .gc-bk-recent-case-link.is-active {
-  color: #bfdbfe;
-  background: #1f2937;
+.dark .gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.dark .gc-bk-step-link.is-substep.is-new,
+.dark .gc-bk-step-link.is-substep.is-behind {
+  color: #7dd3fc;
 }
 
 .dark .gc-bk-citation-btn,
@@ -2105,6 +2485,42 @@
 
 .dark .gc-bk-help-title {
   color: #bfdbfe;
+}
+
+.dark .gc-bk-scores-title {
+  color: #f1f5f9;
+}
+
+.dark .gc-bk-scores-note,
+.dark .gc-bk-score-points dt,
+.dark .gc-bk-scores-answers dt {
+  color: #cbd5e1;
+}
+
+.dark .gc-bk-scores-answers > div {
+  border-color: #374151;
+}
+
+.dark .gc-bk-score,
+.dark .gc-bk-scores-more {
+  border-color: #374151;
+}
+
+.dark .gc-bk-score-bar,
+.dark .gc-bk-score-bar::-webkit-progress-bar {
+  background: #374151;
+}
+
+.dark .gc-bk-score-bar::-webkit-progress-value {
+  background: #60a5fa;
+}
+
+.dark .gc-bk-score-bar::-moz-progress-bar {
+  background: #60a5fa;
+}
+
+.dark .gc-bk-scores-more > button {
+  color: #93c5fd;
 }
 
 /* The card of the tour (vendor/driver) in the font of the page, and dark
