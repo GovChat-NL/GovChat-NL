@@ -151,6 +151,15 @@ test("own texts are validated strictly, stored privately and published as one se
   assert.throws(invalid(copy => { copy.questions[0].answers[0].correct = "ja"; }), /goed of fout/);
   assert.throws(invalid(copy => { copy.extra = true; }), /onbekende/);
   assert.throws(() => validateContent(null), /ongeldig/);
+  // Texts of the start page and the apps: older sets without them, or without a screen, get the defaults.
+  const withoutPages = clone(DEFAULT_CONTENT); delete withoutPages.pages;
+  assert.deepEqual(validateContent(withoutPages).pages, DEFAULT_CONTENT.pages);
+  const ownPage = clone(DEFAULT_CONTENT); ownPage.pages["vertaler-talen"].title = " Talen kiezen "; delete ownPage.pages["start-welkom"];
+  assert.equal(validateContent(ownPage).pages["vertaler-talen"].title, "Talen kiezen");
+  assert.deepEqual(validateContent(ownPage).pages["start-welkom"], DEFAULT_CONTENT.pages["start-welkom"]);
+  assert.throws(invalid(copy => { copy.pages["onbekend-scherm"] = { title: "a", text: "b" }; }), /onbekende onderdelen/);
+  assert.throws(invalid(copy => { copy.pages["start-keuze"].text = ""; }), /niet leeg/);
+  assert.throws(invalid(copy => { copy.pages = []; }), /onbekende onderdelen/);
 });
 
 test("a damaged file with own texts is an error until it is reset", t => {
@@ -189,8 +198,11 @@ test("the text routes require a session, block cross-site writes and return what
   assert.deepEqual(data.content, DEFAULT_CONTENT);
   assert.deepEqual(data.defaults, DEFAULT_CONTENT);
   assert.deepEqual(data.limits, { ...LIMITS });
-  assert.equal(data.steps.length, 10);
+  assert.equal(data.steps.length, 13);
   assert.ok(data.steps.every(step => step.id && step.label));
+  // The start page and the apps: groups with a label per screen, the same screens as the defaults.
+  assert.deepEqual(data.pageGroups.map(group => group.id), ["start", "vertaler", "versimpelaar", "anonimiseren", "transcriptie", "beleidskompas"]);
+  assert.deepEqual(data.pageGroups.flatMap(group => group.pages.map(page => page.id)), Object.keys(DEFAULT_CONTENT.pages));
   const own = clone(DEFAULT_CONTENT);
   own.done.title = "Succes!";
   assert.equal((await post(own, { Origin: "https://evil.example" })).status, 403);

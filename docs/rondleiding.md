@@ -4,6 +4,9 @@ Wie voor het eerst in de chat komt, krijgt een korte rondleiding. De belangrijks
 één uitgelicht, met een korte uitleg ernaast. De rest van het scherm is dan gedimd. Aan het einde volgen
 een paar controlevragen over werken met AI.
 
+Het [startscherm](apps-en-startscherm.md) en de apps met een eigen scherm hebben een eigen, kortere
+rondleiding; zie [Startscherm en apps](#startscherm-en-apps).
+
 ## Wat gebruikers zien
 
 De rondleiding loopt langs deze onderdelen:
@@ -15,9 +18,17 @@ De rondleiding loopt langs deze onderdelen:
 5. het model kiezen
 6. een nieuw gesprek beginnen
 7. eerdere gesprekken
-8. de apps
-9. de handleiding
-10. het accountmenu
+8. de promptbibliotheek, als die aan staat
+9. het geheugen, als dat aan staat
+10. de bladwijzers, als die aan staan
+11. de apps
+12. de handleiding
+13. het accountmenu
+
+De promptbibliotheek, het geheugen en de bladwijzers zijn functies van LibreChat zelf. Ze staan als knop in de
+smalle balk links, maar alleen als ze in `librechat.yaml` aan staan en de gebruiker er toegang toe heeft. Staat
+zo'n functie uit, dan valt de stap weg. Gaat ze later aan, dan krijgen gebruikers alleen die stap, met het
+label **Nieuw**.
 
 Een onderdeel dat een gebruiker niet ziet, valt weg. Staat de microfoon uit, of is de zijbalk op een telefoon
 ingeklapt, dan slaat de rondleiding die stap over en klopt de telling ("Stap 3 van 8") nog steeds.
@@ -88,9 +99,10 @@ in gewone taal.
   niet. Een [functionaliteit](functionaliteiten.md) die uit staat, haalt de app uit het menu en dus ook het
   item.
 - **Een voorbeeldvraag om te proberen.** Bij een nieuw hulpmiddel staat een voorbeeldvraag, zoals
-  *Wat zegt artikel 5.1 van de Woo?*. Met **Zet in het invoerveld** komt die vraag in het invoerveld en sluit
-  de rondleiding. De gebruiker kan de vraag aanpassen en verstuurt hem zelf; er wordt nooit iets vanzelf
-  verstuurd. Items die hij daardoor nog niet zag, komen bij het volgende bezoek.
+  *Wat zegt artikel 5.1 van de Woo?*. Met **Zet in het invoerveld** komt die vraag in het invoerveld en gaat
+  de rondleiding door met het volgende item. Na afloop staat de vraag klaar en staat de cursor in het
+  invoerveld. De gebruiker kan de vraag aanpassen en verstuurt hem zelf; er wordt nooit iets vanzelf
+  verstuurd. Kiest hij bij een volgend item ook een voorbeeldvraag, dan vervangt die de vorige.
 - **Eén keer.** Wie een item heeft gezien, of de ronde heeft overgeslagen, krijgt het niet opnieuw. Gaat een
   functie later aan voor iemand, dan krijgt die het item alsnog bij zijn volgende bezoek.
 - **Samen met nieuwe stappen.** Zijn er ook nieuwe stappen (zie hierboven), dan komen die eerst, in dezelfde
@@ -113,6 +125,32 @@ Het [startscherm](apps-en-startscherm.md) toont dezelfde items in het venster **
 dezelfde teksten en voorbeeldvragen. Items die de gebruiker nog niet zag, staan daar onder *Nieuw voor jou*. Het
 startscherm leest alleen wat de gebruiker al zag; de rondleiding blijft de items dus gewoon één keer tonen. Zet
 je Wat is er nieuw uit, dan verdwijnt het ook van het startscherm.
+
+## Startscherm en apps
+
+**Startscherm.** Wie het startscherm opent, krijgt daar één keer een korte rondleiding: het vraagveld, beginnen
+met een document, de apps, verder waar je was en het accountmenu. Onderdelen die op jullie startscherm uit
+staan, vallen weg. Ook wie de chat al kent, krijgt deze rondleiding één keer, omdat het startscherm nieuw is.
+
+De rondleiding eindigt met de vraag **Welke rondleidingen wil je?**. De chat staat daar altijd aangevinkt en kan
+niet uit: wie de chat gebruikt, krijgt die rondleiding altijd. Daaronder staan de apps van het startscherm die
+een eigen rondleiding hebben, standaard aangevinkt. Wat de gebruiker uitvinkt, krijgt geen rondleiding. Wie de
+rondleiding overslaat voordat hij bij deze vraag is, houdt de rondleidingen van alle apps.
+
+**Apps.** De Vertaler, de Versimpelaar, Anonimiseren, Transcriptie en het Beleidskompas hebben elk een
+rondleiding van drie tot vijf stappen. Die start de eerste keer dat iemand de app opent, behalve als hij de app
+op het startscherm uitvinkte. Een onderdeel dat niet in beeld is, zoals de zijbalk op een telefoon, valt weg.
+Opnieuw bekijken kan via de handleiding.
+
+**Standen.** Deze rondleidingen volgen dezelfde instelling als de chat:
+
+- `first-use`: het startscherm en elke app één keer vanzelf, zoals hierboven;
+- `on-request`: het startscherm niet vanzelf. Start iemand de rondleiding van het startscherm zelf via de
+  handleiding, dan krijgen de apps die hij aanvinkt hun rondleiding bij de eerste keer openen;
+- `off`: geen rondleidingen.
+
+De teksten van het startscherm en de apps pas je aan in het beheerpaneel, net als die van de chat; zie
+[Teksten en vragen aanpassen](#teksten-en-vragen-aanpassen).
 
 ## Controlevragen over werken met AI
 
@@ -167,11 +205,13 @@ In **GovChat Admin → Dashboard → Rondleiding → Teksten, controlevragen en 
   bij elk antwoord. Je kunt vragen toevoegen, verwijderen en van volgorde wisselen;
 - het slotscherm;
 - bij **Wat is er nieuw** het eerste scherm en per item de titel, de uitleg en de voorbeeldvraag. Laat de
-  voorbeeldvraag leeg als je bij dat item geen knop wilt. Onder elk item staat wanneer gebruikers het zien.
+  voorbeeldvraag leeg als je bij dat item geen knop wilt. Onder elk item staat wanneer gebruikers het zien;
+- bij **Startscherm en apps** per scherm de titel en de uitleg van de rondleiding van het startscherm (ook de
+  keuze van de app-rondleidingen aan het einde) en van elke app. Klap een onderdeel open om de schermen te zien.
 
 Zo kun je verwijzen naar de eigen AI-richtlijn of het privacycontact van je organisatie. Schrijf gewone tekst
 zonder opmaak; `{{APP_NAME}}` wordt vervangen door de naam van de installatie. Welk onderdeel een stap aanwijst
-en de volgorde van de stappen liggen vast, net als welke items er bij Wat is er nieuw zijn en wanneer ze verschijnen.
+en de volgorde van de stappen liggen vast, ook bij het startscherm en de apps, net als welke items er bij Wat is er nieuw zijn en wanneer ze verschijnen.
 
 **Opslaan** vervangt alle teksten in één keer. Het paneel weigert een onvolledige set, bijvoorbeeld een lege
 titel of een vraag zonder goed antwoord, en zegt wat er ontbreekt. **Standaardteksten terugzetten** verwijdert
@@ -192,6 +232,9 @@ Schrijf in de teksten geen vertrouwelijke informatie: ze staan in een publiek le
 - De browser houdt een kopie bij (`localStorage`), onder een sleutel die een hash is van het adres van de
   installatie en het gebruikers-ID. Is de server even niet bereikbaar, dan werkt de rondleiding daarmee
   verder en geeft de browser het later alsnog door.
+- Het startscherm wordt onthouden als `start`, een app waarvan iemand de rondleiding had of die hij uitvinkte
+  als `app-` met de naam van de app (`app-vertaler`), en een app die hij aanvinkte als `kies-` met de naam
+  (`kies-vertaler`). Er staat dus alleen in welke rondleidingen iemand had of wil, niet wat hij in de app doet.
 - Een item van Wat is er nieuw wordt onthouden als `nieuw-` met de naam van het item, bijvoorbeeld
   `nieuw-wetten`, in dezelfde lijst. Of iets voor een gebruiker aan staat, leest de chat uit bestanden die het
   beheerpaneel al publiceert (`orchestrator-config.json`, `office-config.json`, `apps.json`) en uit
@@ -255,6 +298,24 @@ de beheerder hem aanpast; de andere eigen teksten blijven gelden. Voeg het `id` 
 `STEP_LABELS` in `services/admin-overlay/admin/lib/tour-content.js` en de standaardtekst aan
 `tour-content-default.json`, zodat de stap in het beheerpaneel te bewerken is.
 
+## Een rondleiding voor een app (voor ontwikkelaars)
+
+Een app met een eigen scherm krijgt een rondleiding door een blok in `APP_TOURS` in
+[`overlay/src/shared/tour-content.js`](../overlay/src/shared/tour-content.js), onder het `id` van de app uit
+`apps.json`, en één regel in de `page.js` van de app:
+
+```js
+import { startAppTour } from "../../shared/tour.js?v=…";
+startAppTour("mijn-app");
+```
+
+Elke stap heeft een `id`, `title`, `text` en `targets` (selectors op het scherm van de app). Houd het bij drie
+tot vijf stappen over wat de gebruiker doet en waar hij zelf op moet letten. Staat de app op het startscherm,
+dan verschijnt hij vanzelf in de keuze aan het einde van de rondleiding daar. `tests/overlay/tour.test.js`
+controleert dat elke app in `APP_TOURS` een scherm heeft dat `startAppTour` aanroept.
+
+De rondleiding van het startscherm staat in `START_STEPS` in hetzelfde bestand.
+
 ## Een item toevoegen aan Wat is er nieuw (voor ontwikkelaars)
 
 Voeg bij een release met een nieuwe functie zonder eigen knop een item toe aan `WHATS_NEW` in
@@ -288,5 +349,5 @@ de voortgang per gebruiker kan hooguit honderd namen bevatten.
   plaatsing van het uitlegvenster, dat chat en adminpaneel dezelfde standaardteksten hebben en dat ongeldige eigen
   teksten worden genegeerd.
 - [`tests/overlay/tour-browser.cjs`](../tests/overlay/tour-browser.cjs): de rondleiding in een browser op een
-  nagebootste chatpagina. Draai dit met `node tests/overlay/tour-browser.cjs`; het vraagt Playwright met
+  nagebootste chatpagina, startpagina en app (met de keuze van app-rondleidingen). Draai dit met `node tests/overlay/tour-browser.cjs`; het vraagt Playwright met
   Chromium en zit daarom niet in de regressiesuite.

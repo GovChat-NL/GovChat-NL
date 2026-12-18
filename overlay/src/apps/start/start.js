@@ -7,7 +7,8 @@ import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { appIconHTML } from "./app-icons.js?v=20261217-1";
 import { ASSISTANT_TOOLS, availableTools, toolIconHTML } from "./assistant-tools.js?v=20261217-1";
 import { loadTourFeatures } from "../../shared/tour-features.js?v=20261217-1";
-import { WHATS_NEW, parseTourConfig, parseProgress, whatsNewAvailable, whatsNewId } from "../../shared/tour-content.js?v=20261217-1";
+import { WHATS_NEW, parseTourConfig, parseProgress, whatsNewAvailable, whatsNewId } from "../../shared/tour-content.js?v=20261218-1";
+import { initializeTour, scheduleTourAuto } from "../../shared/tour.js?v=20261218-1";
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { initializeManual, openHelpModal, scheduleManualAuto } from "../../shared/help.js?v=20261216-leren";
 import { applyLibreChatTheme } from "../../shared/theme.js";
@@ -107,7 +108,12 @@ async function start() {
   const chatApp = all.find((a) => a && a.target === "navigate" && isChatUrl(a.url));
   const targets = cfg.documents === true ? documentTargets(all) : [];
   render(cfg, tiles, chatUrl, helpData.enabled ? helpData : null, chatApp ? chatApp.id : "", targets);
-  scheduleManualAuto();
+  // The tour of this page goes first; while it is about to start, the manual does not open by itself.
+  // At its end the user picks the apps that get a tour of their own.
+  const tourApps = tiles.filter((a) => a.id !== (chatApp && chatApp.id)).map((a) => ({ id: a.id, name: a.name || "" }));
+  const tourStarts = await initializeTour({ scope: { kind: "start", apps: tourApps } }).catch(() => false);
+  if (tourStarts) scheduleTourAuto();
+  else scheduleManualAuto();
   loadUser().then((user) => showUser(user, cfg.greeting !== false), () => {
     // Without the account the page still works: no name, initials "?".
   });

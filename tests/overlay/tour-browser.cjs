@@ -48,13 +48,37 @@ window.__starts = await initializeTour();
 if (window.__starts) scheduleTourAuto();
 window.__ready = true;`;
 
+// The start page and an app have a tour of their own (scope); the same module, other parts.
+const START_HTML = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Start</title>
+<style>body{margin:0;font-family:system-ui,sans-serif}main{max-width:900px;margin:0 auto;padding:16px}.top{display:flex;justify-content:flex-end}
+form{border:1px solid #ccc;border-radius:16px;padding:12px;margin:16px 0}textarea{width:100%;box-sizing:border-box}.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.grid a{border:1px solid #ccc;padding:16px}</style></head>
+<body><main id="gc-landing"><div class="top"><button id="gc-landing-account" aria-label="Mijn account">TG</button></div><h1>Welkom</h1>
+<form id="gc-landing-ask"><textarea id="gc-landing-prompt"></textarea></form><section id="gc-landing-doc"><button id="gc-landing-doc-choose">Begin met een document</button></section>
+<div id="gc-landing-apps" class="grid"><a href="/c/new">Chat</a><a href="/vertaler/">Vertaler</a><a href="/transcriptie/">Transcriptie</a><a href="/kaart/">Kaart</a></div>
+<section id="gc-landing-recent" hidden></section></main>
+<script type="module" src="/govchat-overlay/src/shared/tour-entry.js"></script></body></html>`;
+const START_ENTRY = `import { initializeTour, scheduleTourAuto } from "./tour.js";
+const apps = [{ id: 'vertaler', name: 'Vertaler' }, { id: 'transcriptie', name: 'Transcriptie' }, { id: 'kaart', name: 'Kaart' }];
+window.__starts = await initializeTour({ scope: { kind: 'start', apps } });
+if (window.__starts) scheduleTourAuto();
+window.__ready = true;`;
+const APP_HTML = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>Vertaler</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;display:flex}aside{width:260px;border-right:1px solid #ddd;padding:8px}main{flex:1;padding:16px}textarea{width:100%}</style></head>
+<body><aside id="sidebar"><section id="history-section"><h2>Mijn vertalingen</h2><ul id="history"></ul></section></aside>
+<main><form id="form"><fieldset id="languages"><legend>Talen</legend><select><option>Nederlands</option></select></fieldset><button id="run" type="submit">Vertalen</button>
+<details class="terms"><summary>Woorden die niet vertaald worden</summary></details><textarea id="source" rows="8"></textarea></form></main>
+<script type="module" src="/govchat-overlay/src/shared/tour-entry.js"></script></body></html>`;
+const APP_ENTRY = `import { startAppTour } from "./tour.js";
+startAppTour('vertaler');
+window.__ready = true;`;
+
 function fulfill(route, options, requests) {
   const url = new URL(route.request().url());
   if (url.origin !== ORIGIN) return route.abort();
   requests.push(`${route.request().method()} ${url.pathname}`);
   const json = (status, body) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
   if (url.pathname === '/c/new') return route.fulfill({ contentType: 'text/html; charset=utf-8', body: options.html || HTML });
-  if (url.pathname === '/govchat-overlay/src/shared/tour-entry.js') return route.fulfill({ contentType: 'text/javascript', body: ENTRY });
+  if (url.pathname === '/govchat-overlay/src/shared/tour-entry.js') return route.fulfill({ contentType: 'text/javascript', body: options.entry || ENTRY });
   if (url.pathname.startsWith('/govchat-overlay/src/shared/')) {
     const name = path.basename(url.pathname);
     if (!FILES.includes(name)) return route.abort();
@@ -202,6 +226,88 @@ async function main() {
     assert.deepEqual(errors, []);
     await context.close();
 
+    // Functions of LibreChat itself: the prompt library is on, so it gets a step; memories are off.
+    const withPrompts = HTML.replace('<button data-testid="nav-user"', '<button data-testid="nav-panel-prompts" aria-label="Prompts">P</button><button data-testid="nav-user"');
+    ({ context, page, errors } = await open({ config: config('on-request', false), html: withPrompts }));
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+    await page.locator('#gc-tour-dialog').waitFor();
+    while ((await title(page)) !== 'Promptbibliotheek') await next(page);
+    assert.match(await page.locator('#gc-tour-body').textContent(), /Typ \/ in het invoerveld/);
+    await shot(page, '8-promptbibliotheek.png');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(errors, []);
+    await context.close();
+    // Someone who had the tour before the step existed gets only that step.
+    const before = { 'user-1': { done: true, seen: ALL_STEPS } };
+    ({ context, page, errors } = await open({ config: config('first-use', false, false), server: before, html: withPrompts }));
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
+    assert.equal(await title(page), 'Promptbibliotheek');
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'Nieuw');
+    await page.getByRole('button', { name: 'Begrepen' }).click();
+    for (let tries = 0; tries < 20 && !before['user-1'].seen.includes('prompts'); tries++) await page.waitForTimeout(50);
+    assert.ok(before['user-1'].seen.includes('prompts'));
+    assert.deepEqual(errors, []);
+    await context.close();
+
+    // The start page: its own tour, for someone who already knows the chat too. Parts that are not on
+    // this page are left out. At the end the user picks app tours; the chat is always in, the Kaart
+    // has no tour and is not offered.
+    const startServer = { 'user-1': { done: true, seen: ALL_STEPS } };
+    ({ context, page, errors } = await open({ config: config('first-use'), server: startServer, html: START_HTML, entry: START_ENTRY }));
+    assert.equal(await page.evaluate(() => window.__starts), true);
+    await page.locator('#gc-tour-dialog').waitFor({ timeout: 4000 });
+    assert.equal(await title(page), 'Je startpagina');
+    const startTitles = [await title(page)];
+    while (await page.locator('.gc-tour-primary').textContent() !== 'Afronden') { await next(page); startTitles.push(await title(page)); }
+    assert.deepEqual(startTitles, ['Je startpagina', 'Stel direct een vraag', 'Begin met een document', 'Apps', 'Account en instellingen', 'Welke rondleidingen wil je?']);
+    const choices = page.locator('.gc-tour-choice .gc-tour-answer');
+    assert.deepEqual(await choices.allTextContents(), ['Chat (altijd)', 'Vertaler', 'Transcriptie']);
+    assert.equal(await choices.nth(0).locator('input').isDisabled(), true);
+    assert.equal(await choices.nth(0).locator('input').isChecked(), true);
+    await choices.nth(2).locator('input').uncheck();
+    await shot(page, '9-startpagina-keuze.png');
+    await page.getByRole('button', { name: 'Afronden' }).click();
+    for (let tries = 0; tries < 20 && !startServer['user-1'].seen.includes('start'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual(startServer['user-1'].seen, [...ALL_STEPS, 'app-transcriptie', 'kies-vertaler', 'start'].sort());
+    assert.equal(startServer['user-1'].done, true);
+    await page.reload();
+    await page.waitForFunction(() => window.__ready === true);
+    assert.equal(await page.evaluate(() => window.__starts), false);
+    assert.deepEqual(errors, []);
+    await context.close();
+    // An app tour: the chosen app starts it once, also when the tour is only on request.
+    for (const mode of ['first-use', 'on-request']) {
+      const appServer = { 'user-1': { done: true, seen: mode === 'first-use' ? [] : ['kies-vertaler'] } };
+      ({ context, page, errors } = await open({ config: config(mode), server: appServer, html: APP_HTML, entry: APP_ENTRY }));
+      await page.locator('#gc-tour-dialog').waitFor({ timeout: 4000 });
+      assert.equal(await title(page), 'Tekst of document');
+      assert.equal(await page.locator('.gc-tour-primary').textContent(), 'Volgende');
+      const appTitles = [await title(page)];
+      while (await page.locator('.gc-tour-primary').textContent() !== 'Afronden') { await next(page); appTitles.push(await title(page)); }
+      assert.deepEqual(appTitles, ['Tekst of document', 'Talen en aanspreekvorm', 'Woorden die blijven staan', 'Vertalen', 'Je vertalingen']);
+      if (mode === 'first-use') await shot(page, '10-app-vertaler.png');
+      await page.getByRole('button', { name: 'Afronden' }).click();
+      for (let tries = 0; tries < 20 && !appServer['user-1'].seen.includes('app-vertaler'); tries++) await page.waitForTimeout(50);
+      assert.ok(appServer['user-1'].seen.includes('app-vertaler'));
+      await page.reload();
+      await page.waitForTimeout(1500);
+      assert.equal(await page.locator('#gc-tour').count(), 0);
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+    // Not chosen on the start page: no tour in that app, and on request none without the choice.
+    for (const [mode, seen] of [['first-use', ['app-vertaler']], ['on-request', []]]) {
+      ({ context, page, errors } = await open({ config: config(mode), server: { 'user-1': { done: true, seen } }, html: APP_HTML, entry: APP_ENTRY }));
+      await page.waitForTimeout(1500);
+      assert.equal(await page.locator('#gc-tour').count(), 0, mode);
+      // The manual can still start it.
+      await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+      await page.locator('#gc-tour-dialog').waitFor();
+      assert.equal(await title(page), 'Tekst of document');
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
+
     // Another browser or device: the server knows this user had the tour, so it does not start.
     ({ context, page, errors } = await open({ config: config('first-use'), server }));
     assert.equal(await page.evaluate(() => window.__starts), false);
@@ -251,7 +357,7 @@ async function main() {
     await context.close();
 
     // What is new after an update: only the functions that are on for this user, with an example
-    // question that goes into the message box with one click and is never sent.
+    // question that goes into the message box with one click and is never sent. The tour goes on.
     const on = { tools: { wetten: true, chart: true, diagram: false }, office: { word: { enabled: true }, excel: { enabled: true } }, apps: ['chat', 'anonimiseren', 'vertaler'], restricted: ['vertaler'], allowed: [] };
     const updated = { 'user-1': { done: true, seen: ALL_STEPS } };
     const withApps = HTML.replace('aria-label="Apps openen" hidden', 'aria-label="Apps openen"');
@@ -269,28 +375,22 @@ async function main() {
     await shot(page, '2-voorbeeldvraag-wetten.png');
     const posted = requests.filter(item => item.startsWith('POST')).length;
     await page.getByRole('button', { name: 'Zet in het invoerveld' }).click();
-    assert.equal(await page.locator('#gc-tour').count(), 0);
+    // The question is ready in the message box and the tour goes on with the next item.
     assert.equal(await page.locator('#prompt-textarea').inputValue(), 'Wat zegt artikel 5.1 van de Woo?');
-    assert.equal(await page.evaluate(() => document.activeElement.id), 'prompt-textarea');
-    if (process.env.TOUR_SCREENSHOTS) await page.screenshot({ path: path.join(process.env.TOUR_SCREENSHOTS, '3-vraag-in-invoerveld.png') });
-    // Only the progress is sent: the question is not.
-    for (let tries = 0; tries < 20 && !updated['user-1'].seen.includes('nieuw-wetten'); tries++) await page.waitForTimeout(50);
-    assert.deepEqual(requests.filter(item => item.startsWith('POST')).slice(posted), ['POST /govchat-api/tour-progress']);
-    assert.deepEqual(updated['user-1'].seen, [...ALL_STEPS, 'nieuw-wetten'].sort());
-    assert.deepEqual(errors, []);
-    await context.close();
-    // The items not yet seen come on the next visit; an app item points at the apps button.
-    ({ context, page, errors } = await open({ config: config('first-use'), server: updated, features: on, html: withApps }));
-    await page.locator('#gc-tour-dialog').waitFor({ timeout: 6000 });
-    assert.equal(await title(page), 'Wat is er nieuw in Voorbeeldchat');
-    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'NieuwStap 1 van 4');
-    await next(page); assert.equal(await title(page), 'Grafieken in de chat');
+    assert.equal(await title(page), 'Grafieken in de chat');
+    assert.equal(await page.locator('.gc-tour-counter').textContent(), 'NieuwStap 3 van 5');
+    await shot(page, '3-na-voorbeeldvraag-verder.png');
     await next(page); assert.equal(await title(page), 'Word-documenten laten maken');
     await next(page); assert.equal(await title(page), 'Documenten lakken voor de Woo');
     assert.equal(await page.locator('.gc-tour-example').count(), 0, 'an app has no example question');
     await shot(page, '4-app-anonimiseren.png');
     await page.getByRole('button', { name: 'Afronden' }).click();
+    assert.equal(await page.locator('#gc-tour').count(), 0);
+    // Afterwards the question is still there, with the message box in focus. Only the progress is sent.
+    assert.equal(await page.locator('#prompt-textarea').inputValue(), 'Wat zegt artikel 5.1 van de Woo?');
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'prompt-textarea');
     for (let tries = 0; tries < 20 && !updated['user-1'].seen.includes('nieuw-anonimiseren'); tries++) await page.waitForTimeout(50);
+    assert.deepEqual([...new Set(requests.filter(item => item.startsWith('POST')).slice(posted))], ['POST /govchat-api/tour-progress']);
     assert.deepEqual(updated['user-1'].seen, [...ALL_STEPS, 'nieuw-anonimiseren', 'nieuw-grafieken', 'nieuw-wetten', 'nieuw-word-documenten'].sort());
     await page.reload();
     await page.waitForFunction(() => window.__ready === true);

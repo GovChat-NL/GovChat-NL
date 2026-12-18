@@ -2,6 +2,7 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, extensions, validateFile } from "./api.js";
 import { SOURCE_LABEL, counts, dragRect, filterFindings, groupByPage, megabytes, nextOpen, sameTextFindings, statusChip } from "./review.js";
+import { startAppTour } from "../../shared/tour.js?v=20261218-1";
 
 // Anonimiseren follows the other GovChat apps: a sidebar with your own
 // documents and one workspace. The document, its text and your decisions
@@ -765,3 +766,5 @@ on($("sidebar"), "click", event => { if (narrow.matches && event.target.closest(
 on(window, "pagehide", () => { disposed = true; clearTimeout(pollTimer); releasePages(); events.abort(); resolveDialog?.(false); });
 window.addEventListener("pageshow", event => { if (event.persisted) window.location.reload(); });
 void boot();
+// The short tour of this app, the first time someone opens it (see shared/tour.js).
+startAppTour("anonimiseren");

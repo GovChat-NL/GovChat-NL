@@ -6,6 +6,7 @@ import { createController, isActive } from "./controller.js";
 import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import { diffStats, diffWords, locate, readability, suggestTerms, warningKind } from "./insights.js";
+import { startAppTour } from "../../shared/tour.js?v=20261218-1";
 
 const $ = id => document.getElementById(id);
 const events = new AbortController();
@@ -661,3 +662,5 @@ function openFromStartPage() {
 }
 void controller.boot().then(openFromLink).then(openFromStartPage).then(receiveHandoff);
 on(window, "hashchange", () => { void openFromLink(); });
+// The short tour of this app, the first time someone opens it (see shared/tour.js).
+startAppTour("versimpelaar");

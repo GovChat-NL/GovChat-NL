@@ -1,7 +1,7 @@
 "use strict";
 const rateLimit = require("express-rate-limit");
 const { validateOverride, MODE_CHOICES } = require("./tour");
-const { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, validateContent } = require("./tour-content");
+const { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, PAGE_GROUPS, validateContent } = require("./tour-content");
 const { validateProgress } = require("./tour-progress");
 
 function sameOrigin(req) {
@@ -73,6 +73,7 @@ function registerTourRoutes(app, { store, isAuthenticated, requireAdmin, sendVie
     ...value, defaults: DEFAULT_CONTENT, limits: LIMITS,
     steps: STEP_IDS.map(id => ({ id, label: STEP_LABELS[id] })),
     whatsNew: WHATS_NEW_ITEMS.map(item => ({ ...item })),
+    pageGroups: PAGE_GROUPS.map(group => ({ ...group, pages: group.pages.map(page => ({ ...page })) })),
   });
   app.get(contentPath, (req, res) => {
     try { res.json(contentResponse(store.readContent())); }

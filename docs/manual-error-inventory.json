@@ -7261,12 +7261,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/anonimiseren/page.js",
-      "sha256": "80a496b4bce71ad7dbb3109c0ad9a43dab120e27c37147bc7459bb3a8c1099f6",
+      "sha256": "846976913b7a2ce481cc2ff50a188399ecc4b7efb261a385d8251d7802e6e034",
       "entries": [
         {
           "code": ", current: null, error: ",
           "message": ", current: null, error: ",
-          "line": 17,
+          "line": 18,
           "article": "err---current--null--error--",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7276,7 +7276,7 @@
         {
           "code": "DISABLED",
           "message": "",
-          "line": 383,
+          "line": 384,
           "article": "err-disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7286,7 +7286,7 @@
         {
           "code": "STILL_READABLE",
           "message": "",
-          "line": 695,
+          "line": 696,
           "article": "err-still_readable",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7326,7 +7326,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/beleidskompas/page.js",
-      "sha256": "ce848294a11ff3e56b2c4321c065aeea2e7a9ef365751aa29fc1d50e88c39873",
+      "sha256": "4fa0d4920749085221365c440ba029d2fe1a407dea2599142b066bccf527aec2",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7440,7 +7440,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/start/start.js",
-      "sha256": "e7db4ca0249d17c6dd846d5bf8ff519f82ca5fe62fee24bba52fc09a9b32ad8b",
+      "sha256": "cc2e092f3252864da2d57d42bf182e3c7d70d15f707eb357309f6d6bee643c65",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7485,12 +7485,12 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/transcriptie/page.js",
-      "sha256": "48742a4484ad851684e8b1a5dc0431edaa2863d9c44017e2f27e96f3d047dc93",
+      "sha256": "c91d505620e345e58796e02d42a0ee41f2553fc0bf6d73062efa2e1dc1c05e3e",
       "entries": [
         {
           "code": "NO_DISPLAY_AUDIO",
           "message": "",
-          "line": 285,
+          "line": 286,
           "article": "err-no_display_audio",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -7500,7 +7500,7 @@
         {
           "code": "NO_MIC_IN_MEETING",
           "message": "",
-          "line": 360,
+          "line": 361,
           "article": "err-no_mic_in_meeting",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7510,7 +7510,7 @@
         {
           "code": "failed",
           "message": "",
-          "line": 816,
+          "line": 817,
           "article": "err-failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7638,7 +7638,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/versimpelaar/page.js",
-      "sha256": "3bfd3038e8a78a4fa69db76e421d8ba0f70aae9dd8cdf4957ce02ecf74e719f2",
+      "sha256": "5beda9904a2ce86e32d5654db40032268882c197d152c32b323827bbdb217ba8",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -7662,7 +7662,7 @@
     {
       "origin": "repo",
       "path": "overlay/src/apps/vertaler/page.js",
-      "sha256": "d71849f9fc8f068664d4d80019c575328b2fe59fcb1710fd12361ad37a7b05b8",
+      "sha256": "f8f858bdd74aafd2a5e610acf9124357aaf82338c6540545787f95f30b25dad5",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12917,7 +12917,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-content.js",
-      "sha256": "a6f5b37b0e03db8289ea9da27f63ba40b36198aa68f19dc3bc40fbb53994b82a",
+      "sha256": "ef9626582638878f1e49b9cd1f6ff03237d9e21c6ecfedc3e19276f3308628f9",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -12941,7 +12941,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-routes.js",
-      "sha256": "4f4f6268112dd30068d09ee70aee47ba08f421ea6b24a2ab18b5e845f6a39887",
+      "sha256": "d4a893e521fbf7efb8da19c46de79caf12cdfc3f60d1615468d0a1558c03a944",
       "entries": [
         {
           "code": "POST",

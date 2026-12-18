@@ -28,6 +28,18 @@
       "title": "Eerdere gesprekken",
       "text": "Je gesprekken blijven hier staan. Klik op een gesprek om verder te gaan, of geef het een andere naam."
     },
+    "prompts": {
+      "title": "Promptbibliotheek",
+      "text": "Hier bewaar je opdrachten die je vaker gebruikt, en vind je opdrachten die collega's met je delen. Typ / in het invoerveld om er snel een te kiezen."
+    },
+    "geheugen": {
+      "title": "Geheugen",
+      "text": "De assistent kan dingen over jou onthouden, zoals je functie of dat je korte antwoorden wilt. Hier zie je wat hij onthoudt, en pas je dat aan of wis je het."
+    },
+    "bladwijzers": {
+      "title": "Bladwijzers",
+      "text": "Geef een gesprek een bladwijzer om het snel terug te vinden. Hier beheer je je bladwijzers en filter je je gesprekken erop."
+    },
     "apps": {
       "title": "Apps",
       "text": "Achter deze knop staan apps voor een vaste taak. Welke apps je ziet, bepaalt je organisatie. Met Ctrl+K (op een Mac Cmd+K) open je het menu ook vanaf het toetsenbord."
@@ -164,6 +176,116 @@
         "text": "Met de app Vertaler vertaal je een tekst of een document naar een andere taal. De app staat onder Apps.",
         "prompt": ""
       }
+    }
+  },
+  "pages": {
+    "start-welkom": {
+      "title": "Je startpagina",
+      "text": "Dit is je startpagina. Hier stel je een vraag, open je een app of ga je verder met eerder werk. In een paar stappen zie je hoe het werkt."
+    },
+    "start-vraag": {
+      "title": "Stel direct een vraag",
+      "text": "Typ je vraag en druk op Enter. De vraag opent in een nieuw gesprek in de chat."
+    },
+    "start-document": {
+      "title": "Begin met een document",
+      "text": "Kies een document of sleep het naar deze pagina. Daarna kies je wat je ermee wilt doen, zoals samenvatten, vertalen of versimpelen."
+    },
+    "start-apps": {
+      "title": "Apps",
+      "text": "Elke app helpt bij een vaste taak. Welke apps je ziet, bepaalt je organisatie."
+    },
+    "start-recent": {
+      "title": "Verder waar je was",
+      "text": "Hier staan je laatste gesprekken en wat je in de apps hebt gedaan. Eén klik en je gaat verder."
+    },
+    "start-account": {
+      "title": "Account en instellingen",
+      "text": "Hier kies je het thema, open je de handleiding en log je uit. In de handleiding start je deze rondleiding opnieuw."
+    },
+    "start-keuze": {
+      "title": "Welke rondleidingen wil je?",
+      "text": "De rondleiding door de chat krijg je altijd. Kies de apps waarvoor je ook een korte rondleiding wilt. Die start als je de app opent."
+    },
+    "vertaler-tekst": {
+      "title": "Tekst of document",
+      "text": "Plak de tekst die je wilt vertalen, of upload een document."
+    },
+    "vertaler-talen": {
+      "title": "Talen en aanspreekvorm",
+      "text": "Kies de taal van de tekst en de taal waarin je hem wilt hebben. Bij Aanspreekvorm kies je tussen u en je."
+    },
+    "vertaler-woorden": {
+      "title": "Woorden die blijven staan",
+      "text": "Namen, afkortingen en vaktermen die letterlijk moeten blijven staan, zet je hier. Getallen en datums bewaakt de Vertaler zelf."
+    },
+    "vertaler-starten": {
+      "title": "Vertalen",
+      "text": "Klik op Vertalen. Lees de vertaling altijd na voordat je hem gebruikt, zeker namen, bedragen en datums."
+    },
+    "vertaler-eerder": {
+      "title": "Je vertalingen",
+      "text": "Je vertalingen worden bewaard en staan hier. Zoek ze terug op titel."
+    },
+    "versimpelaar-tekst": {
+      "title": "Tekst of document",
+      "text": "Plak de tekst die duidelijker moet, of upload een document."
+    },
+    "versimpelaar-niveau": {
+      "title": "Taalniveau",
+      "text": "B1 is voor inwoners: korte zinnen en alledaagse woorden. B2 is voor professionals en houdt meer nuance."
+    },
+    "versimpelaar-woorden": {
+      "title": "Woorden die niet veranderen",
+      "text": "Namen en vaktermen die letterlijk moeten blijven staan, zet je hier. Getallen, datums en wetsartikelen bewaakt de Versimpelaar zelf."
+    },
+    "versimpelaar-starten": {
+      "title": "Vereenvoudigen",
+      "text": "Klik op Vereenvoudigen. Vergelijk daarna het resultaat met je tekst: is de betekenis gelijk gebleven?"
+    },
+    "versimpelaar-eerder": {
+      "title": "Je teksten",
+      "text": "Je eerdere teksten worden bewaard en staan hier."
+    },
+    "anonimiseren-bestand": {
+      "title": "Document kiezen",
+      "text": "Kies of sleep het document dat je openbaar wilt maken: een PDF, Word-document, e-mail, scan of foto."
+    },
+    "anonimiseren-werkwijze": {
+      "title": "Jij beslist",
+      "text": "De app stelt voor wat gelakt moet worden. Jij beoordeelt elk voorstel en lakt zelf wat de app niet zag. Zonder jouw beslissing wordt niets gelakt."
+    },
+    "anonimiseren-eerder": {
+      "title": "Je documenten",
+      "text": "Documenten waar je mee bezig bent, staan hier. Je kunt later verder gaan."
+    },
+    "transcriptie-bron": {
+      "title": "Wat neem je op?",
+      "text": "Neem een overleg op met je microfoon, een online vergadering met het geluid van je scherm, of upload een opname."
+    },
+    "transcriptie-extra": {
+      "title": "Aanwezigen en woordenlijst",
+      "text": "Vul hier aanwezigen, agenda en moeilijke namen in. Dan worden namen beter herkend en worden de notulen beter."
+    },
+    "transcriptie-starten": {
+      "title": "Starten",
+      "text": "Start de opname. Vraag vooraf toestemming aan de aanwezigen. Na afloop laat je notulen, een actielijst of een besluitenlijst maken."
+    },
+    "transcriptie-eerder": {
+      "title": "Je opnames",
+      "text": "Je eerdere transcripties staan hier, en wat collega's met je hebben gedeeld."
+    },
+    "beleidskompas-stappen": {
+      "title": "Stap voor stap",
+      "text": "Het Beleidskompas helpt je in vaste stappen bij het maken van beleid. Kies een stap om te beginnen."
+    },
+    "beleidskompas-eerder": {
+      "title": "Je dossiers",
+      "text": "Dossiers waar je eerder aan werkte, staan hier. Je gaat verder waar je was."
+    },
+    "beleidskompas-hulp": {
+      "title": "Hulp",
+      "text": "Uitleg over het Beleidskompas en de stappen vind je hier."
     }
   }
 }

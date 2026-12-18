@@ -14,10 +14,11 @@ const icons = fs.readFileSync(path.join(root, 'overlay/src/apps/start/app-icons.
 const source = fs.readFileSync(path.join(root, 'overlay/src/apps/start/start.js'), 'utf8')
   .replace(/^import .*;\s*$/gm, '').replace('\nstart();', '\nglobalThis.ready = start();');
 
-async function page({ features = null, loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [], responses = {}, local = new Map() } = {}) {
+async function page({ features = null, loggedIn = true, apps = null, search = '', manualEnabled = false, hidden = [], responses = {}, local = new Map(), tourStarts = false } = {}) {
   const redirects = [];
   const fetched = [];
   const manualCalls = [];
+  const tourCalls = [];
   const stored = new Map();
   const handedToChat = [];
   const document = {
@@ -44,10 +45,12 @@ async function page({ features = null, loggedIn = true, apps = null, search = ''
     loadTourFeatures: async () => features,
     initializeManual: async options => { manualCalls.push(options); return { enabled: manualEnabled }; },
     scheduleManualAuto() { manualCalls.push('schedule'); }, openHelpModal() {}, applyLibreChatTheme() {},
+    initializeTour: async options => { tourCalls.push(options); return tourStarts; },
+    scheduleTourAuto() { tourCalls.push('schedule'); },
   });
   vm.runInContext(html + '\n' + handoff + '\n' + icons + '\n' + toolsSource + '\n' + tourContent + '\n' + source, context);
   await context.ready;
-  return { redirects, html: document.body.innerHTML, manualCalls, fetched, context, stored, handedToChat };
+  return { redirects, html: document.body.innerHTML, manualCalls, tourCalls, fetched, context, stored, handedToChat };
 }
 
 test('start page requires a LibreChat session before rendering app tiles', async () => {
@@ -530,4 +533,22 @@ test('tools and news only show what is on for this user, news follows the tour a
   assert.equal((await off.context.loadAssistantInfo({}, all)).news.length, 0, 'news follows the switch of the tour');
   const unknown = await page({ apps, responses });
   assert.equal((await unknown.context.loadAssistantInfo({}, all)).tools.length, 0, 'without the switches nothing is offered');
+});
+
+test('the start page has its own tour with the apps on it; while it starts, the manual waits', async () => {
+  const apps = { landing: { enabled: true, apps: ['chat', 'vertaler', 'transcriptie'] }, apps: [
+    { id: 'chat', name: 'Chat', target: 'navigate', url: '/c/new' },
+    { id: 'vertaler', name: 'Vertaler', target: 'navigate', url: '/vertaler/' },
+    { id: 'transcriptie', name: 'Transcriptie', target: 'navigate', url: '/transcriptie/' },
+  ] };
+  const quiet = await page({ manualEnabled: true, apps });
+  assert.equal(quiet.tourCalls.length, 1);
+  const scope = JSON.parse(JSON.stringify(quiet.tourCalls[0].scope));
+  assert.equal(scope.kind, 'start');
+  // The apps of the start page are offered for a tour of their own; the chat is always in it and not offered.
+  assert.deepEqual(scope.apps, [{ id: 'vertaler', name: 'Vertaler' }, { id: 'transcriptie', name: 'Transcriptie' }]);
+  assert.ok(quiet.manualCalls.includes('schedule'));
+  const starting = await page({ manualEnabled: true, tourStarts: true, apps });
+  assert.deepEqual(starting.tourCalls.slice(1), ['schedule']);
+  assert.ok(!starting.manualCalls.includes('schedule'), 'the manual does not open by itself as well');
 });

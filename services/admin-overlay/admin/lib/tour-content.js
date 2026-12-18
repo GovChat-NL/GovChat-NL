@@ -12,7 +12,9 @@ const LIMITS = Object.freeze({ title: 80, text: 400, question: 200, answer: 200,
 // Labels for the editor; the ids and their order are fixed because each step points at a fixed part of the chat.
 const STEP_LABELS = Object.freeze({
   welkom: "Welkom (eerste scherm)", invoer: "Invoerveld", bijlage: "Bestanden toevoegen", microfoon: "Microfoon",
-  model: "Modelkeuze", nieuw: "Nieuw gesprek", gesprekken: "Eerdere gesprekken", apps: "Apps",
+  model: "Modelkeuze", nieuw: "Nieuw gesprek", gesprekken: "Eerdere gesprekken",
+  prompts: "Promptbibliotheek (alleen als die aan staat)", geheugen: "Geheugen (alleen als dat aan staat)",
+  bladwijzers: "Bladwijzers (alleen als die aan staan)", apps: "Apps",
   handleiding: "Handleiding", account: "Accountmenu",
 });
 const STEP_IDS = Object.freeze(Object.keys(STEP_LABELS));
@@ -28,6 +30,29 @@ const WHATS_NEW_ITEMS = Object.freeze([
   { id: "vertaler", label: "App Vertaler", condition: "Alleen voor wie de app Vertaler in het app-menu ziet." },
 ].map(item => Object.freeze(item)));
 const WHATS_NEW_IDS = Object.freeze(WHATS_NEW_ITEMS.map(item => item.id));
+// The tours of the start page and of each app with a screen of its own (START_STEPS and APP_TOURS in
+// overlay/src/shared/tour-content.js): per screen a label for the editor. The screens and their order are
+// fixed; a screen whose part is not on the page is left out for the user.
+const PAGE_GROUPS = Object.freeze([
+  { id: "start", label: "Startscherm", condition: "Eén keer op het startscherm. Het laatste scherm vraagt voor welke apps de gebruiker een rondleiding wil; de chat hoort er altijd bij.", pages: [
+    ["start-welkom", "Welkom (eerste scherm)"], ["start-vraag", "Vraagveld"], ["start-document", "Beginnen met een document (als dat aan staat)"],
+    ["start-apps", "Apps"], ["start-recent", "Verder waar je was (als dat aan staat)"], ["start-account", "Accountmenu"],
+    ["start-keuze", "Keuze van de app-rondleidingen (laatste scherm)"]] },
+  { id: "vertaler", label: "Vertaler", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["vertaler-tekst", "Tekst of document"], ["vertaler-talen", "Talen en aanspreekvorm"], ["vertaler-woorden", "Woorden die blijven staan"],
+    ["vertaler-starten", "Knop Vertalen"], ["vertaler-eerder", "Mijn vertalingen"]] },
+  { id: "versimpelaar", label: "Versimpelaar", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["versimpelaar-tekst", "Tekst of document"], ["versimpelaar-niveau", "Taalniveau"], ["versimpelaar-woorden", "Woorden die niet veranderen"],
+    ["versimpelaar-starten", "Knop Vereenvoudigen"], ["versimpelaar-eerder", "Mijn teksten"]] },
+  { id: "anonimiseren", label: "Anonimiseren", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["anonimiseren-bestand", "Document kiezen"], ["anonimiseren-werkwijze", "Werkwijze"], ["anonimiseren-eerder", "Mijn documenten"]] },
+  { id: "transcriptie", label: "Transcriptie", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["transcriptie-bron", "Bron van de opname"], ["transcriptie-extra", "Aanwezigen en woordenlijst"], ["transcriptie-starten", "Knop Starten"],
+    ["transcriptie-eerder", "Eerdere transcripties"]] },
+  { id: "beleidskompas", label: "Beleidskompas", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["beleidskompas-stappen", "Stappen"], ["beleidskompas-eerder", "Eerdere dossiers"], ["beleidskompas-hulp", "Hulp"]] },
+].map(group => Object.freeze({ ...group, pages: Object.freeze(group.pages.map(([id, label]) => Object.freeze({ id, label }))) })));
+const PAGE_IDS = Object.freeze(PAGE_GROUPS.flatMap(group => group.pages.map(page => page.id)));
 
 function text(value, limit, name) {
   if (typeof value !== "string") throw new Error(`${name} moet tekst zijn`);
@@ -72,10 +97,25 @@ function validateWhatsNew(value) {
   return { intro: pair(value.intro, "het eerste scherm van Wat is er nieuw"), items };
 }
 
+// Texts of the start page and the apps. Missing altogether (texts saved before this existed) or missing a
+// screen (added in a later version): the defaults apply there.
+function validatePages(value) {
+  if (value === undefined) return JSON.parse(JSON.stringify(DEFAULT_CONTENT.pages));
+  if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).some(id => !PAGE_IDS.includes(id))) {
+    throw new Error("De teksten van het startscherm en de apps hebben onbekende onderdelen");
+  }
+  const pages = {};
+  for (const group of PAGE_GROUPS) {
+    for (const page of group.pages) {
+      pages[page.id] = page.id in value ? pair(value[page.id], `"${page.label}" bij ${group.label}`) : { ...DEFAULT_CONTENT.pages[page.id] };
+    }
+  }
+  return pages;
+}
+
 function validateContent(value) {
-  const keys = value && typeof value === "object" && !Array.isArray(value) && "whatsNew" in value
-    ? ["steps", "quizIntro", "questions", "done", "whatsNew"] : ["steps", "quizIntro", "questions", "done"];
-  exactKeys(value, keys, "De inhoud");
+  const optional = value && typeof value === "object" && !Array.isArray(value) ? ["whatsNew", "pages"].filter(key => key in value) : [];
+  exactKeys(value, ["steps", "quizIntro", "questions", "done", ...optional], "De inhoud");
   // A step added in a later version is missing from texts saved before it existed: that step
   // then gets its default text, and the rest of the saved texts stay in force.
   if (!value.steps || typeof value.steps !== "object" || Array.isArray(value.steps) || Object.keys(value.steps).some(id => !STEP_IDS.includes(id))) {
@@ -105,7 +145,7 @@ function validateContent(value) {
     return { question: text(item.question, LIMITS.question, `De vraag van ${name}`), answers };
   });
   return { steps, quizIntro: text(value.quizIntro, LIMITS.text, "De aankondiging van de vragen"), questions, done: pair(value.done, "het slotscherm"),
-    whatsNew: validateWhatsNew(value.whatsNew) };
+    whatsNew: validateWhatsNew(value.whatsNew), pages: validatePages(value.pages) };
 }
 
-module.exports = { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, WHATS_NEW_IDS, validateContent };
+module.exports = { DEFAULT_CONTENT, LIMITS, STEP_IDS, STEP_LABELS, WHATS_NEW_ITEMS, WHATS_NEW_IDS, PAGE_GROUPS, PAGE_IDS, validateContent };

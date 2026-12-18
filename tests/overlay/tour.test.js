@@ -9,8 +9,8 @@ const root = path.resolve(__dirname, '../..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const context = vm.createContext({});
 vm.runInContext(read('overlay/src/shared/tour-content.js').replace(/^export /gm, '') +
-  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent };', context);
-const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent } = context.api;
+  '\nthis.api = { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent, START_STEPS, START_CHOICE, APP_TOURS, appTourId, chosenAppId, shouldStartPageTour, shouldStartAppTour, startChoiceSeen, pageDefaults, appPageId };', context);
+const { TOUR_MODES, TOUR_STEPS, TOUR_DONE, QUIZ_QUESTIONS, QUIZ_INTRO, CONTENT_LIMITS, WHATS_NEW, WHATS_NEW_INTRO, whatsNewId, whatsNewAvailable, unseenWhatsNew, parseTourConfig, shouldAutoStart, shouldShowNew, parseProgress, mergeProgress, unseenSteps, seenAfterTour, fillText, placePopover, defaultContent, resolveContent, START_STEPS, START_CHOICE, APP_TOURS, appTourId, chosenAppId, shouldStartPageTour, shouldStartAppTour, startChoiceSeen, pageDefaults, appPageId } = context.api;
 const plain = value => JSON.parse(JSON.stringify(value));
 
 test('the frontend accepts exactly the modes the admin service publishes', () => {
@@ -54,7 +54,7 @@ test('someone who had the tour gets only steps that are new for them and in view
   const visible = ids => step => ids.includes(step.id);
   const ids = steps => plain(steps.map(step => step.id));
   // The microphone was off during the tour and is on now; the apps are still not there.
-  const had = { done: true, seen: ['welkom', 'invoer', 'bijlage', 'model', 'nieuw', 'gesprekken', 'handleiding', 'account'] };
+  const had = { done: true, seen: ['welkom', 'invoer', 'bijlage', 'model', 'nieuw', 'gesprekken', 'prompts', 'geheugen', 'bladwijzers', 'handleiding', 'account'] };
   assert.deepEqual(ids(unseenSteps(TOUR_STEPS, had, visible(['invoer', 'microfoon', 'model']))), ['microfoon']);
   assert.deepEqual(ids(unseenSteps(TOUR_STEPS, had, visible(['invoer']))), []);
   // A step added in a later version is new for everyone who can see its button.
@@ -305,5 +305,76 @@ test('an example question goes into the message box and is never sent by the tou
   const example = tour.slice(tour.indexOf('function chatInput'), tour.indexOf('function renderQuestion'));
   assert.match(example, /dispatchEvent\(new Event\('input'/);
   assert.doesNotMatch(example, /fetch|submit|requestSubmit|KeyboardEvent|Enter|click\(\)/);
-  assert.match(tour, /closeTour\(\{ through: index \}\)/);
+  // The tour goes on after the question is in place; afterwards the message box has the focus.
+  const take = example.slice(example.indexOf("button('Zet in het invoerveld'"));
+  assert.match(take, /tour\.prompted = true;\s*go\(1\);/);
+  assert.doesNotMatch(take.slice(0, take.indexOf('});')), /closeTour/);
+});
+
+test('functions of LibreChat itself get a step only when their button is there', () => {
+  for (const id of ['prompts', 'geheugen', 'bladwijzers']) {
+    const step = TOUR_STEPS.find(item => item.id === id);
+    assert.ok(step && step.targets.length && !step.layout, id);
+    assert.match(step.targets[0], /^\[data-testid="nav-panel-/);
+  }
+  const visible = ids => step => ids.includes(step.id);
+  const had = { done: true, seen: TOUR_STEPS.filter(step => !['prompts', 'geheugen', 'bladwijzers'].includes(step.id)).map(step => step.id) };
+  assert.deepEqual(plain(unseenSteps(TOUR_STEPS, had, visible(['invoer', 'prompts'])).map(step => step.id)), ['prompts']);
+  // Off now: stays unseen after a whole tour, so it comes when it is switched on.
+  assert.ok(!seenAfterTour(TOUR_STEPS, ['welkom'], visible(['invoer']), true).includes('prompts'));
+});
+
+test('the start page has its own tour that ends with a choice of app tours; the chat is always in it', () => {
+  const first = { mode: 'first-use', quiz: true };
+  assert.equal(shouldStartPageTour(first, { available: true, done: true, seen: ['welkom'] }), true, 'also for someone who knows the chat');
+  assert.equal(shouldStartPageTour(first, { available: true, done: false, seen: ['start'] }), false);
+  assert.equal(shouldStartPageTour({ mode: 'on-request', quiz: true }, { available: true, seen: [] }), false);
+  assert.equal(shouldStartPageTour(first, { available: false, seen: [] }), false);
+  for (const step of START_STEPS) assert.ok(/^start-[a-z-]+$/.test(step.id) && step.title && step.text, step.id);
+  assert.match(START_CHOICE.text, /chat krijg je altijd/);
+  // Chosen apps keep their tour; the rest is marked as had. Apps without a tour are left out.
+  assert.deepEqual(plain(startChoiceSeen(['vertaler', 'transcriptie', 'chat', 'onbekend'], ['vertaler'])), ['start', 'kies-vertaler', 'app-transcriptie']);
+  for (const id of plain(startChoiceSeen(Object.keys(APP_TOURS), []))) assert.ok(plain(parseProgress({ seen: [id] }).seen).includes(id), id);
+});
+
+test('an app tour starts once; on request only when the user chose it on the start page', () => {
+  const first = { mode: 'first-use', quiz: true }, asked = { mode: 'on-request', quiz: true };
+  const user = seen => ({ available: true, done: true, seen });
+  assert.equal(shouldStartAppTour(first, user([]), 'vertaler'), true);
+  assert.equal(shouldStartAppTour(first, user([appTourId('vertaler')]), 'vertaler'), false);
+  assert.equal(shouldStartAppTour(asked, user([]), 'vertaler'), false);
+  assert.equal(shouldStartAppTour(asked, user([chosenAppId('vertaler')]), 'vertaler'), true);
+  assert.equal(shouldStartAppTour({ mode: 'off', quiz: true }, user([chosenAppId('vertaler')]), 'vertaler'), false);
+  assert.equal(shouldStartAppTour(first, user([]), 'onbekend'), false);
+  assert.equal(shouldStartAppTour(first, { available: false, seen: [] }, 'vertaler'), false);
+  for (const [id, app] of Object.entries(APP_TOURS)) {
+    assert.ok(fs.existsSync(path.join(root, 'overlay/src/apps', id, 'page.js')), id);
+    assert.match(read(`overlay/src/apps/${id}/page.js`), new RegExp(`startAppTour\\("${id}"\\)`), id);
+    assert.ok(app.name && app.steps.length >= 2, id);
+    for (const step of app.steps) assert.ok(step.targets?.length && step.title && step.text, `${id} ${step.id}`);
+  }
+  // Every id the tour may remember fits in the progress, with room to spare.
+  const all = [...TOUR_STEPS.map(step => step.id), 'klaar', ...WHATS_NEW.map(whatsNewId), 'start', ...Object.keys(APP_TOURS).flatMap(id => [appTourId(id), chosenAppId(id)])];
+  assert.ok(all.length <= 60, String(all.length));
+  assert.deepEqual(plain(parseProgress({ seen: all }).seen).length, all.length);
+});
+
+test('the texts of the start page and the apps can be the organisation\'s own, per screen', () => {
+  const { PAGE_IDS } = require('../../services/admin-overlay/admin/lib/tour-content');
+  assert.deepEqual(plain(Object.keys(pageDefaults())), [...PAGE_IDS]);
+  assert.equal(pageDefaults()[appPageId('vertaler', 'talen')].title, APP_TOURS.vertaler.steps.find(step => step.id === 'talen').title);
+  const base = plain(defaultContent());
+  const own = { ...base, pages: { 'vertaler-talen': { title: 'Talen kiezen', text: 'Eigen uitleg.' } } };
+  const resolved = plain(resolveContent(own));
+  assert.equal(resolved.pages['vertaler-talen'].title, 'Talen kiezen');
+  assert.deepEqual(resolved.pages['start-welkom'], base.pages['start-welkom'], 'a screen without own text keeps the default');
+  // Texts from before this part existed stay valid; something unknown or invalid means the defaults.
+  const older = { ...base }; delete older.pages;
+  assert.deepEqual(plain(resolveContent(older)).pages, base.pages);
+  assert.equal(plain(resolveContent({ ...base, steps: { ...base.steps, invoer: { title: 'Eigen', text: 'Tekst' } }, pages: { onbekend: { title: 'a', text: 'b' } } })).steps.invoer.title, base.steps.invoer.title);
+  assert.equal(plain(resolveContent({ ...base, pages: { 'start-keuze': { title: '', text: 'b' } } })).pages['start-keuze'].title, base.pages['start-keuze'].title);
+  // The start and app tours read their texts from these screens.
+  const tour = read('overlay/src/shared/tour.js');
+  assert.match(tour, /config\.content\.pages/);
+  assert.match(tour, /appPageId\(scope\.id, id\)/);
 });
