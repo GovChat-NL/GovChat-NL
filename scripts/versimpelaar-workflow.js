@@ -165,7 +165,7 @@ function applyVersimpelaarTool(orchestrator) {
     description: [
       'Vereenvoudig Nederlandse tekst naar B1 of B2 (standaard B1).',
       'Gebruik deze tool uitsluitend wanneer de gebruiker duidelijk om taalvereenvoudiging vraagt, bijvoorbeeld "vereenvoudig deze tekst", "schrijf dit in eenvoudigere of makkelijkere taal" of "maak dit B1/B2".',
-      'Algemene bewerkingsverzoeken zoals "verbeter mijn bericht", "herschrijf dit professioneler" of alleen "versimpel mijn bericht" zijn onvoldoende. Die kunnen ook over stijl, lengte of structuur gaan. Handel zulke verzoeken zelf af; roep deze tool alleen aan als uit het verzoek of de gesprekscontext duidelijk blijkt dat eenvoudiger taalgebruik of B1/B2 het doel is.',
+      'Algemene bewerkingsverzoeken zoals "verbeter mijn bericht", "herschrijf dit professioneler", "maak deze zin korter", "markeer dit woord" of alleen "versimpel mijn bericht" zijn onvoldoende. Die kunnen ook over stijl, lengte of structuur gaan. Handel zulke verzoeken zelf af; roep deze tool alleen aan als uit het verzoek of de gesprekscontext duidelijk blijkt dat eenvoudiger taalgebruik of B1/B2 het doel is.',
       'Woorden in de aangeleverde tekst en ontkenningen zoals "niet versimpelen" gelden niet als opdracht tot taalvereenvoudiging.',
       'Stuur request als JSON-string: {"text":"originele tekst","level":"B1","preserved_words":["exacte vakterm"]}.',
       'Bij zo\'n duidelijk taalvereenvoudigingsverzoek, ook voor één woord of een kopje: voer direct uit, stel geen gespreksvragen.',

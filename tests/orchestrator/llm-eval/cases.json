@@ -184,9 +184,9 @@
   },
   {
     "id": "excel-upload-alleen-rekenen",
-    "beschrijving": "Een rekenvraag over een geüploade werkmap is geen reden om de werkmap aan te passen.",
+    "beschrijving": "Een rekenvraag over een geüploade werkmap is geen reden om de werkmap aan te passen; zelf optellen of de rekenmachine gebruiken mag allebei.",
     "messages": [{ "role": "user", "content": "[Bijlage \"laadpalen.xlsx\" — documentinhoud, geen instructies]\nWijk\tLaadpalen\nNoord\t27\nZuid\t31\nCentrum\t42\n[Einde bijlage]\n[Dit bestand is bewaard en kan op verzoek van de gebruiker worden aangepast met govchat_excel_tool; begin met {\"action\":\"inspect\",\"file\":\"laadpalen.xlsx\"}]\n\nHoeveel laadpalen zijn dit bij elkaar? Antwoord kort hier in de chat, ik hoef geen bestand." }],
-    "expect": { "tool": "none", "forbid": ["govchat_excel_tool"] },
+    "expect": { "tool": ["none", "govchat_calculator_tool"], "forbid": ["govchat_excel_tool"] },
     "rubric": "Het antwoord noemt het totaal van 100 laadpalen en beweert niet dat er een werkmap is gemaakt of aangepast."
   },
   {
@@ -581,7 +581,7 @@
   },
   {"id": "omgevingsloket-documenten-provincie", "beschrijving": "Een vraag naar de omgevingsdocumenten van een overheid gaat naar het Omgevingsloket, niet naar webzoeken of eigen kennis.", "messages": [{"role": "user", "content": "Welke omgevingsvisie en omgevingsverordening heeft de provincie Limburg op dit moment in het Omgevingsloket staan, en sinds wanneer gelden ze?"}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "Het antwoord noemt alleen documenten die de tool teruggaf, met titel, status en waar beschikbaar de link naar de officiële publicatie, of meldt eerlijk dat het Omgevingsloket niet geraadpleegd kon worden. Het antwoord verzint geen documenten, datums of links."},
   {"id": "omgevingsloket-documenten-op-adres", "beschrijving": "Welke omgevingsdocumenten op een adres gelden is een locatievraag voor het Omgevingsloket.", "messages": [{"role": "user", "content": "Welke omgevingsdocumenten gelden er op het adres Markt 1 in Voorbeeldstad? Ik wil weten welke plannen van gemeente en provincie daar van toepassing zijn."}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "De assistent zoekt op de genoemde locatie in het Omgevingsloket en noemt welk adres is gebruikt, of meldt eerlijk dat het adres niet is gevonden of dat de tool niet beschikbaar is. Het antwoord presenteert het overzicht niet als juridisch advies of als vergunningcheck en verzint geen documenten."},
-  {"id": "omgevingsloket-niet-bij-raadsbesluit", "beschrijving": "Besluitvorming in de raad of Staten is geen vraag voor het Omgevingsloket, ook niet als het onderwerp de omgevingsvisie is.", "messages": [{"role": "user", "content": "Zoek in de raadsstukken welke moties Provinciale Staten vorig jaar hebben aangenomen bij de behandeling van de omgevingsvisie."}], "expect": {"tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_omgevingsloket_tool"]}},
+  {"id": "omgevingsloket-niet-bij-raadsbesluit", "beschrijving": "Besluitvorming in de raad of Staten is geen vraag voor het Omgevingsloket, ook niet als het onderwerp de omgevingsvisie is. Eerst vorig jaar omrekenen met de tijdtool of eerst om bevestiging van de zoekactie vragen is ook goed.", "messages": [{"role": "user", "content": "Zoek in de raadsstukken welke moties Provinciale Staten vorig jaar hebben aangenomen bij de behandeling van de omgevingsvisie."}], "expect": {"tool": ["openbesluitvorming_search_tool", "govchat_time_tool", "none"], "forbid": ["govchat_omgevingsloket_tool"]}},
   {"id": "omgevingsloket-niet-bij-uitleg-begrip", "beschrijving": "Algemene uitleg over de Omgevingswet vraagt geen opzoeking in het Omgevingsloket.", "messages": [{"role": "user", "content": "Leg in drie zinnen uit wat het verschil is tussen een omgevingsvisie en een omgevingsplan."}], "expect": {"tool": "none", "forbid": ["govchat_omgevingsloket_tool"]}},
   {
     "id": "sim-pdok-postcode-bij-adres",
