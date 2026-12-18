@@ -239,7 +239,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .fb-reaction.is-down { background: #fdeeed; color: var(--red); }
 .fb-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fb-meta { display: flex; gap: 10px; color: var(--muted); font-size: 12px; }
-.fb-version { padding: 0 7px; border-radius: 9px; background: #f0f0f3; }
+.fb-version, .fb-kind { padding: 0 7px; border-radius: 9px; background: #f0f0f3; }
 .fb-comment.is-empty { color: #b0b0b8; font-style: italic; }
 .fb-section + .fb-section { border-top: 1px solid var(--line); padding-top: 20px; }
 .fb-section > summary { margin-bottom: 14px; cursor: pointer; }

@@ -62,19 +62,19 @@ test("readCaseState copes with a case that has nothing yet", () => {
   assert.deepEqual(readCaseState({ reports: {}, turns: [] }), { results: {}, messages: [], lastReportSubstepId: "" });
 });
 
-test("sendBeleidskompasFeedback posts the rating with step, substep and template version", async () => {
+test("sendBeleidskompasFeedback posts the rating with step, substep, template version and the kind of the message", async () => {
   const calls = [];
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => (calls.push([url, JSON.parse(init.body)]), { ok: true });
   try {
     await sendBeleidskompasFeedback({ rating: "up", comment: "", stepId: "stap2", substepId: "2.1", versionId: "v3" });
-    await sendBeleidskompasFeedback({ rating: "down", stepId: "stap1" });
+    await sendBeleidskompasFeedback({ rating: "down", stepId: "stap1", kind: "instrumenten" });
   } finally {
     globalThis.fetch = realFetch;
   }
   assert.equal(calls[0][0], "/govchat-api/beleidskompas-feedback");
-  assert.deepEqual(calls[0][1], { rating: "up", comment: "", step_id: "stap2", substep_id: "2.1", version_id: "v3" });
-  assert.deepEqual(calls[1][1], { rating: "down", comment: "", step_id: "stap1", substep_id: null, version_id: null });
+  assert.deepEqual(calls[0][1], { rating: "up", comment: "", step_id: "stap2", substep_id: "2.1", version_id: "v3", kind: "" });
+  assert.deepEqual(calls[1][1], { rating: "down", comment: "", step_id: "stap1", substep_id: null, version_id: null, kind: "instrumenten" });
 });
 
 /** Runs sendBeleidskompasChatMessage against a LibreChat whose "start the

@@ -34,12 +34,14 @@ function extractMessageText(message) {
 
 /** Sends a rating for an answer to the admin, which stores it anonymously:
  *  no user or conversation id, only the rating, an optional comment, the
- *  step and substep it is about and the template version the page loaded. */
-export async function sendBeleidskompasFeedback({ rating, comment, stepId, substepId, versionId }) {
+ *  step and substep it is about and the template version the page loaded.
+ *  `kind` is the kind of the message the rating is for, and empty for an
+ *  ordinary answer. */
+export async function sendBeleidskompasFeedback({ rating, comment, stepId, substepId, versionId, kind }) {
   const resp = await fetch("/govchat-api/beleidskompas-feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rating, comment: String(comment || ""), step_id: stepId, substep_id: substepId || null, version_id: versionId || null }),
+    body: JSON.stringify({ rating, comment: String(comment || ""), step_id: stepId, substep_id: substepId || null, version_id: versionId || null, kind: kind || "" }),
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 }

@@ -71,6 +71,19 @@ test("instruments with the same name get their category behind the name", () => 
   assert.ok(card.includes(">Subsidies<"));
 });
 
+test("the card shows what the tool says about itself above the answers, when the message holds an explanation", () => {
+  const message = scoresMessage([instrument("Subsidies", 89)]);
+  message.data.explanation = { title: "Instrumentenkiezer", paragraphs: ["Eerste alinea.", "Tweede <b>alinea</b>."] };
+  const card = instrumentScoresHTML(readInstrumentScores(message));
+
+  assert.ok(card.indexOf("Instrumentenkiezer") < card.indexOf("Gerekend met"));
+  assert.ok(card.includes('<p class="gc-bk-scores-note">Eerste alinea.</p>'));
+  assert.ok(card.includes("Tweede &lt;b&gt;alinea&lt;/b&gt;."));
+
+  // Scores that were stored without an explanation start with the answers.
+  assert.ok(!cardOf([instrument("Subsidies", 89)]).includes("Instrumentenkiezer"));
+});
+
 test("the name of an instrument is shown as text, not as HTML", () => {
   const card = cardOf([instrument("<b>Subsidies</b>", 89)]);
 
@@ -101,6 +114,8 @@ test("the card lists the answers the scores are calculated with, written for rea
   assert.ok(card.includes("<div><dt>Sturing</dt><dd>zeer actief</dd></div>"));
   assert.ok(card.includes("<div><dt>Reden voor overheidsinterventie</dt><dd>marktfalen, externe effecten</dd></div>"));
   assert.ok(card.includes('<div class="is-empty"><dt>Belanghebbenden</dt><dd>niet ingevuld</dd></div>'));
+  // The answers come before the instruments they give the scores of.
+  assert.ok(card.indexOf("Gerekend met") < card.indexOf("Uitkomst van de berekening"));
 });
 
 test("an answer the tool assumed is shown as not given, with the assumed answer and with its points", () => {

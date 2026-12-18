@@ -126,14 +126,14 @@ test('a step stores what a tool returned as a turn of its own, before the report
       continue;
     }
     const [store] = stores;
-    assert.equal(store.name, 'Uitkomst opslaan (Passende instrumenten berekenen)');
+    assert.equal(store.name, 'Uitkomst opslaan (Instrumentenkiezer)');
     assert.match(store.parameters.url, /\/turns$/);
     assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
 
     const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
-    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Passende instrumenten berekenen)');
-    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 0), store.name);
-    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 1), 'Rapport gemaakt?');
+    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Instrumentenkiezer)');
+    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 0), store.name);
+    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 1), 'Rapport gemaakt?');
     assert.equal(next(store.name), 'Rapport gemaakt?');
 
     // A failure in either node does not stop the workflow, so the report is still made.
@@ -162,16 +162,17 @@ test('the turn for the chat says in its text what the instrument score returned'
     weights: { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 },
     instruments,
   };
-  const agentReply = { intermediateSteps: [{ action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: JSON.stringify(returned) }] };
+  const agentReply = { intermediateSteps: [{ action: { tool: 'Instrumentenkiezer', toolInput: {} }, observation: JSON.stringify(returned) }] };
 
-  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Passende instrumenten berekenen)', {}, {
+  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Instrumentenkiezer)', {}, {
     'Opdracht opbouwen': { case_id: 'c1', user_id: 'u1', step_id: 'stap3', substep_id: 's1' },
     [agentNode.name]: agentReply,
   });
 
-  assert.deepEqual(turn.data, returned);
+  // The explanation of the tool goes along, for the page to show above the scores.
+  assert.deepEqual(turn.data, { ...returned, explanation: { title: 'Instrumentenkiezer', paragraphs: require('../tools/instrument-score').explanation } });
   assert.deepEqual(turn.text.split('\n'), [
-    'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
+    'Uitkomst van "Instrumentenkiezer". De gebruiker ziet deze uitkomst in de chat.',
     'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',
     'Zo zwaar telt elk antwoord mee in de score: sturing 30%, rol 24%, reden voor overheidsinterventie 22%, wettelijke basis 14%, belanghebbenden 10%.',
     'De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:',

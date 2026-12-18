@@ -78,7 +78,7 @@ function scoresAsText(output) {
 }
 
 module.exports = {
-  name: 'Passende instrumenten berekenen',
+  name: 'Instrumentenkiezer',
 
   description: [
     'Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen.',
@@ -99,6 +99,13 @@ module.exports = {
   // What the tool returned is shown in the chat, as a turn of its own of
   // this kind. The page draws the instruments from it.
   shownInChatAs: 'instrumenten',
+
+  // What the user reads about the tool above its outcome in the chat, below
+  // the name of the tool. Every text is a paragraph.
+  explanation: [
+    'De Instrumentenkiezer bepaalt op basis van de antwoorden uit de eerdere deelstappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.',
+    'De assistent beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen en doet een voorstel.',
+  ],
 
   outputAsText: scoresAsText,
 

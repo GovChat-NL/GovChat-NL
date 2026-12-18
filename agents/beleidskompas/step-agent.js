@@ -266,10 +266,12 @@ function readToolOutput(kept) {
  *  agent called it. `found` is false when the agent did not call the tool,
  *  or the tool returned an error.
  *
- *  - `tool` is `{ name, shownInChatAs, outputAsText }` from the file of the
- *    tool.
+ *  - `tool` is `{ name, shownInChatAs, explanation, outputAsText }` from the
+ *    file of the tool.
  *  - `kind` is the kind of the turn, by which the page knows how to draw it.
- *  - `data` is what the tool returned. The page draws the turn from `data`.
+ *  - `data` is what the tool returned. For a tool with an `explanation`,
+ *    `data` also has `explanation`: the name of the tool as `title` and the
+ *    explanation as `paragraphs`. The page draws the turn from `data`.
  *  - `text` is what the agents read of the turn in the conversation. A tool
  *    with `outputAsText` says in the text what it returned. */
 function buildToolOutputForChat({ assignment, agent, tool }) {
@@ -292,7 +294,7 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
     asked_from: assignment.substep_id || null,
     kind: tool.shownInChatAs,
     text: tool.outputAsText ? `${title}\n${tool.outputAsText(output)}` : title,
-    data: output,
+    data: tool.explanation ? { ...output, explanation: { title: tool.name, paragraphs: tool.explanation } } : output,
   };
 }
 
