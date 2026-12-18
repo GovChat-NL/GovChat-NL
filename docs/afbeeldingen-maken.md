@@ -56,7 +56,7 @@ Meer over bewaartermijnen staat in [retention-policy.md](retention-policy.md).
 | `N8N_LITELLM_IMAGE_BASE_URL` | `http://litellm:4000` | Adres van LiteLLM voor afbeeldingen; leeg volgt `LITELLM_URL` |
 | `N8N_LITELLM_IMAGE_API_KEY` | leeg | Sleutel voor afbeeldingen; leeg volgt `LITELLM_API_KEY` |
 | `N8N_LITELLM_IMAGE_API_VERSION` | `2024-02-01` | API-versie voor aanbieders die daarom vragen |
-| `IMAGE_JOBS_ENABLED` | `false` | Zet het venster vanuit het app-menu aan |
+| `IMAGE_JOBS_ENABLED` | `false` | Zet het venster vanuit het app-menu aan. Bij `false` biedt het app-menu de tegel niet aan |
 | `IMAGE_JOBS_WEBHOOK_URL` | `http://n8n:5678/webhook/image-generator` | Adres van de workflow die de afbeelding maakt |
 | `IMAGE_JOBS_WEBHOOK_TOKEN` | leeg | Token voor die workflow; leeg volgt `N8N_WEBHOOK_TOKEN` |
 | `IMAGE_JOBS_CONCURRENCY` | `1` | Aantal afbeeldingen dat tegelijk wordt gemaakt |
@@ -69,7 +69,7 @@ Deze instellingen staan alleen in `.env`. Ze zijn op dit moment niet aan te pass
 
 | Wat je ziet | Wat je controleert |
 |---|---|
-| Het venster meldt dat de functie niet aan staat | `IMAGE_JOBS_ENABLED` staat op `false`, of de adminservice is na de wijziging niet herstart. |
+| Het app-menu toont Afbeeldingen maken niet, of het venster meldt dat de functie niet aan staat | `IMAGE_JOBS_ENABLED` staat op `false`, of de adminservice is na de wijziging niet herstart. |
 | De aanvraag mislukt direct | Het token ontbreekt (`IMAGE_JOBS_WEBHOOK_TOKEN` en `N8N_WEBHOOK_TOKEN` zijn beide leeg), of n8n is niet bereikbaar. |
 | De aanvraag blijft lang in de rij staan | Er worden al afbeeldingen gemaakt. Verhoog `IMAGE_JOBS_CONCURRENCY` als de aanbieder dat toelaat. |
 | De assistent maakt in de chat geen afbeeldingen en zegt dat hij dat niet kan | `N8N_ENABLE_IMAGE_TOOL` staat op `false` (de standaard). De assistent krijgt de afbeeldingstool dan niet aangeboden en bewerkt ook geen bijgevoegde afbeeldingen; een bijgevoegde afbeelding wordt wel gelezen en besproken. Herstart n8n na het wijzigen van de waarde. |

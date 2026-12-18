@@ -45,7 +45,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
-| Vertaler is beschikbaar voor gebruikers | `VERTALER_ENABLED` | `true` | `true` of `false` |
+| Vertaler is beschikbaar voor gebruikers | `VERTALER_ENABLED` | `true` | `true` of `false`. Bij `false` verdwijnt de tegel meteen uit het app-menu en het startscherm |
 | Laat de orkestrator in de chat naar deze app verwijzen | `VERTALER_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
 | Talen die gebruikers kunnen kiezen | `VERTALER_LANGUAGES` | `nl,en,de,fr,es,it,pl,tr,ar,uk` | minstens twee codes uit de lijst hieronder |
 | Doeltaal die klaarstaat | `VERTALER_DEFAULT_TARGET_LANGUAGE` | `en` | een code uit de lijst |

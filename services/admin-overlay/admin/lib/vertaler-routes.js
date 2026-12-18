@@ -64,7 +64,7 @@ function registerVertalerRoutes(app, { service, requireUser, publicBaseUrl }) {
 
 // Admin panel (admin-overlay login): every setting, saved values win over the
 // environment. Registered after the cookie and JSON parsers of the admin app.
-function registerVertalerAdminRoutes(app, { settings, service, requireAdmin, isAuthenticated, sendView }) {
+function registerVertalerAdminRoutes(app, { settings, service, requireAdmin, isAuthenticated, sendView, onChange = () => {} }) {
   const api = '/api/admin/vertaler/settings';
   app.get('/vertaler-editor', requireAdmin, (req, res) => sendView(res, 'vertaler-editor.html', {}));
   app.use(api, (req, res, next) => {
@@ -80,15 +80,17 @@ function registerVertalerAdminRoutes(app, { settings, service, requireAdmin, isA
     next();
   });
   const describe = () => ({ ok: true, ...settings.describe(), state: service.state() });
+  const changed = () => { try { onChange(); } catch (error) { console.error(`[vertaler] apps.json niet gepubliceerd: ${error.message}`); } };
   app.get(api, (req, res) => {
     try { res.json(describe()); } catch (e) { res.status(503).json({ ok: false, error: { message: e.message } }); }
   });
   app.put(api, (req, res) => {
     try { settings.save(req.body?.overrides); } catch (e) { return res.status(400).json({ ok: false, error: { message: e.message } }); }
+    changed();
     res.json(describe());
   });
   app.delete(api, (req, res) => {
-    try { settings.reset(); res.json(describe()); } catch (e) { res.status(503).json({ ok: false, error: { message: e.message } }); }
+    try { settings.reset(); changed(); res.json(describe()); } catch (e) { res.status(503).json({ ok: false, error: { message: e.message } }); }
   });
 }
 
