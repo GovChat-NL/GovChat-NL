@@ -1,3 +1,19 @@
+# Fouten per soort en aanroepen van hulpmiddelen (december 2026)
+
+**Inzicht → Foutmeldingen** toont nu hoeveel fouten er waren per foutcode, over
+24 uur, 7 of 30 dagen. **Inzicht → Gebruik** toont per hulpmiddel van de
+assistent (wetten, PDOK, CBS, nieuws, grafieken, Office-documenten, datasets,
+handleiding en zo verder) hoeveel aanroepen slaagden en mislukten, met de
+foutcodes en de duur. Beide staan ook als blok op het dashboard (in de
+voorinstellingen Overzicht en Gebruik) en in het maandrapport. Een nieuw signaal
+waarschuwt als 20% of meer van de aanroepen van een hulpmiddel mislukt. Het
+paneel bewaart alleen tellingen per dag in `private/tool-calls.json`; geen
+vragen, antwoorden of gebruikers. Er is niets om te doen; de telling van
+aanroepen begint bij deze versie. Een eigen dashboard krijgt de nieuwe blokken
+niet vanzelf: voeg ze toe met *Blok toevoegen*.
+Zie [docs/referentiecodes.md](docs/referentiecodes.md) en
+[docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude

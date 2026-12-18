@@ -83,7 +83,7 @@ function costSignal({ spend, factor, now }) {
  * de fouten van de laatste zeven dagen. `spend` is null zonder kostensleutel,
  * { error } bij een storing, anders { results }.
  */
-function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, settings, now = Date.now() }) {
+function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, tools = null, settings, now = Date.now() }) {
   const lastHour = now - HOUR, lastDay = now - DAY;
   const failed = audit.filter(entry => entry.event === 'mislukte aanmelding' && time(entry) >= lastDay);
   const failedHour = failed.filter(entry => time(entry) >= lastHour).length;
@@ -148,6 +148,11 @@ function computeSignals({ audit = [], errors = [], spend = null, secrets = [], b
     const failing = apps.apps.filter(app => !app.hidden && app.tasks >= 10 && app.failureRate >= 20);
     signals.push({ id: 'apps', label: 'Mislukte taken per app (7 dagen)', group: 'Werking', value: failing.length, state: failing.length ? 'waarschuwing' : 'ok',
       detail: failing.length ? failing.map(app => `${app.label}: ${pct(app.failureRate)} van ${app.tasks} taken mislukt`).join('; ') + '.' : 'Geen app met 20% of meer mislukte taken.' });
+  }
+  if (Array.isArray(tools?.tools)) {
+    const failing = tools.tools.filter(tool => tool.calls >= 10 && tool.failureRate >= 20);
+    signals.push({ id: 'hulpmiddelen', label: 'Mislukte aanroepen per hulpmiddel (7 dagen)', group: 'Werking', value: failing.length, state: failing.length ? 'waarschuwing' : 'ok',
+      detail: failing.length ? failing.map(tool => `${tool.label}: ${pct(tool.failureRate)} van ${tool.calls} aanroepen mislukt${tool.codes[0] ? ` (vooral ${tool.codes[0].code})` : ''}`).join('; ') + '.' : `${tools.calls} aanroepen, geen hulpmiddel met 20% of meer mislukt.` });
   }
   if (backup) signals.push({ id: 'backup', label: 'Back-up', group: 'Werking', state: backup.state === 'storing' ? 'ernstig' : backup.state === 'onbekend' ? 'onbekend' : 'ok', detail: backup.detail });
   return signals;

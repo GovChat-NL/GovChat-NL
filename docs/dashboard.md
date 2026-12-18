@@ -12,6 +12,7 @@ Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signa
 |---|---|---|---|
 | Algemeen | Wat vraagt aandacht | Signalen, controles en sleutels die niet in orde zijn, het ernstigste eerst | Signalering, Beveiliging |
 | Algemeen | Signalen | Alle signalen met hun uitkomst | Signalering |
+| Algemeen | Fouten per soort | Fouten per foutcode in 7 dagen, de meest voorkomende eerst, en het aantal per dag | Foutmeldingen |
 | Cybersecurity | Aanmeldingen op het beheerpaneel | Gelukt en mislukt per dag, week en maand, mislukte pogingen per uur | Beveiliging |
 | Cybersecurity | Adressen met mislukte pogingen | De adressen met de meeste mislukte aanmeldingen in 7 dagen, met de plaats | Beveiliging |
 | Cybersecurity | Plaatsen van bezoek en aanmeldingen | Aantallen per laag van de kaart en de plaatsen met de meeste (alleen als de kaart aan staat) | Beveiliging |
@@ -24,6 +25,7 @@ Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signa
 | Gebruik | Bereik | Actieve gebruikers deze en vorige maand, en het deel van de doelgroep | Gebruik |
 | Gebruik | Gebruik per maand | Gebruikers, gesprekken en vragen per maand | Gebruik |
 | Gebruik | Apps buiten de chat | Taken, mislukte taken en duur per app over 30 dagen | Gebruik |
+| Gebruik | Hulpmiddelen van de assistent | Geslaagde en mislukte aanroepen per hulpmiddel in 7 dagen, met de vaakste foutcode | Gebruik |
 | Gebruik | Apps en hulpmiddelen in de chat | Gebruikers deze maand per app en hulpmiddel | Gebruik |
 | Gebruik | Responstijd per model | Mediane tijd tot het antwoord, met een waarschuwing als een model trager wordt | Gebruik |
 | Gebruik | Uploads | Geüploade bestanden per week en per soort | Gebruik |
@@ -39,9 +41,9 @@ De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCH
 
 | Voorinstelling | Blokken |
 |---|---|
-| Overzicht (standaard) | Wat vraagt aandacht, bereik, kosten, budget, apps buiten de chat, responstijd, aanmeldingen, sleutels |
+| Overzicht (standaard) | Wat vraagt aandacht, bereik, kosten, budget, fouten per soort, hulpmiddelen van de assistent, apps buiten de chat, responstijd, aanmeldingen, sleutels |
 | Cybersecurity | Wat vraagt aandacht, aanmeldingen, adressen, plaatsen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
-| Gebruik | Bereik, gebruik per maand, apps en hulpmiddelen in de chat, apps buiten de chat, responstijd, uploads, waardering |
+| Gebruik | Bereik, gebruik per maand, apps en hulpmiddelen in de chat, hulpmiddelen van de assistent, apps buiten de chat, responstijd, uploads, waardering |
 | Kosten | Kosten deze maand, budget, bereik, kosten per model, kosten per maand |
 
 ## Zelf inrichten
@@ -88,7 +90,7 @@ Kies **Maandrapport** op het dashboard of in het menu. Het rapport toont standaa
 Het rapport bevat:
 
 - **Gebruik en kosten** van die maand: actieve gebruikers, gesprekken, vragen en kosten, met de verandering ten opzichte van de maand ervoor, de kosten per gebruiker, het budget, en tabellen per model en per app en hulpmiddel in de chat.
-- **Kwaliteit, laatste weken**: apps buiten de chat (30 dagen), responstijd per model, uploads en waardering. Deze cijfers zijn niet per kalendermaand beschikbaar; het rapport zegt dat erbij.
+- **Kwaliteit, laatste weken**: apps buiten de chat en hulpmiddelen van de assistent (30 dagen, met geslaagde en mislukte aanroepen), fouten per soort (30 dagen), responstijd per model, uploads en waardering. Deze cijfers zijn niet per kalendermaand beschikbaar; het rapport zegt dat erbij.
 - **Beveiliging**: aanmeldingen in de laatste 30 dagen, de controle van de instellingen op de dag van het rapport, gevoelige wijzigingen en meldingen in die maand, sleutels en open signalen.
 
 Het rapport staat niet op de server; het wordt in je browser gemaakt uit dezelfde gegevens als het dashboard. Bewaar de PDF volgens de regels van je organisatie: er staan namen van beheerders in (bij gevoelige wijzigingen), net als op de pagina Beveiliging.

@@ -115,6 +115,8 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const num = new Intl.NumberFormat("nl-NL");
+  // Lange foutcodes mogen in een smal blok na een liggend streepje afbreken.
+  const breakable = code => String(code).replace(/_/g, "_\u200b");
   const dec = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
   const money = v => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v);
   const dateTime = v => v ? new Date(v).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
@@ -140,6 +142,7 @@
   const SOURCES = {
     security: "api/admin/security", kaart: "api/admin/security/kaart", alerts: "api/admin/alerts?aantal=20",
     usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback",
+    fouten: "api/admin/error-references/soorten?dagen=7", hulpmiddelen: "api/admin/insights/usage/hulpmiddelen?dagen=7",
   };
   let cache = {};
   const source = name => (cache[name] ||= api(SOURCES[name]));
@@ -185,6 +188,19 @@
     async signalen(body) {
       const data = await source("alerts");
       body.append(items([...data.signals].sort((a, b) => (RANK[a.state] ?? 9) - (RANK[b.state] ?? 9)).map(s => [s.state, s.label, s.state === "ok" ? "" : s.detail])));
+    },
+    async fouten(body) {
+      const data = await source("fouten");
+      if (!data.kinds.length) return body.append(empty("Geen fouten in de laatste 7 dagen."));
+      body.append(kpis([[num.format(data.total), "fouten, 7 dagen", data.total ? "" : "goed"], [num.format(data.kinds.length), data.kinds.length === 1 ? "soort" : "soorten"]]));
+      body.append(table([["Soort"], ["Aantal", "num"], ["Waar"]], data.kinds.slice(0, 8).map(k => [[k.label === k.key || k.key.startsWith("HTTP ") ? k.label : `${k.label} (${breakable(k.key)})`], [num.format(k.count), "num"], [k.parts.slice(0, 2).map(p => p.part.charAt(0).toUpperCase() + p.part.slice(1)).join(", ")]]), "Fouten per soort"));
+      body.append(bars(data.perDay, "Fouten per dag, laatste 7 dagen"));
+    },
+    async hulpmiddelen(body) {
+      const data = await source("hulpmiddelen");
+      if (!data.calls) return body.append(empty("Geen aanroepen van hulpmiddelen in de laatste 7 dagen."));
+      body.append(kpis([[num.format(data.calls), "aanroepen, 7 dagen"], [num.format(data.succeeded), "geslaagd", "goed"], [num.format(data.failed) + " (" + dec.format(data.failureRate) + "%)", "mislukt", data.failureRate >= 20 ? "alarm" : ""]]));
+      body.append(table([["Hulpmiddel"], ["Aanroepen", "num"], ["Mislukt", "num"], ["Vaakste fout"]], data.tools.slice(0, 8).map(t => [[t.label], [num.format(t.calls), "num"], [t.failed ? `${num.format(t.failed)} (${dec.format(t.failureRate)}%)` : "0", "num"], [t.codes[0] ? breakable(t.codes[0].code) : "–"]]), "Hulpmiddelen van de assistent"));
     },
     async aanmeldingen(body) {
       const { logins } = await source("security");

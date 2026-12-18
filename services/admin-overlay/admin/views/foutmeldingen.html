@@ -33,6 +33,14 @@
   .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
   .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
   .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .tabs { display: flex; gap: .4rem; flex-wrap: wrap; margin-top: .5rem; }
+  .tabs button { border: 1.5px solid #cbd5e1; background: #fff; border-radius: 999px; padding: .3rem .85rem; font-size: .8rem; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: #1a365d; border-color: #1a365d; color: #fff; }
+  #kinds-card button.code { text-align: left; }
+  .kind-code { display: block; font-size: .74rem; color: #64748b; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  .spark { display: block; width: 120px; height: 22px; } .spark rect { fill: #b91c1c; } .spark line { stroke: #e2e8f0; }
   .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
 </style>
 </head>
@@ -48,9 +56,22 @@
     </form>
     <div class="result" id="result" aria-live="polite"></div>
   </section>
+  <section class="card" id="kinds-card">
+    <h2>Fouten per soort</h2>
+    <p class="muted">Hoe vaak elke fout voorkwam, per foutcode. Een fout zonder code staat onder de status die de server gaf. Klik op een soort om de laatste fouten van die soort te zien.</p>
+    <div class="tabs" id="kinds-days" role="group" aria-label="Periode"></div>
+    <p class="muted" id="kinds-total" aria-live="polite"></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Fouten per soort">
+    <table>
+      <thead><tr><th>Soort</th><th class="num">Aantal</th><th class="wide">Waar</th><th>Per dag</th><th class="wide">Laatste</th></tr></thead>
+      <tbody id="kinds"><tr><td colspan="5" class="muted">Laden…</td></tr></tbody>
+    </table>
+    </div>
+  </section>
   <section class="card">
     <h2>Laatste fouten</h2>
     <p class="muted">De meest recente fouten die GovChat Admin heeft vastgelegd. Klik op een code om hem op te zoeken.</p>
+    <p class="actions" id="recent-filter" hidden><span id="recent-filter-text"></span><button class="btn btn-secondary btn-small" type="button" id="recent-all">Alle fouten tonen</button></p>
     <div class="table-wrap" tabindex="0" role="region" aria-label="Laatste fouten">
     <table>
       <thead><tr><th>Tijdstip</th><th>Code</th><th>Onderdeel</th><th class="wide">Wat</th><th>Uitkomst</th></tr></thead>
@@ -120,23 +141,30 @@
       showResult(data);
     } catch { box.textContent = "Zoeken is niet gelukt. Probeer het opnieuw."; }
   }
+  let recentEntries = [];
+  const kindOf = entry => entry.code || (Number.isInteger(entry.status) ? "HTTP " + entry.status : "Onbekend");
+  function renderRecent(filter) {
+    const rows = $("rows"); rows.textContent = "";
+    const list = filter ? recentEntries.filter(entry => kindOf(entry) === filter) : recentEntries;
+    $("recent-filter").hidden = !filter;
+    if (filter) $("recent-filter-text").textContent = `Alleen ${filter}: ${list.length} van de laatste ${recentEntries.length} fouten.`;
+    if (!list.length) { const tr = el("tr"); const td = el("td", { className: "muted", colSpan: 5 }, filter ? "Geen van de laatste fouten is van deze soort." : "Nog geen fouten vastgelegd."); tr.append(td); rows.append(tr); return; }
+    for (const entry of list) {
+      const tr = el("tr");
+      const code = el("td"); const button = el("button", { type: "button", className: "code mono" }, entry.reference);
+      button.addEventListener("click", () => { $("code").value = entry.reference; search(entry.reference); $("code").focus(); });
+      code.append(button);
+      tr.append(el("td", {}, fmt.format(new Date(entry.at))), code, el("td", {}, PARTS[entry.part] || entry.part), el("td", { className: entry.source === "server" ? "wide mono" : "wide" }, what(entry)), el("td", {}, outcome(entry)));
+      rows.append(tr);
+    }
+  }
   async function loadRecent() {
-    const rows = $("rows");
     try {
-      const response = await fetch(API + "?limit=50", { cache: "no-store" });
+      const response = await fetch(API + "?limit=200", { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
-      const entries = (await response.json()).entries || [];
-      rows.textContent = "";
-      if (!entries.length) { const tr = el("tr"); const td = el("td", { className: "muted", colSpan: 5 }, "Nog geen fouten vastgelegd."); tr.append(td); rows.append(tr); return; }
-      for (const entry of entries) {
-        const tr = el("tr");
-        const code = el("td"); const button = el("button", { type: "button", className: "code mono" }, entry.reference);
-        button.addEventListener("click", () => { $("code").value = entry.reference; search(entry.reference); $("code").focus(); });
-        code.append(button);
-        tr.append(el("td", {}, fmt.format(new Date(entry.at))), code, el("td", {}, PARTS[entry.part] || entry.part), el("td", { className: entry.source === "server" ? "wide mono" : "wide" }, what(entry)), el("td", {}, outcome(entry)));
-        rows.append(tr);
-      }
-    } catch { rows.textContent = ""; const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "De lijst kon niet worden geladen.")); rows.append(tr); }
+      recentEntries = (await response.json()).entries || [];
+      renderRecent("");
+    } catch { const rows = $("rows"); rows.textContent = ""; const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "De lijst kon niet worden geladen.")); rows.append(tr); }
   }
   function renderSettings() {
     const box = $("fields"); box.textContent = "";
@@ -183,6 +211,46 @@
   const initial = new URLSearchParams(location.search).get("code");
   if (initial) { $("code").value = initial; search(initial); }
   loadRecent();
+  // Fouten per soort
+  let kindDays = 7;
+  function spark(values, label) {
+    const ns = "http://www.w3.org/2000/svg", w = 120, h = 22, step = w / Math.max(1, values.length), max = Math.max(1, ...values);
+    const s = document.createElementNS(ns, "svg"); s.setAttribute("viewBox", `0 0 ${w} ${h}`); s.setAttribute("class", "spark"); s.setAttribute("role", "img"); s.setAttribute("aria-label", label);
+    const base = document.createElementNS(ns, "line"); Object.entries({ x1: 0, x2: w, y1: h - .5, y2: h - .5 }).forEach(([k, v]) => base.setAttribute(k, v)); s.append(base);
+    values.forEach((v, i) => { if (!v) return; const r = document.createElementNS(ns, "rect"), bh = Math.max(2, v / max * (h - 2)); Object.entries({ x: i * step + .5, y: h - bh, width: Math.max(1, step - 1), height: bh }).forEach(([k, val]) => r.setAttribute(k, val)); s.append(r); });
+    return s;
+  }
+  function kindTabs() {
+    const box = $("kinds-days"); box.textContent = "";
+    for (const [days, label] of [[1, "24 uur"], [7, "7 dagen"], [30, "30 dagen"]]) {
+      const b = el("button", { type: "button" }, label); b.setAttribute("aria-pressed", String(days === kindDays));
+      b.addEventListener("click", () => { kindDays = days; kindTabs(); loadKinds(); }); box.append(b);
+    }
+  }
+  async function loadKinds() {
+    const rows = $("kinds");
+    try {
+      const response = await fetch(API + "/soorten?dagen=" + kindDays, { cache: "no-store" });
+      if (!response.ok) throw new Error(String(response.status));
+      const data = await response.json();
+      rows.textContent = "";
+      $("kinds-total").textContent = data.total ? `${data.total} ${data.total === 1 ? "fout" : "fouten"} in ${data.kinds.length} ${data.kinds.length === 1 ? "soort" : "soorten"}.` : "";
+      if (!data.kinds.length) { const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "Geen fouten in deze periode.")); rows.append(tr); return; }
+      for (const kind of data.kinds) {
+        const tr = el("tr"), name = el("td");
+        const button = el("button", { type: "button", className: "code" }, kind.label);
+        button.addEventListener("click", () => filterRecent(kind.key));
+        name.append(button); if (kind.label !== kind.key) name.append(el("span", { className: "kind-code mono" }, kind.key));
+        const perDay = el("td"); perDay.append(spark(kind.series, `${kind.label} per dag`));
+        tr.append(name, el("td", { className: "num" }, String(kind.count)), el("td", { className: "wide" }, kind.parts.map(p => `${PARTS[p.part] || p.part} (${p.count})`).join(", ")), perDay, el("td", { className: "wide" }, fmt.format(new Date(kind.last))));
+        rows.append(tr);
+      }
+    } catch { rows.textContent = ""; const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "Het overzicht kon niet worden geladen.")); rows.append(tr); }
+  }
+  function filterRecent(key) { renderRecent(key); $("rows").closest("section").scrollIntoView({ behavior: "smooth", block: "start" }); }
+  $("recent-all").addEventListener("click", () => renderRecent(""));
+  kindTabs();
+  loadKinds();
   loadSettings();
 })();
 </script>

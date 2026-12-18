@@ -412,7 +412,7 @@
       "groep": "Inzicht",
       "wat": "Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en hulpmiddel, en tokens en geschatte kosten per model uit LiteLLM, te downloaden als CSV. Daarnaast adoptie, kosten per actieve gebruiker en het maandbudget, het gebruik van de apps buiten de chat (taken, mislukt, duur), de responstijd per model met een waarschuwing als een model trager wordt, en uploads per week en soort. Alleen totalen, zonder gespreksinhoud.",
       "documenten": ["docs/inzicht-gebruik.md"],
-      "bestanden": ["private/insights-settings.json", "private/app-usage.json"],
+      "bestanden": ["private/insights-settings.json", "private/app-usage.json", "private/tool-calls.json"],
       "omgevingsvariabelen": ["GOVCHAT_USAGE_INSIGHTS_ENABLED", "GOVCHAT_USAGE_INSIGHTS_MONTHS", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_USAGE_SLOW_FACTOR", "GOVCHAT_USAGE_TARGET_USERS", "GOVCHAT_USAGE_MONTHLY_BUDGET"],
       "alleenEnv": [
         {

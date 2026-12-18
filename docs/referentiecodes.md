@@ -24,7 +24,13 @@ Open **Inzicht → Foutmeldingen** en vul de code in. Hoofdletters, spaties en s
 - in welk onderdeel (chat, Vertaler, Versimpelaar, Anonimiseren, Transcriptie, Beleidskompas);
 - welk verzoek het was, met de status en de foutcode van de server (bijvoorbeeld `503 · MODEL_UNAVAILABLE`), en hoe lang het duurde.
 
-Onder de zoekvelden staan de laatste vijftig fouten. Klik op een code om hem op te zoeken.
+Daaronder staat **Fouten per soort**: hoeveel fouten er waren per foutcode, over de laatste 24 uur, 7 of 30 dagen. Per soort zie je een korte uitleg, in welke onderdelen de fout optrad, het verloop per dag en wanneer hij het laatst voorkwam. Een fout zonder foutcode staat bij zijn HTTP-status, bijvoorbeeld *HTTP 502*. Klik op een soort om onder *Laatste fouten* alleen die fouten te zien; met **Alle fouten tonen** zie je weer alles.
+
+![Het blok Fouten per soort met het aantal fouten per foutcode, de onderdelen en het verloop per dag](img/fouten-per-soort.png)
+
+Onder de zoekvelden staan de laatste fouten. Klik op een code om hem op te zoeken.
+
+Het aantal fouten per soort staat ook als blok op het [dashboard](dashboard.md) en in het maandrapport.
 
 GovChat Admin legt vast:
 

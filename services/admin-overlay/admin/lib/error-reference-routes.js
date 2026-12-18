@@ -3,6 +3,7 @@
 // chat een fout met zijn code meldt. Geregistreerd na de cookie- en JSON-parsers.
 const { rateLimit } = require('express-rate-limit');
 const { PARTS, normalizeReference } = require('./error-references');
+const { summarizeErrors } = require('./error-kinds');
 
 function sameOrigin(req) {
   const origin = req.get('origin'), site = req.get('sec-fetch-site');
@@ -31,6 +32,12 @@ function registerErrorReferenceRoutes(app, { references, requireAdmin, isAuthent
       return res.json({ ok: true, reference, entries: references.find(reference), command: `make referentie CODE=${reference}` });
     }
     res.json({ ok: true, entries: references.recent(req.query.limit) });
+  });
+  // Fouten per soort (foutcode, of de status als er geen code is) over 1, 7 of 30 dagen.
+  app.get(`${api}/soorten`, (req, res) => {
+    const days = [1, 7, 30].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 7;
+    const now = Date.now();
+    res.json({ ok: true, ...summarizeErrors(references.since(now - (days + 1) * 86_400_000), { days, now }), generatedAt: new Date(now).toISOString() });
   });
   app.get(`${api}/settings`, (req, res) => {
     try { res.json({ ok: true, ...references.describe() }); } catch (e) { res.status(503).json({ ok: false, error: { message: e.message } }); }

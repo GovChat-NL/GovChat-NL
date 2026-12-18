@@ -30,6 +30,7 @@ Het paneel berekent de signalen elke vijf minuten. Gebeurtenissen uit het [wijzi
 | Maandbudget | [Inzicht → Gebruik](inzicht-gebruik.md) | Verwachte kosten boven het budget (info vanaf 80%) |
 | Responstijd van de modellen | Inzicht → Gebruik | Mediaan deze week 150% van de vier weken ervoor |
 | Mislukte taken per app | Inzicht → Gebruik | 20% of meer van minstens 10 taken in 7 dagen |
+| Mislukte aanroepen per hulpmiddel | Inzicht → Gebruik (hulpmiddelen van de assistent) | 20% of meer van minstens 10 aanroepen in 7 dagen |
 
 Een grens op 0 zet dat signaal uit.
 

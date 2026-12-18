@@ -18,7 +18,7 @@ function sameOrigin(req) {
   return allowed && (!site || ['same-origin', 'none'].includes(site));
 }
 
-function registerUsageInsightsRoutes(app, { insights, quality = null, appUsage = null, settings, configured, costsConfigured, requireAdmin, isAuthenticated, sendView }) {
+function registerUsageInsightsRoutes(app, { insights, quality = null, appUsage = null, toolCalls = null, settings, configured, costsConfigured, requireAdmin, isAuthenticated, sendView }) {
   const api = '/api/admin/insights/usage';
   app.get('/gebruik', requireAdmin, (req, res) => sendView(res, 'gebruik.html', {}));
   app.use(api, (req, res, next) => {
@@ -52,6 +52,13 @@ function registerUsageInsightsRoutes(app, { insights, quality = null, appUsage =
     if (!values.usageEnabled) return failed(res, Object.assign(new Error('uit'), { code: 'DISABLED' }));
     const days = [7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 30;
     res.json({ ok: true, ...appUsage.summary({ days, minGroup: values.minGroup }) });
+  });
+  // Hulpmiddelen van de assistent: aanroepen die via het beheerpaneel lopen, geslaagd en mislukt per foutcode.
+  app.get(`${api}/hulpmiddelen`, (req, res) => {
+    if (!toolCalls) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
+    if (!settings.values().usageEnabled) return failed(res, Object.assign(new Error('uit'), { code: 'DISABLED' }));
+    const days = [7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 30;
+    res.json({ ok: true, ...toolCalls.summary({ days }) });
   });
   app.get(`${api}/export.csv`, async (req, res) => {
     const month = req.query.month === undefined ? '' : String(req.query.month);
