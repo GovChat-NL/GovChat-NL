@@ -125,6 +125,9 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     const isOverview = state.view === "overview";
     overviewEl.hidden = !isOverview;
     workspaceEl.hidden = isOverview;
+    // In the workspace the head bar is the top row of the left panel, so the
+    // other panels get the full height.
+    (isOverview ? overviewEl.parentElement : requireElement("gc-bk-stepper")).prepend(requireElement("gc-bk-head"));
     viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
     if (isOverview) loadCases();
