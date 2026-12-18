@@ -4,6 +4,7 @@
 const { rateLimit } = require('express-rate-limit');
 const { PARTS, normalizeReference } = require('./error-references');
 const { summarizeErrors } = require('./error-kinds');
+const { periodFromQuery } = require('./period');
 
 function sameOrigin(req) {
   const origin = req.get('origin'), site = req.get('sec-fetch-site');
@@ -35,9 +36,13 @@ function registerErrorReferenceRoutes(app, { references, requireAdmin, isAuthent
   });
   // Fouten per soort (foutcode, of de status als er geen code is) over 1, 7 of 30 dagen.
   app.get(`${api}/soorten`, (req, res) => {
-    const days = [1, 7, 30].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 7;
     const now = Date.now();
-    res.json({ ok: true, ...summarizeErrors(references.since(now - (days + 1) * 86_400_000), { days, now }), generatedAt: new Date(now).toISOString() });
+    let period;
+    try { period = periodFromQuery(req.query, { now, allowed: [1, 7, 30, 90], fallback: 7, maxDays: 90 }); } catch (error) { return res.status(400).json({ ok: false, error: { code: error.code, message: error.message } }); }
+    // Het register bewaart fouten hooguit 90 dagen; ophalen vanaf het begin van de vorige periode.
+    const entries = references.since(Date.parse(`${period.previous[0]}T00:00:00Z`) - 86_400_000);
+    const before = summarizeErrors(entries, { dayKeys: period.previous });
+    res.json({ ok: true, ...summarizeErrors(entries, { dayKeys: period.days }), period: { from: period.from, to: period.to, custom: period.custom }, previous: { total: before.total }, retentionDays: references.values().retentionDays, generatedAt: new Date(now).toISOString() });
   });
   app.get(`${api}/settings`, (req, res) => {
     try { res.json({ ok: true, ...references.describe() }); } catch (e) { res.status(503).json({ ok: false, error: { message: e.message } }); }

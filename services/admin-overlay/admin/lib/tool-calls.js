@@ -111,11 +111,11 @@ function createToolCalls({ dataDir, now = () => Date.now(), saveDelayMs = 30_000
     if (removed) schedule();
   }
 
-  /** Overzicht van de laatste `days` dagen per hulpmiddel, het meest gebruikte eerst. */
-  function summary({ days = 30 } = {}) {
+  /** Overzicht van de laatste `days` dagen (of de dagen in `dayKeys`) per hulpmiddel, het meest gebruikte eerst. */
+  function summary({ days = 30, dayKeys = null } = {}) {
     const all = load().days;
     const at = now();
-    const wanted = Array.from({ length: days }, (_, index) => dayKey(at - (days - 1 - index) * DAY));
+    const wanted = Array.isArray(dayKeys) ? dayKeys : Array.from({ length: days }, (_, index) => dayKey(at - (days - 1 - index) * DAY));
     const keys = new Set();
     for (const day of wanted) for (const key of Object.keys(all[day] || {})) keys.add(key);
     const tools = [...keys].map(key => {

@@ -156,6 +156,17 @@ test("a real server counts tool calls and shows them and the error kinds to an a
   assert.equal(kinds.days.length, 30);
   assert.ok(Array.isArray(kinds.kinds));
   assert.equal((await fetch(base + "/api/admin/error-references/soorten")).status, 401);
+
+  const custom = await (await fetch(base + "/api/admin/insights/usage/hulpmiddelen?van=2026-01-01&tot=2026-01-03", { headers })).json();
+  assert.deepEqual([custom.calls, custom.days.length, custom.period.custom, custom.previous.calls], [0, 3, true, 0]);
+  const wrong = await fetch(base + "/api/admin/error-references/soorten?van=2026-01-05&tot=2026-01-01", { headers });
+  assert.equal(wrong.status, 400);
+  assert.equal((await wrong.json()).error.code, "INVALID_PERIOD");
+  const timeline = await (await fetch(base + "/api/admin/dashboard/tijdlijn?dagen=30", { headers })).json();
+  assert.equal(timeline.days.length, 30);
+  assert.equal(timeline.calls.reduce((a, b) => a + b, 0), 3, "de aanroepen van vandaag staan op de tijdlijn");
+  assert.equal(timeline.errors.length, 30);
+  assert.equal((await fetch(base + "/api/admin/dashboard/tijdlijn")).status, 401);
 });
 
 test("the pages with the new cards have no duplicate ids", () => {
@@ -164,4 +175,30 @@ test("the pages with the new cards have no duplicate ids", () => {
     const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [], view);
   }
+});
+
+test("a period is a number of days up to today or a valid custom range, with an equally long previous period", () => {
+  const { periodFromQuery } = require(path.join(lib, "period"));
+  const now = Date.parse("2026-12-18T12:00:00Z");
+  const week = periodFromQuery({ dagen: "7" }, { now });
+  assert.deepEqual([week.from, week.to, week.days.length, week.previous[0], week.previous.at(-1)], ["2026-12-12", "2026-12-18", 7, "2026-12-05", "2026-12-11"]);
+  assert.equal(periodFromQuery({ dagen: "13" }, { now, fallback: 30 }).days.length, 30, "onbekend aantal dagen valt terug");
+  const custom = periodFromQuery({ van: "2026-11-30", tot: "2026-12-02" }, { now });
+  assert.deepEqual([custom.days, custom.previous, custom.custom], [["2026-11-30", "2026-12-01", "2026-12-02"], ["2026-11-27", "2026-11-28", "2026-11-29"], true]);
+  for (const [query, message] of [[{ van: "2026-12-05", tot: "2026-12-01" }, /na de einddatum/], [{ van: "2026-12-01", tot: "2026-12-30" }, /toekomst/], [{ van: "2026-02-30", tot: "2026-03-01" }, /JJJJ-MM-DD/], [{ van: "2025-01-01", tot: "2026-12-01" }, /hooguit 400/], [{ van: "2026-12-01" }, /JJJJ-MM-DD/]]) {
+    assert.throws(() => periodFromQuery(query, { now }), (error) => error.code === "INVALID_PERIOD" && message.test(error.message));
+  }
+});
+
+test("tool calls and errors follow a custom period and report the previous period", (t) => {
+  const dir = tempDir(t);
+  let now = Date.parse("2026-12-10T10:00:00Z");
+  const calls = createToolCalls({ dataDir: dir, now: () => now });
+  calls.record({ tool: "pdok", ok: false, code: "SOURCE_UNAVAILABLE" });
+  now = Date.parse("2026-12-03T10:00:00Z"); calls.record({ tool: "pdok", ok: true });
+  const summary = calls.summary({ dayKeys: ["2026-12-09", "2026-12-10"] });
+  assert.deepEqual([summary.calls, summary.failed, summary.days], [1, 1, ["2026-12-09", "2026-12-10"]]);
+  assert.equal(calls.summary({ dayKeys: ["2026-12-03"] }).calls, 1);
+  const errors = summarizeErrors([{ at: "2026-12-09T08:00:00Z", code: "TIMEOUT" }, { at: "2026-12-01T08:00:00Z", code: "TIMEOUT" }], { dayKeys: ["2026-12-08", "2026-12-09"] });
+  assert.deepEqual([errors.total, errors.perDay], [1, [0, 1]]);
 });

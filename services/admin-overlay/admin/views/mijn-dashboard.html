@@ -20,6 +20,28 @@
   .views button:hover { color: var(--d-ink); background: rgba(255,255,255,.55); }
   @media (max-width: 700px) { .views { flex-wrap: nowrap; overflow-x: auto; width: auto; } .views button { flex: none; } .items li { grid-template-columns: minmax(0, 1fr); gap: .35rem; } .items li > div:first-child { order: -1; } }
   .views button[aria-pressed="true"] { background: #fff; color: var(--d-ink); box-shadow: 0 1px 2px rgba(15,34,56,.1), 0 1px 6px rgba(15,34,56,.06); }
+  .periodbar { margin-top: 1rem; background: #fff; border: 1px solid var(--d-line); border-radius: 16px; padding: .8rem 1rem .9rem; box-shadow: 0 1px 2px rgba(15,34,56,.04); }
+  .periodbar .top { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
+  .periodbar .seg { background: #eef2f6; flex-wrap: wrap; max-width: 100%; }
+  .periodbar .seg button { font-size: .8rem; padding: .35rem .7rem; }
+  .period-label { font-size: .84rem; color: var(--d-ink); font-weight: 600; }
+  .period-label small { display: block; font-weight: 400; color: var(--d-muted); font-size: .76rem; }
+  .period-custom { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-left: auto; }
+  .period-custom label { font-size: .72rem; font-weight: 600; color: var(--d-muted); display: grid; gap: .15rem; }
+  .period-custom input { width: auto; margin: 0; padding: .3rem .45rem; font-size: .82rem; }
+  .timeline { position: relative; margin-top: .75rem; touch-action: none; user-select: none; }
+  .timeline svg { display: block; width: 100%; height: 64px; cursor: crosshair; }
+  .timeline .calls { fill: #c9d8f8; } .timeline .errs { fill: #e46f6d; }
+  .timeline .sel { fill: rgba(37,99,235,.10); stroke: var(--d-accent); stroke-width: 1.5; }
+  .timeline .handle { fill: var(--d-accent); }
+  .timeline .axis { display: flex; justify-content: space-between; font-size: .7rem; color: var(--d-muted); margin-top: .2rem; }
+  .timeline .hint { font-size: .72rem; color: var(--d-muted); }
+  .tag { font-size: .68rem; font-weight: 700; padding: .12rem .45rem; border-radius: 6px; background: #f1f5f9; color: #56657a; white-space: nowrap; }
+  .tag.live { background: #e8f0fe; color: #1d4ed8; }
+  .barlist a.name { text-decoration: none; } .barlist a.name:hover { color: var(--d-accent); text-decoration: underline; }
+  body.presenting { padding-left: 0; }
+  body.presenting .admin-side, body.presenting .admin-skip, body.presenting details.settings, body.presenting #edit, body.presenting .views { display: none !important; }
+  body.presenting .dash-page { max-width: none; }
   .view-note { font-size: .8rem; color: var(--d-muted); margin-top: .5rem; min-height: 1.2em; }
   .dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1.1rem; margin-top: .9rem; align-items: start; }
   .block { grid-column: span 3; background: #fff; border: 1px solid var(--d-line); border-radius: 16px; padding: 1.1rem 1.2rem 1.2rem; min-width: 0; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(15,34,56,.04), 0 6px 20px -8px rgba(15,34,56,.08); transition: box-shadow .15s, transform .15s; }
@@ -45,11 +67,12 @@
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: .6rem; }
   .kpi { background: var(--d-soft); border-radius: 12px; padding: .7rem .85rem; min-width: 0; }
   .kpi .label { font-size: .75rem; color: var(--d-muted); font-weight: 500; }
-  .kpi .value { font-size: 1.6rem; line-height: 1.15; font-weight: 700; color: var(--d-ink); letter-spacing: -.02em; margin-top: .15rem; }
+  .kpi .value { font-size: clamp(1.25rem, 1.9vw, 1.6rem); line-height: 1.15; font-weight: 700; color: var(--d-ink); letter-spacing: -.02em; margin-top: .15rem; overflow-wrap: normal; word-break: normal; }
   .kpi .note { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; font-weight: 600; margin-top: .3rem; color: var(--d-muted); }
   .kpi.alarm .note { color: var(--d-bad); } .kpi.goed .note { color: var(--d-good); }
   .kpi .note::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
   .kpi:not(.alarm):not(.goed) .note::before { display: none; }
+  .kpi .note.up, .kpi .note.down { font-weight: 600; } .kpi .note.worse { color: var(--d-bad); } .kpi .note.better { color: var(--d-good); }
   /* Lijsten met balken */
   .barlist { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .7rem; }
   .barlist li { min-width: 0; }
@@ -165,12 +188,26 @@
     </div>
     <div class="head-actions">
       <button class="btn btn-secondary icon-btn" type="button" id="refresh" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="btn btn-secondary" type="button" id="present" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Presenteren</span></button>
       <button class="btn btn-secondary" type="button" id="edit" aria-expanded="false" aria-controls="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Aanpassen</button>
       <a class="btn btn-primary" href="maandrapport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>Maandrapport</a>
     </div>
   </header>
   <div class="views" id="views" role="group" aria-label="Weergave"></div>
   <p class="view-note" id="view-note" aria-live="polite"></p>
+  <section class="periodbar" id="periodbar" aria-labelledby="period-title">
+    <h2 class="sr-only" id="period-title">Periode</h2>
+    <div class="top">
+      <span class="seg" id="periods" role="group" aria-label="Periode kiezen"></span>
+      <span class="period-label" id="period-label" aria-live="polite"></span>
+      <form class="period-custom" id="period-custom" novalidate>
+        <label>Van<input type="date" id="from" required></label>
+        <label>Tot en met<input type="date" id="to" required></label>
+        <button class="btn btn-secondary btn-small" type="submit">Toepassen</button>
+      </form>
+    </div>
+    <div class="timeline" id="timeline"></div>
+  </section>
 
   <section class="editbar" id="editor" hidden aria-labelledby="editor-title">
     <div class="top">
@@ -235,15 +272,120 @@
   const SOURCES = {
     security: "api/admin/security", kaart: "api/admin/security/kaart", alerts: "api/admin/alerts?aantal=20",
     usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback",
-    fouten: "api/admin/error-references/soorten?dagen=7", hulpmiddelen: "api/admin/insights/usage/hulpmiddelen?dagen=7",
+    // Deze drie volgen de gekozen periode.
+    fouten: () => "api/admin/error-references/soorten?" + periodQuery(), hulpmiddelen: () => "api/admin/insights/usage/hulpmiddelen?" + periodQuery(), appsPeriode: () => "api/admin/insights/usage/apps?" + periodQuery(),
   };
   let cache = {};
-  const source = name => (cache[name] ||= api(SOURCES[name]));
+  const source = name => (cache[name] ||= api(typeof SOURCES[name] === "function" ? SOURCES[name]() : SOURCES[name]));
+
+  // Periode: een vast aantal dagen tot en met vandaag of een eigen van–tot. Staat ook in het adres, zodat je een weergave kunt delen.
+  const PERIODS = [[1, "Vandaag"], [7, "7 dagen"], [30, "30 dagen"], [90, "90 dagen"]];
+  const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const todayKey = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
+  const shiftDay = (day, n) => new Date(Date.parse(day + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
+  const spanDays = (from, to) => Math.round((Date.parse(to + "T12:00:00Z") - Date.parse(from + "T12:00:00Z")) / 86400000) + 1;
+  let period = { dagen: 7 };
+  const periodQuery = () => period.van ? `van=${period.van}&tot=${period.tot}` : `dagen=${period.dagen}`;
+  const periodRange = () => period.van ? [period.van, period.tot] : [shiftDay(todayKey(), -(period.dagen - 1)), todayKey()];
+  const fmtDay = (day, year) => new Date(day + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
+  function periodText() {
+    const [from, to] = periodRange();
+    if (!period.van && period.dagen === 1) return "Vandaag";
+    return from === to ? fmtDay(from, true) : `${fmtDay(from)} – ${fmtDay(to, true)}`;
+  }
+  function previousText() {
+    const [from, to] = periodRange(), n = spanDays(from, to);
+    const pFrom = shiftDay(from, -n), pTo = shiftDay(from, -1);
+    return pFrom === pTo ? fmtDay(pFrom, true) : `${fmtDay(pFrom)} – ${fmtDay(pTo, true)}`;
+  }
+  function readUrl() {
+    const q = new URLSearchParams(location.search), today = todayKey();
+    const van = q.get("van"), tot = q.get("tot"), dagen = Number(q.get("periode"));
+    if (ISO_DAY.test(van || "") && ISO_DAY.test(tot || "") && van <= tot && tot <= today && spanDays(van, tot) <= 400) period = { van, tot };
+    else if (PERIODS.some(([d]) => d === dagen)) period = { dagen };
+    const w = q.get("weergave"); if (w) view = w;
+  }
+  function writeUrl() {
+    const q = new URLSearchParams();
+    if (view) q.set("weergave", view);
+    if (period.van) { q.set("van", period.van); q.set("tot", period.tot); } else if (period.dagen !== 7) q.set("periode", String(period.dagen));
+    const query = q.toString();
+    history.replaceState(null, "", location.pathname + (query ? "?" + query : ""));
+  }
+  function setPeriod(next) { period = next; writeUrl(); renderPeriod(); show(); }
+  function renderPeriod() {
+    const box = $("periods"); box.textContent = "";
+    for (const [days, label] of PERIODS) {
+      const b = el("button", { type: "button", "aria-pressed": String(!period.van && period.dagen === days) }, label);
+      b.addEventListener("click", () => setPeriod({ dagen: days }));
+      box.append(b);
+    }
+    const custom = el("button", { type: "button", "aria-pressed": String(Boolean(period.van)) }, "Eigen periode");
+    custom.addEventListener("click", () => $("from").focus());
+    box.append(custom);
+    $("period-label").textContent = "";
+    $("period-label").append(periodText(), el("small", {}, "Vergeleken met " + previousText()));
+    const [from, to] = periodRange(), today = todayKey();
+    $("from").value = from; $("to").value = to;
+    $("from").max = today; $("to").max = today; $("from").min = shiftDay(today, -399); $("to").min = shiftDay(today, -399);
+    drawTimeline();
+  }
+  $("period-custom").addEventListener("submit", e => {
+    e.preventDefault();
+    const van = $("from").value, tot = $("to").value, today = todayKey();
+    if (!ISO_DAY.test(van) || !ISO_DAY.test(tot)) return toast("Kies een begin- en einddatum.", false);
+    if (van > tot) return toast("De begindatum ligt na de einddatum.", false);
+    if (tot > today) return toast("De einddatum ligt in de toekomst.", false);
+    if (spanDays(van, tot) > 400) return toast("Kies een periode van hooguit 400 dagen.", false);
+    setPeriod({ van, tot });
+  });
+
+  // Tijdlijn: per dag de aanroepen en taken (boven) en de fouten (onder), elk met een eigen schaal.
+  // Sleep over de tijdlijn om een periode te kiezen; de datumvelden doen hetzelfde met het toetsenbord.
+  let timelineData = null;
+  async function loadTimeline() {
+    try { timelineData = await api("api/admin/dashboard/tijdlijn?dagen=90"); } catch { timelineData = null; }
+    drawTimeline();
+  }
+  function drawTimeline() {
+    const box = $("timeline"); box.textContent = "";
+    if (!timelineData) return;
+    const days = timelineData.days, n = days.length, w = 900, rowH = 26, gap = 8, h = rowH * 2 + gap, step = w / n;
+    const activity = days.map((_, i) => (timelineData.calls?.[i] || 0) + (timelineData.tasks?.[i] || 0));
+    const errs = timelineData.errors;
+    const maxA = Math.max(1, ...activity), maxE = Math.max(1, ...errs);
+    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: "none", role: "img", "aria-label": `Tijdlijn van de laatste ${n} dagen: aanroepen en taken per dag, en fouten per dag. Sleep om een periode te kiezen.` });
+    days.forEach((day, i) => {
+      const a = activity[i] ? Math.max(2, activity[i] / maxA * rowH) : 0, e = errs[i] ? Math.max(2, errs[i] / maxE * rowH) : 0;
+      if (a) s.append(svg("rect", { class: "calls", x: i * step + .5, width: Math.max(1, step - 1), y: rowH - a, height: a, rx: 1 }));
+      if (e) s.append(svg("rect", { class: "errs", x: i * step + .5, width: Math.max(1, step - 1), y: rowH + gap, height: e, rx: 1 }));
+    });
+    const [from, to] = periodRange();
+    const i0 = days.indexOf(from) >= 0 ? days.indexOf(from) : (from < days[0] ? 0 : -1), i1 = days.indexOf(to);
+    const sel = svg("rect", { class: "sel", y: 0, height: h, rx: 3 }), hl = svg("rect", { class: "handle", y: 0, width: 3, height: h, rx: 1.5 }), hr = svg("rect", { class: "handle", y: 0, width: 3, height: h, rx: 1.5 });
+    const place = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); sel.setAttribute("x", lo * step); sel.setAttribute("width", (hi - lo + 1) * step); hl.setAttribute("x", lo * step - 1.5); hr.setAttribute("x", (hi + 1) * step - 1.5); };
+    if (i0 >= 0 && i1 >= 0) place(i0, i1); else { sel.setAttribute("width", 0); hl.setAttribute("width", 0); hr.setAttribute("width", 0); }
+    s.append(sel, hl, hr);
+    let start = null;
+    const indexAt = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))); };
+    s.addEventListener("pointerdown", e => { start = indexAt(e); s.setPointerCapture(e.pointerId); place(start, start); [hl, hr].forEach(x => x.setAttribute("width", 3)); });
+    s.addEventListener("pointermove", e => { const i = indexAt(e); if (start !== null) place(start, i); else { const t = $("tip"); t.textContent = `${fmtDay(days[i], true)}: ${num.format(activity[i])} aanroepen en taken, ${num.format(errs[i])} fouten`; t.hidden = false; const r = s.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, e.clientX - t.offsetWidth / 2)) + "px"; t.style.top = (r.top - t.offsetHeight - 8) + "px"; } });
+    s.addEventListener("pointerleave", () => { if (start === null) $("tip").hidden = true; });
+    s.addEventListener("pointerup", e => { if (start === null) return; const end = indexAt(e), lo = Math.min(start, end), hi = Math.max(start, end); start = null; $("tip").hidden = true; setPeriod({ van: days[lo], tot: days[hi] }); });
+    box.append(s, el("div", { className: "axis" }, el("span", {}, fmtDay(days[0], true)), el("span", { className: "hint" }, `Boven: aanroepen en taken · onder: fouten (het register bewaart ${timelineData.retentionDays} dagen) · sleep om een periode te kiezen`), el("span", {}, "vandaag")));
+  }
+  // Vergelijking met de vorige periode van dezelfde lengte.
+  function change(current, previous, upIsBad) {
+    if (!previous) return current ? ["nieuw t.o.v. vorige periode", upIsBad ? "worse" : ""] : ["", ""];
+    const pct = Math.round((current - previous) / previous * 100);
+    if (!pct) return ["gelijk aan vorige periode", ""];
+    return [`${pct > 0 ? "+" : "−"}${Math.abs(pct)}% t.o.v. vorige periode`, (pct > 0) === upIsBad ? "worse" : "better"];
+  }
 
   // Kerncijfer: [waarde, label, "alarm"|"goed"|"", toelichting]
   function kpis(list) {
     const box = el("div", { className: "kpis" });
-    for (const [value, label, cls, note = cls === "alarm" ? "Let op" : ""] of list) box.append(el("div", { className: "kpi" + (cls ? " " + cls : "") }, el("div", { className: "label" }, label.charAt(0).toUpperCase() + label.slice(1)), el("div", { className: "value" }, value), note ? el("div", { className: "note" }, note) : null));
+    for (const [value, label, cls, note = cls === "alarm" ? "Let op" : "", noteCls = ""] of list) box.append(el("div", { className: "kpi" + (cls ? " " + cls : "") }, el("div", { className: "label" }, label.charAt(0).toUpperCase() + label.slice(1)), el("div", { className: "value" }, value), note ? el("div", { className: "note " + noteCls }, note) : null));
     return box;
   }
   // Zwevende uitleg bij een staaf, ook met het toetsenbord.
@@ -273,7 +415,7 @@
       const track = el("div", { className: "track", role: "img", "aria-label": r.aria || `${r.name}: ${r.value}` });
       for (const [part, cls] of r.parts) if (part > 0) track.append(el("span", { className: cls || "", style: `flex: ${part} 1 0` }));
       const rest = Math.max(0, max - r.parts.reduce((a, [v]) => a + v, 0)); if (rest) track.append(el("span", { className: "rest", style: `flex: ${rest} 1 0` }));
-      ul.append(el("li", {}, el("div", { className: "row" }, el("span", { className: "name" }, r.name, r.sub || r.code ? el("small", {}, r.code ? el("code", {}, r.code) : null, r.code && r.sub ? " · " : null, r.sub || null) : null), el("span", { className: "val" }, r.value, r.extra ? el("em", { className: r.bad ? "bad" : "" }, r.extra) : null)), track));
+      ul.append(el("li", {}, el("div", { className: "row" }, el(r.href ? "a" : "span", r.href ? { className: "name", href: r.href } : { className: "name" }, r.name, r.sub || r.code ? el("small", {}, r.code ? el("code", {}, r.code) : null, r.code && r.sub ? " · " : null, r.sub || null) : null), el("span", { className: "val" }, r.value, r.extra ? el("em", { className: r.bad ? "bad" : "" }, r.extra) : null)), track));
     }
     return ul;
   }
@@ -320,22 +462,24 @@
     },
     async fouten(body) {
       const data = await source("fouten");
-      if (!data.kinds.length) return body.append(el("div", { className: "allgood" }, svgIcon("M20 6 9 17l-5-5"), "Geen fouten in de laatste 7 dagen."));
-      const top = data.kinds[0];
-      body.append(kpis([[num.format(data.total), "Fouten, 7 dagen"], [num.format(data.kinds.length), "Soorten"], [num.format(data.perDay[data.perDay.length - 1] || 0), "Vandaag"]]));
-      const max = top.count;
-      body.append(barlist(data.kinds.slice(0, 6).map(k => ({ name: k.label, code: k.label === k.key || k.key.startsWith("HTTP ") ? "" : k.key, sub: k.parts.slice(0, 2).map(p => PARTS[p.part] || p.part).join(", "), value: num.format(k.count), parts: [[k.count, "fail"]], aria: `${k.label}: ${k.count} fouten` })), max));
+      const [from] = periodRange(), oldest = shiftDay(todayKey(), -(data.retentionDays - 1));
+      if (from < oldest) body.append(el("p", { className: "caption" }, `Het foutregister bewaart fouten ${data.retentionDays} dagen. Dagen voor ${fmtDay(oldest, true)} zijn daarom leeg.`));
+      if (!data.kinds.length) return body.append(el("div", { className: "allgood" }, svgIcon("M20 6 9 17l-5-5"), "Geen fouten in deze periode."));
+      const [note, noteCls] = change(data.total, data.previous?.total || 0, true);
+      body.append(kpis([[num.format(data.total), "Fouten", "", note, noteCls], [num.format(data.kinds.length), "Soorten"], [num.format(Math.max(...data.perDay)), "Meeste op één dag"]]));
+      body.append(barlist(data.kinds.slice(0, 6).map(k => ({ name: k.label, href: "foutmeldingen?soort=" + encodeURIComponent(k.key), code: k.label === k.key || k.key.startsWith("HTTP ") ? "" : k.key, sub: k.parts.slice(0, 2).map(p => PARTS[p.part] || p.part).join(", "), value: num.format(k.count), parts: [[k.count, "fail"]], aria: `${k.label}: ${k.count} fouten` })), data.kinds[0].count));
       if (data.kinds.length > 6) body.append(el("p", { className: "caption" }, `En nog ${data.kinds.length - 6} ${data.kinds.length - 6 === 1 ? "soort" : "soorten"} op de pagina Foutmeldingen.`));
-      body.append(bars(data.perDay, "Fouten per dag", { labels: (data.days || []).map(shortDay), highlightLast: true }));
+      if (data.days.length > 1) body.append(bars(data.perDay, "Fouten per dag", { labels: data.days.map(shortDay), highlightLast: !period.van }));
     },
     async hulpmiddelen(body) {
       const data = await source("hulpmiddelen");
-      if (!data.calls) return body.append(empty("Geen aanroepen van hulpmiddelen in de laatste 7 dagen."));
+      if (!data.calls) return body.append(empty("Geen aanroepen van hulpmiddelen in deze periode."));
       const rate = 100 - data.failureRate;
-      body.append(kpis([[num.format(data.calls), "Aanroepen, 7 dagen"], [dec.format(rate) + "%", "Geslaagd", rate >= 95 ? "goed" : rate < 80 ? "alarm" : "", `${num.format(data.succeeded)} aanroepen`], [num.format(data.failed), "Mislukt", data.failureRate >= 20 ? "alarm" : "", data.failed ? dec.format(data.failureRate) + "%" : ""]]));
+      const [callNote, callCls] = change(data.calls, data.previous?.calls || 0, false), [failNote, failCls] = change(data.failed, data.previous?.failed || 0, true);
+      body.append(kpis([[num.format(data.calls), "Aanroepen", "", callNote, callCls && "up"], [dec.format(rate) + "%", "Geslaagd", rate >= 95 ? "goed" : rate < 80 ? "alarm" : "", `${num.format(data.succeeded)} aanroepen`], [num.format(data.failed), "Mislukt", data.failureRate >= 20 ? "alarm" : "", failNote, failCls]]));
       body.append(legend([["ok", "Geslaagd"], ["fail", "Mislukt"]]));
       const max = Math.max(...data.tools.map(t => t.calls));
-      body.append(barlist(data.tools.slice(0, 8).map(t => ({ name: t.label, code: t.codes[0] ? t.codes[0].code : "", value: num.format(t.calls), extra: t.failed ? dec.format(t.failureRate) + "% mislukt" : "", bad: t.failureRate >= 20, parts: [[t.ok, "ok"], [t.failed, "fail"]], aria: `${t.label}: ${t.calls} aanroepen, ${t.ok} geslaagd, ${t.failed} mislukt` })), max));
+      body.append(barlist(data.tools.slice(0, 8).map(t => ({ name: t.label, href: "gebruik#tools-card", code: t.codes[0] ? t.codes[0].code : "", value: num.format(t.calls), extra: t.failed ? dec.format(t.failureRate) + "% mislukt" : "", bad: t.failureRate >= 20, parts: [[t.ok, "ok"], [t.failed, "fail"]], aria: `${t.label}: ${t.calls} aanroepen, ${t.ok} geslaagd, ${t.failed} mislukt` })), max));
     },
     async aanmeldingen(body) {
       const { logins } = await source("security");
@@ -407,13 +551,15 @@
       body.append(bars(months.map(m => m.questions || 0), `Vragen per maand, laatste ${months.length} maanden (${monthName(last.month)} tot nu)`, { highlightLast: true }));
     },
     async apps(body) {
-      const data = await source("apps");
+      const data = await source("appsPeriode");
       const used = data.apps.filter(a => a.used);
-      if (!used.length) return body.append(empty("Nog geen taken in de apps buiten de chat."));
+      if (!used.length) return body.append(empty("Geen taken in de apps buiten de chat in deze periode."));
       const shown = used.filter(a => !a.hidden), max = Math.max(1, ...shown.map(a => a.tasks));
+      const tasks = shown.reduce((sum, a) => sum + a.tasks, 0), failed = shown.reduce((sum, a) => sum + a.failed, 0);
+      const [note, noteCls] = change(tasks, data.previous?.tasks || 0, false);
+      body.append(kpis([[num.format(tasks), "Taken", "", note, noteCls && "up"], [num.format(failed), "Mislukt", tasks && failed / tasks >= .2 ? "alarm" : "", tasks ? dec.format(failed / tasks * 100) + "%" : ""]]));
       body.append(legend([["ok", "Gelukt"], ["fail", "Mislukt"]]));
       body.append(barlist(used.map(a => a.hidden ? { name: a.label, value: hiddenCell, parts: [] } : ({ name: a.label, sub: a.medianSeconds === null || a.medianSeconds === undefined ? "" : "mediaan " + duration(a.medianSeconds), value: num.format(a.tasks), extra: a.failed ? dec.format(a.failureRate) + "% mislukt" : "", bad: a.failureRate >= 20, parts: [[a.tasks - a.failed, "ok"], [a.failed, "fail"]], aria: `${a.label}: ${a.tasks} taken, ${a.failed} mislukt` })), max));
-      body.append(el("p", { className: "caption" }, "Laatste 30 dagen."));
     },
     async chatapps(body) {
       const { groups } = await source("usage");
@@ -489,6 +635,9 @@
     return "Kon niet laden: " + (error?.message || "onbekende fout") + ".";
   }
   let editing = false, view = null;
+  // Blokken die de gekozen periode volgen; de andere tonen hun eigen vaste periode.
+  const FOLLOWS = new Set(["fouten", "hulpmiddelen", "apps"]);
+  const FIXED = { aandacht: "Nu", signalen: "Nu", aanmeldingen: "24 uur tot 30 dagen", adressen: "7 dagen", plaatsen: "Periode van de kaart", controle: "Nu", sessies: "Nu", wijzigingen: "Laatste", sleutels: "Nu", meldingen: "Laatste", kanalen: "Nu", bereik: "Deze maand", vragen: "Per maand", chatapps: "Deze maand", responstijd: "Deze week", uploads: "Per week", waardering: "4 weken", kosten: "Deze maand", budget: "Deze maand", modelkosten: "Deze maand", kostenverloop: "Per maand" };
   function renderDashboard(layout) {
     const box = $("dash"); box.textContent = ""; cache = {};
     box.classList.toggle("editing", editing);
@@ -499,7 +648,9 @@
       const topic = el("span", { className: "topic " + def.topic.toLowerCase(), title: def.topic }, svgIcon(TOPIC_ICON[def.topic] || TOPIC_ICON.Algemeen));
       const section = el("section", { className: "block " + item.size, "aria-labelledby": "b-" + def.id, "data-block": def.id },
         editing ? editTools(item, index, def) : null,
-        el("div", { className: "head" }, topic, el("h2", { id: "b-" + def.id }, def.title), editing ? null : el("a", { className: "more", href: def.page, "aria-label": "Details: " + def.title }, "Details →")), body);
+        el("div", { className: "head" }, topic, el("h2", { id: "b-" + def.id }, def.title),
+          FOLLOWS.has(def.id) ? el("span", { className: "tag live", title: "Volgt de gekozen periode" }, periodText()) : FIXED[def.id] ? el("span", { className: "tag", title: "Vaste periode van dit blok" }, FIXED[def.id]) : null,
+          editing ? null : el("a", { className: "more", href: def.page, "aria-label": "Details: " + def.title }, "Details →")), body);
       if (editing) dragAndDrop(section, index);
       box.append(section);
       Promise.resolve().then(() => RENDER[def.id](body)).then(() => body.querySelector(".skeleton")?.remove(), error => { body.textContent = ""; body.append(el("p", { className: "problem" }, problem(error))); });
@@ -521,7 +672,7 @@
     const options = [["", own], ...Object.entries(meta.presets).filter(([key]) => meta.layout.source !== "voorinstelling" || key !== meta.layout.preset).map(([key, p]) => [key, p.label])];
     for (const [key, label] of options) {
       const b = el("button", { type: "button", "aria-pressed": String((view || "") === key) }, label);
-      b.addEventListener("click", () => { view = key || null; try { key ? sessionStorage.setItem(VIEW_KEY, key) : sessionStorage.removeItem(VIEW_KEY); } catch {} renderViews(); show(); });
+      b.addEventListener("click", () => { view = key || null; try { key ? sessionStorage.setItem(VIEW_KEY, key) : sessionStorage.removeItem(VIEW_KEY); } catch {} writeUrl(); renderViews(); show(); });
       box.append(b);
     }
   }
@@ -578,7 +729,7 @@
     }
   }
   function openEditor(open) {
-    editing = open; $("editor").hidden = !open; $("edit").setAttribute("aria-expanded", String(open)); $("edit").hidden = open;
+    editing = open; $("editor").hidden = !open; $("periodbar").hidden = open; $("edit").setAttribute("aria-expanded", String(open)); $("edit").hidden = open;
     renderViews();
     if (open) { draft = (view && meta.presets[view] && !meta.layout.locked ? meta.presets[view].blocks : meta.layout.blocks).map(b => ({ ...b })); refreshDraft(); $("editor-title").focus(); }
     else show();
@@ -604,13 +755,25 @@
   }
   $("edit").addEventListener("click", () => openEditor(true));
   $("cancel").addEventListener("click", () => { openEditor(false); $("edit").focus(); });
-  $("refresh").addEventListener("click", () => editing ? renderDashboard(draft) : show());
+  $("refresh").addEventListener("click", () => { loadTimeline(); editing ? renderDashboard(draft) : show(); });
+  // Presenteren: zonder menu en knoppen, schermvullend als de browser dat toestaat, en elke minuut vernieuwd. Esc stopt.
+  let presentTimer = null;
+  function present(on) {
+    document.body.classList.toggle("presenting", on);
+    $("present").setAttribute("aria-pressed", String(on)); $("present").querySelector("span").textContent = on ? "Stoppen met presenteren" : "Presenteren";
+    clearInterval(presentTimer);
+    if (on) { if (editing) openEditor(false); presentTimer = setInterval(() => { loadTimeline(); show(); }, 60 * 1000); document.documentElement.requestFullscreen?.().catch(() => {}); }
+    else if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+  }
+  $("present").addEventListener("click", () => present(!document.body.classList.contains("presenting")));
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("presenting")) present(false); });
+  document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && document.body.classList.contains("presenting")) present(false); });
   $("save-own").addEventListener("click", () => save("api/admin/dashboard/indeling", "PUT", { blocks: draft }, "Je indeling is opgeslagen"));
   $("reset-own").addEventListener("click", () => save("api/admin/dashboard/indeling", "DELETE", null, "Je ziet weer de standaardindeling"));
   $("save-standard").addEventListener("click", () => save("api/admin/dashboard/standaard", "PUT", { blocks: draft }, "De standaardindeling is opgeslagen"));
   $("reset-standard").addEventListener("click", () => save("api/admin/dashboard/standaard", "DELETE", null, "De standaardindeling volgt weer de voorinstelling"));
   // Een open dashboard blijft actueel: elke vijf minuten opnieuw laden, niet tijdens het aanpassen.
-  setInterval(() => { if (!editing && !document.hidden && meta) show(); }, 5 * 60 * 1000);
+  setInterval(() => { if (!editing && !document.hidden && meta) { loadTimeline(); show(); } }, 5 * 60 * 1000);
 
   // Instellingen (zelfde opbouw als de andere pagina's)
   async function loadSettings() {
@@ -642,7 +805,7 @@
   });
 
   async function reload() {
-    try { applyMeta(await api("api/admin/dashboard")); try { view = sessionStorage.getItem(VIEW_KEY); } catch {} if (view && !meta.presets[view]) view = null; renderPresets(); renderViews(); show(); await loadSettings(); }
+    try { applyMeta(await api("api/admin/dashboard")); try { view = sessionStorage.getItem(VIEW_KEY); } catch {} readUrl(); if (view && !meta.presets[view]) view = null; renderPresets(); renderViews(); renderPeriod(); show(); loadTimeline(); await loadSettings(); }
     catch (e) { $("dash").textContent = ""; $("dash").append(el("p", { className: "problem" }, problem(e))); }
   }
   reload();

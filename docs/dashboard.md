@@ -50,6 +50,22 @@ De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCH
 
 Bovenaan staan tabbladen. Het eerste tabblad is wat je normaal ziet: je eigen indeling, de standaardindeling of de voorinstelling. Met de andere tabbladen bekijk je een voorinstelling (Overzicht, Cybersecurity, Gebruik, Kosten) zonder iets op te slaan. Het paneel onthoudt je keuze tot je het tabblad of de browser sluit. Is de indeling voor iedereen vastgezet, dan staan er geen tabbladen.
 
+## Periode kiezen
+
+Onder de tabbladen kies je de periode: **Vandaag**, **7 dagen**, **30 dagen**, **90 dagen** of een **eigen periode** met de velden *Van* en *Tot en met* (hooguit 400 dagen terug). Je kunt ook over de tijdlijn slepen. De tijdlijn toont voor de laatste 90 dagen per dag de aanroepen van hulpmiddelen en taken in de apps (boven) en de fouten (onder). Ga met de muis over een dag om de aantallen te zien.
+
+De blokken *Fouten per soort*, *Hulpmiddelen van de assistent* en *Apps buiten de chat* volgen de gekozen periode. Ze vergelijken de cijfers met de periode van dezelfde lengte ervoor, bijvoorbeeld "+12% t.o.v. vorige periode". Rood betekent dat het slechter gaat, zoals meer fouten. Groen betekent dat het beter gaat. De andere blokken hebben een vaste periode, zoals *Deze maand* of *Nu*; dat staat bij de titel van het blok. Het foutregister bewaart fouten zo lang als de bewaartermijn van de [referentiecodes](referentiecodes.md#instellingen) (standaard 14 dagen). Kies je een oudere periode, dan zegt het blok dat de dagen ervoor leeg zijn.
+
+De gekozen weergave en periode staan in het adres van de pagina, bijvoorbeeld `mijn-dashboard?weergave=cybersecurity&periode=30`. Zo kun je een collega met beheerrechten precies dezelfde weergave sturen.
+
+Klik je in *Fouten per soort* op een soort, dan opent Foutmeldingen met alleen die fouten.
+
+## Presenteren
+
+Met **Presenteren** verdwijnen het menu en de knoppen om aan te passen, en vult het dashboard het scherm als de browser dat toestaat. Het ververst dan elke minuut. Dat is handig op een scherm in de ruimte van het securityteam of in een overleg. Met **Stoppen met presenteren** of de Esc-toets stop je.
+
+## Blokken lezen
+
 Elk blok toont de belangrijkste cijfers bovenaan en daaronder een lijst met balken of een grafiek. Ga met de muis of het toetsenbord naar een staaf om de waarde te zien. Groen is geslaagd en rood is mislukt; de aantallen en percentages staan er altijd als tekst bij. Met **Details** ga je naar de pagina met alle gegevens. Het dashboard ververst zichzelf elke vijf minuten; met de knop met de ronde pijl ververs je het meteen.
 
 ## Zelf inrichten

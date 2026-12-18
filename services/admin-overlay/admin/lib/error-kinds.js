@@ -32,9 +32,9 @@ function labelOf(key) {
   return key;
 }
 
-/** Fouten in de laatste `days` dagen, gegroepeerd per soort, de vaakste eerst. */
-function summarizeErrors(entries, { days = 7, now = Date.now() } = {}) {
-  const wanted = Array.from({ length: days }, (_, index) => dayKey(now - (days - 1 - index) * DAY));
+/** Fouten in de laatste `days` dagen (of de dagen in `dayKeys`), gegroepeerd per soort, de vaakste eerst. */
+function summarizeErrors(entries, { days = 7, dayKeys = null, now = Date.now() } = {}) {
+  const wanted = Array.isArray(dayKeys) ? dayKeys : Array.from({ length: days }, (_, index) => dayKey(now - (days - 1 - index) * DAY));
   const first = wanted[0], index = new Map(wanted.map((day, i) => [day, i]));
   const kinds = new Map();
   let total = 0;

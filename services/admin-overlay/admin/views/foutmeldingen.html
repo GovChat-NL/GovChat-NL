@@ -163,7 +163,9 @@
       const response = await fetch(API + "?limit=200", { cache: "no-store" });
       if (!response.ok) throw new Error(String(response.status));
       recentEntries = (await response.json()).entries || [];
-      renderRecent("");
+      // Vanaf het dashboard: ?soort=CODE toont direct alleen die fouten.
+      const wanted = new URLSearchParams(location.search).get("soort") || "";
+      renderRecent(/^[A-Za-z0-9_ ]{1,64}$/.test(wanted) ? wanted : "");
     } catch { const rows = $("rows"); rows.textContent = ""; const tr = el("tr"); tr.append(el("td", { className: "muted", colSpan: 5 }, "De lijst kon niet worden geladen.")); rows.append(tr); }
   }
   function renderSettings() {

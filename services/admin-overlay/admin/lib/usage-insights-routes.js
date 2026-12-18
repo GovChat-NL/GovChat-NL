@@ -1,6 +1,7 @@
 'use strict';
 // Beheerpagina Inzicht → Gebruik en de API erachter (alleen met beheerderssessie).
 const { toCsv } = require('./usage-insights');
+const { periodFromQuery } = require('./period');
 
 const KEYS = Object.freeze(['usageEnabled', 'minGroup', 'usageMonths', 'slowFactor', 'targetUsers', 'monthlyBudget']);
 const MESSAGES = Object.freeze({
@@ -50,15 +51,21 @@ function registerUsageInsightsRoutes(app, { insights, quality = null, appUsage =
     if (!appUsage) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
     const values = settings.values();
     if (!values.usageEnabled) return failed(res, Object.assign(new Error('uit'), { code: 'DISABLED' }));
-    const days = [7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 30;
-    res.json({ ok: true, ...appUsage.summary({ days, minGroup: values.minGroup }) });
+    let period;
+    try { period = periodFromQuery(req.query, { allowed: [1, 7, 30, 90] }); } catch (error) { return res.status(400).json({ ok: false, error: { code: error.code, message: error.message } }); }
+    const current = appUsage.summary({ dayKeys: period.days, minGroup: values.minGroup });
+    const before = appUsage.summary({ dayKeys: period.previous, minGroup: values.minGroup });
+    const visible = list => list.filter(a => a.used && !a.hidden);
+    res.json({ ok: true, ...current, period: { from: period.from, to: period.to, custom: period.custom }, previous: { tasks: visible(before.apps).reduce((sum, a) => sum + a.tasks, 0), failed: visible(before.apps).reduce((sum, a) => sum + a.failed, 0) } });
   });
   // Hulpmiddelen van de assistent: aanroepen die via het beheerpaneel lopen, geslaagd en mislukt per foutcode.
   app.get(`${api}/hulpmiddelen`, (req, res) => {
     if (!toolCalls) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
     if (!settings.values().usageEnabled) return failed(res, Object.assign(new Error('uit'), { code: 'DISABLED' }));
-    const days = [7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 30;
-    res.json({ ok: true, ...toolCalls.summary({ days }) });
+    let period;
+    try { period = periodFromQuery(req.query, { allowed: [1, 7, 30, 90] }); } catch (error) { return res.status(400).json({ ok: false, error: { code: error.code, message: error.message } }); }
+    const before = toolCalls.summary({ dayKeys: period.previous });
+    res.json({ ok: true, ...toolCalls.summary({ dayKeys: period.days }), period: { from: period.from, to: period.to, custom: period.custom }, previous: { calls: before.calls, failed: before.failed } });
   });
   app.get(`${api}/export.csv`, async (req, res) => {
     const month = req.query.month === undefined ? '' : String(req.query.month);

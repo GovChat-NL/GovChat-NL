@@ -99,6 +99,7 @@ const { registerAlertRoutes } = require("./lib/alert-routes");
 const { createDashboardSettings, createDashboardStore } = require("./lib/dashboard");
 const { createToolCalls } = require("./lib/tool-calls");
 const { registerDashboardRoutes } = require("./lib/dashboard-routes");
+const { summarizeErrors } = require("./lib/error-kinds");
 const { createSecretAges } = require("./lib/secret-ages");
 const { computeSignals } = require("./lib/security-signals");
 const { createSiem } = require("./lib/siem");
@@ -3477,6 +3478,20 @@ registerAlertRoutes(app, {
 });
 registerDashboardRoutes(app, {
   store: dashboardStore, settings: dashboardSettings,
+  // Tijdlijn boven het dashboard: per dag alleen totalen (fouten, aanroepen van hulpmiddelen, taken in apps).
+  timeline: (dayKeys) => {
+    const usage = insightsSettings.values();
+    const errors = summarizeErrors(errorReferences.since(Date.parse(`${dayKeys[0]}T00:00:00Z`) - 86_400_000), { dayKeys });
+    const tools = usage.usageEnabled ? toolCalls.summary({ dayKeys }) : null;
+    const apps = usage.usageEnabled ? appUsage.summary({ dayKeys, minGroup: usage.minGroup }) : null;
+    const perDay = (list, pick) => dayKeys.map((_, i) => list.reduce((sum, item) => sum + pick(item, i), 0));
+    return {
+      days: dayKeys, errors: errors.perDay, retentionDays: errorReferences.values().retentionDays, usageEnabled: Boolean(usage.usageEnabled),
+      calls: tools ? perDay(tools.tools, (t, i) => t.series[i].ok + t.series[i].fail) : null,
+      failedCalls: tools ? perDay(tools.tools, (t, i) => t.series[i].fail) : null,
+      tasks: apps ? perDay(apps.apps.filter(a => a.series), (a, i) => a.series[i]) : null,
+    };
+  },
   adminOf: (req) => currentAdmin(req),
   actorOf: (req) => currentAdmin(req)?.name || "",
   isAuthenticated, requireAdmin: requireAuth, sendView,
