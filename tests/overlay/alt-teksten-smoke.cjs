@@ -35,7 +35,7 @@ const port = 4532, origin = `http://127.0.0.1:${port}`;
   fs.writeFileSync(files.brug, await scene('brug', 'jpeg'));
   fs.writeFileSync(files.kaart, await scene('kaart'));
 
-  const demo = createDemo({ origin, delay: 150 });
+  const demo = createDemo({ origin, delay: 1500, overrides: { ALT_TEKSTEN_IMAGE_CONCURRENCY: '1' } });
   const server = demo.app.listen(port, '127.0.0.1');
   await new Promise(resolve => server.once('listening', resolve));
   const browser = await chromium.launch(process.env.PLAYWRIGHT_CHROMIUM ? { executablePath: process.env.PLAYWRIGHT_CHROMIUM } : {});
@@ -70,9 +70,12 @@ const port = 4532, origin = `http://127.0.0.1:${port}`;
     await shot(page, '1-start.png');
 
     // Word: proposals, existing texts, a chart with a long description.
-    await page.selectOption('#context', 'nieuwsbericht');
+    await page.check('input[name="place"][value="nieuwsbericht"]');
     await page.fill('#note', 'Opening van de nieuwe fietsbrug');
     await page.setInputFiles('#file', files.docx);
+    // The review opens as soon as the pictures are found; proposals appear one by one.
+    await page.waitForSelector('#review:not([hidden]) .image-card[data-status="wacht"]', { timeout: 30000 });
+    await shot(page, '2a-ai-schrijft.png');
     await reviewReady(page);
     assert.equal(await page.locator('.image-card').count(), 5);
     assert.equal(await page.locator('.image-card[data-status="goedgekeurd"]').count(), 2, 'decorative line and logo with a good text');
@@ -125,7 +128,7 @@ const port = 4532, origin = `http://127.0.0.1:${port}`;
     await page.close();
     const dark = await open({ viewport: { width: 1440, height: 900 }, colorScheme: 'dark' });
     await dark.waitForSelector('#choose:not([disabled])');
-    await dark.selectOption('#context', 'social');
+    await dark.check('input[name="place"][value="social"]');
     await dark.setInputFiles('#file', [files.brug, files.kaart]);
     await reviewReady(dark);
     await dark.waitForFunction(() => document.querySelectorAll('.image-card').length === 2 && !document.querySelector('.image-card[data-status="wacht"]'));

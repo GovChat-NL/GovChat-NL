@@ -82,7 +82,12 @@ function createAltTekstenService({ dataDir, settings, env = process.env, fetchIm
     if (!record) error(404, 'NOT_FOUND', 'Upload niet gevonden');
     return record;
   };
-  const ready = (user, id) => { const record = find(user, id); if (record.status !== 'ready') error(409, 'NOT_READY', 'De upload is nog niet klaar'); return record; };
+  // Reviewing starts as soon as the pictures are found, while the model is still writing.
+  const ready = (user, id) => {
+    const record = find(user, id);
+    if (record.status !== 'ready' && !(record.status === 'running' && record.progress && record.images.length)) error(409, 'NOT_READY', 'De upload is nog niet klaar');
+    return record;
+  };
   const list = user => { purge(); return records.filter(r => r.owner === owner(user)).sort((a, b) => b.createdAt - a.createdAt); };
   const counts = record => {
     const result = { wacht: 0, voorstel: 0, goedgekeurd: 0 };
@@ -220,7 +225,8 @@ function createAltTekstenService({ dataDir, settings, env = process.env, fetchIm
       }
     }
     record.progress = { done: 0, total: record.images.filter(image => image.status === 'wacht').length };
-    persist();
+    // A new moment, so that the page sees the pictures and opens the review.
+    record.updatedAt = now(); persist();
   }
 
   async function proposeAll(record, signal) {

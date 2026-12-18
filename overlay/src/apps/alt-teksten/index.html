@@ -6,11 +6,11 @@
   <meta name="referrer" content="same-origin">
   <title>Alt-teksten · GovChat-NL</title>
   <link rel="stylesheet" href="/govchat-overlay/src/apps/versimpelaar/versimpelaar.css?v=20261216-a11y2">
-  <link rel="stylesheet" href="/govchat-overlay/src/apps/alt-teksten/alt-teksten.css?v=20261218-1">
+  <link rel="stylesheet" href="/govchat-overlay/src/apps/alt-teksten/alt-teksten.css?v=20261218-2">
   <link rel="stylesheet" href="/govchat-overlay/src/launcher.css?v=20261215-1">
   <script type="module" src="/govchat-overlay/src/overlay.js?minimal=1&amp;mount=alt-teksten&amp;v=20261218-1"></script>
   <script type="module" src="/govchat-overlay/src/shared/app-access-guard.js?app=alt-teksten&amp;v=20261216-2"></script>
-  <script type="module" src="/govchat-overlay/src/apps/alt-teksten/page.js?v=20261218-1"></script>
+  <script type="module" src="/govchat-overlay/src/apps/alt-teksten/page.js?v=20261218-2"></script>
 </head>
 <body>
   <a class="skip" href="#main">Direct naar de afbeeldingen</a>
@@ -47,60 +47,72 @@
     <button id="boot-retry" type="button" hidden>Verbinding opnieuw proberen</button>
 
     <section id="start" class="start" aria-labelledby="title">
-      <div class="intro"><div><h1 id="title">Alt-teksten</h1><p class="intro-text">Laat een voorstel maken voor de alternatieve tekst van afbeeldingen, voor een webpagina, een nieuwsbericht, social media of een Word- of PDF-document. Zo voldoen je afbeeldingen aan de toegankelijkheidseisen.</p></div></div>
-      <p id="external-warning" class="warning-note" role="note" hidden><strong>Let op:</strong> de afbeeldingen gaan naar een taalmodel buiten de eigen omgeving van je organisatie. Upload geen afbeeldingen met herkenbare personen, persoonsgegevens of vertrouwelijke inhoud.</p>
-      <div class="options">
-        <div class="option"><label for="context">Waar komen de afbeeldingen te staan?</label><select id="context"></select></div>
-        <div class="option"><label for="note">Waar gaat het over? <span class="optional">(niet verplicht)</span></label><input id="note" type="text" maxlength="300" autocomplete="off" placeholder="Bijvoorbeeld: opening van de nieuwe fietsbrug"></div>
+      <div class="hero">
+        <span class="ai-pill"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/><path d="M19 14l.9 2.6 2.6.9-2.6.9L19 21l-.9-2.6-2.6-.9 2.6-.9z"/></svg>AI-assistent voor toegankelijkheid</span>
+        <h1 id="title">Alt-teksten</h1>
+        <p class="intro-text">Upload je afbeeldingen, Word-document of PDF. De AI stelt per afbeelding een alt-tekst voor; jij beoordeelt en neemt de teksten mee.</p>
       </div>
-      <div id="dropzone" class="drop-area">
-        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
-        <p id="drop-title" class="drop-title">Sleep afbeeldingen, een Word-document of een PDF hierheen</p>
-        <button id="choose" class="primary" type="button" disabled>Kies bestanden</button>
-        <p id="formats" class="hint">Afbeeldingen, Word of PDF.</p>
-        <input id="file" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.docx,.pdf" multiple hidden>
+      <p id="external-warning" class="privacy-banner" role="note" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3 4 6v6c0 4.5 3.4 8.3 8 9 4.6-.7 8-4.5 8-9V6z"/><path d="M12 8v4"/><path d="M12 16h.01"/></svg><span><strong>Let op:</strong> de afbeeldingen gaan naar een taalmodel buiten de eigen omgeving van je organisatie. Upload geen afbeeldingen met herkenbare personen, persoonsgegevens of vertrouwelijke inhoud.</span></p>
+      <div class="composer">
+        <div id="dropzone" class="drop-area">
+          <div class="drop-art" aria-hidden="true"><span class="tile tile-img"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></span><span class="tile tile-doc">W</span><span class="tile tile-pdf">PDF</span></div>
+          <p id="drop-title" class="drop-title">Sleep afbeeldingen, een Word-document of een PDF hierheen</p>
+          <button id="choose" class="primary choose" type="button" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>Kies bestanden</button>
+          <p id="formats" class="formats">Afbeeldingen, Word of PDF.</p>
+          <input id="file" type="file" accept=".png,.jpg,.jpeg,.gif,.webp,.docx,.pdf" multiple hidden>
+        </div>
+        <div class="options">
+          <fieldset class="option place"><legend>Waar komen de afbeeldingen te staan?</legend><div id="context" class="place-chips"></div></fieldset>
+          <div class="option"><label for="note">Waar gaat het over? <span class="optional">(niet verplicht)</span></label><input id="note" type="text" maxlength="300" autocomplete="off" placeholder="Bijvoorbeeld: opening van de nieuwe fietsbrug"></div>
+        </div>
       </div>
       <div id="upload-status" class="upload-status" role="status" hidden></div>
       <ol class="steps">
-        <li><strong>De app doet een voorstel</strong><span>Per afbeelding een korte alt-tekst, en bij een grafiek, schema of kaart ook een langere beschrijving. Een versiering krijgt het voorstel om hem als decoratief te markeren.</span></li>
-        <li><strong>Jij beoordeelt</strong><span>Je past elk voorstel aan en keurt het goed. Een voorstel is nooit een eindtekst: jij weet waarom de afbeelding er staat.</span></li>
-        <li><strong>Je neemt de teksten mee</strong><span>Kopieer ze naar je website of download het Word-document of de getagde PDF waarin de teksten zijn ingevuld.</span></li>
+        <li><span class="step-icon" aria-hidden="true">✦</span><span><strong>De AI doet een voorstel</strong>Een korte alt-tekst per afbeelding, een lange beschrijving bij grafieken en kaarten, en een seintje bij versiering.</span></li>
+        <li><span class="step-icon" aria-hidden="true">✓</span><span><strong>Jij beoordeelt</strong>Pas aan en keur goed. Een voorstel is nooit een eindtekst: jij weet waarom de afbeelding er staat.</span></li>
+        <li><span class="step-icon" aria-hidden="true">↓</span><span><strong>Je neemt de teksten mee</strong>Kopieer ze, of download het Word-document of de getagde PDF met de teksten erin.</span></li>
       </ol>
       <p class="ai-note">Een voorstel kan fouten bevatten of iets missen. Controleer elke tekst voordat je hem gebruikt. <button id="help-tip" class="quiet" type="button" aria-label="Uitleg over alt-teksten">ⓘ</button></p>
     </section>
 
-    <section id="busy" class="workspace busy" hidden>
-      <div class="progress-box" role="status"><span class="pulse" aria-hidden="true"></span><h2 id="busy-title" class="busy-title">De afbeeldingen worden bekeken</h2><p id="busy-detail"></p><progress id="busy-bar" max="100" value="0" aria-label="Voortgang"></progress><p class="hint">Je mag deze pagina open laten staan of later terugkomen via Mijn uploads.</p></div>
+    <section id="busy" class="busy" hidden>
+      <div class="scan-card" role="status">
+        <div class="scan-art" aria-hidden="true"><span class="scan-page"><span></span><span></span><span class="scan-pic"></span><span></span></span><span class="scan-beam"></span></div>
+        <h2 id="busy-title" class="busy-title">De afbeeldingen worden bekeken</h2>
+        <p id="busy-detail"></p>
+        <progress id="busy-bar" max="100" value="0" aria-label="Voortgang"></progress>
+        <p class="hint">Je mag deze pagina open laten staan of later terugkomen via Mijn uploads.</p>
+      </div>
     </section>
-    <section id="failed" class="workspace busy" hidden>
-      <div class="terminal" role="status"><h2 class="busy-title">Dit bestand kon niet worden gelezen</h2><p id="failed-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>
+    <section id="failed" class="busy" hidden>
+      <div class="scan-card terminal" role="status"><h2 class="busy-title">Dit bestand kon niet worden gelezen</h2><p id="failed-detail"></p><button id="retry" class="secondary" type="button">Opnieuw proberen</button></div>
     </section>
 
     <section id="review" class="review-screen" aria-labelledby="doc-title" hidden>
       <div class="review-bar">
         <div class="review-title"><h1 id="doc-title"></h1><p id="doc-meta" class="doc-meta"></p></div>
         <div class="review-actions">
-          <button id="add-images" class="secondary" type="button" hidden>Afbeeldingen toevoegen</button>
+          <button id="add-images" class="secondary" type="button" hidden>+ Afbeeldingen toevoegen</button>
           <button id="download-texts" class="secondary" type="button">Teksten downloaden</button>
           <button id="download" class="primary" type="button" hidden>Download document</button>
         </div>
       </div>
       <div id="doc-notice" class="result-notice" role="note" hidden></div>
-      <div class="review-head">
-        <div class="progress-card">
-          <h2 id="progress-title">Beoordelen</h2>
-          <p id="progress-text" class="progress-text"></p>
-          <div class="meter" aria-hidden="true"><span id="meter-done"></span></div>
-          <button id="next-open" class="secondary" type="button">Naar het volgende voorstel</button>
-        </div>
+      <div id="progress-card" class="progress-card">
+        <div class="ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle class="ring-track" cx="18" cy="18" r="15.5"/><circle id="ring-done" class="ring-done" cx="18" cy="18" r="15.5" pathLength="100" stroke-dasharray="0 100"/></svg><span id="ring-text">0%</span></div>
+        <div class="progress-copy"><h2 id="progress-title">Beoordelen</h2><p id="progress-text" class="progress-text"></p></div>
+        <button id="next-open" class="secondary" type="button">Volgende voorstel →</button>
+      </div>
+      <details class="context-details">
+        <summary><span>Plek en onderwerp voor nieuwe voorstellen</span><span id="context-summary" class="context-summary"></span></summary>
         <div class="context-card">
-          <label for="review-context">Plek van de afbeeldingen</label>
+          <label for="review-context">Plek</label>
           <select id="review-context"></select>
           <label for="review-note">Onderwerp</label>
           <input id="review-note" type="text" maxlength="300" autocomplete="off">
-          <p class="hint">Gebruikt bij een nieuw voorstel.</p>
+          <p class="hint">Wijzig je dit, vraag dan bij een afbeelding een nieuw voorstel.</p>
         </div>
-      </div>
+      </details>
       <div class="filter" role="group" aria-label="Toon"><button type="button" data-filter="alle" aria-pressed="true">Alle <span id="count-alle"></span></button><button type="button" data-filter="open" aria-pressed="false">Te beoordelen <span id="count-open"></span></button><button type="button" data-filter="goedgekeurd" aria-pressed="false">Goedgekeurd <span id="count-goedgekeurd"></span></button></div>
       <ul id="images" class="image-list" aria-label="Afbeeldingen"></ul>
     </section>

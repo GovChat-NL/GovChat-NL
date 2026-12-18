@@ -174,54 +174,100 @@ async function loadPreview(record, image, holder) {
   const key = `${record.id}/${image.id}`;
   const display = url => {
     const picture = document.createElement("img"); picture.src = url; picture.alt = `Voorbeeld: ${image.label}`;
-    holder.replaceChildren(picture);
+    const placeholder = holder.querySelector(".no-preview");
+    if (placeholder) placeholder.replaceWith(picture); else holder.prepend(picture);
   };
   if (previewUrls.has(key)) { display(previewUrls.get(key)); return; }
   try {
     const blob = await api.preview(record.id, image.id, events.signal);
     if (state.current?.id !== record.id) return;
     const url = URL.createObjectURL(blob); previewUrls.set(key, url); display(url);
-  } catch { holder.replaceChildren(el("span", "no-preview", "Voorbeeld kon niet worden geladen.")); }
+  } catch { const placeholder = holder.querySelector(".no-preview"); if (placeholder) placeholder.textContent = "Voorbeeld kon niet worden geladen."; }
 }
 
 // ---- Review ------------------------------------------------------------------------
 const LONG_KINDS = new Set(["grafiek", "schema", "kaart", "tekst", "schermafbeelding"]);
 const kindLabel = kind => state.config?.kinds?.[kind] || (kind === "vorm" ? "Vorm" : kind === "afbeelding" ? "Afbeelding" : "");
-function imageCard(record, image) {
-  const item = el("li", "image-card"); item.id = `image-${image.id}`; item.dataset.image = image.id; item.dataset.status = image.status;
-  if (image.id === state.currentImage) item.classList.add("current");
-  const figure = el("div", "image-preview");
+const SPARKLE = '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true" focusable="false"><path d="M12 2l1.9 5.6L19.5 9.5l-5.6 1.9L12 17l-1.9-5.6L4.5 9.5l5.6-1.9z"/></svg>';
+const ICONS = {
+  check: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="m5 12 5 5 9-10"/></svg>',
+  copy: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>',
+  again: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/></svg>',
+};
+// Fixed markup only; never text from the server or the user.
+const iconButton = (className, icon, label) => { const button = el("button", className); button.type = "button"; button.innerHTML = ICONS[icon]; button.append(el("span", "", label)); return button; };
+function statusPill(image) {
+  if (image.status === "wacht") { const pill = el("span", "pill ai working"); pill.innerHTML = SPARKLE; pill.append(el("span", "", "AI schrijft een voorstel…")); return pill; }
+  if (image.status === "goedgekeurd") { const pill = el("span", "pill done"); pill.innerHTML = ICONS.check; pill.append(el("span", "", "Goedgekeurd")); return pill; }
+  if (image.origin === "model") { const pill = el("span", "pill ai"); pill.innerHTML = SPARKLE; pill.append(el("span", "", "AI-voorstel")); return pill; }
+  return el("span", "pill attention", "Schrijf zelf");
+}
+function previewBox(record, image, className) {
+  const figure = el("div", className);
   if (image.preview) { figure.append(el("span", "no-preview", "Laden…")); void loadPreview(record, image, figure); }
-  else figure.append(el("span", "no-preview", image.chart ? "Grafiek uit Word: de app leest de gegevens, niet het beeld." : "Geen voorbeeld"));
+  else figure.append(el("span", "no-preview", image.chart ? "Grafiek uit Word: de AI leest de gegevens, niet het beeld." : "Geen voorbeeld"));
+  if (image.kind && kindLabel(image.kind) && image.kind !== "afbeelding") figure.append(el("span", "kind", kindLabel(image.kind)));
+  return figure;
+}
+// An approved picture folds into one line: picture, text and two buttons.
+function approvedCard(record, image) {
+  const item = el("li", "image-card compact"); item.id = `image-${image.id}`; item.dataset.image = image.id; item.dataset.status = image.status;
   const body = el("div", "image-body");
   const head = el("div", "image-head");
   const title = el("h3", "", image.label); title.id = `label-${image.id}`;
-  const chips = el("span", "chips");
-  if (image.status === "wacht") chips.append(el("span", "chip busy", "Voorstel wordt gemaakt…"));
-  else if (image.status === "voorstel") chips.append(el("span", "chip attention", image.origin === "model" ? "Voorstel" : "Zelf schrijven"));
-  else chips.append(el("span", "chip done", "Goedgekeurd"));
-  if (image.kind && kindLabel(image.kind) && !["afbeelding"].includes(image.kind)) chips.append(el("span", "chip", kindLabel(image.kind)));
-  head.append(title, chips); body.append(head);
-  if (image.existingAlt && image.origin !== "bestaand") body.append(el("p", "existing", `Huidige tekst in het bestand: “${image.existingAlt}”${image.quality === "zwak" ? " (onbruikbaar)" : ""}`));
-  if (image.origin === "bestaand" && image.existingDecorative) body.append(el("p", "origin-note", "Was in het document al gemarkeerd als decoratief."));
-  else if (image.origin !== "model" && ORIGIN_TEXT[image.origin]) body.append(el("p", "origin-note", ORIGIN_TEXT[image.origin]));
+  head.append(title, statusPill(image)); body.append(head);
+  body.append(image.decorative ? el("p", "final muted", image.origin === "bestaand" && image.existingDecorative ? "Decoratief (stond al zo in het document)." : "Decoratief: de alt-tekst blijft leeg.") : el("p", "final", image.alt));
+  if (image.origin === "bestaand" && !image.existingDecorative) body.append(el("p", "origin-note", "Stond al zo in het bestand."));
+  const controls = el("div", "image-controls");
+  const reopen = iconButton("ghost", "edit", "Bewerken"); reopen.dataset.approve = image.id; reopen.disabled = Boolean(state.busy);
+  reopen.setAttribute("aria-label", `Bewerken: ${image.label}`); controls.append(reopen);
+  if (!image.decorative) { const copy = iconButton("ghost", "copy", "Kopiëren"); copy.dataset.copy = image.id; copy.setAttribute("aria-label", `Kopieer alt-tekst: ${image.label}`); controls.append(copy); }
+  body.append(controls);
+  item.append(previewBox(record, image, "image-preview small"), body);
+  return item;
+}
+function imageCard(record, image) {
+  if (image.status === "goedgekeurd") return approvedCard(record, image);
+  const item = el("li", "image-card"); item.id = `image-${image.id}`; item.dataset.image = image.id; item.dataset.status = image.status;
+  if (image.id === state.currentImage) item.classList.add("current");
+  const body = el("div", "image-body");
+  const head = el("div", "image-head");
+  const title = el("h3", "", image.label); title.id = `label-${image.id}`;
+  head.append(title, statusPill(image)); body.append(head);
+  if (image.existingAlt && image.origin !== "bestaand") body.append(el("p", "existing", `Nu in het bestand: “${image.existingAlt}”${image.quality === "zwak" ? " (onbruikbaar)" : ""}`));
+  if (image.origin !== "model" && ORIGIN_TEXT[image.origin]) body.append(el("p", "origin-note", ORIGIN_TEXT[image.origin]));
   if (image.error && image.origin === "mislukt") body.append(el("p", "origin-note", errorMessage({ code: image.error })));
-  const busy = image.status === "wacht" || Boolean(state.busy);
-  const decorative = el("label", "check");
-  const box = el("input"); box.type = "checkbox"; box.checked = Boolean(image.decorative); box.dataset.field = "decorative"; box.disabled = busy;
-  decorative.append(box, document.createTextNode(" Decoratief: alleen versiering, de alt-tekst blijft leeg"));
+  if (image.status === "wacht") {
+    const skeleton = el("div", "skeleton"); skeleton.setAttribute("aria-hidden", "true");
+    skeleton.append(el("span"), el("span"), el("span"));
+    body.append(skeleton);
+    item.append(previewBox(record, image, "image-preview scanning"), body);
+    return item;
+  }
+  const busy = Boolean(state.busy);
   const altId = `alt-${image.id}`, longId = `long-${image.id}`;
+  const field = el("div", `field${image.decorative ? " is-decorative" : ""}`);
   const altLabel = el("label", "field-label", "Alt-tekst"); altLabel.htmlFor = altId;
   const alt = el("textarea", "alt-text"); alt.id = altId; alt.rows = 2; alt.value = image.alt || ""; alt.dataset.field = "alt"; alt.disabled = busy || image.decorative;
-  alt.setAttribute("aria-describedby", `count-${image.id} warn-${image.id}`);
-  const counter = el("p", "counter", `${number((image.alt || "").length)} van max. ${number(state.config.maxAltChars)} tekens`); counter.id = `count-${image.id}`;
+  alt.placeholder = image.decorative ? "Decoratief: geen alt-tekst nodig" : "Beschrijf wat de afbeelding hier betekent";
+  alt.setAttribute("aria-describedby", `count-${image.id} warn-${image.id} keys-${image.id}`);
+  const footer = el("div", "field-foot");
+  const toggle = el("label", "switch");
+  const box = el("input"); box.type = "checkbox"; box.setAttribute("role", "switch"); box.checked = Boolean(image.decorative); box.dataset.field = "decorative"; box.disabled = busy;
+  toggle.append(box, el("span", "track"), el("span", "", "Decoratief"));
+  toggle.title = "Alleen versiering: de alt-tekst blijft leeg en een schermlezer slaat de afbeelding over.";
+  const length = (image.alt || "").length, max = state.config.maxAltChars;
+  const counter = el("span", `counter${length > max ? " over" : ""}`, `${number(length)}/${number(max)}`); counter.id = `count-${image.id}`;
+  counter.setAttribute("aria-label", `${number(length)} van maximaal ${number(max)} tekens`);
+  footer.append(toggle, counter);
+  field.append(altLabel, alt, footer);
+  body.append(field);
   const warnings = el("ul", "warnings"); warnings.id = `warn-${image.id}`;
-  for (const warning of image.warnings || []) if (!(warning === "LEEG" && image.status === "wacht")) warnings.append(el("li", "", WARNING_TEXT[warning] || warning));
-  body.append(decorative);
+  for (const warning of image.warnings || []) warnings.append(el("li", "", WARNING_TEXT[warning] || warning));
+  body.append(warnings);
   if (!image.decorative) {
-    body.append(altLabel, alt, counter, warnings);
-    const longOpen = Boolean(image.long) || LONG_KINDS.has(image.kind);
-    const details = el("details", "long"); details.open = longOpen;
+    const details = el("details", "long"); details.open = Boolean(image.long) || LONG_KINDS.has(image.kind);
     const summary = el("summary", "", image.long ? "Lange beschrijving" : "Lange beschrijving toevoegen (bij een grafiek, schema of kaart)");
     const longLabel = el("label", "sr-only", "Lange beschrijving"); longLabel.htmlFor = longId;
     const long = el("textarea", "long-text"); long.id = longId; long.rows = 4; long.value = image.long || ""; long.dataset.field = "long"; long.disabled = busy;
@@ -230,20 +276,14 @@ function imageCard(record, image) {
     body.append(details);
   }
   const controls = el("div", "image-controls");
-  const approve = el("button", image.status === "goedgekeurd" ? "secondary" : "primary", image.status === "goedgekeurd" ? "Weer openzetten" : "Goedkeuren");
-  approve.type = "button"; approve.dataset.approve = image.id; approve.disabled = busy;
-  approve.setAttribute("aria-label", `${approve.textContent}: ${image.label}`);
+  const approve = iconButton("primary", "check", "Goedkeuren"); approve.dataset.approve = image.id; approve.disabled = busy;
+  approve.setAttribute("aria-label", `Goedkeuren: ${image.label}`);
   controls.append(approve);
-  if (!image.decorative) {
-    const copy = el("button", "secondary", "Kopieer alt-tekst"); copy.type = "button"; copy.dataset.copy = image.id; copy.disabled = !image.alt;
-    copy.setAttribute("aria-label", `Kopieer alt-tekst: ${image.label}`); controls.append(copy);
-  }
-  if (image.preview || image.chart) {
-    const again = el("button", "quiet", "Nieuw voorstel"); again.type = "button"; again.dataset.again = image.id; again.disabled = busy;
-    again.setAttribute("aria-label", `Nieuw voorstel: ${image.label}`); controls.append(again);
-  }
+  if (!image.decorative) { const copy = iconButton("ghost", "copy", "Kopiëren"); copy.dataset.copy = image.id; copy.disabled = !image.alt; copy.setAttribute("aria-label", `Kopieer alt-tekst: ${image.label}`); controls.append(copy); }
+  if (image.preview || image.chart) { const again = iconButton("ghost", "again", "Nieuw voorstel"); again.dataset.again = image.id; again.disabled = busy; again.setAttribute("aria-label", `Nieuw voorstel: ${image.label}`); controls.append(again); }
+  const keys = el("span", "keys", "Ctrl+Enter keurt goed"); keys.id = `keys-${image.id}`; controls.append(keys);
   body.append(controls);
-  item.append(figure, body);
+  item.append(previewBox(record, image, "image-preview"), body);
   return item;
 }
 let listKey = "";
@@ -255,11 +295,17 @@ function renderImages(record) {
   const active = document.activeElement?.closest?.(".image-card") && document.activeElement;
   const focus = active ? { id: active.closest(".image-card").dataset.image, field: active.dataset.field, approve: active.dataset.approve, start: active.selectionStart } : null;
   listKey = key;
+  // Text that is typed but not yet saved survives a rebuild (new proposals arrive while you type).
+  const drafts = renderedDocument === record.id ? [...$("images").querySelectorAll("textarea[data-dirty]")].map(field => ({ id: field.closest(".image-card").dataset.image, field: field.dataset.field, value: field.value })) : [];
   if (renderedDocument !== record.id) { releasePreviews(); renderedDocument = record.id; }
   const fragment = document.createDocumentFragment();
   if (!visible.length) fragment.append(el("li", "list-empty", record.images.length ? "Geen afbeeldingen in deze weergave." : "Geen afbeeldingen."));
   for (const image of visible) fragment.append(imageCard(record, image));
   $("images").replaceChildren(fragment);
+  for (const draft of drafts) {
+    const field = $(`image-${draft.id}`)?.querySelector(`textarea[data-field="${draft.field}"]`);
+    if (field && !field.disabled) { field.value = draft.value; field.dataset.dirty = "1"; }
+  }
   if (focus) {
     const card = $(`image-${focus.id}`);
     const target = card?.querySelector(focus.field ? `[data-field="${focus.field}"]` : focus.approve ? "[data-approve]" : "button");
@@ -270,18 +316,28 @@ function renderReview(record) {
   const tally = counts(record.images);
   text("doc-title", record.title);
   text("doc-meta", [FORMAT_LABEL[record.format], plural(record.images.length, "afbeelding", "afbeeldingen"), record.pageCount ? plural(record.pageCount, "pagina", "pagina's") : "", `vervalt ${date(record.expiresAt)}`].filter(Boolean).join(" · "));
-  const open = tally.open;
-  text("progress-text", tally.wacht ? `${plural(tally.wacht, "voorstel wordt", "voorstellen worden")} nog gemaakt. ${number(tally.goedgekeurd)} van ${number(tally.alle)} goedgekeurd.` : open ? `${number(tally.goedgekeurd)} van ${number(tally.alle)} goedgekeurd, nog ${number(open)} te beoordelen.` : `Alle ${plural(tally.alle, "afbeelding is", "afbeeldingen zijn")} beoordeeld.`);
-  $("meter-done").style.width = `${tally.alle ? tally.goedgekeurd / tally.alle * 100 : 0}%`;
+  const open = tally.open, done = !open && tally.alle > 0;
+  // With nothing left to review, an empty "Te beoordelen" view helps nobody: show them all.
+  if (done && state.filter === "open") state.filter = "alle";
+  const percent = tally.alle ? Math.round(tally.goedgekeurd / tally.alle * 100) : 0;
+  $("ring-done").setAttribute("stroke-dasharray", `${percent} 100`);
+  text("ring-text", `${percent}%`);
+  $("progress-card").classList.toggle("done", done);
+  text("progress-title", tally.wacht ? "De AI schrijft voorstellen" : done ? "Alles beoordeeld" : "Beoordelen");
+  text("progress-text", tally.wacht ? `Nog ${plural(tally.wacht, "voorstel", "voorstellen")} onderweg. Je kunt de klaarstaande voorstellen al beoordelen.` : open ? `${number(tally.goedgekeurd)} van ${number(tally.alle)} goedgekeurd, nog ${number(open)} te beoordelen.` : record.format === "docx" || record.format === "pdf" && record.tagged ? "Download het document met de alt-teksten erin." : "Kopieer de teksten of download ze als lijst.");
   for (const key of ["alle", "open", "goedgekeurd"]) text(`count-${key}`, number(tally[key]));
   for (const button of document.querySelectorAll("[data-filter]")) button.setAttribute("aria-pressed", String(button.dataset.filter === state.filter));
+  show("next-open", !done);
   $("next-open").disabled = !record.images.some(image => image.status === "voorstel");
   if ($("review-context").value !== record.context) $("review-context").value = record.context;
   if (document.activeElement !== $("review-note") && $("review-note").value !== (record.note || "")) $("review-note").value = record.note || "";
+  const place = state.config.contexts.find(context => context.id === record.context)?.label || "";
+  text("context-summary", [place, record.note].filter(Boolean).join(" · "));
   const document_ = record.format === "docx" || record.format === "pdf" && record.tagged;
   show("download", document_); show("add-images", record.format === "afbeeldingen");
   text("download", state.busy === "export" ? "Wordt gemaakt…" : record.format === "docx" ? "Download Word-document" : "Download PDF");
   $("download").disabled = Boolean(state.busy) || tally.wacht > 0;
+  $("download").classList.toggle("ready", done);
   $("download-texts").disabled = Boolean(state.busy);
   const notices = [];
   if (record.format === "pdf" && !record.tagged) notices.push(["Deze PDF heeft geen tags", "In een PDF zonder tags kan de app geen alt-teksten zetten. Je krijgt de teksten als lijst. Zet ze in het brondocument (bijvoorbeeld in Word) en exporteer opnieuw als PDF met de optie voor toegankelijkheid of tags aan."]);
@@ -300,9 +356,11 @@ function render() {
   const record = state.current, ready = Boolean(state.config);
   $("choose").disabled = !ready || Boolean(state.uploading); $("new").disabled = !ready;
   text("upload-status", state.uploading); show("upload-status", Boolean(state.uploading));
-  show("start", !record); show("busy", isActive(record)); show("failed", record?.status === "failed"); show("review", record?.status === "ready");
-  if (!record || record.status !== "ready") { releasePreviews(); listKey = ""; }
-  if (isActive(record)) {
+  // Once the pictures are found, the review opens: proposals appear as the AI writes them.
+  const reviewing = record?.status === "ready" || (record?.status === "running" && Boolean(record.progress) && record.images.length > 0);
+  show("start", !record); show("busy", isActive(record) && !reviewing); show("failed", record?.status === "failed"); show("review", reviewing);
+  if (!reviewing) { releasePreviews(); listKey = ""; }
+  if (isActive(record) && !reviewing) {
     const progress = record.progress;
     text("busy-title", record.format === "afbeeldingen" ? "De afbeeldingen worden bekeken" : `${record.title} wordt gelezen`);
     text("busy-detail", progress?.total ? `Voorstel ${number(Math.min(progress.total, progress.done + 1))} van ${number(progress.total)} wordt gemaakt.` : record.format === "afbeeldingen" ? "Het voorstel wordt gemaakt." : "De afbeeldingen in het bestand worden opgezocht.");
@@ -310,7 +368,7 @@ function render() {
   }
   if (record?.status === "failed") text("failed-detail", errorMessage({ code: record.error?.code, reference: record.error?.reference }));
   show("retry", record?.status === "failed" && record.format !== "afbeeldingen");
-  if (record?.status === "ready") renderReview(record);
+  if (reviewing) renderReview(record);
 }
 
 // ---- Loading and polling -------------------------------------------------------
@@ -355,6 +413,15 @@ async function select(id) {
   } catch (error) { if (version === selectVersion) { state.current = null; fail(error); } }
   render(); schedulePoll();
 }
+function placeChips(value) {
+  $("context").replaceChildren(...state.config.contexts.map(context => {
+    const label = el("label", "place-chip"), input = el("input");
+    input.type = "radio"; input.name = "place"; input.value = context.id; input.checked = context.id === value;
+    label.append(input, el("span", "", context.label));
+    return label;
+  }));
+}
+const selectedPlace = () => document.querySelector('input[name="place"]:checked')?.value || state.config.defaultContext;
 function contextOptions(select, value) {
   select.replaceChildren(...state.config.contexts.map(context => { const option = el("option", "", context.label); option.value = context.id; return option; }));
   select.value = value;
@@ -372,7 +439,7 @@ async function boot() {
   const word = config.formats.includes("docx"), pdf = config.formats.includes("pdf");
   text("drop-title", word || pdf ? `Sleep afbeeldingen${word && pdf ? ", een Word-document of een PDF" : word ? " of een Word-document" : " of een PDF"} hierheen` : "Sleep afbeeldingen hierheen");
   text("formats", `Afbeeldingen (PNG, JPG, GIF, WebP)${word ? ", Word (.docx)" : ""}${pdf ? ", PDF" : ""}. Maximaal ${Math.round(config.maxUploadBytes / 1024 / 1024)} MB en ${number(config.maxImages)} afbeeldingen per bestand.`);
-  contextOptions($("context"), config.defaultContext); contextOptions($("review-context"), config.defaultContext);
+  placeChips(config.defaultContext); contextOptions($("review-context"), config.defaultContext);
   show("external-warning", config.externalModel !== false); show("help-external", config.externalModel !== false);
   text("retention", `Uploads worden ${number(config.retentionDays)} dagen bewaard en daarna verwijderd. Je kunt ze ook zelf verwijderen.`);
   text("help-privacy", `Je afbeeldingen, documenten en teksten worden voor je account op de server bewaard en na ${number(config.retentionDays)} dagen verwijderd. Alleen jij ziet ze. Om een voorstel te maken, gaat elke afbeelding naar het taalmodel dat je organisatie heeft ingesteld.`);
@@ -401,7 +468,7 @@ async function uploadFiles(files, target = null) {
   const problems = [];
   let last = null, done = 0, set = target;
   const all = [...files];
-  const options = { context: $("context").value, note: $("note").value.trim() };
+  const options = { context: selectedPlace(), note: $("note").value.trim() };
   for (const [index, file] of all.entries()) {
     const problem = validateFile(file, state.config) || (target && !isPicture(file.name) ? "Bij losse afbeeldingen kun je alleen afbeeldingen toevoegen." : "");
     if (problem) { problems.push(`${file.name}: ${problem}`); continue; }
@@ -424,7 +491,7 @@ async function uploadFiles(files, target = null) {
   else render();
 }
 on($("choose"), "click", () => $("file").click());
-on($("new"), "click", () => { selectVersion++; state.current = null; state.error = ""; state.refused = []; addingTo = null; render(); $("context").focus(); });
+on($("new"), "click", () => { selectVersion++; state.current = null; state.error = ""; state.refused = []; addingTo = null; render(); document.querySelector('input[name="place"]:checked')?.focus(); });
 let addingTo = null;
 on($("add-images"), "click", () => { addingTo = state.current?.id || null; $("file").click(); });
 on($("file"), "change", () => { const files = [...$("file").files]; $("file").value = ""; const target = addingTo; addingTo = null; if (files.length) void uploadFiles(files, target); });
@@ -475,9 +542,13 @@ const fieldValues = id => {
   return { decorative: card.querySelector('[data-field="decorative"]').checked, alt: card.querySelector('[data-field="alt"]')?.value ?? "", long: card.querySelector('[data-field="long"]')?.value ?? "" };
 };
 on($("images"), "input", event => {
-  const field = event.target.dataset.field; if (field !== "alt") return;
+  const field = event.target.dataset.field; if (!field) return;
+  if (event.target.tagName === "TEXTAREA") event.target.dataset.dirty = "1";
+  if (field !== "alt") return;
   const id = event.target.closest(".image-card").dataset.image;
-  text(`count-${id}`, `${number(event.target.value.length)} van max. ${number(state.config.maxAltChars)} tekens`);
+  const length = event.target.value.length, max = state.config.maxAltChars, counter = $(`count-${id}`);
+  text(`count-${id}`, `${number(length)}/${number(max)}`);
+  counter.classList.toggle("over", length > max); counter.setAttribute("aria-label", `${number(length)} van maximaal ${number(max)} tekens`);
 });
 on($("images"), "change", event => {
   const field = event.target.dataset.field; if (!field) return;
@@ -497,10 +568,14 @@ on($("images"), "click", async event => {
     if (!values.decorative && !values.alt.trim()) { state.error = errorMessage({ code: "EMPTY_ALT" }); render(); cardOf(id)?.querySelector('[data-field="alt"]')?.focus(); return; }
     await save(id, { ...values, status: "goedgekeurd" }, `${image.label} goedgekeurd.`);
     const next = nextOpen(state.current.images, id);
-    if (next && state.filter !== "goedgekeurd") { state.currentImage = next.id; render(); cardOf(next.id)?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+    if (next && state.filter !== "goedgekeurd") {
+      state.currentImage = next.id; render();
+      const card = cardOf(next.id); card?.scrollIntoView({ block: "center", behavior: "smooth" });
+      card?.querySelector('[data-field="alt"]:not(:disabled), [data-approve]')?.focus({ preventScroll: true });
+    }
   } else if (copy) {
     const values = fieldValues(copy.dataset.copy);
-    try { await navigator.clipboard.writeText(values.alt); announce("Alt-tekst gekopieerd."); copy.textContent = "Gekopieerd"; setTimeout(() => { copy.textContent = "Kopieer alt-tekst"; }, 1500); }
+    try { await navigator.clipboard.writeText(values.alt); announce("Alt-tekst gekopieerd."); const label = copy.querySelector("span"); label.textContent = "Gekopieerd"; setTimeout(() => { label.textContent = "Kopiëren"; }, 1500); }
     catch { state.error = "Kopiëren lukt niet in deze browser. Selecteer de tekst en kopieer hem zelf."; render(); }
   } else if (again) {
     const id = again.dataset.again; state.currentImage = id;
@@ -508,6 +583,14 @@ on($("images"), "click", async event => {
     try { const { document: fresh } = await api.propose(state.current.id, id, events.signal); state.current = fresh; announce("Er wordt een nieuw voorstel gemaakt."); await refreshList(); } catch (error) { state.error = errorMessage(error); }
     render(); schedulePoll();
   }
+});
+on($("images"), "keydown", event => {
+  if (event.key !== "Enter" || !(event.ctrlKey || event.metaKey) || !event.target.dataset.field) return;
+  event.preventDefault();
+  const card = event.target.closest(".image-card");
+  // Save what was typed first; the change event does not fire before a shortcut.
+  event.target.blur();
+  card?.querySelector("[data-approve]")?.click();
 });
 on(document.querySelector(".filter"), "click", event => {
   const button = event.target.closest("[data-filter]"); if (!button) return;
@@ -522,7 +605,7 @@ on($("next-open"), "click", () => {
 });
 async function updateContext(body) {
   const record = state.current; if (!record) return;
-  try { await api.update(record.id, body, events.signal); Object.assign(record, body); announce("Opgeslagen. Vraag een nieuw voorstel om het te gebruiken."); } catch (error) { fail(error); }
+  try { await api.update(record.id, body, events.signal); Object.assign(record, body); render(); announce("Opgeslagen. Vraag een nieuw voorstel om het te gebruiken."); } catch (error) { fail(error); }
 }
 on($("review-context"), "change", () => void updateContext({ context: $("review-context").value }));
 on($("review-note"), "change", () => void updateContext({ note: $("review-note").value.trim() }));
