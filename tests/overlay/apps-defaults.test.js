@@ -250,3 +250,41 @@ test('the tools block is on by default and switched off by the editor or GOVCHAT
   assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_TOOLS_ENABLED: 'ja' }), defaults);
   assert.equal(applyLandingEnv(defaults, { GOVCHAT_START_TOOLS_ENABLED: 'false' }).landing.tools, false);
 });
+
+test('a list without a start page gets the default start page, also after the editor was saved', () => {
+  const pages = [app('start'), app('chat'), app('versimpelaar'), app('vertaler'), app('afbeelding', { target: 'imagegen' })];
+  // An older defaults folder without "landing": the built-in start page, on.
+  const t = setup({ title: 'Apps', apps: pages });
+  assert.equal(t.sync(), 'defaults');
+  assert.equal(t.stored().landing.enabled, true);
+  assert.equal(t.stored().landing.title, 'Waarmee kan ik je helpen?');
+  assert.deepEqual(t.stored().landing.apps, ['versimpelaar', 'vertaler']);
+
+  // A file saved in the Apps editor before the start page existed gets the
+  // start page of the defaults once; the rest of the saved file stays.
+  const u = setup({ apps: pages, landing: { enabled: true, title: 'Uit de standaard', apps: ['vertaler', 'versimpelaar'] } });
+  u.sync();
+  u.save({ title: 'Onze apps', apps: pages.map(a => a.id === 'chat' ? { ...a, name: 'Vraag het' } : a) });
+  assert.equal(u.sync(), 'landing');
+  assert.equal(u.stored().title, 'Onze apps');
+  assert.equal(u.stored().apps[1].name, 'Vraag het');
+  assert.equal(u.stored().landing.title, 'Uit de standaard');
+  assert.deepEqual(u.stored().landing.apps, ['vertaler', 'versimpelaar']);
+  assert.equal(u.sync(), 'kept');
+
+  // A start page the administrator switched off stays off.
+  u.save({ ...u.stored(), landing: { ...u.stored().landing, enabled: false } });
+  assert.equal(u.sync(), 'kept');
+  assert.equal(u.stored().landing.enabled, false);
+});
+
+test('GOVCHAT_START_ENABLED=false keeps the start page off where it is added by default', () => {
+  const pages = [app('chat'), app('vertaler')];
+  const env = { GOVCHAT_START_ENABLED: 'false', GOVCHAT_START_TITLE: 'Welkom' };
+  const t = setup({ apps: pages });
+  assert.equal(syncAppsDefaults({ dataDir: t.dataDir, defaultsFile: t.defaultsFile, env }), 'defaults');
+  assert.deepEqual([t.stored().landing.enabled, t.stored().landing.title, t.stored().landing.apps], [false, 'Welkom', ['vertaler']]);
+  t.save({ apps: pages });
+  assert.equal(syncAppsDefaults({ dataDir: t.dataDir, defaultsFile: t.defaultsFile, env }), 'landing');
+  assert.equal(t.stored().landing.enabled, false);
+});
