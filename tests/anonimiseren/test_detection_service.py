@@ -1050,11 +1050,15 @@ def test_detect_text_reads_a_long_message_in_pieces(client):
     assert all(len(piece) <= service.CHUNK for _, piece in pieces)
 
 
-@pytest.mark.parametrize("text", [" " * 20_000, "0" * 20_000, "+" * 20_000, "\t" * 20_000, "bsn" + " " * 20_000, "kenteken" + " " * 20_000, "a@" * 10_000])
-def test_detection_stays_fast_on_long_runs(text):
-    """Long runs of one character once made some patterns quadratically slow."""
+@pytest.mark.parametrize("text", [" " * 50_000, "0" * 50_000, "+" * 50_000, "\t" * 50_000, "bsn" + " " * 50_000, "kenteken" + " " * 50_000, "a@" * 25_000])
+def test_detection_stays_fast_on_long_runs(text, monkeypatch):
+    """Long runs of one character once made some of our own patterns quadratically slow.
+
+    Deduce is left out here: its tokenizer slows down on one very long run by itself, and that is why /detect-text
+    reads a message in pieces of a few thousand characters. This test is about the patterns in detect.py.
+    """
     import time
-    detect.warm()
+    monkeypatch.setattr(detect, "_deduce_hits", lambda text: [])
     started = time.monotonic()
     detect.detect(text)
-    assert time.monotonic() - started < 3
+    assert time.monotonic() - started < 5
