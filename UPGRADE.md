@@ -1,3 +1,32 @@
+# Vernieuwd dashboard in GovChat Admin (december 2026)
+
+Het **Dashboard** heeft een nieuwe uitstraling, met een licht en een donker thema en bovenaan kerncijfers met het verloop per dag. De blokken tonen de kerncijfers
+groot en de details als balken en grafieken in plaats van tabellen. Met
+tabbladen bekijk je een voorinstelling zonder iets op te slaan. Aanpassen gebeurt
+op het dashboard zelf: per blok kies je de grootte, de volgorde of verwijder je
+het, en blokken voeg je met één klik toe. De instellingen voor alle beheerders
+staan ingeklapt onderaan. Een periodekiezer met tijdlijn bepaalt over welke dagen fouten, hulpmiddelen en apps gaan, met een vergelijking met de periode ervoor. Met **Presenteren** toon je het dashboard schermvullend.
+
+Nieuw is het blok **Mogelijke aanvallen**: het paneel herkent patronen zoals wachtwoord raden, een geslaagde aanmelding na raden, verspreid wachtwoorden proberen, een onmogelijke reis en pieken in mislukte aanmeldingen, met uitleg en advies. Het blokkeert zelf niets. Een vondst met ernst *waarschuwing* of *ernstig* geeft ook een signaal en een melding. Het blok over plaatsen is nu een **wereldbol** met de plaatsen van de kaart, nooit adressen. Beide staan in de voorinstelling Cybersecurity; *Mogelijke aanvallen* ook in Overzicht.
+
+Opgeslagen indelingen en instellingen blijven werken; er is niets om te doen. Een eigen indeling krijgt de nieuwe blokken niet vanzelf: voeg ze toe met *Aanpassen*. Zie [docs/dashboard.md](docs/dashboard.md) en [docs/beveiliging.md](docs/beveiliging.md#mogelijke-aanvallen).
+
+# Fouten per soort en aanroepen van hulpmiddelen (december 2026)
+
+**Inzicht → Foutmeldingen** toont nu hoeveel fouten er waren per foutcode, over
+24 uur, 7 of 30 dagen. **Inzicht → Gebruik** toont per hulpmiddel van de
+assistent (wetten, PDOK, CBS, nieuws, grafieken, Office-documenten, datasets,
+handleiding en zo verder) hoeveel aanroepen slaagden en mislukten, met de
+foutcodes en de duur. Beide staan ook als blok op het dashboard (in de
+voorinstellingen Overzicht en Gebruik) en in het maandrapport. Een nieuw signaal
+waarschuwt als 20% of meer van de aanroepen van een hulpmiddel mislukt. Het
+paneel bewaart alleen tellingen per dag in `private/tool-calls.json`; geen
+vragen, antwoorden of gebruikers. Er is niets om te doen; de telling van
+aanroepen begint bij deze versie. Een eigen dashboard krijgt de nieuwe blokken
+niet vanzelf: voeg ze toe met *Blok toevoegen*.
+Zie [docs/referentiecodes.md](docs/referentiecodes.md) en
+[docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude
