@@ -1,3 +1,18 @@
+# Drie openbare registers als hulpmiddel van de assistent (december 2026)
+
+De assistent kan drie openbare registers raadplegen: het Register van
+Overheidsorganisaties (adressen en lijsten van overheidsorganisaties), het
+Algoritmeregister (geregistreerde algoritmes van overheden) en RDW Open Data
+(openbare gegevens bij een kenteken). Ze staan standaard uit. Er is niets om te
+doen; een beheerder zet ze aan in GovChat Admin onder **Assistent en modellen**
+of met `N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES`,
+`N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER` en `N8N_ORCHESTRATOR_ENABLE_RDW`.
+De server heeft dan uitgaand verkeer nodig naar `zoekservice.overheid.nl` en
+`api.pdok.nl`, `algoritmes.overheid.nl` en `opendata.rdw.nl`. Zie
+[docs/overheidsorganisaties.md](docs/overheidsorganisaties.md),
+[docs/algoritmeregister.md](docs/algoritmeregister.md) en
+[docs/rdw-voertuiggegevens.md](docs/rdw-voertuiggegevens.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude
