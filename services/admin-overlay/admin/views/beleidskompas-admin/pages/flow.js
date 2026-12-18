@@ -7,7 +7,7 @@ import { substepDocuments } from "../components/substep-documents.js";
 
 // The names of a substep's search levels 1 to 5. What each level tells the agent is SEARCH_LEVELS in
 // agents/beleidskompas/step-agent.js; a substep without a level is level 2.
-const SEARCH_LEVELS = ["Alleen als nodig", "Standaard", "Grondig", "Streng", "Elke regel onderbouwd"];
+const SEARCH_LEVELS = ["Algemeen", "Standaard", "Hoofdpunten", "Meeste uitspraken", "Elke zin"];
 
 // The step's <li> in the rendered list (index in store.flow.steps).
 const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx];
