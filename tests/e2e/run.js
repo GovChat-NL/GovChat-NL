@@ -372,6 +372,10 @@ async function rondeTest(p, env) {
     chromium, baseUrl: target.baseUrl, login: target.login, storageState: target.storageState, outputDir: p.outputDir,
     question: question === 'uit' ? '' : question,
     personas: (process.env.E2E_PERSONAS || '').split(',').map((item) => item.trim()).filter(Boolean),
+    // LibreChat vervangt de sessie bij het verversen; bewaar de nieuwste, anders is het bestand na één ronde verlopen.
+    saveSession: target.login.kind === 'sessie'
+      ? (state) => { fs.writeFileSync(target.storageState, JSON.stringify(state), { mode: 0o600 }); fs.chmodSync(target.storageState, 0o600); }
+      : null,
   });
   // De naam van een bestaande omgeving hoort niet in een verslag dat als artefact naar buiten kan gaan.
   const where = target.live ? 'op de omgeving uit E2E_BASE_URL' : `op de teststack (LibreChat ${stack.librechatVersion()})`;

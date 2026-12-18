@@ -260,8 +260,9 @@ async function logIn(page, login) {
  * - outputDir: hier komen de schermafbeeldingen, in gebruikersronde/<persona>/
  * - question: de vraag die de nieuwe medewerker stelt; leeg slaat de vraag over
  * - personas: optioneel een deelverzameling van de id's
+ * - saveSession: optioneel; krijgt aan het eind de nieuwste sessie, zodat een opgeslagen sessie geldig blijft
  */
-async function runGebruikersronde({ chromium, baseUrl, login, storageState, outputDir, question, personas }) {
+async function runGebruikersronde({ chromium, baseUrl, login, storageState, outputDir, question, personas, saveSession }) {
   const origin = new URL(baseUrl).origin;
   const selected = PERSONAS.filter((persona) => !personas || !personas.length || personas.includes(persona.id));
   const checks = [];
@@ -317,68 +318,78 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
 
       const loggedIn = await step('inloggen', async () => {
         // Na de eerste persona is er een sessie; die gebruiken de anderen in plaats van opnieuw in te loggen.
-        const via = session ? { kind: 'sessie' } : login;
-        await logIn(page, via);
-        if (login.kind !== 'sessie' && !session) {
-          // Eén keer inloggen; de andere persona's gebruiken dezelfde sessie.
-          session = await context.storageState();
+        if (session) {
+          try {
+            await logIn(page, { kind: 'sessie' });
+            return 'ingelogd via de sessie van de vorige persona';
+          } catch (error) {
+            // Geen nieuwe inlog mogelijk met een opgeslagen sessie: dan is dit de echte fout.
+            if (login.kind === 'sessie') throw error;
+          }
         }
-        return `ingelogd via ${via === login ? login.kind : 'de opgeslagen sessie'}`;
+        await logIn(page, login);
+        return `ingelogd via ${login.kind}`;
       });
       if (!loggedIn) {
         await context.close();
         continue;
       }
 
-      for (const stap of persona.stappen) {
-        if (stap === 'startscherm') {
-          await step('startscherm', async () => {
-            await page.goto('/', { waitUntil: 'domcontentloaded' });
-            await page.waitForURL((url) => url.pathname === '/start/', { timeout: 20000 })
-              .catch(() => { throw new Error(`na het inloggen geen startscherm maar ${new URL(page.url()).pathname}`); });
-            return inspectAppPage(page, { id: 'start' });
-          });
-        } else if (stap === 'zijbalk-inklappen') {
-          await step('zijbalk inklappen', async () => {
-            await openChat(page);
-            for (const selector of ['[data-testid="close-sidebar-button"]', 'button[aria-label*="zijbalk" i][aria-expanded="true"]', 'button[aria-label*="sidebar" i][aria-expanded="true"]']) {
-              const button = page.locator(selector).first();
-              if (await button.isVisible().catch(() => false)) {
-                await button.click();
-                await page.waitForTimeout(600);
-                return `ingeklapt met ${selector}`;
+      try {
+        for (const stap of persona.stappen) {
+          if (stap === 'startscherm') {
+            await step('startscherm', async () => {
+              await page.goto('/', { waitUntil: 'domcontentloaded' });
+              await page.waitForURL((url) => url.pathname === '/start/', { timeout: 20000 })
+                .catch(() => { throw new Error(`na het inloggen geen startscherm maar ${new URL(page.url()).pathname}`); });
+              return inspectAppPage(page, { id: 'start' });
+            });
+          } else if (stap === 'zijbalk-inklappen') {
+            await step('zijbalk inklappen', async () => {
+              await openChat(page);
+              for (const selector of ['[data-testid="close-sidebar-button"]', 'button[aria-label*="zijbalk" i][aria-expanded="true"]', 'button[aria-label*="sidebar" i][aria-expanded="true"]']) {
+                const button = page.locator(selector).first();
+                if (await button.isVisible().catch(() => false)) {
+                  await button.click();
+                  await page.waitForTimeout(600);
+                  return `ingeklapt met ${selector}`;
+                }
               }
-            }
-            return 'geen knop om de zijbalk in te klappen gevonden; rondleiding met open zijbalk';
-          });
-        } else if (stap === 'rondleiding') {
-          await walkTour(page, step, shot);
-        } else if (stap === 'vraag' && question) {
-          await step('vraag stellen vanaf het startscherm', async () => {
-            await page.goto('/start/', { waitUntil: 'domcontentloaded' });
-            const prompt = page.locator('#gc-landing-prompt');
-            await prompt.waitFor({ state: 'visible', timeout: 20000 })
-              .catch(() => { throw new Error('geen invoerveld op het startscherm'); });
-            await prompt.fill(question);
-            await prompt.press('Enter');
-            await page.waitForURL((url) => /^\/c\/[^/]+$/.test(url.pathname) && url.pathname !== '/c/new', { timeout: 60000 })
-              .catch(() => { throw new Error(`de vraag kwam niet in een gesprek terecht (adres ${new URL(page.url()).pathname})`); });
-            const answer = await waitForAnswer(page);
-            const problems = errorTextsIn(answer);
-            if (!answer) problems.push('geen antwoord binnen twee minuten');
-            return problems.length ? problems : `antwoord: "${answer.slice(0, 120)}"`;
-          });
-        } else if (stap === 'appkiezer') {
-          await openAppsFromLauncher(page, step);
-        } else if (stap === 'tegels') {
-          await openAppsFromTiles(page, step);
+              return 'geen knop om de zijbalk in te klappen gevonden; rondleiding met open zijbalk';
+            });
+          } else if (stap === 'rondleiding') {
+            await walkTour(page, step, shot);
+          } else if (stap === 'vraag' && question) {
+            await step('vraag stellen vanaf het startscherm', async () => {
+              await page.goto('/start/', { waitUntil: 'domcontentloaded' });
+              const prompt = page.locator('#gc-landing-prompt');
+              await prompt.waitFor({ state: 'visible', timeout: 20000 })
+                .catch(() => { throw new Error('geen invoerveld op het startscherm'); });
+              await prompt.fill(question);
+              await prompt.press('Enter');
+              await page.waitForURL((url) => /^\/c\/[^/]+$/.test(url.pathname) && url.pathname !== '/c/new', { timeout: 60000 })
+                .catch(() => { throw new Error(`de vraag kwam niet in een gesprek terecht (adres ${new URL(page.url()).pathname})`); });
+              const answer = await waitForAnswer(page);
+              const problems = errorTextsIn(answer);
+              if (!answer) problems.push('geen antwoord binnen twee minuten');
+              return problems.length ? problems : `antwoord: "${answer.slice(0, 120)}"`;
+            });
+          } else if (stap === 'appkiezer') {
+            await openAppsFromLauncher(page, step);
+          } else if (stap === 'tegels') {
+            await openAppsFromTiles(page, step);
+          }
         }
+      } finally {
+        // LibreChat vervangt de sessie bij het verversen; geef de nieuwste door aan de volgende persona.
+        session = await context.storageState().catch(() => session);
+        await context.close();
       }
-      await context.close();
     }
   } finally {
     await browser.close();
   }
+  if (saveSession && session && typeof session === 'object') saveSession(session);
   return checks;
 }
 
@@ -413,7 +424,7 @@ async function waitForAnswer(page) {
 
 /** Volgt de hele rondleiding en controleert bij elke stap de markering. */
 async function walkTour(page, step, shot) {
-  await openChat(page);
+  if (!(await step('chat openen voor de rondleiding', async () => { await openChat(page); return ''; }))) return;
   const tour = page.locator('#gc-tour-dialog');
   let started = await tour.waitFor({ state: 'visible', timeout: 8000 }).then(() => 'vanzelf', () => '');
   if (!started) {
