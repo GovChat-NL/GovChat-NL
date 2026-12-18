@@ -14,7 +14,7 @@ Kies bovenaan een maand. Je ziet dan:
 - **Per hulpmiddel**: hoeveel gebruikers een hulpmiddel (zoals de kennisbank of het nieuws) gebruikten en hoe vaak.
 - **Per model**: het aantal verzoeken, de invoer- en uitvoertokens en de geschatte kosten per model.
 - **Bereik en budget** (lopende maand): actieve gebruikers ten opzichte van vorige maand, adoptie (actieve gebruikers ten opzichte van het aantal medewerkers met toegang), kosten per actieve gebruiker, de verwachte kosten voor de hele maand en, als je een maandbudget instelt, hoeveel daarvan op is.
-- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Anonimiseren, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
+- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Anonimiseren, Alt-teksten, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
 - **Responstijd per model**: de tijd tussen een vraag in de chat en het opgeslagen antwoord, per model en per week, met een waarschuwing *Trager* als de mediaan deze week duidelijk hoger is dan in de vier weken ervoor.
 - **Uploads**: het aantal bestanden dat medewerkers in de chat uploaden, per week en per soort (PDF, Word, Excel, afbeelding en zo verder), met de totale omvang.
 
@@ -28,7 +28,7 @@ Wat de begrippen betekenen:
 | Keer gebruikt | Hoe vaak een hulpmiddel in een antwoord is aangeroepen. |
 | Geschatte kosten | Wat LiteLLM berekent op basis van de prijs per token van elk model, in Amerikaanse dollars. Dit is een schatting; de factuur van de leverancier is leidend. |
 | Verwachte kosten | De kosten tot nu toe in de lopende maand, doorgetrokken naar de hele maand naar rato van het aantal dagen. |
-| Taak | Eén opdracht in een app: een vertaling, een vereenvoudiging, een document anonimiseren, een afgeronde opname in Transcriptie of één keer een Office-document maken of wijzigen vanuit de chat. |
+| Taak | Eén opdracht in een app: een vertaling, een vereenvoudiging, een document anonimiseren, een upload in Alt-teksten, een afgeronde opname in Transcriptie of één keer een Office-document maken of wijzigen vanuit de chat. |
 | Duur van een taak | Van starten tot klaar, inclusief wachten in de rij. Bij Office-documenten de duur van het verzoek; bij Transcriptie wordt geen duur gemeten. |
 | Gebruikers per dag (som) | Verschillende gebruikers per dag, opgeteld over de periode. Iemand die op drie dagen een taak start, telt drie keer. |
 | Responstijd | Van het tijdstip van de vraag tot het tijdstip waarop het volledige antwoord is opgeslagen, inclusief hulpmiddelen. Mediaan en 95e percentiel zijn afgerond naar boven op een vaste stap (2, 5, 10, 15, 20, 30, 45, 60, 90, 120, 180 of 300 seconden). |

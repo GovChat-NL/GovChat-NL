@@ -28,6 +28,7 @@ const SECRETS = Object.freeze([
   ['TRANSCRIPTIE_LITELLM_API_KEY', 'Transcriptie'],
   ['ANONIMISEREN_LITELLM_API_KEY', 'Anonimiseren'],
   ['ANONIMISEREN_SERVICE_TOKEN', 'Detectieservice van Anonimiseren'],
+  ['ALT_TEKSTEN_LITELLM_API_KEY', 'Alt-teksten'],
   ['CRAWLER_INTERNAL_TOKEN', 'Interne routes van het beheerpaneel'],
   ['API_PROXY_TOKEN', 'Interne API-proxy'],
   ['CRAWLER_N8N_WEBHOOK_TOKEN', 'Crawlerrun starten'],
