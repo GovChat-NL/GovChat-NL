@@ -22,7 +22,7 @@ function instrument(name, score) {
  *  `answers` and `assumedAnswers` are what the tool returned about the
  *  answers. */
 function scoresMessage(instruments, { answers = ANSWERS, assumedAnswers = {} } = {}) {
-  return { kind: "instrumenten", text: "Uitkomst.", data: { instrument_count: 55, answers, assumed_answers: assumedAnswers, weights: WEIGHTS, instruments } };
+  return { kind: "instrumenten", text: "Uitkomst.", data: { answers, assumed_answers: assumedAnswers, weights: WEIGHTS, instruments } };
 }
 
 /** The card for `instruments`. */
@@ -39,14 +39,36 @@ test("a message gives scores only when it is of the kind instrumenten and holds 
   assert.equal(readInstrumentScores(scoresMessage([])), null);
 });
 
-test("the card shows the first five instruments, and the rest behind Toon meer", () => {
-  const names = ["Een", "Twee", "Drie", "Vier", "Vijf", "Zes", "Zeven"];
-  const card = cardOf(names.map((name, i) => instrument(name, 90 - i)));
+test("the card shows the first five instruments, and a button that shows the next ones", () => {
+  const cardWith = (count) => cardOf(Array.from({ length: count }, (_, i) => instrument(`Instrument ${i + 1}`, 90 - i)));
 
-  const [shown, behindMore] = card.split('<details class="gc-bk-scores-more">');
-  assert.equal(shown.match(/class="gc-bk-score"/g).length, 5);
-  assert.equal(behindMore.match(/class="gc-bk-score"/g).length, 2);
-  assert.ok(card.includes("Toon nog 2 instrumenten"));
+  const card = cardWith(12);
+  assert.equal(card.match(/<li>/g).length, 5);
+  assert.equal(card.match(/<li hidden>/g).length, 7);
+  assert.ok(card.includes("Toon nog 5 instrumenten"));
+
+  assert.ok(cardWith(6).includes("Toon nog 1 instrument<"));
+  assert.ok(!cardWith(5).includes("Toon nog"));
+
+  // A card that shows more instruments than at first can go back to the first ones.
+  const twelve = readInstrumentScores(scoresMessage(Array.from({ length: 12 }, (_, i) => instrument(`Instrument ${i + 1}`, 90 - i))));
+  const tenShown = instrumentScoresHTML(twelve, 10);
+  assert.equal(tenShown.match(/<li>/g).length, 10);
+  assert.ok(tenShown.includes("Toon nog 2 instrumenten"));
+  assert.ok(tenShown.includes('data-show-instruments="fewer">Inklappen'));
+  assert.ok(card.includes('data-show-instruments="fewer" hidden>Inklappen'));
+});
+
+test("instruments with the same name get their category behind the name", () => {
+  const card = cardOf([
+    { ...instrument("Projectbesluit", 70), category: "Omgevingswet" },
+    { ...instrument("Projectbesluit", 64), category: "Grond & Vastgoed" },
+    { ...instrument("Subsidies", 60), category: "Financieel" },
+  ]);
+
+  assert.ok(card.includes(">Projectbesluit (Omgevingswet)<"));
+  assert.ok(card.includes(">Projectbesluit (Grond &amp; Vastgoed)<"));
+  assert.ok(card.includes(">Subsidies<"));
 });
 
 test("the name of an instrument is shown as text, not as HTML", () => {

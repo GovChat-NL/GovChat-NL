@@ -49,6 +49,25 @@ test("every change tells exactly the panels that show it", () => {
   assert.deepEqual(seen.sort(), ["chat", "conversation", "steps"]);
 });
 
+test("a report is seen once its substep is open with the workspace on the screen", () => {
+  const store = createStore(STEPS);
+  const seen = [];
+  for (const topic of ["view", "steps"]) store.subscribe(topic, () => seen.push(topic));
+  const isNew = () => ["1.1", "1.2"].map((id) => store.substepResult(id).isNew);
+
+  // A new session starts on the overview: nothing on it counts as seen.
+  assert.equal(store.state.view, "overview");
+  store.replaceResults({ "1.1": { report_text: "een", isNew: true }, "1.2": { report_text: "twee", isNew: true } });
+  assert.deepEqual(isNew(), [true, true]);
+
+  seen.length = 0;
+  store.setView("workspace");
+  assert.deepEqual(seen, ["view", "steps"]);
+  assert.deepEqual(isNew(), [false, true]);
+  store.setActiveSubstep(1);
+  assert.deepEqual(isNew(), [false, false]);
+});
+
 test("the substeps are walked in the order of the steps, and a step opens at its first substep", () => {
   const store = createStore(STEPS);
   assert.deepEqual(store.substeps.map((s) => s.id), ["1.1", "1.2", "2.1"]);
@@ -65,25 +84,20 @@ test("the substeps are walked in the order of the steps, and a step opens at its
   assert.equal(store.activeSubstep().id, "2.1");
 });
 
-test("a substep counts as done once it has a non-empty report, a step once all its substeps are", () => {
+test("a substep counts as done once it has a non-empty report", () => {
   const store = createStore(STEPS);
   assert.equal(store.substepDone("1.1"), false);
-  assert.equal(store.stepDone("stap1"), false);
 
   store.replaceResults({ "1.1": { report_text: "uitwerking" } });
   assert.equal(store.substepDone("1.1"), true);
-  assert.equal(store.stepDone("stap1"), false);
   assert.equal(store.substepResult("1.1").retrieval_trace, null);
 
   store.replaceResults({ "1.1": { report_text: "uitwerking" }, "1.2": { report_text: "ook" } });
-  assert.equal(store.stepDone("stap1"), true);
-  assert.equal(store.stepDone("stap2"), false);
 
   // What is left out of replaceResults is empty again; an unknown substep is ignored.
   store.replaceResults({ "1.1": { report_text: "   " }, "9.9": { report_text: "x" } });
   assert.equal(store.substepDone("1.1"), false);
   assert.equal(store.substepDone("1.2"), false);
-  assert.equal(store.stepDone("stap1"), false);
   assert.equal("9.9" in store.state.results, false);
 });
 

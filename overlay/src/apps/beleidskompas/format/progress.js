@@ -40,3 +40,17 @@ const PROGRESS_LEVELS = [
 export function progressLevel(progress) {
   return progress === "" ? null : PROGRESS_LEVELS.find((level) => Number(progress) >= level.from);
 }
+
+/** The state of a substep. `report` is what the store says about its
+ *  newest report (`{ progress, behind, isNew }`), or nothing when there is
+ *  none. Returns `is`: "new" for a report the user did not open yet,
+ *  "behind" for one to work out again, "ongoing" for one below Uitstekend,
+ *  "done" for any other and "" without a report; the `look` of its block
+ *  in the list of cases (green "is-yes", yellow "is-unclear", "" for
+ *  grey); and the `text` that says it in words. */
+export function substepStatus(report) {
+  if (!report) return { is: "", look: "", text: "Niet gestart" };
+  const level = progressLevel(report.progress ?? "");
+  const is = report.isNew ? "new" : report.behind ? "behind" : level && level.id !== "excellent" ? "ongoing" : "done";
+  return { is, look: is === "done" ? "is-yes" : "is-unclear", text: report.behind ? "Nieuwe informatie nog niet verwerkt" : level ? level.label : "Uitgewerkt" };
+}

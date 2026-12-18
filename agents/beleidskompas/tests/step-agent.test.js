@@ -177,7 +177,7 @@ test('what a tool returned becomes a turn for the chat, from the last call of th
   const call = (role, instruments) => ({
     action: { tool: 'Passende_instrumenten_berekenen', toolInput: { rol: role } },
     // n8n keeps what the tool returned as text.
-    observation: JSON.stringify({ instrument_count: 55, instruments }),
+    observation: JSON.stringify({ instruments }),
   });
   const search = { action: { tool: 'Zoeken_in_documenten', toolInput: { zoekvraag: 'subsidie' } }, observation: '{"chunks":[]}' };
 
@@ -190,7 +190,7 @@ test('what a tool returned becomes a turn for the chat, from the last call of th
     asked_from: question.substep_id || null,
     kind: 'instrumenten',
     text: 'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
-    data: { instrument_count: 55, instruments: ['Subsidies', 'Voucher'] },
+    data: { instruments: ['Subsidies', 'Voucher'] },
   });
 
   // A tool that can say what it returned as text, says so in the text of the turn.
