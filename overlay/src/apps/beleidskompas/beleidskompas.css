@@ -565,7 +565,12 @@
   text-overflow: clip;
 }
 
-/* The App Launcher button: an icon as high as the text buttons next to it. */
+/* The launcher: an icon button in the head bar with the page's actions in a
+   menu below it. */
+.gc-bk-launcher {
+  position: relative;
+}
+
 #gc-bk-launcher {
   display: inline-flex;
   padding: 5px 9px;
@@ -574,6 +579,30 @@
 #gc-bk-launcher svg {
   width: 16px;
   height: 16px;
+}
+
+.gc-bk-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.gc-bk-menu .gc-mini-nav-btn {
+  white-space: nowrap;
+}
+
+.dark .gc-bk-menu {
+  background: #111827;
+  border-color: #374151;
 }
 
 .gc-bk-head-btn {
@@ -2435,8 +2464,7 @@
     overflow-y: auto;
   }
 
-  .gc-bk-head,
-  .gc-bk-head .gc-mini-head-left {
+  .gc-bk-head {
     flex-wrap: wrap;
     gap: 8px;
   }

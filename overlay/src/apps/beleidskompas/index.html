@@ -18,15 +18,15 @@
 <body>
   <div id="gc-bk" hidden>
   <div class="gc-bk-head">
-    <div class="gc-mini-head-left">
-      <button id="gc-bk-back" class="gc-mini-nav-btn" type="button" hidden>← Chat</button>
-      <strong id="gc-bk-title">Beleidskompas</strong>
-    </div>
-    <div class="gc-mini-head-left">
-      <button id="gc-bk-help" class="gc-mini-nav-btn" type="button">Handleiding</button>
-      <button id="gc-bk-general-feedback" class="gc-mini-nav-btn" type="button">Feedback</button>
-      <button id="gc-bk-view-toggle" class="gc-mini-nav-btn" type="button" aria-pressed="false">Casusoverzicht</button>
-      <button id="gc-bk-launcher" class="gc-mini-nav-btn" type="button" title="App Launcher" aria-label="App Launcher"></button>
+    <strong id="gc-bk-title">Beleidskompas</strong>
+    <div class="gc-bk-launcher">
+      <button id="gc-bk-launcher" class="gc-mini-nav-btn" type="button" title="Menu" aria-label="Menu" aria-controls="gc-bk-menu" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="3" width="20" height="8" rx="4"/><rect x="2" y="13" width="20" height="8" rx="4"/><circle cx="6.5" cy="7" r="1.5" fill="currentColor" stroke="none"/><circle cx="17.5" cy="17" r="1.5" fill="currentColor" stroke="none"/></svg></button>
+      <div id="gc-bk-menu" class="gc-bk-menu" hidden>
+        <button id="gc-bk-help" class="gc-mini-nav-btn" type="button">Handleiding</button>
+        <button id="gc-bk-general-feedback" class="gc-mini-nav-btn" type="button">Feedback</button>
+        <button id="gc-bk-view-toggle" class="gc-mini-nav-btn" type="button" aria-pressed="false">Casusoverzicht</button>
+        <button id="gc-bk-back" class="gc-mini-nav-btn" type="button">Startscherm</button>
+      </div>
     </div>
   </div>
 
