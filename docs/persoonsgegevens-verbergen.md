@@ -52,6 +52,31 @@ Probeer de functie met verzonnen teksten voordat je hem voor iedereen aanzet, en
 
 Wat in het paneel is opgeslagen, gaat vóór de omgevingsvariabele. Welke gegevens herkend worden en welke namen leesbaar blijven, stel je in bij dezelfde pagina onder *Voorstellen*; dat geldt voor de app en de chat samen.
 
+## Toets
+
+De antwoorden op de [toetsvragen](toetsvragen.md), kort. De details staan hierboven.
+
+1. **Voor wie en wat.** Medewerkers die een tekst met gegevens van inwoners of collega's door de chat laten bewerken. Ze typen zoals altijd; de browser verbergt de gegevens voor het model.
+2. **Goed werken.** Het model krijgt alleen placeholders; de gebruiker ziet in het eigen bericht en het antwoord de echte waarden. De melding naast de schakelaar zegt wat er verborgen is.
+3. **Uitzetten.** Zonder `enabled` in `chat-mask.json` verschijnt er niets en verandert er niets aan de chat; er blijft niets draaien. De detectieservice draait alleen als Anonimiseren is gestart.
+4. **Welke gegevens.** De getypte tekst van een bericht, met mogelijk persoonsgegevens en bijzondere persoonsgegevens. Die laatste herkent de functie niet.
+5. **Waarheen.** De tekst gaat naar GovChat Admin en de detectieservice op de eigen server. Naar het taalmodel gaat alleen de tekst met placeholders.
+6. **Bewaren.** De herkenning bewaart niets. De koppeling blijft in het geheugen van het tabblad. LibreChat bewaart het gesprek met placeholders, zoals elk gesprek.
+7. **Wie ziet het.** Alleen de gebruiker ziet de echte waarden, in het eigen tabblad.
+8. **Logbestanden.** De tekst komt niet in logregels; de proxy en GovChat Admin loggen alleen het adres van het verzoek.
+9. **Verwijderen.** Er is niets apart te verwijderen; het gesprek verwijdert de gebruiker zoals elk gesprek.
+10. **Extra onderdelen.** Geen nieuwe container; wel de bestaande detectieservice van Anonimiseren, zonder verkeer naar buiten.
+11. **Geheimen.** Geen nieuwe. `ANONIMISEREN_SERVICE_TOKEN` blijft in `.env`.
+12. **Gebruiker.** Het herkenningsverzoek gaat alleen met een geldig toegangstoken van LibreChat en alleen vanaf de eigen website.
+13. **Externe inhoud.** De tekst is alleen invoer voor de vaste regels; er is geen taalmodel bij de herkenning betrokken.
+14. **Images.** Geen nieuwe images.
+15. **Toegang beperken.** Nee, de schakelaar geldt voor iedereen in de chat als de beheerder hem aanzet; elke gebruiker kan hem zelf uitzetten.
+16. **Taalmodel.** Het model van de chat zelf; de herkenning gebruikt geen model.
+17. **Hoog risico.** Nee: de functie verbergt gegevens voor het model en neemt geen besluit.
+18. **Transparantie.** Ongewijzigd: het antwoord komt in de chat, zoals altijd.
+19. **Besluit.** Geen; de gebruiker kiest zelf wat er verstuurd wordt en ziet wat er verborgen is.
+20. **Beperkingen.** Naast de schakelaar (geen namen zonder detectieservice, bijlagen niet aangepast) en in dit document.
+
 ## Techniek
 
 - De browser leest `/govchat-overlay/chat-mask.json` (alleen `enabled` en `defaultOn`). Zonder dat bestand, of met `enabled: false`, verschijnt de schakelaar niet en verandert er niets aan de chat.
