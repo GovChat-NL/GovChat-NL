@@ -252,9 +252,11 @@ test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () 
   // ontbreekt en dus de indexpagina van LibreChat geeft (met status 200).
   const server = http.createServer((req, res) => {
     res.statusCode = req.url === '/govchat-overlay/src/overlay.js' ? 403 : 200;
-    const app = req.url.match(/^\/([a-z-]+)\/$/);
-    if (app && app[1] === 'anonimiseren') res.end('<div id="root"></div><script type="module" src="/assets/index-abc.js"></script>');
-    else if (app) res.end(`<link rel="stylesheet" href="/govchat-overlay/src/apps/${app[1]}/x.css">`);
+    // Vaste antwoorden, geen tekst uit het verzoek terug in de pagina.
+    const apps = ['start', 'versimpelaar', 'vertaler', 'transcriptie', 'beleidskompas'];
+    const app = apps.find((name) => req.url === `/${name}/`);
+    if (req.url === '/anonimiseren/') res.end('<div id="root"></div><script type="module" src="/assets/index-abc.js"></script>');
+    else if (app) res.end(`<link rel="stylesheet" href="/govchat-overlay/src/apps/${app}/x.css">`);
     else res.end('x');
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
