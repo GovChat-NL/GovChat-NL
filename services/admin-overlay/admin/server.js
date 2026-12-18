@@ -438,6 +438,7 @@ function normalizeBeleidskompasFlow(input) {
       title: String(step.title || fb.title).trim() || fb.title,
       // An empty string is the admin's choice; defaults only fill fields that are missing.
       description: String(step.description ?? fb.description ?? "").trim(),
+      info: String(step.info ?? fb.info ?? "").trim(),
       prompt: textOrDefault(step.prompt, fb.prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
@@ -567,11 +568,12 @@ function publicBeleidskompasConfig(flow, versionId) {
     version_id: String(versionId || "").trim(),
     title,
     disclaimer,
-    steps: steps.map(({ id, nr, title, description, substeps }) => ({
+    steps: steps.map(({ id, nr, title, description, info, substeps }) => ({
       id,
       nr,
       title,
       description,
+      info,
       substeps: substeps.map((s) => ({ id: s.id, title: s.title })),
     })),
   };

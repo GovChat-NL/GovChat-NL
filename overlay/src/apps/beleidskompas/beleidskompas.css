@@ -2148,20 +2148,6 @@
   color: #94a3b8;
 }
 
-.gc-bk-doc-body h5 {
-  margin: 12px 0 4px;
-  font-size: 12px;
-}
-
-.gc-bk-doc-body h5:first-child {
-  margin-top: 0;
-}
-
-.gc-bk-doc-body ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
 /* --- Dark mode ---------------------------------------------------------- */
 
 .dark #gc-bk {
