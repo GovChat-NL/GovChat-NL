@@ -99,8 +99,6 @@ async function browserCheck({ password, conversationId, outDir, check }) {
         await page.getByText('Samenvatting van het memo').first().waitFor({ state: 'visible', timeout: 60000 });
         await page.waitForTimeout(1000);
         await page.screenshot({ path: path.join(shots, `2-gesprek-${view.name}.png`) });
-        // TIJDELIJK: schermafbeelding in de log, om hem buiten CI te kunnen bekijken.
-        console.log(`SCHERMAFBEELDING ${view.name} ${(await page.screenshot({ type: 'jpeg', quality: 60 })).toString('base64')}`);
         check(`browser (${view.name}): inloggen en het gesprek zien`, true);
         // LibreChat toont de voettekst niet op een smal scherm; daar zegt elk antwoord het al.
         if (view.name === 'laptop') {
