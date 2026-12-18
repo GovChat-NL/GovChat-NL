@@ -608,16 +608,6 @@
   gap: 10px;
 }
 
-.gc-bk-launcher > .gc-mini-nav-btn {
-  display: inline-flex;
-  padding: 5px 9px;
-}
-
-.gc-bk-launcher > .gc-mini-nav-btn svg {
-  width: 16px;
-  height: 16px;
-}
-
 .gc-bk-menu {
   position: absolute;
   top: calc(100% + 6px);
@@ -1236,7 +1226,8 @@
   flex-shrink: 0;
 }
 
-.gc-bk-step-nav button {
+:is(.gc-bk-step-nav, .gc-bk-launcher) > button,
+#gc-bk-new-chat {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1249,7 +1240,8 @@
   cursor: pointer;
 }
 
-.gc-bk-step-nav button:hover:not(:disabled) {
+:is(.gc-bk-step-nav, .gc-bk-launcher) > button:hover:not(:disabled),
+#gc-bk-new-chat:hover {
   background: #f3f4f6;
 }
 
@@ -1258,7 +1250,8 @@
   cursor: not-allowed;
 }
 
-.gc-bk-step-nav svg {
+:is(.gc-bk-step-nav, .gc-bk-launcher) > button svg,
+#gc-bk-new-chat svg {
   width: 16px;
   height: 16px;
 }
@@ -2311,13 +2304,15 @@
 
 .dark .gc-bk-attach-panel,
 .dark .gc-bk-compose-field textarea,
-.dark .gc-bk-step-nav button {
+.dark :is(.gc-bk-step-nav, .gc-bk-launcher) > button,
+.dark #gc-bk-new-chat {
   color: #f9fafb;
   background: #111827;
   border-color: #4b5563;
 }
 
-.dark .gc-bk-step-nav button:hover:not(:disabled) {
+.dark :is(.gc-bk-step-nav, .gc-bk-launcher) > button:hover:not(:disabled),
+.dark #gc-bk-new-chat:hover {
   background: #1f2937;
 }
 
