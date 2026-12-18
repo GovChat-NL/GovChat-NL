@@ -37,7 +37,7 @@ initializeFilePreview();
   if (!launcherMount) initializeChatErrorReferences();
   // Voorgestelde feedback onder een antwoord dat niet goed ging; doet niets als de beheerder het niet aanzette.
   if (!launcherMount) void initializeFeedbackSuggestions();
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",

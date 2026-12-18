@@ -8,6 +8,17 @@ niets verzonden of bewaard. De functie staat standaard uit. Je zet hem aan
 onderaan **Inzicht → Waardering** of met `GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED`.
 Zie [docs/feedbacksuggesties.md](docs/feedbacksuggesties.md).
 
+# Nieuwe app Alt-teksten (december 2026)
+
+Er is een app **Alt-teksten** bij gekomen. Medewerkers krijgen daarin per
+afbeelding een voorstel voor een alt-tekst, ook voor de afbeeldingen in een
+Word-document of PDF, en zetten de goedgekeurde teksten terug in het document.
+De app staat uit. Er is niets om te doen: je zet hem aan in GovChat Admin →
+Alt-teksten of met `ALT_TEKSTEN_ENABLED=true`, met een model in LiteLLM dat
+afbeeldingen kan lezen (`ALT_TEKSTEN_MODEL`). De proxy krijgt de nieuwe pagina
+`/alt-teksten/` via de bestaande migratie `20261218-proxyconfig-vernieuwen`.
+Zie [docs/alt-teksten.md](docs/alt-teksten.md).
+
 # Zes nieuwe externe koppelingen voor de assistent (december 2026)
 
 De assistent kan nu ook uitspraken van de Rechtspraak, bedrijfsgegevens uit het

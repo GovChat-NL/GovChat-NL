@@ -51,6 +51,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
+| Toepassingen | Alt-teksten | De app aanzetten, het model, de instructie, de maximale lengte en de bewaartermijn; zie [Alt-teksten](alt-teksten.md) |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
 | Inzicht | Gebruik | Per maand actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, en tokens en geschatte kosten per model, met CSV-export; zie [gebruik en kosten](inzicht-gebruik.md) |
 | | Waardering | Duim omhoog en omlaag per week, per model, app en hulpmiddel, met markeringen bij wijzigingen aan de assistent; zie [waardering](inzicht-waardering.md). Hier zet je ook [feedbacksuggesties](feedbacksuggesties.md) in de chat aan |

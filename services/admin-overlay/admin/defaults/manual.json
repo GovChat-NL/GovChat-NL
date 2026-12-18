@@ -215,6 +215,27 @@
           "messages": []
         },
         {
+          "id": "apps-alt-teksten",
+          "title": "Alt-teksten bij afbeeldingen schrijven",
+          "content": "<p>Met de app <strong>Alt-teksten</strong> schrijf je tekstalternatieven bij afbeeldingen, zodat ook mensen die een afbeelding niet zien weten wat erop staat. Je opent de app via het appmenu of via het adres <strong>/alt-teksten/</strong> van {{APP_NAME}}. De app doet per afbeelding een voorstel; jij beslist welke tekst erbij komt.</p><h3>Zo werk je</h3><ol><li>Kies bij <strong>Waar komen de afbeeldingen te staan?</strong> de plek: een webpagina, een nieuwsbericht, een rapport of document, of social media. Bij <strong>Waar gaat het over?</strong> kun je in een paar woorden zeggen waar het stuk over gaat; dan sluit het voorstel daar beter op aan.</li><li>Sleep losse afbeeldingen (PNG, JPG, GIF of WebP), een Word-document (.docx) of een PDF naar het vak, of klik op <strong>Kies bestanden</strong>.</li><li>Wacht tot de voorstellen klaar zijn. Je ziet per afbeelding een voorbeeld, de soort afbeelding en een voorstel voor de alt-tekst. Bij een grafiek, schema of kaart staat er ook een langere beschrijving bij.</li><li>Lees elk voorstel na en pas het aan waar nodig. Is een afbeelding alleen versiering, vink dan <strong>Decoratief</strong> aan: een schermlezer slaat hem dan over. Klik op <strong>Goedkeuren</strong>. Met <strong>Nieuw voorstel</strong> vraag je een andere tekst.</li><li>Download de teksten met <strong>Teksten downloaden</strong>, of zet ze met <strong>Download Word-document</strong> of <strong>Download PDF</strong> terug in je document. Dat kan pas als je alle voorstellen hebt goedgekeurd.</li></ol><h3>Word en PDF</h3><ul><li>In een Word-document zoekt de app de afbeeldingen, grafieken en vormen, ook in kop- en voetteksten. Een afbeelding die al een goede alt-tekst heeft, staat meteen op goedgekeurd; een zwakke tekst, zoals alleen een bestandsnaam, krijgt een nieuw voorstel. Bij het terugzetten verandert alleen de alt-tekst: de opmaak blijft zoals hij was.</li><li>Een PDF kan alleen alt-teksten krijgen als hij <strong>getagd</strong> is, zoals een PDF die je met de juiste exportinstelling uit Word maakt. Is de PDF niet getagd, dan krijg je wel de voorstellen, maar geen nieuwe PDF. Zet de teksten dan in het brondocument, bijvoorbeeld in Word, en maak de PDF opnieuw met de optie voor toegankelijkheid of tags aan.</li></ul><h3>Let op</h3><ul><li>Een voorstel is een voorstel. Controleer vooral namen, getallen en tekst in de afbeelding: het model kan zich vergissen.</li><li>Upload geen afbeeldingen met herkenbare personen of vertrouwelijke inhoud als de app een model buiten je eigen omgeving gebruikt. Staat er in de app een waarschuwing bovenaan, dan is dat zo.</li><li>Alleen jij ziet je bestanden. Ze worden na de bewaartermijn verwijderd; je kunt ze ook zelf verwijderen.</li></ul>",
+          "requires": [
+            "altTexts"
+          ],
+          "rights": [],
+          "related": [],
+          "items": [],
+          "aliases": [
+            "alt-tekst",
+            "alttekst",
+            "tekstalternatief",
+            "toegankelijkheid",
+            "afbeeldingsbeschrijving",
+            "decoratief"
+          ],
+          "codes": [],
+          "messages": []
+        },
+        {
           "id": "tools-tijd",
           "title": "Tijd en tijdzones berekenen",
           "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet 10.00 uur op 15 januari 2027 in Europe/Amsterdam om naar America/New_York. Vermeld beide datums en tijdzones.</p>",
@@ -5110,6 +5131,23 @@
           ]
         },
         {
+          "id": "err-err_worker_out_of_memory",
+          "title": "Melding bij de gevraagde productactie: ERR_WORKER_OUT_OF_MEMORY",
+          "content": "<p>Herkenbare melding/code: ERR_WORKER_OUT_OF_MEMORY</p><h3>Betekenis</h3><p>Een ingestelde grens voor upload, documentstructuur of verwerkingsresources is bereikt.</p><h3>Wat kun je doen?</h3><p>Controleer de effectieve uploadgrenzen. Vraag om een noodzakelijke kleinere selectie of toegestane export met voldoende context. Meld herhaald falen; wijzig geen servicegrenzen.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de afzonderlijke proxy-, upload-, parser- en resourcegrenzen en de benodigde capaciteit.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ERR_WORKER_OUT_OF_MEMORY"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-expired_user_key",
           "title": "Modelverbinding of modelkeuze niet bruikbaar: expired_user_key",
           "content": "<p>Herkenbare melding/code: expired_user_key</p><h3>Betekenis</h3><p>De modelroute mist een geldige configuratie, sleutel of ondersteunde modelkeuze. Een providertoken is geen chatsessietoken.</p><h3>Wat kun je doen?</h3><p>Gebruik alleen aangeboden keuzes. Meld de code aan de beheerder; plaats geen sleutel in je vraag en wijzig geen serververbinding.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5409,6 +5447,23 @@
           ]
         },
         {
+          "id": "err-invalid_context",
+          "title": "Melding bij de gevraagde productactie: INVALID_CONTEXT",
+          "content": "<p>Herkenbare melding/code: INVALID_CONTEXT</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_CONTEXT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_input",
           "title": "Actie of invoervorm niet geaccepteerd: INVALID_INPUT",
           "content": "<p>Herkenbare melding/code: INVALID_INPUT</p><h3>Betekenis</h3><p>De gevraagde actie of combinatie van velden past niet bij het endpointcontract. De melding alleen zegt niet welk veld fout is.</p><h3>Wat kun je doen?</h3><p>Gebruik de aangeboden interface en corrigeer het genoemde veld. Bij een beheervoorbeeld: controleer schema, huidige revisies en toegestane acties vóór opnieuw opslaan.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -5671,6 +5726,23 @@
           "aliases": [],
           "codes": [
             "no_base_url"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-no_preview",
+          "title": "Weergave of export niet afgerond: NO_PREVIEW",
+          "content": "<p>Herkenbare melding/code: NO_PREVIEW</p><h3>Betekenis</h3><p>Het gevraagde bestand, diagram, tabel of voorbeeld kon niet betrouwbaar worden opgehaald of opgebouwd. Dit zegt op zichzelf niets over de juistheid van de onderliggende tekst.</p><h3>Wat kun je doen?</h3><p>Lees de broninhoud rechtstreeks en controleer de bestemming en toegestane exportvorm. Gebruik geen foutieve preview als bewijs en open geen onverwachte downloadlink.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_PREVIEW"
           ],
           "messages": [],
           "requires": [],
@@ -7020,6 +7092,26 @@
           "aliases": [],
           "codes": [
             "binary_text_mismatch"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-changed_document",
+          "title": "Document- of bestandsactie niet afgerond: CHANGED_DOCUMENT",
+          "content": "<p>Herkenbare melding/code: CHANGED_DOCUMENT</p><h3>Betekenis</h3><p>Deze route heeft geen betrouwbaar compleet bestand of extractieresultaat geleverd. Upload, bestandsopslag en modeltoegang zijn verschillende stappen.</p><h3>Wat kun je doen?</h3><p>Controleer bestandstype, gereedstatus en leesbare tekst. Gebruik een kleinere relevante export en controleer de inhoud zelf voordat je er een antwoord op baseert.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "CHANGED_DOCUMENT"
           ],
           "messages": [],
           "requires": [
@@ -9245,6 +9337,26 @@
           ]
         },
         {
+          "id": "err-unreadable_document",
+          "title": "Geen betrouwbare leesbare documenttekst: UNREADABLE_DOCUMENT",
+          "content": "<p>Herkenbare melding/code: UNREADABLE_DOCUMENT</p><h3>Betekenis</h3><p>De parser leverde lege, gedeeltelijke of ongeldige tekst. Een zichtbaar bestand of technisch geslaagde upload betekent niet dat het model de inhoud kan lezen.</p><h3>Wat kun je doen?</h3><p>Controleer selecteerbare tekst en de extractiepreview. Maak zo nodig een leesbare export of OCR-versie en controleer namen, bedragen en tabellen zelf.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "UNREADABLE_DOCUMENT"
+          ],
+          "messages": [],
+          "requires": [
+            "upload"
+          ],
+          "rights": [],
+          "related": [
+            "document-upload",
+            "document-kwaliteit",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-unreadable_extraction",
           "title": "Geen betrouwbare leesbare documenttekst: unreadable_extraction",
           "content": "<p>Herkenbare melding/code: unreadable_extraction</p><h3>Betekenis</h3><p>De parser leverde lege, gedeeltelijke of ongeldige tekst. Een zichtbaar bestand of technisch geslaagde upload betekent niet dat het model de inhoud kan lezen.</p><h3>Wat kun je doen?</h3><p>Controleer selecteerbare tekst en de extractiepreview. Maak zo nodig een leesbare export of OCR-versie en controleer namen, bedragen en tabellen zelf.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -11092,6 +11204,23 @@
           ]
         },
         {
+          "id": "err-not_image_set",
+          "title": "Afbeeldingsverwerking niet afgerond: NOT_IMAGE_SET",
+          "content": "<p>Herkenbare melding/code: NOT_IMAGE_SET</p><h3>Betekenis</h3><p>Een afbeelding kon niet worden gelezen, geconverteerd of gegenereerd. Bestandstype, omvang en ondersteuning verschillen per route.</p><h3>Wat kun je doen?</h3><p>Gebruik een echte ondersteunde export en controleer grootte en resultaat. Een gegenereerde afbeelding is geen bewijs van een gebeurtenis; gebruik geen gevoelige foto zonder toestemming.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_IMAGE_SET"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-own_organisation_not_configured",
           "title": "Officiële bekendmakingen kunnen niet worden doorzocht: OWN_ORGANISATION_NOT_CONFIGURED",
           "content": "<p>Herkenbare melding/code: OWN_ORGANISATION_NOT_CONFIGURED</p><h3>Betekenis</h3><p>De zoekvraag aan de open bron van officiële bekendmakingen is niet uitgevoerd: de bron gaf geen bruikbaar antwoord, weigerde de zoekvraag, of er is gevraagd naar de eigen organisatie terwijl die niet is ingesteld. Een mislukte zoekvraag bewijst niet dat er geen bekendmakingen zijn.</p><h3>Wat kun je doen?</h3><p>Noem de overheid, het onderwerp en de periode expliciet en probeer het één keer opnieuw. Controleer een belangrijke bekendmaking op officielebekendmakingen.nl. Bevoegd beheer stelt de eigen organisatie in; verzin geen publicatie die niet is opgehaald.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
@@ -11347,6 +11476,23 @@
           "aliases": [],
           "codes": [
             "SOURCE_URL_REJECTED"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_many_images",
+          "title": "Afbeeldingsverwerking niet afgerond: TOO_MANY_IMAGES",
+          "content": "<p>Herkenbare melding/code: TOO_MANY_IMAGES</p><h3>Betekenis</h3><p>Een afbeelding kon niet worden gelezen, geconverteerd of gegenereerd. Bestandstype, omvang en ondersteuning verschillen per route.</p><h3>Wat kun je doen?</h3><p>Gebruik een echte ondersteunde export en controleer grootte en resultaat. Een gegenereerde afbeelding is geen bewijs van een gebeurtenis; gebruik geen gevoelige foto zonder toestemming.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de concrete callsite, effectieve functieconfiguratie en rechten. Onderzoek serverdetails alleen via de bevoegde veilige beheerroute.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOO_MANY_IMAGES"
           ],
           "messages": [],
           "requires": [],
@@ -17070,6 +17216,23 @@
           ]
         },
         {
+          "id": "err-empty_alt",
+          "title": "Naslag: de gevraagde productactie: EMPTY_ALT",
+          "content": "<p>Herkenbare melding/code: EMPTY_ALT</p><h3>Betekenis</h3><p>De bron bevat “EMPTY_ALT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "EMPTY_ALT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-empty_extracted_text",
           "title": "Interne bibliotheekverwerking niet afgerond: empty_extracted_text",
           "content": "<p>Herkenbare melding/code: empty_extracted_text</p><h3>Betekenis</h3><p>Dit is een vaste beheer-/ingestiecode, geen zelfstandige chatmelding. Verwerking of samenvatting is niet als publicatie afgerond; een bestaande actieve versie kan beschikbaar blijven. Een samenvatting is geen bewijs van volledige brondekking.</p><h3>Wat kun je doen?</h3><p>Controleer de huidige publicatie en retry-status. Gebruik geen ongepubliceerde vervanging. Beheerders onderzoeken de mislukte stap; herhaal geen verwerking of verwijdering blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer via bevoegd beheer de actuele documentstatus, bronsoort, versie, effectieve workflowbinding en servicegezondheid. Gebruik alleen vaste foutcodes; deel geen bronbytes, ruwe providerrespons, interne URL, sessiecookie of servicecredential.</p>",
@@ -17096,6 +17259,23 @@
           "aliases": [],
           "codes": [
             "ENOENT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-err_buffer_too_large",
+          "title": "Naslag: de gevraagde productactie: ERR_BUFFER_TOO_LARGE",
+          "content": "<p>Herkenbare melding/code: ERR_BUFFER_TOO_LARGE</p><h3>Betekenis</h3><p>De bron bevat “ERR_BUFFER_TOO_LARGE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "ERR_BUFFER_TOO_LARGE"
           ],
           "messages": [],
           "requires": [],
@@ -17413,6 +17593,44 @@
             "INVALID"
           ],
           "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-alt-teksten-record",
+          "title": "Naslag: de gevraagde productactie: Invalid Alt-teksten record",
+          "content": "<p>Herkenbare melding/code: Invalid Alt-teksten record</p><h3>Betekenis</h3><p>De bron bevat “Invalid Alt-teksten record”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Alt-teksten record"
+          ],
+          "messages": [
+            "Invalid Alt-teksten record"
+          ],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-invalid-alt-teksten-store",
+          "title": "Naslag: de gevraagde productactie: Invalid Alt-teksten store",
+          "content": "<p>Herkenbare melding/code: Invalid Alt-teksten store</p><h3>Betekenis</h3><p>De bron bevat “Invalid Alt-teksten store”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "Invalid Alt-teksten store"
+          ],
+          "messages": [
+            "Invalid Alt-teksten store"
+          ],
           "requires": [],
           "rights": [],
           "related": [
@@ -18274,6 +18492,23 @@
           "aliases": [],
           "codes": [
             "NOT_REMOVABLE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-not_tagged",
+          "title": "Naslag: de gevraagde productactie: NOT_TAGGED",
+          "content": "<p>Herkenbare melding/code: NOT_TAGGED</p><h3>Betekenis</h3><p>De bron bevat “NOT_TAGGED”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_TAGGED"
           ],
           "messages": [],
           "requires": [],

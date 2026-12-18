@@ -11,7 +11,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 // Adressen waarvan elk antwoord 200 of 304 moet zijn: de overlay, de app-pagina's en de bestanden.
-const WATCHED = /^\/(?:govchat-overlay\/|start\/|anonimiseren\/|vertaler\/|versimpelaar\/|transcriptie\/|beleidskompas\/|govchat-api\/office\/files\/)/;
+const WATCHED = /^\/(?:govchat-overlay\/|start\/|anonimiseren\/|alt-teksten\/|vertaler\/|versimpelaar\/|transcriptie\/|beleidskompas\/|govchat-api\/office\/files\/)/;
 
 function loadPlaywright() {
   try {

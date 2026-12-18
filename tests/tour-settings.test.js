@@ -201,7 +201,7 @@ test("the text routes require a session, block cross-site writes and return what
   assert.equal(data.steps.length, 13);
   assert.ok(data.steps.every(step => step.id && step.label));
   // The start page and the apps: groups with a label per screen, the same screens as the defaults.
-  assert.deepEqual(data.pageGroups.map(group => group.id), ["start", "vertaler", "versimpelaar", "anonimiseren", "transcriptie", "beleidskompas"]);
+  assert.deepEqual(data.pageGroups.map(group => group.id), ["start", "vertaler", "versimpelaar", "anonimiseren", "alt-teksten", "transcriptie", "beleidskompas"]);
   assert.deepEqual(data.pageGroups.flatMap(group => group.pages.map(page => page.id)), Object.keys(DEFAULT_CONTENT.pages));
   const own = clone(DEFAULT_CONTENT);
   own.done.title = "Succes!";
