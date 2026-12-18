@@ -32,6 +32,7 @@ const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
 const { createCbsStatlineService } = require("./lib/cbs-statline-service");
+const { createKoppelingServices, KOPPELING_TOOLS } = require("./lib/koppelingen-services");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createDatasetStore } = require("./lib/dataset-store");
@@ -3935,12 +3936,29 @@ app.post("/api/orchestrator/cbs-statline/sync", requireAuth, (req, res) => {
   return res.status(202).json({ ok: true, status: cbsStatline.status() });
 });
 
+// Externe koppelingen (Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed, TED). Sleutels komen alleen uit
+// de omgeving; de beheerroutes tonen alleen of er een sleutel is en of de verbinding werkt.
+const koppelingen = createKoppelingServices();
+app.get("/api/orchestrator/koppelingen/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: Object.fromEntries(KOPPELING_TOOLS.map((name) => [name, koppelingen[name].status()])) });
+});
+app.post("/api/orchestrator/koppelingen/:bron/test", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const name = req.params.bron;
+  if (!KOPPELING_TOOLS.includes(name)) return res.status(404).json({ ok: false, error: "Onbekende koppeling" });
+  // requireAuth weigert schrijfacties vanaf een andere site, dus die kan geen verzoek aan de bron laten doen.
+  const check = await koppelingen[name].test();
+  return res.json({ ok: true, check, status: koppelingen[name].status() });
+});
+
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   omgevingsloket,
   cbsStatline,
+  koppelingen,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {

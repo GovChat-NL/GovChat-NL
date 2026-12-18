@@ -59,7 +59,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
-| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen en wetten aan- of uitzetten |
+| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten en de externe koppelingen aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -74,6 +74,13 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
+| [Externe koppelingen](externe-koppelingen.md) | Overzicht van Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed en TED: sleutels, uitgaand verkeer, aanzetten en het besluit per leefomgevingsbron |
+| [Uitspraken opzoeken bij de Rechtspraak](rechtspraak.md) | Uitspraken van de Raad van State en andere hoogste rechters, met ECLI en link |
+| [KVK Handelsregister](kvk-handelsregister.md) | Rechtsvorm en activiteiten op KVK-nummer uit de open dataset; zoeken op naam met eigen sleutel; persoonsgegevens en doelbinding |
+| [Bestemmingsplannen opzoeken](ruimtelijke-plannen.md) | Bestemmingsplan, bestemming en bouwhoogte op een adres via de Ruimtelijke Plannen API |
+| [Weer- en klimaatgegevens van het KNMI](knmi.md) | Neerslag, temperatuur en zon per station, per dag, maand of jaar, met grafiek en Excel |
+| [Rijksmonumenten opzoeken](erfgoed.md) | Rijksmonumenten, beschermde gezichten en werelderfgoed op een adres, via PDOK |
+| [Europese aanbestedingen in TED](ted-aanbestedingen.md) | Aankondigingen en gunningen boven de Europese drempels zoeken |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
 | [Datasets](datasets.md) | Cijfers tijdelijk bewaren en zonder overtypen in een grafiek of Excel-werkmap zetten |
 | [Documentbijlagen](chat-document-context.md) | Hoe een bijlage tekst wordt voor de assistent |
