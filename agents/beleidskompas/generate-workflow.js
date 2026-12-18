@@ -408,8 +408,8 @@ function stepAgentWorkflowName(step) {
  *   case the agent works on.
  * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
  *   kind of the turn in which the outcome is stored.
- * - `explanation`, optional for such a tool: what the user reads about the
- *   tool above its outcome, as `{ title, paragraphs }`.
+ * - `explanation`, optional for such a tool: the paragraphs the user reads
+ *   about the tool above its outcome, below the name of the tool.
  * - `outputAsText`, optional for such a tool: a function that gets what the
  *   tool returned and returns it as text. The agents read that text back in
  *   the conversation. The function is copied into a Code node, so it uses

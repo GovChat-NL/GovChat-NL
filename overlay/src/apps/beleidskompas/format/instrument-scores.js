@@ -1,5 +1,5 @@
 // The scores of the instruments in the chat: the card the page draws for a
-// message that holds what "Passende instrumenten berekenen" returned.
+// message that holds what "Instrumentenkiezer" returned.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 

@@ -171,10 +171,10 @@ test('the answer to a question goes back as it is and is not stored', () => {
 });
 
 test('what a tool returned becomes a turn for the chat, from the last call of the tool', () => {
-  const tool = { name: 'Passende instrumenten berekenen', shownInChatAs: 'instrumenten' };
+  const tool = { name: 'Instrumentenkiezer', shownInChatAs: 'instrumenten' };
   const question = buildAssignment({ input: { ...input, assignment: 'Welke instrumenten passen?' } });
   const call = (role, instruments) => ({
-    action: { tool: 'Passende_instrumenten_berekenen', toolInput: { rol: role } },
+    action: { tool: 'Instrumentenkiezer', toolInput: { rol: role } },
     // n8n keeps what the tool returned as text.
     observation: JSON.stringify({ instruments }),
   });
@@ -188,17 +188,17 @@ test('what a tool returned becomes a turn for the chat, from the last call of th
     step_id: 'stap1',
     asked_from: question.substep_id || null,
     kind: 'instrumenten',
-    text: 'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
+    text: 'Uitkomst van "Instrumentenkiezer". De gebruiker ziet deze uitkomst in de chat.',
     data: { instruments: ['Subsidies', 'Voucher'] },
   });
 
   // A tool that can say what it returned as text, says so in the text of the turn.
   const withText = { ...tool, outputAsText: (output) => output.instruments.join(', ') };
   const described = buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [call('stimuleren', ['Subsidies', 'Voucher'])] }, tool: withText });
-  assert.equal(described.text, 'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.\nSubsidies, Voucher');
+  assert.equal(described.text, 'Uitkomst van "Instrumentenkiezer". De gebruiker ziet deze uitkomst in de chat.\nSubsidies, Voucher');
 
   // No call of the tool, or a call that returned an error, gives no turn.
   assert.deepEqual(buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [search] }, tool }), { found: false });
-  const refused = { action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: '{"error":"Unknown value for role"}' };
+  const refused = { action: { tool: 'Instrumentenkiezer', toolInput: {} }, observation: '{"error":"Unknown value for role"}' };
   assert.deepEqual(buildToolOutputForChat({ assignment: question, agent: { intermediateSteps: [refused] }, tool }), { found: false });
 });
