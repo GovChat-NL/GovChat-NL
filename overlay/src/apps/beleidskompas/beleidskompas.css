@@ -229,15 +229,15 @@
 }
 
 .gc-bk-overview-head > span {
+  grid-column: 1 / 4;
   font-size: 16px;
   font-weight: 600;
   color: #000;
 }
 
-/* The button for a new case stands at the top of the overview, above the head. */
+/* The button for a new case stands in the head, right of the title. */
 #gc-bk-new-case {
-  align-self: flex-start;
-  margin-bottom: 14px;
+  margin-left: 16px;
   padding: 10px 20px;
   font-size: 13px;
   font-weight: 600;
