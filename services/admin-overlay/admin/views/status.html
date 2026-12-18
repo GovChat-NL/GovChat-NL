@@ -9,7 +9,7 @@
   .summary { display: flex; gap: .75rem; align-items: center; margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px solid #cbd5e1; background: #f8fafc; font-weight: 600; }
   .summary.ok { background: #f0fdf4; border-color: #86efac; color: #14532d; }
   .summary.storing { background: #fef2f2; border-color: #fca5a5; color: #7f1d1d; }
-  .summary.onbekend { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
+  .summary.onbekend, .summary.uitgeweken { background: #fffbeb; border-color: #fcd34d; color: #78350f; }
   .summary .when { margin-left: auto; font-weight: 400; font-size: .8rem; }
   table { width: 100%; border-collapse: collapse; font-size: .85rem; }
   th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; }
@@ -17,7 +17,7 @@
   td.name { font-weight: 600; color: #1a365d; } td .muted { display: block; font-weight: 400; margin-top: .15rem; }
   td.ms { white-space: nowrap; color: #475569; }
   .pill { display: inline-block; padding: .15rem .6rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
-  .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.storing { background: #fee2e2; color: #991b1b; } .pill.onbekend { background: #fef3c7; color: #78350f; } .pill.uitgeweken { background: #fef3c7; color: #78350f; }
   .version { margin: .9rem 0 0; font-size: .85rem; color: #475569; } .version strong { color: #1a365d; font-variant-numeric: tabular-nums; }
   .actions { display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; margin-top: 1rem; }
   .field { margin-top: 1rem; } .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
@@ -61,7 +61,7 @@
 (function () {
   "use strict";
   const $ = id => document.getElementById(id);
-  const STATES = { ok: "In orde", storing: "Storing", onbekend: "Onbekend" };
+  const STATES = { ok: "In orde", storing: "Storing", onbekend: "Onbekend", uitgeweken: "Uitgeweken" };
   const el = (tag, cls, text) => { const node = document.createElement(tag); if (cls) node.className = cls; if (text != null) node.textContent = text; return node; };
   function render(data) {
     const summary = $("summary");
