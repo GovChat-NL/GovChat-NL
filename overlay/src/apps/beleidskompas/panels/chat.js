@@ -9,6 +9,7 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
+import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
@@ -47,9 +48,9 @@ const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
 // A referral to the kennisteam is a message of its own: the store keeps it
-// as a turn with this name where an answer has its step (REFERRAL_TOOL in
+// as a turn of this kind (REFERRAL_TOOL in
 // agents/beleidskompas/orchestrator.js).
-const REFERRAL_AGENT = "kennisteam";
+const REFERRAL_KIND = "kennisteam";
 
 const HELP_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
@@ -63,7 +64,9 @@ function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
-  const isReferral = m.agent === REFERRAL_AGENT;
+  const isReferral = m.kind === REFERRAL_KIND;
+  // The scores of the instruments are a card too, drawn from what the message holds besides its text.
+  const scores = readInstrumentScores(m);
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -80,9 +83,11 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : m.notice && caseHint
               ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help data-tip="${escapeAttr(`${caseHint} Klik voor meer uitleg.`)}">casus</button>`)
+              : scores
+              ? instrumentScoresHTML(scores)
               : formatRichText(m.text)
           }</div>
-          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -261,6 +266,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     if (notices.some((n) => n.session !== state.session)) showFailure(null);
     // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
+    autoGrowInput();
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -309,6 +315,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       if (state.conversationId === conversationIdBefore) store.changed("conversation");
       const answer = String(result.text || "").trim();
       if (pendingMessage) store.updateMessage(pendingMessage, { pending: false, text: answer });
+
       // When the store cannot be read, only the cards are behind, so that
       // is a notice of its own and not an error in place of the answer.
       let stored = [];
@@ -317,16 +324,29 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       } catch (err) {
         if (stillOpen()) showFailure({ text: `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, session });
       }
+
       // Only text comes back with the answer. Which step gave it, the store
       // knows.
       const turn = stored.findLast((m) => m.role === "assistant" && m.text === answer);
       const agent = turn ? turn.agent : null;
+
+      // When the agent calculated the scores of the instruments for this
+      // answer, the stored conversation has two new messages: first the
+      // scores, then the answer. The chat on the screen only has the answer
+      // so far. The message with the scores is added here, in front of the
+      // answer.
+      const beforeAnswer = turn ? stored[stored.indexOf(turn) - 1] : null;
+      if (stillOpen() && beforeAnswer && beforeAnswer.kind === INSTRUMENT_SCORES_KIND) {
+        store.addMessageBefore(pendingMessage, beforeAnswer.role, beforeAnswer.text, beforeAnswer);
+      }
+
       if (pendingMessage) store.updateMessage(pendingMessage, { agent });
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
-      if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
-        store.addMessage("assistant", referral.text, { agent: REFERRAL_AGENT });
+      if (stillOpen() && referral && referral.kind === REFERRAL_KIND && stored.indexOf(turn) < stored.length - 1) {
+        store.addMessage("assistant", referral.text, { kind: REFERRAL_KIND });
       }
     } catch (err) {
       if (!stillOpen()) return;
@@ -356,8 +376,11 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
 
   /** The field grows with its text, up to the CSS max-height. */
   function autoGrowInput() {
+    const typed = chatInputEl.value;
+    chatInputEl.value = typed || chatInputEl.placeholder; // empty: fit the placeholder
     chatInputEl.style.height = "auto";
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
+    chatInputEl.value = typed;
   }
 
   newChatBtn.addEventListener("click", () => {
@@ -406,6 +429,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     addDocuments([...e.dataTransfer.files]);
   });
   chatInputEl.addEventListener("input", autoGrowInput);
+  new ResizeObserver(autoGrowInput).observe(chatInputEl);
   chatInputEl.addEventListener("keydown", (e) => {
     // Shift+Enter inserts a newline; Enter sends.
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {

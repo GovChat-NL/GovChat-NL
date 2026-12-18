@@ -308,6 +308,8 @@ export function readCaseState(state) {
     role: t.role,
     text: String(t.text || ""),
     agent: t.role === "assistant" ? t.step_id || null : null,
+    kind: t.kind || null,
+    data: t.data || null,
     substepId: t.asked_from || "",
     ts: t.created_at,
   }));
