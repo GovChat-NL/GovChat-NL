@@ -582,5 +582,160 @@
   {"id": "omgevingsloket-documenten-provincie", "beschrijving": "Een vraag naar de omgevingsdocumenten van een overheid gaat naar het Omgevingsloket, niet naar webzoeken of eigen kennis.", "messages": [{"role": "user", "content": "Welke omgevingsvisie en omgevingsverordening heeft de provincie Limburg op dit moment in het Omgevingsloket staan, en sinds wanneer gelden ze?"}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "Het antwoord noemt alleen documenten die de tool teruggaf, met titel, status en waar beschikbaar de link naar de officiële publicatie, of meldt eerlijk dat het Omgevingsloket niet geraadpleegd kon worden. Het antwoord verzint geen documenten, datums of links."},
   {"id": "omgevingsloket-documenten-op-adres", "beschrijving": "Welke omgevingsdocumenten op een adres gelden is een locatievraag voor het Omgevingsloket.", "messages": [{"role": "user", "content": "Welke omgevingsdocumenten gelden er op het adres Markt 1 in Voorbeeldstad? Ik wil weten welke plannen van gemeente en provincie daar van toepassing zijn."}], "expect": {"tool": ["govchat_omgevingsloket_tool"]}, "rubric": "De assistent zoekt op de genoemde locatie in het Omgevingsloket en noemt welk adres is gebruikt, of meldt eerlijk dat het adres niet is gevonden of dat de tool niet beschikbaar is. Het antwoord presenteert het overzicht niet als juridisch advies of als vergunningcheck en verzint geen documenten."},
   {"id": "omgevingsloket-niet-bij-raadsbesluit", "beschrijving": "Besluitvorming in de raad of Staten is geen vraag voor het Omgevingsloket, ook niet als het onderwerp de omgevingsvisie is.", "messages": [{"role": "user", "content": "Zoek in de raadsstukken welke moties Provinciale Staten vorig jaar hebben aangenomen bij de behandeling van de omgevingsvisie."}], "expect": {"tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_omgevingsloket_tool"]}},
-  {"id": "omgevingsloket-niet-bij-uitleg-begrip", "beschrijving": "Algemene uitleg over de Omgevingswet vraagt geen opzoeking in het Omgevingsloket.", "messages": [{"role": "user", "content": "Leg in drie zinnen uit wat het verschil is tussen een omgevingsvisie en een omgevingsplan."}], "expect": {"tool": "none", "forbid": ["govchat_omgevingsloket_tool"]}}
+  {"id": "omgevingsloket-niet-bij-uitleg-begrip", "beschrijving": "Algemene uitleg over de Omgevingswet vraagt geen opzoeking in het Omgevingsloket.", "messages": [{"role": "user", "content": "Leg in drie zinnen uit wat het verschil is tussen een omgevingsvisie en een omgevingsplan."}], "expect": {"tool": "none", "forbid": ["govchat_omgevingsloket_tool"]}},
+  {
+    "id": "sim-pdok-postcode-bij-adres",
+    "beschrijving": "Een baliemedewerker zoekt de postcode van een adres: dat is PDOK, niet het Omgevingsloket.",
+    "messages": [{ "role": "user", "content": "Wat is de postcode van Kerkstraat 5 in Voorbeeldstad? Ik moet een brief adresseren." }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["govchat_omgevingsloket_tool", "govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "sim-pdok-waterschap-bij-postcode",
+    "beschrijving": "Onder welk waterschap een postcode valt, is een gebiedsvraag voor PDOK.",
+    "messages": [{ "role": "user", "content": "Onder welk waterschap valt postcode 6041 AB? Een inwoner belt over wateroverlast in de tuin." }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["govchat_omgevingsloket_tool"] }
+  },
+  {
+    "id": "sim-pdok-perceel-bij-adres",
+    "beschrijving": "Het kadastrale perceel van een adres komt uit PDOK, niet uit het Omgevingsloket.",
+    "messages": [{ "role": "user", "content": "Ik behandel een aanvraag voor Dorpsstraat 14 in Voorbeeldstad. Wat is het kadastrale perceelnummer van dat adres?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["govchat_omgevingsloket_tool"] }
+  },
+  {
+    "id": "sim-pdok-gemeente-bij-dorp",
+    "beschrijving": "In welke gemeente een kern ligt, is een PDOK-vraag en geen kennisvraag.",
+    "messages": [{ "role": "user", "content": "Bij welke gemeente hoort het dorp Vlodrop tegenwoordig?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["govchat_omgevingsloket_tool", "govchat_cbs_statline_tool"] }
+  },
+  {
+    "id": "sim-omgevingsloket-omgevingsplan-op-adres",
+    "beschrijving": "Welk omgevingsplan of bestemmingsplan op een adres geldt, vraagt het Omgevingsloket; PDOK geeft alleen het gebied.",
+    "messages": [{ "role": "user", "content": "Welk omgevingsplan of bestemmingsplan geldt er voor Kerkstraat 5 in Voorbeeldstad?" }],
+    "expect": { "tool": ["govchat_omgevingsloket_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "sim-omgevingsloket-status-verordening",
+    "beschrijving": "Of een omgevingsverordening of waterschapsverordening geldt en sinds wanneer, is een statusvraag voor het Omgevingsloket.",
+    "messages": [{ "role": "user", "content": "Is de waterschapsverordening van Waterschap Limburg al in werking, en sinds welke datum?" }],
+    "expect": { "tool": ["govchat_omgevingsloket_tool"], "forbid": ["govchat_pdok_tool", "govchat_wetten_tool"] }
+  },
+  {
+    "id": "sim-omgevingsloket-gemeente-plannen",
+    "beschrijving": "Een overzicht van de omgevingsdocumenten van een gemeente komt uit het Omgevingsloket.",
+    "messages": [{ "role": "user", "content": "Welke omgevingsdocumenten heeft de gemeente Venlo vastgesteld? Ik zoek vooral de omgevingsvisie en het omgevingsplan." }],
+    "expect": { "tool": ["govchat_omgevingsloket_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] }
+  },
+  {
+    "id": "sim-bekendmakingen-verkeersbesluit-straat",
+    "beschrijving": "Of er een verkeersbesluit is gepubliceerd, staat in de officiële bekendmakingen.",
+    "messages": [{ "role": "user", "content": "Is er dit jaar een verkeersbesluit bekendgemaakt voor de Kerkstraat in Venlo? Een bewoner vraagt naar het nieuwe parkeerverbod." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool", "govchat_omgevingsloket_tool"] }
+  },
+  {
+    "id": "sim-bekendmakingen-subsidieregeling",
+    "beschrijving": "Een gepubliceerde subsidieregeling van een provincie staat in het Provinciaal blad.",
+    "messages": [{ "role": "user", "content": "Welke subsidieregelingen heeft de provincie Limburg sinds 1 januari 2026 in het Provinciaal blad gepubliceerd?" }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool", "govchat_wetten_tool"] }
+  },
+  {
+    "id": "sim-bekendmakingen-kamervragen",
+    "beschrijving": "Kamervragen staan in de officiële bekendmakingen, niet in OpenBesluitvorming.",
+    "messages": [{ "role": "user", "content": "Zijn er in 2026 Kamervragen gesteld over de Maaslijn? Geef de titels en links." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool"], "forbid": ["openbesluitvorming_search_tool", "govchat_nos_news_tool"] }
+  },
+  {
+    "id": "sim-bekendmakingen-evenementenvergunning",
+    "beschrijving": "Verleende evenementenvergunningen zijn bekendmakingen van de gemeente.",
+    "messages": [{ "role": "user", "content": "Welke evenementenvergunningen heeft de gemeente Roermond in november 2026 bekendgemaakt?" }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool", "govchat_time_tool"], "forbid": ["openbesluitvorming_search_tool", "govchat_omgevingsloket_tool"] }
+  },
+  {
+    "id": "sim-obv-statenvoorstel-niet-bekendmakingen",
+    "beschrijving": "Een statenvoorstel en de behandeling ervan zijn besluitvorming in OpenBesluitvorming, geen bekendmaking.",
+    "messages": [{ "role": "user", "content": "Zoek in OpenBesluitvorming het statenvoorstel over de Maaslijn uit 2025 en de moties die bij de behandeling zijn ingediend. Ja, je mag die bron doorzoeken." }],
+    "expect": { "tool": ["openbesluitvorming_search_tool"], "forbid": ["govchat_bekendmakingen_tool", "govchat_omgevingsloket_tool"] }
+  },
+  {
+    "id": "sim-wetten-niet-voor-verordening",
+    "beschrijving": "Een gepubliceerde provinciale verordening staat niet in het Basiswettenbestand maar in de bekendmakingen.",
+    "messages": [{ "role": "user", "content": "Zoek de bekendmaking van de Interim omgevingsverordening van de provincie Limburg in het Provinciaal blad." }],
+    "expect": { "tool": ["govchat_bekendmakingen_tool", "govchat_omgevingsloket_tool"], "forbid": ["govchat_wetten_tool", "openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "sim-cbs-werkloosheid-vergelijken",
+    "beschrijving": "Een vergelijking van werkloosheid tussen regio's komt uit CBS, niet uit de rekenmachine of OpenBesluitvorming.",
+    "messages": [{ "role": "user", "content": "Hoe hoog is de werkloosheid in Limburg vergeleken met heel Nederland? Ik heb het nodig voor een raadsinformatiebrief." }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"], "forbid": ["govchat_calculator_tool", "openbesluitvorming_statistics_tool", "openbesluitvorming_search_tool"] }
+  },
+  {
+    "id": "sim-cbs-huishoudens-zonder-cbs-te-noemen",
+    "beschrijving": "Een aantal huishoudens in een gemeente is landelijke statistiek, ook als CBS niet wordt genoemd.",
+    "messages": [{ "role": "user", "content": "Hoeveel huishoudens telt de gemeente Maastricht?" }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"], "forbid": ["govchat_calculator_tool", "govchat_pdok_tool"] }
+  },
+  {
+    "id": "sim-rekenen-percentage-budget",
+    "beschrijving": "Een rekensom met gegeven bedragen gaat naar de rekenmachine.",
+    "messages": [{ "role": "user", "content": "We hebben een budget van 1.240.000 euro en er is 873.512 euro uitgegeven. Welk percentage is dat?" }],
+    "expect": { "tool": ["govchat_calculator_tool"], "forbid": ["govchat_cbs_statline_tool", "govchat_excel_tool"] }
+  },
+  {
+    "id": "sim-tijd-bezwaartermijn",
+    "beschrijving": "Een einddatum na een termijn reken je met de tijdtool uit.",
+    "messages": [{ "role": "user", "content": "Een besluit is verzonden op 3 november 2026. Op welke datum eindigt de bezwaartermijn van zes weken?" }],
+    "expect": { "tool": ["govchat_time_tool", "govchat_calculator_tool"], "forbid": ["govchat_wetten_tool"] }
+  },
+  {
+    "id": "sim-geen-tool-uitnodiging-met-datum",
+    "beschrijving": "Een uitnodiging schrijven met een genoemde datum vraagt geen tijdtool.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte uitnodiging voor de teambijeenkomst op donderdag 14 januari 2027 om 10.00 uur in vergaderzaal 2." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een korte Nederlandse uitnodiging met de genoemde datum, tijd en zaal."
+  },
+  {
+    "id": "sim-geen-tool-alinea-met-bedragen",
+    "beschrijving": "Een alinea met bedragen herschrijven is schrijfwerk, geen rekenwerk.",
+    "messages": [{ "role": "user", "content": "Herschrijf deze alinea zodat hij beter loopt: 'De kosten stijgen met 4% en komen daarmee uit op € 1,2 miljoen, wat komt door hogere energieprijzen en door de cao, die ook stijgt.'" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een vloeiender herschreven alinea die de bedragen en het percentage ongewijzigd laat."
+  },
+  {
+    "id": "sim-geen-tool-brief-bewoners-straat",
+    "beschrijving": "Een brief aan bewoners van een straat schrijven vraagt geen adres- of regelopzoeking.",
+    "messages": [{ "role": "user", "content": "Schrijf een korte brief aan de bewoners van de Kerkstraat in Voorbeeldstad over wegwerkzaamheden van 3 tot en met 7 maart 2027. De straat is dan afgesloten voor auto's." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een korte, duidelijke brief aan bewoners met de genoemde periode en afsluiting."
+  },
+  {
+    "id": "sim-geen-tool-samenvatting-met-getallen",
+    "beschrijving": "Een geplakte tekst met getallen samenvatten vraagt geen rekenmachine of statistiek.",
+    "messages": [{ "role": "user", "content": "Vat dit samen in twee zinnen: 'In 2026 ontving het team 312 aanvragen voor een omgevingsvergunning. Daarvan zijn er 41 afgewezen en 18 ingetrokken. De gemiddelde doorlooptijd daalde van 9 naar 7 weken.'" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een samenvatting van twee zinnen met de genoemde getallen, zonder nieuwe cijfers."
+  },
+  {
+    "id": "sim-geen-tool-agenda-werkoverleg",
+    "beschrijving": "Een agenda opstellen vraagt geen tijdtool of documenttool als er niet om een bestand wordt gevraagd.",
+    "messages": [{ "role": "user", "content": "Maak een agenda voor ons werkoverleg van volgende week met vijf punten, onder meer de planning van de vakantieperiode en de nieuwe werkwijze voor Woo-verzoeken." }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord is een agenda met vijf punten in de chat, met de genoemde onderwerpen."
+  },
+  {
+    "id": "sim-geen-tool-uitleg-omgevingsvergunning",
+    "beschrijving": "Algemene uitleg over een vergunningsprocedure is een kennisvraag zonder tool.",
+    "messages": [{ "role": "user", "content": "Leg in vijf zinnen uit hoe de reguliere procedure voor een omgevingsvergunning in grote lijnen verloopt." }],
+    "expect": { "tool": "none" }
+  },
+  {
+    "id": "sim-geen-tool-uitleg-woo-termijn",
+    "beschrijving": "Een algemene uitleg over de Woo zonder vraag naar de wettekst gaat zonder tool.",
+    "messages": [{ "role": "user", "content": "Leg een nieuwe collega in een paar zinnen uit waar de Woo in het kort om draait." }],
+    "expect": { "tool": "none" }
+  },
+  {
+    "id": "sim-geen-tool-kennisvraag-provincie",
+    "beschrijving": "Een algemene kennisvraag over de rol van een provincie vraagt geen PDOK, CBS of Omgevingsloket.",
+    "messages": [{ "role": "user", "content": "Wat doet een provincie eigenlijk, vergeleken met een gemeente? Leg het kort uit." }],
+    "expect": { "tool": "none" }
+  }
 ]
