@@ -29,13 +29,15 @@ test("without a database both endpoints answer 503", async () => {
   assert.equal((await handlers.list()).status, 503);
 });
 
-test("the list gives the items newest first with ISO dates and the totals", async () => {
+test("the list gives the items newest first with ISO dates, what each is about and the totals", async () => {
   const at = new Date("2026-11-24T12:00:00Z");
   const { query } = fakeQuery([
-    { id: "2", rating: "down", comment: "", step_id: "stap1", substep_id: "", version_id: "7", created_at: at },
-    { id: "1", rating: "up", comment: "", step_id: "stap1", substep_id: "", version_id: "7", created_at: at },
+    { id: "2", rating: "down", comment: "", step_id: "stap1", substep_id: "", version_id: "7", kind: "instrumenten", created_at: at },
+    { id: "1", rating: "up", comment: "", step_id: "stap1", substep_id: "", version_id: "7", kind: "", created_at: at },
   ]);
   const res = await createAnswerFeedbackHandlers({ getQuery: () => query }).list();
   assert.equal(res.body.items[0].created_at, "2026-11-24T12:00:00.000Z");
+  assert.equal(res.body.items[0].about, "Instrumentenkiezer");
+  assert.equal(res.body.items[1].about, "");
   assert.deepEqual(res.body.totals, { total: 2, up: 1, down: 1 });
 });

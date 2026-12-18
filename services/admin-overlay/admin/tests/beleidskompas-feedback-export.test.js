@@ -11,7 +11,7 @@ test("the feedback export is an Excel file with every item of both kinds, with n
     { id: "1", name: "SiS 4.0", versions: [{ id: "7", version: 3, snapshot: { steps: [{ id: "stap2", title: "Rolbepaling", substeps: [{ id: "sub_a", title: "Rolkeuze" }] }] } }] },
   ];
   const answers = [
-    { id: "11", rating: "down", comment: "Te lang", step_id: "stap2", substep_id: "sub_a", version_id: "7", kind: "instrumenten", created_at: "2026-12-01T10:00:00.000Z" },
+    { id: "11", rating: "down", comment: "Te lang", step_id: "stap2", substep_id: "sub_a", version_id: "7", kind: "instrumenten", about: "Instrumentenkiezer", created_at: "2026-12-01T10:00:00.000Z" },
     // The template of this item is gone: its ids stay, its names are empty.
     { id: "12", rating: "up", comment: "", step_id: "stap9", substep_id: "", version_id: "99", created_at: "2026-12-02T10:00:00.000Z" },
   ];

@@ -11,9 +11,6 @@ const { mapObjectsToDataRows } = writeExcelFile;
 
 const RATINGS = { up: "Positief", down: "Negatief" };
 const CATEGORIES = { generic: "Algemeen", process: "Proces", app: "App" };
-// What the feedback is about, by the kind of the message. Feedback on an
-// ordinary answer has no kind.
-const KINDS = { instrumenten: "Instrumentenkiezer" };
 const DATE_FORMAT = "dd-mm-yyyy hh:mm";
 
 const column = (header, value, width = 20) => ({ header, value, width });
@@ -44,7 +41,7 @@ function feedbackWorkbook({ answers, general, templates }) {
       column("Versie", (i) => i.version, 8),
       column("Stap", (i) => i.step, 30),
       column("Deelstap", (i) => i.substep, 30),
-      column("Over", (i) => KINDS[i.kind] || i.kind || "", 20),
+      column("Over", (i) => i.about, 20),
       column("Feedback-id", (i) => i.id, 12),
       column("Versie-id", (i) => i.version_id, 12),
       column("Stap-id", (i) => i.step_id),
