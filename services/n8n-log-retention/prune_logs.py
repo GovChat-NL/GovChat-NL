@@ -79,6 +79,27 @@ def prune_once(now: datetime | None = None) -> tuple[int, bool]:
     return removed, True
 
 
+# Hartslag voor de healthcheck in docker-compose.yml (`prune_logs.py check`).
+# Na elke ronde komt het tijdstip in dit bestand; de check slaagt zolang dat
+# niet ouder is dan twee rondes plus vijf minuten. Alleen een tijdstip.
+HEARTBEAT_FILE = Path(os.getenv("GOVCHAT_HEARTBEAT_FILE", "/tmp/govchat-heartbeat"))
+
+
+def beat(now: float | None = None) -> None:
+    temporary = HEARTBEAT_FILE.with_name(HEARTBEAT_FILE.name + ".tmp")
+    temporary.write_text(f"{int(now if now is not None else time.time())}\n", encoding="ascii")
+    temporary.replace(HEARTBEAT_FILE)
+
+
+def heartbeat_fresh(now: float | None = None) -> bool:
+    max_age = 2 * positive_int("N8N_LOG_PRUNE_INTERVAL_SECONDS", 3600, minimum=60) + 300
+    try:
+        last = int(HEARTBEAT_FILE.read_text(encoding="ascii").strip())
+    except (OSError, ValueError):
+        return False
+    return (now if now is not None else time.time()) - last <= max_age
+
+
 def main() -> None:
     interval = positive_int("N8N_LOG_PRUNE_INTERVAL_SECONDS", 3600, minimum=60)
     while True:
@@ -91,8 +112,14 @@ def main() -> None:
                 )
         except Exception as error:  # Log only a scrubbed error message; never file contents.
             print(f"[n8n-log-retention] cleanup failed: {type(error).__name__}", file=sys.stderr, flush=True)
+        try:
+            beat()
+        except OSError as error:
+            print(f"[n8n-log-retention] heartbeat failed: {type(error).__name__}", file=sys.stderr, flush=True)
         time.sleep(interval)
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["check"]:
+        sys.exit(0 if heartbeat_fresh() else 1)
     main()

@@ -42,6 +42,65 @@ De regels staan in [`env-regels.json`](../env-regels.json), naast `.env.example`
 
 Deze controle is niet in het beheerpaneel in te stellen: ze draait vóór het starten, als het beheerpaneel er nog niet is.
 
+## Gezondheid, logboeken en geheugen
+
+Elke dienst die blijft draaien heeft een **healthcheck**: een korte controle in de container zelf, meestal een vast statusadres zoals `/health`. `docker compose ps` toont dan `healthy` of `unhealthy` in plaats van alleen `running`, en een dienst die op een andere wacht, start pas als die gezond is. LibreChat start bijvoorbeeld pas als MongoDB, Redis, Meilisearch en LiteLLM gezond zijn, en de proxy pas als LibreChat gezond is.
+
+Diensten zonder eigen webadres (de opruimtaak `govchat-retention`, `n8n-log-pruner` en `wetten-index`) schrijven regelmatig een tijdstip naar `/tmp/govchat-heartbeat` in hun container. Hun healthcheck slaagt zolang dat tijdstip recent is. De opruimtaak schrijft het alleen zolang hij verbinding heeft met MongoDB. Eenmalige taken, zoals `n8n-bootstrap`, hebben geen healthcheck: Compose wacht op hun einde.
+
+Een `unhealthy` dienst wordt niet vanzelf herstart; Docker doet dat alleen als het proces stopt. Bekijk een ongezonde dienst met `docker inspect --format '{{json .State.Health}}' <container>` en de logboeken.
+
+### Logboeken
+
+Alle containers gebruiken dezelfde logconfiguratie (`x-logging` in `docker-compose.yml`). Docker bewaart per container hooguit een aantal bestanden van een vaste grootte en gooit de oudste weg. Zo kunnen containerlogs de schijf niet meer vullen. Met de standaardwaarden is dat hooguit 50 MB per container.
+
+| Omgevingsvariabele | Standaard | Wat het doet |
+| --- | --- | --- |
+| `GOVCHAT_LOG_DRIVER` | `local` | Logdriver van Docker. `local` is compact; kies `json-file` als een ander programma de logbestanden van Docker leest. |
+| `GOVCHAT_LOG_MAX_SIZE` | `10m` | Grootte van één logbestand per container. |
+| `GOVCHAT_LOG_MAX_FILES` | `5` | Aantal logbestanden per container. |
+
+Voor n8n gelden `N8N_LOG_MAX_SIZE` en `N8N_LOG_MAX_FILES` als die ingevuld zijn, anders de algemene waarden. Het eigen logbestand van n8n staat daar los van; zie [bewaartermijnen](retention-policy.md).
+
+### Geheugengrenzen
+
+Elke dienst heeft een geheugengrens. Zo kan één dienst die veel geheugen vraagt, bijvoorbeeld Tika bij een groot document, de rest van de server niet vertragen. Raakt een dienst zijn grens, dan stopt Docker het proces en start het opnieuw (`restart: unless-stopped`). Zie je in `docker compose ps` of `docker inspect` dat een dienst steeds opnieuw start met `OOMKilled`, verhoog dan zijn grens.
+
+De standaardwaarden passen bij een server met 16 GB geheugen of meer waarop niet alle profielen tegelijk zwaar belast worden. Kijk met `docker stats --no-stream` wat elke dienst nu gebruikt en zet de grens ruim daarboven. Een waarde is een Docker-grootte, zoals `512m` of `2g`; `0` betekent geen grens. Een gewijzigde waarde geldt na `docker compose up -d`, dat de container opnieuw aanmaakt.
+
+Bij de update naar deze versie kijkt de migratie `20261220-geheugengrenzen` hoeveel geheugen de draaiende diensten gebruiken. Zit een dienst boven 70% van de nieuwe standaard en staat er nog geen eigen waarde in `.env`, dan zet de migratie een grens van twee keer het huidige gebruik in `.env`.
+
+| Omgevingsvariabele | Standaard | Dienst | Wanneer meer nodig |
+| --- | --- | --- | --- |
+| `GOVCHAT_MEM_LIBRECHAT` | `2g` | `librechat` | Groeit met het aantal gelijktijdige gebruikers. |
+| `GOVCHAT_MEM_OPRUIMTAAK` | `1g` | `govchat-retention` | Opruimtaak; meer bij heel veel verlopen gesprekken in één ronde. |
+| `GOVCHAT_MEM_PROXY` | `256m` | `librechat-proxy` |  |
+| `GOVCHAT_MEM_MONGODB` | `4g` | `mongodb` | Gesprekken en gebruikers. MongoDB gebruikt tot de helft van de grens als cache; meer bij veel gebruikers of een grote database. |
+| `GOVCHAT_MEM_REDIS` | `512m` | `redis` |  |
+| `GOVCHAT_MEM_MEILISEARCH` | `1g` | `meilisearch` | Zoeken in gesprekken; groeit met het aantal gesprekken. |
+| `GOVCHAT_MEM_LITELLM_POSTGRES` | `1g` | `litellm-postgres` |  |
+| `GOVCHAT_MEM_LITELLM` | `2g` | `litellm` | Meer bij `LITELLM_NUM_WORKERS` boven 1. |
+| `GOVCHAT_MEM_N8N_POSTGRES` | `1g` | `n8n-postgres` |  |
+| `GOVCHAT_MEM_N8N` | `2g` | `n8n` | Meer bij grote documenten of veel gelijktijdige vragen aan de orkestrator. |
+| `GOVCHAT_MEM_N8N_LOG_PRUNER` | `128m` | `n8n-log-pruner` |  |
+| `GOVCHAT_MEM_N8N_RUNNERS` | `2g` | `n8n-runners` | Voert de code van de workflows uit; meer bij grote documenten. |
+| `GOVCHAT_MEM_N8N_BOOTSTRAP` | `1g` | `n8n-bootstrap` | Eenmalige taak bij het starten. |
+| `GOVCHAT_MEM_N8N_BRIDGE` | `512m` | `n8n-openai-bridge` |  |
+| `GOVCHAT_MEM_TIKA` | `4g` | `tika` | Leest documenten uit. Grote PDF's en tekstherkenning vragen veel; Java gebruikt een kwart van de grens per proces. |
+| `GOVCHAT_MEM_QDRANT` | `8g` | `qdrant` | Vectoren van OpenBesluitvorming, wetten en de documentbibliotheek. Groeit met de collecties; zet hem ruim boven het gebruik in `docker stats`. |
+| `GOVCHAT_MEM_OBV_TEST_RESTORE` | `1g` | `openbesluitvorming-test-restore` | Eenmalige taak. |
+| `GOVCHAT_MEM_OBV_STATISTICS` | `512m` | `openbesluitvorming-statistics` |  |
+| `GOVCHAT_MEM_OBV_INGEST` | `1g` | `openbesluitvorming-ingest` | Meer bij een hogere `OBV_WORKERS`. |
+| `GOVCHAT_MEM_WETTEN_INDEX` | `512m` | `wetten-index` |  |
+| `GOVCHAT_MEM_VECTOR_SYNC` | `512m` | `vector-sync` |  |
+| `GOVCHAT_MEM_PGVECTOR` | `1g` | `pgvector` | Groeit met het aantal geüploade documenten (profiel `rag`). |
+| `GOVCHAT_MEM_RAG_API` | `1g` | `rag-api` |  |
+| `GOVCHAT_MEM_ADMIN_PANEL` | `512m` | `admin-panel` |  |
+| `GOVCHAT_MEM_GOVCHAT_ADMIN` | `1g` | `govchat-overlay-admin` |  |
+| `GOVCHAT_MEM_PGADMIN` | `512m` | `pgadmin` |  |
+
+Deze instellingen staan alleen in `.env`, niet in het beheerpaneel: Docker past ze toe bij het aanmaken van een container, als het beheerpaneel daar nog niet bij kan. De Helm-chart voor Kubernetes heeft eigen probes en grenzen; zie [Kubernetes](kubernetes.md).
+
 ## Basis en compatibiliteit
 
 Gebruik Docker Compose v2 en Nginx 1.28 of nieuwer (de standaardimage). Dynamische

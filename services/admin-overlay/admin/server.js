@@ -106,6 +106,9 @@ const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
 
 const app = express();
 app.disable("x-powered-by");
+// Healthcheck van Docker (docker-compose.yml): vóór alle middleware, zodat hij
+// niet in de metrics, het logboek of de rolcontrole terechtkomt. Niet via de proxy.
+app.get("/healthz", (req, res) => res.type("text/plain").send("ok\n"));
 // Het echte adres van de bezoeker: alleen overnemen van de proxy's die in
 // GOVCHAT_ADMIN_TRUSTED_PROXIES staan (docs/beveiliging.md). Leeg: niemand.
 const TRUSTED_PROXIES = trustProxySetting(process.env);
