@@ -101,6 +101,8 @@ test("the card lists the answers the scores are calculated with, written for rea
   assert.ok(card.includes("<div><dt>Sturing</dt><dd>zeer actief</dd></div>"));
   assert.ok(card.includes("<div><dt>Reden voor overheidsinterventie</dt><dd>marktfalen, externe effecten</dd></div>"));
   assert.ok(card.includes('<div class="is-empty"><dt>Belanghebbenden</dt><dd>niet ingevuld</dd></div>'));
+  // The answers come before the instruments they give the scores of.
+  assert.ok(card.indexOf("Gerekend met") < card.indexOf("Uitkomst van de berekening"));
 });
 
 test("an answer the tool assumed is shown as not given, with the assumed answer and with its points", () => {

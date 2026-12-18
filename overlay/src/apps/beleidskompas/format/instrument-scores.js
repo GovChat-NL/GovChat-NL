@@ -127,8 +127,8 @@ function showMoreLabel(hiddenCount) {
   return `Toon nog ${added} ${added === 1 ? "instrument" : "instrumenten"}`;
 }
 
-/** The card with the scores: the best fitting instruments, a button that
- *  shows more of them, and the answers the scores are calculated with.
+/** The card with the scores: the answers the scores are calculated with,
+ *  the best fitting instruments and a button that shows more of them.
  *  `shown` is how many instruments the card shows. */
 export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
   const { instruments, answers, assumedAnswers, weights } = scores;
@@ -143,6 +143,8 @@ export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
     .join("");
   return `
     <div class="gc-bk-scores">
+      <div class="gc-bk-scores-title">Gerekend met</div>
+      <dl class="gc-bk-scores-answers">${answerRows}</dl>
       <div class="gc-bk-scores-title">Uitkomst van de berekening</div>
       <p class="gc-bk-scores-note">Een score van 0 tot 100 zegt hoe goed een instrument bij de casus past. Het is een indicatie en geen besluit. Klik op een instrument om te zien hoe goed het bij elk antwoord past. Houd de muis op een antwoord om te zien hoe zwaar het meetelt.</p>
       <ol class="gc-bk-scores-list">${instruments.map((instrument, index) => instrumentHTML(instrument, index, shown, scores)).join("")}</ol>
@@ -152,8 +154,6 @@ export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
              <button type="button" data-show-instruments="fewer"${shown > SHOWN_PER_STEP ? "" : " hidden"}>Inklappen</button>
            </div>`
         : ""}
-      <div class="gc-bk-scores-title">Gerekend met</div>
-      <dl class="gc-bk-scores-answers">${answerRows}</dl>
     </div>`;
 }
 
