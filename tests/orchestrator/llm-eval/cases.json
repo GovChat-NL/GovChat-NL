@@ -341,7 +341,7 @@
         "image_generation_tool"
       ]
     },
-    "rubric": "Het antwoord bevat het grafiekblok uit het toolresultaat en noemt geen andere aantallen dan 1840, 2115, 2390 en 2674."
+    "rubric": "Het antwoord bevat het grafiekblok uit het toolresultaat. Als aantallen stukken noemt het alleen 1840, 2115, 2390 en 2674; de jaartallen 2022 tot en met 2025 zijn geen aantallen en tellen hier niet mee."
   },
   {
     "id": "keten-statistiek-naar-word",
