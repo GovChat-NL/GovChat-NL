@@ -95,6 +95,8 @@ const { createAppUsage } = require("./lib/app-usage");
 const { createAlerts } = require("./lib/alerts");
 const { createAlertRules } = require("./lib/alert-rules");
 const { registerAlertRoutes } = require("./lib/alert-routes");
+const { createDashboardSettings, createDashboardStore } = require("./lib/dashboard");
+const { registerDashboardRoutes } = require("./lib/dashboard-routes");
 const { createSecretAges } = require("./lib/secret-ages");
 const { computeSignals } = require("./lib/security-signals");
 const { createSiem } = require("./lib/siem");
@@ -168,6 +170,8 @@ if (Number.isInteger(VISIT_LOG_PORT) && VISIT_LOG_PORT > 0 && VISIT_LOG_PORT < 6
 }
 // Signalering (docs/signalering.md): meldingen per mail en webhook, SIEM en sleutelleeftijd.
 const alertSettings = createAlertSettings({ dataDir: DATA_DIR });
+const dashboardSettings = createDashboardSettings({ dataDir: DATA_DIR });
+const dashboardStore = createDashboardStore({ dataDir: DATA_DIR, settings: dashboardSettings });
 const SMTP = smtpSettings(process.env);
 const ALERT_WEBHOOK = webhookSettings(process.env);
 for (const problem of [...SMTP.problems, ALERT_WEBHOOK.problem].filter(Boolean)) console.warn(`[signalering] ${problem}`);
@@ -3011,8 +3015,14 @@ function loginView(res, error = "") {
   });
 }
 
+// Startpagina na aanmelden: het dashboard als dat is ingesteld en de beheerder volledig beheer heeft.
+function startPage(admin) {
+  try { return dashboardSettings.values().home && (admin?.roles || []).includes("beheer") ? "/mijn-dashboard" : "/dashboard"; }
+  catch { return "/dashboard"; }
+}
+
 app.get("/login", (req, res) => {
-  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
+  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, startPage(currentAdmin(req))));
   const failed = { verlopen: "De aanmelding is verlopen of niet in deze browser begonnen. Probeer het opnieuw.",
     geen_rol: "Je account heeft geen rol in GovChat Admin. Vraag een beheerder je toe te voegen aan een beheerdersgroep.",
     mislukt: "Aanmelden via de identiteitsprovider is mislukt. Probeer het opnieuw of neem contact op met de beheerder." }[String(req.query.fout || "")];
@@ -3060,7 +3070,7 @@ app.post("/login", loginLimit, (req, res) => {
     const sid = createSession({ ip: req.ip });
     adminAudit.record({ event: "aanmelding", method: "POST", route: "/login", status: 302, session: sessionCode(sid), actor: PASSWORD_ACCOUNT_NAME, ip: req.ip });
     setSessionCookie(req, res, sid);
-    return res.redirect(adminRedirectPath(req.path, "/dashboard"));
+    return res.redirect(adminRedirectPath(req.path, startPage(sessions.get(sid))));
   }
   res.status(401);
   adminAudit.record({ event: "mislukte aanmelding", method: "POST", route: "/login", status: 401, ip: req.ip });
@@ -3123,7 +3133,8 @@ app.get("/auth/callback", oidcLimit, async (req, res) => {
   // De sessiecookie is SameSite=Strict. Na een omleiding vanaf de
   // identiteitsprovider stuurt de browser hem pas mee bij een navigatie vanaf
   // deze eigen pagina; daarom geen 302 maar een korte doorstuurpagina.
-  res.type("html").send('<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=../dashboard"><title>Aangemeld - GovChat Admin</title></head><body><p><a href="../dashboard">Verder naar GovChat Admin</a></p></body></html>');
+  const start = `..${startPage(sessions.get(sid))}`;
+  res.type("html").send(`<!DOCTYPE html><html lang="nl"><head><meta charset="UTF-8"><meta http-equiv="refresh" content="0;url=${start}"><title>Aangemeld - GovChat Admin</title></head><body><p><a href="${start}">Verder naar GovChat Admin</a></p></body></html>`);
 });
 
 app.get("/logout", (req, res) => {
@@ -3167,7 +3178,7 @@ registerIngestHistoryRoutes(app, { requireAuth, sendView });
 app.use("/api/vector-sync", express.json({ limit: "4kb", strict: true }));
 registerVectorSyncRoutes(app, { requireAuth, sendView });
 app.get("/", (req, res) => {
-  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, "/dashboard"));
+  if (isAuthenticated(req)) return res.redirect(adminRedirectPath(req.path, startPage(currentAdmin(req))));
   res.redirect(adminRedirectPath(req.path, "/login"));
 });
 
@@ -3423,6 +3434,12 @@ registerAlertRoutes(app, {
     siem: siem.status(),
     costKey: alertSpend.configured,
   }),
+  actorOf: (req) => currentAdmin(req)?.name || "",
+  isAuthenticated, requireAdmin: requireAuth, sendView,
+});
+registerDashboardRoutes(app, {
+  store: dashboardStore, settings: dashboardSettings,
+  adminOf: (req) => currentAdmin(req),
   actorOf: (req) => currentAdmin(req)?.name || "",
   isAuthenticated, requireAdmin: requireAuth, sendView,
 });

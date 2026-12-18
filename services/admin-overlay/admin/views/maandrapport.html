@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Maandrapport - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: end; margin-top: .75rem; }
+  .toolbar label { margin: 0; }
+  .toolbar select { width: auto; margin-top: .3rem; }
+  .report { background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 1.5rem 1.75rem; margin-top: 1rem; overflow-wrap: anywhere; }
+  .report h2 { font-size: 1.05rem; color: #1a365d; margin: 1.5rem 0 .4rem; padding-top: 1rem; border-top: 1px solid #e2e8f0; }
+  .report h2:first-of-type { border-top: 0; padding-top: 0; margin-top: .5rem; }
+  .report .title { font-size: 1.35rem; color: #0f2238; margin: 0; }
+  .report .meta { color: #56657a; font-size: .84rem; margin-top: .25rem; }
+  .report p { font-size: .86rem; color: #334155; }
+  .note { font-size: .78rem; color: #56657a; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: .6rem; margin-top: .5rem; }
+  .kpi { border: 1px solid #e2e8f0; border-radius: 8px; padding: .6rem .8rem; break-inside: avoid; }
+  .kpi .value { font-size: 1.35rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .74rem; color: #56657a; }
+  .kpi .delta { font-size: .72rem; color: #475569; }
+  table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-top: .4rem; }
+  th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .6rem .35rem 0; white-space: nowrap; }
+  td { padding: .35rem .6rem .35rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; vertical-align: top; }
+  td.num, th.num { text-align: right; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  tr { break-inside: avoid; }
+  .pill { display: inline-block; padding: .08rem .45rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.waarschuwing { background: #fef3c7; color: #92400e; }
+  .pill.fout, .pill.ernstig { background: #fee2e2; color: #991b1b; } .pill.info { background: #e0f2fe; color: #075985; }
+  .pill.uit, .pill.onbekend { background: #f1f5f9; color: #475569; }
+  .missing { color: #92400e; font-size: .84rem; }
+  @media print {
+    @page { size: A4; margin: 14mm; }
+    body.admin { padding-left: 0; background: #fff; }
+    .admin-side, .admin-skip, .page-head, .toolbar, .no-print { display: none !important; }
+    body.admin > main { padding: 0; max-width: none; }
+    .report { border: 0; padding: 0; margin: 0; }
+    .report h2 { break-after: avoid; }
+    .table-wrap { overflow: visible; }
+    a { color: inherit; text-decoration: none; }
+  }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Maandrapport</h1><p>Een overzicht van gebruik, kosten en beveiliging over één maand, om te bewaren of te delen. Kies "Afdrukken of opslaan als PDF" en daarna in het afdrukvenster "Opslaan als PDF".</p></div></header>
+  <div class="toolbar">
+    <div><label for="month">Maand</label><select id="month"></select></div>
+    <button class="btn btn-primary" type="button" id="print">Afdrukken of opslaan als PDF</button>
+    <a class="btn btn-secondary" href="mijn-dashboard">Terug naar het dashboard</a>
+  </div>
+  <article class="report" id="report" aria-live="polite"><p class="note">Laden…</p></article>
+</main>
+<script>
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const num = new Intl.NumberFormat("nl-NL");
+  const dec = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
+  const money = v => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(v);
+  const STATE = { ok: "In orde", info: "Ter info", waarschuwing: "Let op", fout: "Fout", ernstig: "Ernstig", uit: "Uit", onbekend: "Onbekend" };
+  const RANK = { ernstig: 0, fout: 0, waarschuwing: 1, info: 2, onbekend: 3, uit: 4, ok: 5 };
+  function el(tag, props = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) { if (k === "className") node.className = v; else node.setAttribute(k, v); }
+    for (const c of children) if (c !== null && c !== undefined) node.append(c instanceof Node ? c : String(c));
+    return node;
+  }
+  const monthName = key => new Date(key + "-15T12:00:00Z").toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
+  const today = new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric" });
+  async function api(url) {
+    const response = await fetch(url, { credentials: "same-origin" });
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok || body.ok === false) throw new Error(body?.error?.message || "niet beschikbaar");
+    return body;
+  }
+  function kpis(list) {
+    const box = el("div", { className: "kpis" });
+    for (const [value, label, delta] of list) box.append(el("div", { className: "kpi" }, el("div", { className: "value" }, value), el("div", { className: "label" }, label), delta ? el("div", { className: "delta" }, delta) : null));
+    return box;
+  }
+  function table(headers, rows, label) {
+    const head = el("tr"); headers.forEach(([t, c]) => head.append(el("th", c ? { className: c } : {}, t)));
+    const body = el("tbody"); rows.forEach(cells => { const tr = el("tr"); cells.forEach(([v, c]) => tr.append(el("td", c ? { className: c } : {}, v))); body.append(tr); });
+    return el("div", { className: "table-wrap", tabindex: "0", role: "region", "aria-label": label }, el("table", {}, el("thead", {}, head), body));
+  }
+  const pill = s => el("span", { className: "pill " + s }, STATE[s] || s);
+  const change = (now, before) => {
+    if (!before) return "";
+    const pct = 100 * (now - before) / before;
+    return (pct >= 0 ? "+" : "−") + dec.format(Math.abs(pct)) + "% t.o.v. de maand ervoor";
+  };
+  const missing = (what, error) => el("p", { className: "missing" }, `${what} niet beschikbaar: ${error?.message || "niet gekoppeld"}.`);
+
+  let data = {};
+  async function load() {
+    const names = { usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback", security: "api/admin/security", alerts: "api/admin/alerts?aantal=200" };
+    const results = await Promise.allSettled(Object.values(names).map(api));
+    Object.keys(names).forEach((key, i) => { data[key] = results[i].status === "fulfilled" ? { ok: results[i].value } : { error: results[i].reason }; });
+    const select = $("month");
+    const months = data.usage.ok ? data.usage.ok.months.map(m => m.month) : [new Date().toISOString().slice(0, 7)];
+    for (const key of [...months].reverse()) select.append(el("option", { value: key }, monthName(key)));
+    const wanted = new URLSearchParams(location.search).get("maand");
+    if (wanted && months.includes(wanted)) select.value = wanted;
+    else if (months.length > 1) select.value = months[months.length - 2]; // standaard de laatste volledige maand
+    render();
+  }
+
+  function render() {
+    const key = $("month").value, report = $("report"); report.textContent = "";
+    const current = new Date().toISOString().slice(0, 7) === key;
+    document.title = `Maandrapport ${monthName(key)} - GovChat Admin`;
+    report.append(el("h1", { className: "title" }, "GovChat-NL, maandrapport " + monthName(key)),
+      el("p", { className: "meta" }, `Gemaakt op ${today}${current ? ". Deze maand is nog niet voorbij; de cijfers lopen tot vandaag." : "."} Alleen aantallen; geen gespreksinhoud en geen namen van gebruikers.`));
+
+    // Gebruik en kosten
+    report.append(el("h2", {}, "Gebruik en kosten"));
+    if (data.usage.ok) {
+      const months = data.usage.ok.months, index = months.findIndex(m => m.month === key);
+      const m = months[index] || { users: 0, conversations: 0, questions: 0 }, prev = months[index - 1];
+      const cost = k => data.usage.ok.models.reduce((sum, model) => sum + (model.months?.[k]?.cost || 0), 0);
+      const c = cost(key), pc = prev ? cost(prev.month) : 0;
+      const list = [[num.format(m.users), "actieve gebruikers", change(m.users, prev?.users)], [num.format(m.conversations), "gesprekken", change(m.conversations, prev?.conversations)], [num.format(m.questions), "vragen", change(m.questions, prev?.questions)]];
+      if (data.usage.ok.costs === "ok") { list.push([money(c), "kosten", change(c, pc)]); if (m.users) list.push([money(c / m.users), "per actieve gebruiker"]); }
+      report.append(kpis(list));
+      const k = data.kwaliteit.ok?.reach;
+      if (k?.budget && k.month === key) report.append(el("p", {}, `Maandbudget ${money(k.budget)}: ${dec.format(k.budgetUsed)}% gebruikt, verwacht ${dec.format(k.budgetProjected)}% voor de hele maand.`));
+      if (k?.adoption !== null && k?.adoption !== undefined && k.month === key) report.append(el("p", {}, `Bereik: ${dec.format(k.adoption)}% van de doelgroep gebruikte GovChat deze maand.`));
+      const rows = data.usage.ok.models.map(model => ({ model: model.model, ...(model.months?.[key] || {}) })).filter(r => r.requests || r.cost).sort((a, b) => (b.cost || 0) - (a.cost || 0));
+      if (rows.length) report.append(el("h3", { className: "note" }, "Per model"), table([["Model"], ["Verzoeken", "num"], ["Tokens in", "num"], ["Tokens uit", "num"], ["Kosten", "num"]], rows.map(r => [[r.model], [num.format(r.requests || 0), "num"], [num.format(r.promptTokens || 0), "num"], [num.format(r.completionTokens || 0), "num"], [money(r.cost || 0), "num"]]), "Kosten per model"));
+      const groups = [];
+      for (const [kind, list] of [["App", data.usage.ok.groups.app || []], ["Hulpmiddel", data.usage.ok.groups.tool || []]]) for (const g of list) { const v = g.months?.[key]; if (v) groups.push([[g.label], [kind], [v.users === null || v.users === undefined ? "minder dan " + data.usage.ok.minGroup : num.format(v.users), "num"]]); }
+      if (groups.length) report.append(el("h3", { className: "note" }, "Apps en hulpmiddelen in de chat"), table([["Naam"], ["Soort"], ["Gebruikers", "num"]], groups, "Apps en hulpmiddelen in de chat"));
+    } else report.append(missing("Gebruik", data.usage.error));
+
+    // Recente cijfers (niet per kalendermaand beschikbaar)
+    report.append(el("h2", {}, "Kwaliteit, laatste weken"));
+    report.append(el("p", { className: "note" }, `Deze cijfers gelden voor de laatste weken tot ${today}, niet voor een kalendermaand.`));
+    if (data.apps.ok) {
+      const used = data.apps.ok.apps.filter(a => a.used && !a.hidden);
+      if (used.length) report.append(el("h3", { className: "note" }, "Apps buiten de chat, laatste 30 dagen"), table([["App"], ["Taken", "num"], ["Mislukt", "num"], ["Mediaan duur", "num"]], used.map(a => [[a.label], [num.format(a.tasks), "num"], [`${num.format(a.failed)} (${dec.format(a.failureRate)}%)`, "num"], [a.medianSeconds === null || a.medianSeconds === undefined ? "–" : num.format(a.medianSeconds) + " s", "num"]]), "Apps buiten de chat"));
+    }
+    if (data.kwaliteit.ok) {
+      const r = data.kwaliteit.ok.responses;
+      if (r.length) report.append(el("h3", { className: "note" }, "Responstijd per model (mediaan)"), table([["Model"], ["Laatste week", "num"], ["Weken ervoor", "num"], ["Antwoorden", "num"]], r.map(x => [[x.model + (x.slower ? " (trager)" : "")], [x.current?.median === null || x.current?.median === undefined ? "–" : num.format(x.current.median) + " s", "num"], [x.before?.median === null || x.before?.median === undefined ? "–" : num.format(x.before.median) + " s", "num"], [num.format(x.answers), "num"]]), "Responstijd per model"));
+      const u = data.kwaliteit.ok.uploads;
+      if (u?.weeks?.length) { const total = u.weeks.reduce((s, w) => s + w.count, 0); report.append(el("p", {}, `Uploads: ${num.format(total)} bestanden in ${u.weeks.length} weken. Meest: ${u.kinds.slice(0, 3).map(k => `${k.label} (${num.format(k.count)})`).join(", ")}.`)); }
+    } else report.append(missing("Kwaliteit", data.kwaliteit.error));
+    if (data.feedback.ok) {
+      const rows = [];
+      for (const [kind, list] of [["Model", data.feedback.ok.groups.model], ["App", data.feedback.ok.groups.app], ["Hulpmiddel", data.feedback.ok.groups.tool]]) for (const g of list || []) if (g.recent) rows.push([[g.label], [kind], [num.format(g.recent.up), "num"], [num.format(g.recent.down), "num"]]);
+      if (rows.length) report.append(el("h3", { className: "note" }, "Waardering, laatste 4 weken"), table([["Naam"], ["Soort"], ["Omhoog", "num"], ["Omlaag", "num"]], rows, "Waardering"));
+    }
+
+    // Beveiliging
+    report.append(el("h2", {}, "Beveiliging"));
+    if (data.security.ok) {
+      const s = data.security.ok, c = s.logins.counts.month;
+      report.append(kpis([[num.format(c.gelukt), "aanmeldingen beheerpaneel, 30 dagen"], [num.format(c.mislukt), "mislukte aanmeldingen, 30 dagen"], [num.format(s.changes.length), "gevoelige wijzigingen"], [num.format(s.sessions.length), "actieve sessies nu"]]));
+      const checks = s.checks.filter(x => x.state !== "ok").sort((a, b) => (RANK[a.state] ?? 9) - (RANK[b.state] ?? 9));
+      report.append(el("h3", { className: "note" }, `Controle van de instellingen op ${today}`));
+      report.append(checks.length ? table([["Uitkomst"], ["Onderdeel"], ["Wat we zien"]], checks.map(x => [[pill(x.state)], [x.label], [x.detail]]), "Controle van de instellingen") : el("p", {}, "Alle controles zijn in orde."));
+      const changes = s.changes.filter(x => (x.at || "").slice(0, 7) === key);
+      if (changes.length) report.append(el("h3", { className: "note" }, "Gevoelige wijzigingen in " + monthName(key)), table([["Wanneer"], ["Wat"], ["Door"]], changes.map(x => [[new Date(x.at).toLocaleString("nl-NL")], [x.label + (x.ok ? "" : " (geweigerd)")], [x.actor || "–"]]), "Gevoelige wijzigingen"));
+    } else report.append(missing("Beveiliging", data.security.error));
+    if (data.alerts.ok) {
+      const a = data.alerts.ok;
+      const sent = a.history.filter(h => !h.test && (h.at || "").slice(0, 7) === key);
+      report.append(el("p", {}, `Meldingen in ${monthName(key)}: ${num.format(sent.length)}${sent.length ? " (" + ["ernstig", "waarschuwing", "info"].map(l => `${sent.filter(h => h.severity === l).length} ${STATE[l].toLowerCase()}`).join(", ") + ")" : ""}.`));
+      const keys = a.secrets.filter(x => x.state !== "ok");
+      if (keys.length) report.append(el("h3", { className: "note" }, "Sleutels die aandacht vragen"), table([["Uitkomst"], ["Variabele"], ["Wat"]], keys.map(x => [[pill(x.state)], [x.name], [x.detail]]), "Sleutels"));
+      const open = a.signals.filter(x => ["waarschuwing", "ernstig"].includes(x.state));
+      if (open.length) report.append(el("h3", { className: "note" }, `Open signalen op ${today}`), table([["Uitkomst"], ["Signaal"], ["Wat we zien"]], open.map(x => [[pill(x.state)], [x.label], [x.detail]]), "Open signalen"));
+    }
+  }
+  $("month").addEventListener("change", () => { history.replaceState(null, "", "?maand=" + $("month").value); render(); });
+  $("print").addEventListener("click", () => window.print());
+  load().catch(e => { $("report").textContent = "Het rapport kon niet worden geladen: " + e.message; });
+})();
+</script>
+</body>
+</html>

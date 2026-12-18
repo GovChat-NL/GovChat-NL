@@ -45,6 +45,8 @@ const ICONS = {
 const NAV_GROUPS = [
   { label: null, items: [
     { page: "dashboard", label: "Overzicht", icon: "home" },
+    { page: "mijn-dashboard", label: "Dashboard", icon: "chart" },
+    { page: "maandrapport", label: "Maandrapport", icon: "document" },
     { page: "status", label: "Status", icon: "signal" },
   ] },
   { label: "Assistent", items: [

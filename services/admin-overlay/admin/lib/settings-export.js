@@ -37,6 +37,7 @@ const SECTIONS = [
   // Netwerken en drempels horen bij één server; alleen vergelijken.
   { id: "beveiliging", files: ["private/security-settings.json"], hashOnly: true },
   { id: "signalering", files: ["private/alert-settings.json"], hashOnly: true },
+  { id: "dashboard", files: ["private/dashboard-settings.json"] },
   { id: "office", files: ["office-config.json"] },
   { id: "spraaktaal", files: ["private/speech-language.json"] },
   { id: "gedeelde-links", files: ["private/link-preview.json"] },
