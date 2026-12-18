@@ -20,6 +20,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 
 | Document | Waarvoor |
 | --- | --- |
+| [Demo zonder sleutels](demo.md) | Met `make demo` binnen tien minuten rondkijken op je laptop, zonder modelaanbieder, sleutels of `.env`; niet voor productie |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
 | [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
