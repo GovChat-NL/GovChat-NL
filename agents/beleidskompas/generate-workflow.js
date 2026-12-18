@@ -408,6 +408,8 @@ function stepAgentWorkflowName(step) {
  *   case the agent works on.
  * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
  *   kind of the turn in which the outcome is stored.
+ * - `explanation`, optional for such a tool: what the user reads about the
+ *   tool above its outcome, as `{ title, paragraphs }`.
  * - `outputAsText`, optional for such a tool: a function that gets what the
  *   tool returned and returns it as text. The agents read that text back in
  *   the conversation. The function is copied into a Code node, so it uses
@@ -462,7 +464,7 @@ function stepToolNodes(step) {
  *  - `store` stores it as a turn of its own */
 function shownToolNodes(tool, agentName, column) {
   const lookUp = codeNode(`Uitkomst voor de chat (${tool.name})`, at(column, 0), {
-    constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs } },
+    constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs, explanation: tool.explanation } },
     functions: ['readToolOutput', 'buildToolOutputForChat'],
     run: [
       `const tool = { ...TOOL, outputAsText: ${tool.outputAsText ? `(${tool.outputAsText.toString()})` : 'null'} };`,

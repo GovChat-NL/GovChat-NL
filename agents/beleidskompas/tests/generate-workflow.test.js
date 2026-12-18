@@ -169,7 +169,8 @@ test('the turn for the chat says in its text what the instrument score returned'
     [agentNode.name]: agentReply,
   });
 
-  assert.deepEqual(turn.data, returned);
+  // The explanation of the tool goes along, for the page to show above the scores.
+  assert.deepEqual(turn.data, { ...returned, explanation: require('../tools/instrument-score').explanation });
   assert.deepEqual(turn.text.split('\n'), [
     'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
     'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',

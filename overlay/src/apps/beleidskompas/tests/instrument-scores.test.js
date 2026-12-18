@@ -71,6 +71,19 @@ test("instruments with the same name get their category behind the name", () => 
   assert.ok(card.includes(">Subsidies<"));
 });
 
+test("the card shows what the tool says about itself above the answers, when the message holds an explanation", () => {
+  const message = scoresMessage([instrument("Subsidies", 89)]);
+  message.data.explanation = { title: "Instrumentenkiezer", paragraphs: ["Eerste alinea.", "Tweede <b>alinea</b>."] };
+  const card = instrumentScoresHTML(readInstrumentScores(message));
+
+  assert.ok(card.indexOf("Instrumentenkiezer") < card.indexOf("Gerekend met"));
+  assert.ok(card.includes('<p class="gc-bk-scores-note">Eerste alinea.</p>'));
+  assert.ok(card.includes("Tweede &lt;b&gt;alinea&lt;/b&gt;."));
+
+  // Scores that were stored without an explanation start with the answers.
+  assert.ok(!cardOf([instrument("Subsidies", 89)]).includes("Instrumentenkiezer"));
+});
+
 test("the name of an instrument is shown as text, not as HTML", () => {
   const card = cardOf([instrument("<b>Subsidies</b>", 89)]);
 
