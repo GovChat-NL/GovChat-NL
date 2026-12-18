@@ -1,0 +1,22 @@
+{
+  "id": "rdw-tool",
+  "beschrijving": "De RDW-tool bevraagt RDW Open Data live. Het kenteken is verzonnen en bestaat niet (Q komt niet voor op Nederlandse kentekens), zodat er geen echt voertuig in de test staat; het model hoort dat eerlijk te melden.",
+  "turns": [
+    {
+      "user": "Welke emissieklasse heeft kenteken QQ-555-Q?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_rdw_tool", "arguments": { "request": "{\"action\":\"kenteken\",\"kenteken\":\"QQ-555-Q\"}" } }] },
+          { "text": "Kenteken {{tool.kenteken}} staat niet in de open data van de RDW." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_rdw_tool"],
+        "forbid": ["govchat_overheidsorganisaties_tool"],
+        "answer_contains": ["QQ555Q"],
+        "stub": { "tool_result_pattern": "\"found\":\\s*false" },
+        "model": { "answer_pattern": "RDW" }
+      }
+    }
+  ]
+}

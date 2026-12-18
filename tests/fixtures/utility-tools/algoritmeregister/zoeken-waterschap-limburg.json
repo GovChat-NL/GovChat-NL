@@ -1,0 +1,229 @@
+{
+ "results": [
+  {
+   "name": "Datagedreven Verwachtingen afvoer beken",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Het model geeft als output voorspellingen van de afvoer (in m3/s, gemiddeld per uur) van beken op 13 meetpunten. Dit gebeurt o.b.v. 3 verschillende weermodellen, dus per meetpunt zijn er 3 verschillende voorspellingen. ",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "nvt",
+   "status": "In gebruik",
+   "goal": "<p>Het doel van het algoritme is om snel inzicht te kunnen krijgen van de impact van verwachte neerslag op de afvoer van de beken. Uiteindelijke doel is om wateroverlast zo vroeg mogelijk met een zo groot mogelijke waarschijnlijkheid te kunnen voorspellen en de organisatie intern en de Veiligheidsregio’s tijdig te kunnen waarschuwen. </p>",
+   "impact": null,
+   "proportionality": "<p>Binnen het conventionele hydrologisch instrumentarium was er alleen de mogelijkheid om voorspellingen te genereren van de Roer en de Geul. Deze modellen hebben een lange rekentijd.  Het doel was om op een snelle manier ook voor de overige beken  inzicht te krijgen in de verwachte afvoer bij voorspelde neerslag. Daarvoor biedt dit model een oplossing die een korte rekentijd heeft.</p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": "<p>De toepassing van dit algoritme ondersteunt de uitvoering van de wettelijke taken van Waterschap Limburg zoals vastgelegd in de Waterschapswet en de Waterwet. Specifiek draagt het bij aan de taak om wateroverlast te beperken en waterveiligheid te waarborgen. Het voorspellen van afvoer op basis van neerslagprognoses maakt het mogelijk om vroegtijdig maatregelen te treffen in het kader van crisisbeheersing, en sluit aan bij de verantwoordelijkheden op het gebied van hoogwaterbescherming, waterkwantiteitsbeheer en het leveren van informatie aan ketenpartners. Hoewel het algoritme geen zelfstandig besluitvormend systeem is, versterkt het de informatiepositie van het waterschap in het kader van deze wettelijke zorgplichten.</p>",
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": "nvt",
+   "contact_email": "info@waterschaplimburg.nl",
+   "area": null,
+   "lang": "nld",
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<div><p>Neerslag: Neerslag – Weer Informatie Waterbeheer | Het Waterschapshuis</p><p>Verdamping: KNMI - Automatische weerstations</p><p>Afvoer: Waterstanden / Afvoer - WaterstandLimburg</p></div>",
+   "methods_and_models": "<p>GR4H, datagedreven model met 4 parameters met uurlijkse output</p>",
+   "monitoring": null,
+   "human_intervention": "<p>Het algoritme functioneert als een beslissingsondersteunend hulpmiddel. De gegenereerde voorspellingen worden beoordeeld door inhoudelijke experts binnen Waterschap Limburg. Deze experts interpreteren de uitkomsten en beslissen of en welke vervolgacties nodig zijn. De menselijke rol is dus cruciaal in het duiden van de modeloutput en het nemen van vervolgbeslissingen.</p>",
+   "risks": "<p>Het risicobeheer is primair gericht op de betrouwbaarheid en actualiteit van het model. Dit gebeurt door regelmatig softwarematig onderhoud, waaronder het bijwerken van de codebasis en het hertrainen van het model wanneer voldoende nieuwe data beschikbaar zijn. Hiermee wordt de kwaliteit van de voorspellingen bewaakt en de kans op foutieve of verouderde inzichten geminimaliseerd. Eventuele modelwijzigingen worden zorgvuldig afgestemd met inhoudelijke experts.</p>",
+   "performance_standard": null,
+   "provider": "Open source model (GR4H)",
+   "process_index_url": null,
+   "tags": null,
+   "source_id": null,
+   "begin_date": "01-2025",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": null,
+   "source_data_link": null,
+   "publication_category": "Overige algoritmes",
+   "lawful_basis_grouping": null,
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": null,
+   "language": "NLD",
+   "lars": "88145932",
+   "create_dt": "2025-08-04T06:43:27.083330Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665"
+  },
+  {
+   "name": "Tekstanalyse",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Op basis van taaltechnologie worden persoons- en bedrijfsnamen gelezen en uitgefilterd uit tekstbestanden als emails en losse documenten.",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "open.waterschaplimburg.nl",
+   "status": "In gebruik",
+   "goal": "<p>Ondersteuning in het beoordelingsproces waar wettelijke bescherming geldt op informatie die openbaar wordt gemaakt. Bescherming vanuit de AVG- (personen) en Woo-wetgeving (vooral bedrijfsvertrouwelijk), waar uitzonderingsgronden in benoemd worden.</p>",
+   "impact": null,
+   "proportionality": "<p>De handmatige beoordeling is intensief en foutgevoelig. Een suggestielijst vanuit het algoritme van entiteitsextractie brengt alle denkbare gevallen van personen in de tekst in beeld.</p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": "<p>Wetgeving rond openbaarheid van overheidsdata (Woo)</p>",
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": null,
+   "contact_email": "info@waterschaplimburg.nl",
+   "area": null,
+   "lang": "nld",
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<p>Dit betreft documenten en berichteninformatie binnen Rijksoverheden. Waaronder email, bestanden, Whatsapp-berichten en andere media waar bestuurlijke besluitvorming in gevonden kan worden. </p>",
+   "methods_and_models": "<p>Teksten worden op basis van Named Entity Recognition (NER) herkend en een proces binnen Insights extraheert de namen voor verdere afhandeling richting de beheerinterface en de automatische lakregels. </p>",
+   "monitoring": null,
+   "human_intervention": "<p>Binnen de software wordt een lijst opgebouwd en aangeboden aan de gebruiker om te selecteren in het automatische lakproces. De keuze om een geadviseerde term als persoonsnaam over te nemen en niet openbaar te maken, is aan de gebruiker.</p>",
+   "risks": "<p>Er bestaat geen risico op geautomatiseerde besluitvorming en het algoritme heeft geen impact op grondrechten, omdat het algoritme geen besluiten neemt met rechtsgevolgen. Het doet alleen een voorstel voor het anonimiseren van persoonsgegevens. De medewerker van het bestuursorgaan doet altijd de laatste toets of een document juist is geanonimiseerd. </p>",
+   "performance_standard": null,
+   "provider": "ZyLAB eDiscovery & Compliance Services B.V.",
+   "process_index_url": null,
+   "tags": "<p>NER, Lakken, Redaction, Text Mining, Taaltechnologie, Linguistiek, LLM</p>",
+   "source_id": null,
+   "begin_date": "januari",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": null,
+   "source_data_link": null,
+   "publication_category": "Overige algoritmes",
+   "lawful_basis_grouping": [
+    {
+     "title": "Wet open overheid",
+     "link": "https://wetten.overheid.nl/BWBR0045754/2023-04-01#Hoofdstuk5"
+    }
+   ],
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": [
+    {
+     "title": "Algemene Office applicaties",
+     "link": "Dit betreft standaard Office formaten inclusief email en social media formaten."
+    }
+   ],
+   "language": "NLD",
+   "lars": "43918980",
+   "create_dt": "2024-10-14T10:47:25.559723Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665"
+  },
+  {
+   "name": "Debatrijk SA",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Samenvattingen en analyses van bestuursdocumenten   ",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "https://waterschaplimburg.debatrijk.nl",
+   "status": "In gebruik",
+   "goal": "<p>Het doel hiervan is om zowel bestuursleden als inwoners te voorzien van duidelijke samenvattingen en grondige analyses van bestuursdocumenten, zodat zij beter geïnformeerd beslissingen kunnen nemen en betrokken kunnen raken bij lokale kwesties.</p>",
+   "impact": null,
+   "proportionality": "<p>Bij het informeren van bestuursleden en inwoners moet een afweging worden gemaakt tussen het aanbieden van formele documenten, zoals bestuursvoorstellen, en het toegankelijk maken van deze informatie. Door middel van heldere samenvattingen, analyses en verhelderende artikelen kunnen complexe documenten beter begrepen worden, wat de betrokkenheid bevordert.</p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": "<p>Wet Open Overheid</p>",
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": "n.v.t.",
+   "contact_email": "info@waterschaplimburg.nl",
+   "area": null,
+   "lang": "nld",
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": "niet beschikbaar",
+   "mprd": null,
+   "source_data": "<p>Openbare documenten en transcripten van openbare vergaderingen van de bestuur</p>",
+   "methods_and_models": "<p>De samenvattingen en analyses en worden opgesteld met behulp van een groot taalmodel, dat in staat is om teksten helder en bondig samen te vatten en op afgesproken punten te analyseren. </p>",
+   "monitoring": null,
+   "human_intervention": "<p>Alle teksten worden zorgvuldig gecontroleerd door bestuursondersteuning om te zorgen voor nauwkeurigheid en betrouwbaarheid.</p>",
+   "risks": "<p>Alle teksten worden op een in te stellen taalniveau geschreven, waardoor ze toegankelijk zijn voor een breed publiek, en tegelijkertijd gecontroleerd door de griffie om nauwkeurigheid en betrouwbaarheid te garanderen</p>",
+   "performance_standard": null,
+   "provider": "Debatrijk b.v.",
+   "process_index_url": "n.v.t.",
+   "tags": "<p>samenvatten, analyse, Debatrijk</p>",
+   "source_id": "n.v.t.",
+   "begin_date": "2025-06",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": null,
+   "source_data_link": null,
+   "publication_category": "Impactvolle algoritmes",
+   "lawful_basis_grouping": [
+    {
+     "title": "Wet open overheid",
+     "link": "https://www.rijksoverheid.nl/onderwerpen/wet-open-overheid-woo"
+    }
+   ],
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": [
+    {
+     "title": "waterschaplimburg.debatrijk.nl",
+     "link": "https://waterschaplimburg.debatrijk.nl"
+    }
+   ],
+   "language": "NLD",
+   "lars": "81767380",
+   "create_dt": "2025-08-04T06:25:29.545440Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665"
+  }
+ ],
+ "total_count": 5,
+ "filter_data": {
+  "organisationtype": [
+   {
+    "label": "Waterschap",
+    "key": "waterschap",
+    "count": 5
+   }
+  ],
+  "publicationcategory": null,
+  "impact_assessment": null,
+  "organisation": [
+   {
+    "label": "Waterschap Limburg",
+    "key": "Waterschap Limburg",
+    "count": 5
+   }
+  ]
+ },
+ "selected_filters": [
+  {
+   "key": "organisation",
+   "value": "Waterschap Limburg"
+  }
+ ]
+}

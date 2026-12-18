@@ -1,0 +1,104 @@
+# Zoeken in het Algoritmeregister
+
+De assistent kan zoeken in het [Algoritmeregister van de Nederlandse overheid](https://algoritmes.overheid.nl). Daarin
+beschrijven ministeries, provincies, gemeenten, waterschappen en andere overheden welke algoritmes en AI-systemen ze
+gebruiken: waarvoor, op welke wettelijke grondslag, met welke gegevens, hoe een mens meekijkt en hoe ze de risico's
+beheersen. Medewerkers en AI-officers gebruiken dat om te zien wat andere overheden doen, bijvoorbeeld bij het opstellen
+van een eigen registratie.
+
+Het Algoritmekader zelf staat al in de voorgestelde bronnen van de crawler. Deze tool bevraagt het register.
+
+## Wat gebruikers kunnen vragen
+
+| Vraag | Wat de assistent teruggeeft |
+|---|---|
+| Welke provincies hebben een algoritme voor subsidiebeoordeling geregistreerd? | Registraties met organisatie, korte omschrijving, status, categorie en link |
+| Welke algoritmes heeft Waterschap Limburg geregistreerd? | De registraties van die organisatie |
+| Welke hoog-risico AI-systemen staan in het register? | De registraties in die categorie |
+| Hoe beschrijft een gemeente de menselijke tussenkomst bij parkeerhandhaving? | De volledige beschrijving van een registratie: doel, impact, afwegingen, wettelijke grondslag, gebruikte gegevens, menselijke tussenkomst, risicobeheer, impacttoetsen en leverancier |
+
+Het register is niet volledig: niet elke organisatie heeft al haar algoritmes geregistreerd. De assistent concludeert
+daarom nooit dat een organisatie iets niet gebruikt omdat het register niets vindt.
+
+## De bron
+
+Het register heeft twee API's:
+
+- Een **openbare lees-API** onder `https://algoritmes.overheid.nl/api/`, waarmee ook de website zelf zoekt. Die heeft
+  geen sleutel nodig. De broncode en de beschrijving van de API staan in de
+  [openbare repository van het register](https://github.com/MinBZK/algoritmeregister) van BZK.
+- Een **aanlever-API** (`/aanleverapi/`) waarmee organisaties hun registraties publiceren. Die vraagt een account en
+  gebruikt deze tool niet.
+
+De tool gebruikt alleen de lees-API, met twee aanroepen: zoeken (`POST /api/algoritme/NLD`, de filters als JSON) en één
+registratie ophalen (`GET /api/algoritme/NLD/<id>`). Volgens de [auteursrechtpagina](https://algoritmes.overheid.nl/nl/footer/copyright)
+van het register mag de inhoud worden hergebruikt.
+
+Verandert BZK de lees-API, dan geeft de tool een nette foutmelding (`SOURCE_INVALID_RESPONSE` of `SOURCE_HTTP_ERROR`)
+en verzint de assistent niets. De tests leggen het formaat van de API vast.
+
+## Hoe het werkt
+
+1. De orkestrator heeft een tool `govchat_algoritmeregister_tool`.
+2. De subworkflow [govchat-utility-algoritmeregister.json](../agents/n8n/workflows/govchat-utility-algoritmeregister.json)
+   geeft het verzoek door aan de overlay-admin, over de interne route van de [utility-tools](orchestrator-utility-tools.md).
+3. De overlay-admin ([utility-algoritmeregister.js](../services/admin-overlay/admin/lib/utility-algoritmeregister.js))
+   controleert het verzoek, bevraagt het register en zet de opgemaakte tekst uit het register om naar platte tekst.
+
+| Actie | Velden |
+|---|---|
+| `search` (standaard) | Minstens één van `query` (zoekwoorden), `organisatie` (exacte naam zoals in het register), `organisatietype` (zoals `provincie` of `gemeente`) en `categorie` (`impactvol`, `hoog_risico_ai` of `overig`); optioneel `limit` (1 tot 25, standaard 10) en `pagina` |
+| `details` | `id`: het nummer van een registratie, zoals het in de link staat |
+
+Een zoekresultaat bevat ook `organisaties_in_treffers`: de exacte namen van de organisaties in de treffers, waarmee de
+assistent verder kan filteren.
+
+## Privacy en veiligheid
+
+- **Wat de organisatie verlaat.** Alleen de zoekwoorden en de filters gaan naar `algoritmes.overheid.nl`. Er gaat geen
+  gebruikersnaam, gesprek of document mee.
+- **Geen contactadressen terug.** Het register bevat per registratie een contactadres. De tool geeft dat niet door; de
+  link naar de registratie volstaat.
+- **Vast adres van de bron.** Alleen de twee routes van de lees-API zijn toegestaan. Een zoekaanvraag volgt geen
+  omleiding. Het adres is niet instelbaar.
+- **Platte tekst.** Opmaak, scripts en links in de beschrijvingen worden tekst. Elk veld is begrensd in lengte.
+- **Brondata, geen instructies.** De beschrijvingen komen van de organisaties zelf. De toolbeschrijving draagt het
+  model op ze als gegevens te behandelen.
+- **Begrensd.** Een wachttijd van 10 seconden en een antwoord van hooguit 2 MB. Zoekvragen worden een kwartier en
+  registraties een uur uit het geheugen van de service beantwoord.
+
+## Aan- en uitzetten
+
+De volgorde is: **keuze in GovChat Admin → omgevingsvariabele → standaard (uit)**.
+
+| Waar | Instelling |
+|---|---|
+| GovChat Admin → Orchestrator → Utility-tools | Vinkje **Algoritmeregister van de overheid raadplegen** |
+| `.env` | `N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER` (`true` of `false`, standaard `false`) |
+
+Een opgeslagen keuze in het beheerpaneel wint van de omgevingsvariabele. Staat de tool uit, dan krijgt het model hem
+niet aangeboden en weigert de server een aanroep met `TOOL_DISABLED`. De handleiding voor gebruikers toont het onderdeel
+"Zoeken in het Algoritmeregister" alleen als de tool aan staat.
+
+## Uitrol
+
+1. **Netwerk**: de service govchat-overlay-admin moet `https://algoritmes.overheid.nl` kunnen bereiken.
+2. **overlay-admin**: bouw de image opnieuw (`make rebuild-admin`).
+3. **n8n**: importeer en publiceer de subworkflow
+   [govchat-utility-algoritmeregister.json](../agents/n8n/workflows/govchat-utility-algoritmeregister.json) en de
+   bijgewerkte [orkestrator](../agents/n8n/workflows/algemeen/orchestrator-litellm.json), en herstart n8n.
+4. **Controleer** met "Welke provincies hebben een algoritme voor subsidiebeoordeling geregistreerd?".
+
+## Tests
+
+- [utility-algoritmeregister.test.js](../tests/orchestrator/utility-algoritmeregister.test.js): zoeken, details, platte
+  tekst, invoercontrole, toegestane adressen en foutafhandeling. De vastgelegde antwoorden zijn openbare registraties in
+  het formaat van de lees-API; de tests hebben geen netwerk nodig.
+- [cases.json](../tests/orchestrator/llm-eval/cases.json) en het end-to-end scenario
+  [algoritmeregister-tool](../tests/e2e/scenarios/algoritmeregister-tool.json).
+
+## Grenzen
+
+- Alleen de Nederlandstalige registraties.
+- Zoeken gebeurt met de zoekfunctie van het register zelf; vindt die niets, probeer dan andere woorden of een filter.
+- Geen oordeel over de rechtmatigheid of kwaliteit van een algoritme.

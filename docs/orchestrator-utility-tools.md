@@ -46,6 +46,11 @@ De later toegevoegde tool voor officiële bekendmakingen (`bekendmakingen`) gebr
 en interne route, staat standaard uit en heeft daarnaast eigen instellingen onder `bekendmakingen`. Zie
 [officiële bekendmakingen zoeken](officiele-bekendmakingen.md) voor werking, privacy, instellingen en uitrol.
 
+De registertools voor overheidsorganisaties (`overheidsorganisaties`), het Algoritmeregister (`algoritmeregister`)
+en RDW-voertuiggegevens (`rdw`) gebruiken dezelfde configuratie, policy en interne route, staan standaard uit en hebben
+geen eigen instellingen of sleutels. Zie [overheidsorganisaties opzoeken](overheidsorganisaties.md),
+[zoeken in het Algoritmeregister](algoritmeregister.md) en [voertuiggegevens opzoeken bij de RDW](rdw-voertuiggegevens.md).
+
 De admin-API leest/schrijft `/api/orchestrator/config` met bestaande adminsessie.
 Een volledige genormaliseerde configuratie heeft dit formaat:
 
@@ -65,7 +70,10 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "pdok": false,
     "bekendmakingen": false,
     "omgevingsloket": false,
-    "cbs_statline": false
+    "cbs_statline": false,
+    "overheidsorganisaties": false,
+    "algoritmeregister": false,
+    "rdw": false
   },
   "wetten_index": false,
   "default_timezone": "Europe/Amsterdam",
@@ -102,6 +110,9 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE | false |
 | N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN | false |
 | N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET | false |
+| N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES | false |
+| N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER | false |
+| N8N_ORCHESTRATOR_ENABLE_RDW | false |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 

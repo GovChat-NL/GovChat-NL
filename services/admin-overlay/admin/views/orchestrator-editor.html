@@ -249,6 +249,12 @@
         <div class="muted">Officiële bekendmakingen: de assistent zoekt rechtstreeks in de openbare zoekdienst van de overheid (repository.overheid.nl) en bewaart niets. De server moet dat adres uitgaand kunnen bereiken. Staat na installatie uit; zet hem aan na de toets in docs/officiele-bekendmakingen.md. Uit: de tool wordt niet aangeboden.</div>
         <label class="check tool"><input id="tool-omgevingsloket" type="checkbox"> Omgevingsloket: omgevingsdocumenten opzoeken</label>
         <div class="muted">Omgevingsloket: de assistent zoekt omgevingsdocumenten (zoals omgevingsvisie, omgevingsverordening en omgevingsplan) op naam of op locatie bij het Digitaal Stelsel Omgevingswet. Dit vraagt een API-sleutel en uitgaand verkeer naar service.omgevingswet.overheid.nl en, voor adressen, api.pdok.nl. Uit: geen Omgevingslokettool. Zie de instellingen onder Omgevingsloket.</div>
+        <label class="check tool"><input id="tool-overheidsorganisaties" type="checkbox"> Overheidsorganisaties opzoeken (Register van Overheidsorganisaties)</label>
+        <div class="muted">Overheidsorganisaties: de assistent zoekt organisaties op naam, soort of provincie in het Register van Overheidsorganisaties en geeft de adressen en de link naar de registerpagina, nooit namen van medewerkers. Alleen de zoekterm gaat naar <code>zoekservice.overheid.nl</code>, en bij een filter op provincie de provinciecode naar <code>api.pdok.nl</code>. Geen sleutel nodig. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-algoritmeregister" type="checkbox"> Algoritmeregister van de overheid raadplegen</label>
+        <div class="muted">Algoritmeregister: de assistent zoekt registraties van algoritmes op organisatie, onderwerp of categorie in het Algoritmeregister en geeft de beschrijving met link. Alleen de zoekterm en de filters gaan naar <code>algoritmes.overheid.nl</code>. Geen sleutel nodig. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-rdw" type="checkbox"> Voertuiggegevens opzoeken (RDW Open Data)</label>
+        <div class="muted">RDW: de assistent haalt bij een kenteken de openbare voertuiggegevens op, zoals voertuigsoort, brandstof en emissieklasse. Alleen het kenteken gaat naar <code>opendata.rdw.nl</code>; de bron bevat geen gegevens over eigenaren. Geen sleutel nodig. Staat standaard uit.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
@@ -584,7 +590,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', 'overheidsorganisaties', 'algoritmeregister', 'rdw']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
@@ -621,7 +627,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline']) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', 'overheidsorganisaties', 'algoritmeregister', 'rdw']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;

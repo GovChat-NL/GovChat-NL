@@ -58,6 +58,9 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
 | Adressen en gebieden | Een adres, postcode, gemeente, wijk, buurt of perceel opzoeken bij PDOK, de openbare locatiedienst van het Kadaster. Staat standaard uit | [adressen en gebieden opzoeken bij PDOK](docs/pdok-locaties.md) |
 | Omgevingsdocumenten | Opzoeken welke omgevingsvisie, omgevingsverordening of welk omgevingsplan een overheid heeft, en welke documenten op een adres gelden, via het Omgevingsloket (DSO). Staat standaard uit en vraagt een gratis API-sleutel van het DSO in `OMGEVINGSLOKET_API_KEY`; aan of uit via `N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET` en GovChat Admin → Orchestrator (het paneel wint) | [Omgevingsloket in de chat](docs/omgevingsloket.md) |
+| Overheidsorganisaties | Opzoeken hoe je een overheidsorganisatie bereikt, of welke gemeenten of waterschappen in een provincie liggen, uit het Register van Overheidsorganisaties. Staat standaard uit | [overheidsorganisaties opzoeken](docs/overheidsorganisaties.md) |
+| Algoritmeregister | Zoeken welke algoritmes andere overheden hebben geregistreerd en hoe ze die beschrijven. Staat standaard uit | [zoeken in het Algoritmeregister](docs/algoritmeregister.md) |
+| Voertuiggegevens | Bij een kenteken de openbare gegevens van de RDW opzoeken, zoals voertuigsoort, brandstof en emissieklasse. Staat standaard uit | [voertuiggegevens opzoeken bij de RDW](docs/rdw-voertuiggegevens.md) |
 | CBS-cijfers | Officiële cijfers opzoeken in CBS StatLine, met tabelnummer als bron, en ze doorgeven aan een grafiek of Excel-bestand. Staat standaard uit | [CBS StatLine in de chat](docs/cbs-statline.md) |
 | Word, PowerPoint en Excel | Een bestand laten maken in het sjabloon van de organisatie, desgewenst met een watermerk zoals *Concept*, of een geüpload of eerder gemaakt bestand laten aanpassen met behoud van de opmaak (per bestandstype aan of uit via `GOVCHAT_OFFICE_*_EDIT_ENABLED` of GovChat Admin) | [Office-documenten laten maken en aanpassen](docs/office-documenten.md) |
 | Cijfers doorgeven | Opgehaalde cijfers in een grafiek of Excel-bestand zetten zonder dat de assistent ze overtypt. Instelbaar via `GOVCHAT_DATASETS_*` en GovChat Admin → Office-documenten → Datasets; het paneel gaat voor | [datasets](docs/datasets.md) |
@@ -161,6 +164,9 @@ flowchart TB
 | [OpenBesluitvorming](https://github.com/ontola/openbesluitvorming) · [website](https://openbesluitvorming.nl/) | Openbare besluitvormingsinformatie, als bron voor de assistent. |
 | [TOPdesk](https://www.topdesk.com/) | Optionele bron voor kennisitems. |
 | [PDOK Locatieserver](https://www.pdok.nl/pdok-locatieserver) | Openbare bron van het Kadaster voor adressen, gebieden en percelen, als hulpmiddel van de assistent. Zie [docs/pdok-locaties.md](docs/pdok-locaties.md). |
+| [Register van Overheidsorganisaties](https://organisaties.overheid.nl) | Openbaar register van BZK, bevraagd via de zoekdienst van KOOP. Zie [docs/overheidsorganisaties.md](docs/overheidsorganisaties.md). |
+| [Algoritmeregister](https://algoritmes.overheid.nl) | Openbaar register van algoritmes van de overheid. Zie [docs/algoritmeregister.md](docs/algoritmeregister.md). |
+| [RDW Open Data](https://opendata.rdw.nl) | Openbare voertuiggegevens bij een kenteken, zonder gegevens over eigenaren. Zie [docs/rdw-voertuiggegevens.md](docs/rdw-voertuiggegevens.md). |
 | Microsoft Entra ID | Aanmelden met het account van de organisatie; vereist inrichting voor de eigen organisatie. |
 
 Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/services.md). De architectuur staat uitgebreider op de [website](https://govchat-nl.github.io/docs/architectuur/librechat).

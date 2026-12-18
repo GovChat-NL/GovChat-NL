@@ -29,6 +29,12 @@ test('tools met een JSON-string als request krijgen een zin op basis van de acti
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"tellen"}' }, 'done'), 'Officiële bekendmakingen geteld');
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"lezen","id":"gmb-2026-1"}' }, 'done'), 'Officiële bekendmaking gelezen');
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', {}, 'done'), 'Officiële bekendmakingen doorzocht');
+  assert.equal(describeToolCall('govchat_overheidsorganisaties_tool', { request: '{"action":"search","query":"RDW"}' }, 'running'), 'Zoeken in het Register van Overheidsorganisaties naar “RDW”');
+  assert.equal(describeToolCall('govchat_overheidsorganisaties_tool', { request: '{"type":"waterschap","provincie":"Limburg"}' }, 'done'), 'Gezocht in het Register van Overheidsorganisaties');
+  assert.equal(describeToolCall('govchat_algoritmeregister_tool', { request: '{"action":"search","query":"subsidie"}' }, 'done'), 'Gezocht in het Algoritmeregister naar “subsidie”');
+  assert.equal(describeToolCall('govchat_algoritmeregister_tool', { request: '{"action":"details","id":"88145932"}' }, 'running'), 'Registratie lezen in het Algoritmeregister');
+  // Het kenteken komt niet in de statusregel.
+  assert.equal(describeToolCall('govchat_rdw_tool', { request: '{"action":"kenteken","kenteken":"QQ-555-Q"}' }, 'done'), 'Voertuiggegevens opgezocht bij de RDW');
 });
 
 test('ontbrekende, ongeldige of onbekende invoer geeft nooit een technische naam', () => {

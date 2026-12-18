@@ -1285,6 +1285,15 @@
     "N8N_ORCHESTRATOR_ENABLE_PDOK": {
       "soort": "janee"
     },
+    "N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_RDW": {
+      "soort": "janee"
+    },
     "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE": {
       "soort": "janee"
     },

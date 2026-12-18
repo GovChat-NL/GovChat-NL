@@ -59,7 +59,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
-| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen en wetten aan- of uitzetten |
+| [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten en de registertools aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -71,6 +71,9 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
+| [Overheidsorganisaties opzoeken](overheidsorganisaties.md) | Adressen en registerlink van een overheidsorganisatie, en organisaties per soort en provincie |
+| [Zoeken in het Algoritmeregister](algoritmeregister.md) | Registraties van algoritmes van andere overheden zoeken en lezen |
+| [Voertuiggegevens opzoeken bij de RDW](rdw-voertuiggegevens.md) | Openbare gegevens bij een kenteken, zoals brandstof en emissieklasse |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
 | [Office-documenten](office-documenten.md) | Word, PowerPoint en Excel laten maken, met sjablonen |
