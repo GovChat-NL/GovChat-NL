@@ -272,6 +272,13 @@ async function runAccessibility({ chromium, baseUrl, userLogin, adminUrl, adminP
           checks.push({ check: name, ok: true, detail: 'geen hulpknop zichtbaar; overgeslagen' });
           return;
         }
+        // Bij het eerste bezoek opent een app haar eigen rondleiding, die de pagina eronder afdekt.
+        // Sluit die zoals een gebruiker dat doet (Escape); daarna komt ze niet terug.
+        const tour = page.locator('#gc-tour-dialog');
+        if (await tour.waitFor({ state: 'visible', timeout: 3000 }).then(() => true, () => false)) {
+          await page.keyboard.press('Escape');
+          await page.locator('#gc-tour').waitFor({ state: 'detached', timeout: 5000 });
+        }
         await page.locator(help).first().click();
         await page.locator('[role="dialog"]:visible, dialog[open]').first().waitFor({ state: 'visible', timeout: 15000 });
         await page.waitForTimeout(500);
