@@ -13355,7 +13355,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-algoritmeregister.js",
-      "sha256": "0415932551355d8af676df8745b2d4f09e96a69f1dfe9710980762d7590ca75e",
+      "sha256": "7d1040d829dfe9d21492ea6485b29d6cf2fa92694c44cb46398eac48c56a278d",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
@@ -13378,9 +13378,29 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "SOURCE_INVALID_RESPONSE",
+          "message": "",
+          "line": 139,
+          "article": "err-source_invalid_response",
+          "disposition": "error",
+          "reviewReason": "Specifieke begrenzing of foutfamilie.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Invalid Algoritmeregister response",
+          "message": "Invalid Algoritmeregister response",
+          "line": 139,
+          "article": "err-invalid-algoritmeregister-response",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "Unsupported action; use search or details",
           "message": "Unsupported action; use search or details",
-          "line": 131,
+          "line": 150,
           "article": "err-unsupported-action--use-search-or-details",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13390,7 +13410,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 140,
+          "line": 159,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13400,7 +13420,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 145,
+          "line": 164,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13410,7 +13430,7 @@
         {
           "code": "Invalid Algoritmeregister response",
           "message": "Invalid Algoritmeregister response",
-          "line": 145,
+          "line": 164,
           "article": "err-invalid-algoritmeregister-response",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -13420,7 +13440,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 166,
+          "line": 201,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -13430,7 +13450,7 @@
         {
           "code": "Invalid Algoritmeregister response",
           "message": "Invalid Algoritmeregister response",
-          "line": 166,
+          "line": 201,
           "article": "err-invalid-algoritmeregister-response",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
