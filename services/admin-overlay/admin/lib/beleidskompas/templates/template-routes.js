@@ -56,6 +56,21 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
         settings[key] = input[key];
       }
     }
+    if (Object.hasOwn(input, "search_result_count")) {
+      const count = Number(input.search_result_count);
+      if (!Number.isInteger(count) || count < 1 || count > 20) throw new HttpError(400, "Het aantal zoekresultaten moet een geheel getal van 1 tot en met 20 zijn");
+      settings.search_result_count = count;
+    }
+    if (Object.hasOwn(input, "search_min_similarity")) {
+      const similarity = Number(input.search_min_similarity);
+      if (!(similarity >= 0 && similarity <= 1)) throw new HttpError(400, "De minimale overeenkomst moet een getal van 0 tot en met 1 zijn");
+      settings.search_min_similarity = similarity;
+    }
+    if (Object.hasOwn(input, "section_max_length")) {
+      const length = Number(input.section_max_length);
+      if (!Number.isInteger(length) || length < 1) throw new HttpError(400, "De maximale lengte van een sectie moet een positief geheel getal zijn");
+      settings.section_max_length = length;
+    }
     if (Object.hasOwn(input, "default_model")) settings.default_model = String(input.default_model).trim() || "govchat-default";
     res.json({ ok: true, settings: await repository.saveSettings(settings) });
   });

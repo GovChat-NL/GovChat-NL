@@ -169,9 +169,16 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.deepEqual([imported.versions[0].snapshot.steps[0].document_ids, importedDoc.tags], [[importedDoc.id], ["visie", "provincie"]], "an import gets its own copy");
     assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
     assert.equal((await api.saveAsNewTemplate("Imported", defaultFlow())).name, "Imported (3)", "the first free number, also from Opslaan als nieuw template");
-    await api.saveSettings({ retention_days: 30 });
-    repository = createTemplateRepository(pool, { retention_days: 365 });
+    await api.saveSettings({ retention_days: 30, search_result_count: 12, search_min_similarity: 0.55, section_max_length: 3000 });
+    repository = createTemplateRepository(pool, { retention_days: 365, search_result_count: 8 });
     assert.equal((await api.getState()).state.settings.retention_days, 30);
+    assert.deepEqual(await repository.getSettings(), { retention_days: 30, search_result_count: 12, search_min_similarity: 0.55, section_max_length: 3000 }, "the search reads the saved values");
+    await assert.rejects(api.saveSettings({ search_result_count: 21 }), /aantal zoekresultaten/);
+    await assert.rejects(api.saveSettings({ search_result_count: 2.5 }), /aantal zoekresultaten/);
+    await assert.rejects(api.saveSettings({ search_min_similarity: 1.2 }), /minimale overeenkomst/);
+    await assert.rejects(api.saveSettings({ search_min_similarity: "veel" }), /minimale overeenkomst/);
+    await assert.rejects(api.saveSettings({ section_max_length: 0 }), /maximale lengte van een sectie/);
+    assert.equal((await repository.getSettings()).search_result_count, 12, "a refused value changes nothing");
     const current = repository;
     repository = { getState: async () => { throw new Error("private database password"); } };
     const errorLog = console.error;
@@ -188,7 +195,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.ok((await api.getState()).state.templates.some((tpl) => tpl.id === second.id), "a refused delete removes nothing");
     await assert.rejects(api.deleteTemplate("999999"), /Template niet gevonden/);
     const own = await upload(first.id, "own.md", "# Only first");
-    await documentRepository.saveChunks(own.id, [{ number: 1, heading: "", text: "Only first", location: "", page: null, embedding: Array(3072).fill(0.5), embeddingModel: "test-model" }], INDEX_VERSION);
+    await documentRepository.saveChunks(own.id, [{ number: 1, section: 1, heading: "", text: "Only first", location: "", page: null, embedding: Array(3072).fill(0.5), embeddingModel: "test-model" }], INDEX_VERSION);
     await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.id] }] }, "Own document");
     await pool.query("INSERT INTO cases (id, user_id) VALUES ('conv-1', 'user-1')");
     await pool.query("INSERT INTO answer_feedback (rating, version_id) VALUES ('up', $1)", [saved.id]);

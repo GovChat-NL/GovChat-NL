@@ -11,7 +11,9 @@
  * index_error.
  *
  * The chunks of a document are replaced only when all of this went well, so
- * a document that fails keeps the chunks it had.
+ * a document that fails keeps the chunks it had. At the start the indexer
+ * also lets every document wait whose chunks an older version of the
+ * indexing made.
  */
 
 const { extractText } = require("./extract");
@@ -24,8 +26,9 @@ const LOOK_EVERY_MS = 5000;
 // Raise this number when the same document would get other chunks than
 // before: when the text is read, cut or embedded in another way. Every
 // chunk keeps the number it was made with, so the chunks show which
-// documents have to be indexed again.
-const INDEX_VERSION = 1;
+// documents have to be indexed again. Version 2 cuts a document into
+// paragraphs within sections.
+const INDEX_VERSION = 2;
 
 /** `repository` is the document repository. `deps` replaces the embedding model, the
  *  chat model and the log in the tests. */
@@ -77,6 +80,7 @@ function createDocumentIndexer(repository, deps = {}) {
   async function start() {
     try {
       await repository.requeueInterrupted();
+      await repository.requeueOutdated(INDEX_VERSION);
     } catch (err) {
       log.error(`[govchat-admin] Beleidskompas documents could not be indexed: ${err.message}`);
     }

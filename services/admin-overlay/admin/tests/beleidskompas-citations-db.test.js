@@ -49,8 +49,8 @@ test("storeCitations", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and t
   async function documentWithChunk(filename, text, caseId) {
     if (caseId) await ensureCase(caseId);
     const document = await documents.uploadDocument({ filename, content_base64: Buffer.from(filename).toString("base64"), case_id: caseId, template_id: caseId ? null : template.id });
-    await documents.saveChunks(document.id, [{ number: 1, heading: "Belang", text, location: "pagina 3", page: 3, embedding: EMBEDDING, embeddingModel: "test" }], INDEX_VERSION);
-    const [found] = await documents.searchChunks({ question: "belang", embedding: EMBEDDING, documentIds: [document.id], limit: 1 });
+    await documents.saveChunks(document.id, [{ number: 1, section: 1, heading: "Belang", text, location: "pagina 3", page: 3, embedding: EMBEDDING, embeddingModel: "test" }], INDEX_VERSION);
+    const [found] = await documents.searchChunks({ question: "belang", embedding: EMBEDDING, documentIds: [document.id], limit: 1, minSimilarity: 0.4 });
     return { document, chunkId: found.id };
   }
 

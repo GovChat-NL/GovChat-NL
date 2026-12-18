@@ -32,7 +32,7 @@ const { toolCalls, nodeError } = require('./shared');
 // not in the template of the admin, because the admin service reads the
 // references in exactly this form when it stores a report.
 const CITING_INSTRUCTION = [
-  'Bronnen: haal je iets uit een passage die je met "Zoeken in documenten" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: "het stuk uit de passage"].',
+  'Bronnen: haal je iets uit een passage die je met "Zoeken in documenten" of "Tekst rond een passage lezen" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: "het stuk uit de passage"].',
   'Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten.',
   'Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: "..."] [87: "..."].',
   'Verwijs alleen naar een passage die je zelf hebt gevonden.',

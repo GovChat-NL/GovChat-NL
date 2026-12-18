@@ -17,6 +17,7 @@ module.exports = {
     'Geeft de passages terug die het best bij de zoekvraag passen, de beste eerst, elk met een id, het document, het kopje en de pagina.',
     'Zoek voordat je een deelstap uitwerkt, en bij een vraag waarop het antwoord in de documenten kan staan.',
     'Zoek opnieuw met een andere zoekvraag als je over meer dan één onderwerp iets nodig hebt.',
+    'Heb je bij een passage de tekst eromheen nodig, gebruik dan "Tekst rond een passage lezen" met het id van de passage.',
     'Is document_count 0, dan zijn er geen documenten om in te zoeken.',
     'Staat er in de passages niets over wat je zoekt, zeg dan dat de documenten er niets over zeggen.',
   ].join(' '),

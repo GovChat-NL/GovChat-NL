@@ -496,6 +496,9 @@ function defaultBeleidskompasState() {
       enforce_source_citation: true,
       require_human_validation: true,
       default_model: "govchat-default",
+      search_result_count: 8,
+      search_min_similarity: 0.5,
+      section_max_length: 4000,
     },
   };
 }
@@ -2743,7 +2746,7 @@ if (require.main === module) {
       documentRepository = createDocumentRepository(pool);
       templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository });
       const readableDocuments = createReadableDocuments({ templates: templateRepository, documents: documentRepository });
-      documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository });
+      documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository, settings: templateRepository.getSettings });
       citationRepository = createCitationRepository(pool);
       citationService = createCitationService({ readableDocuments, documents: documentRepository, citations: citationRepository });
       createDocumentIndexer(documentRepository).start();

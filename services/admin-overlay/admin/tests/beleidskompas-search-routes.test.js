@@ -7,11 +7,12 @@ const { mount } = require("../lib/beleidskompas/documents/search-routes");
 
 const TOKEN = "store-secret";
 
-/** Sends a request to the search endpoint as express would, and returns
- *  `{ status, body }` of the answer. */
-async function post(search, { token, body }) {
-  let handlers;
-  mount({ post: (path, ...added) => { handlers = added; } }, { internalToken: TOKEN, getSearch: () => search });
+/** Sends a request to the endpoint at `path` as express would, and
+ *  returns `{ status, body }` of the answer. */
+async function post(search, { path = "/api/beleidskompas/search", token, body }) {
+  const routes = {};
+  mount({ post: (at, ...added) => { routes[at] = added; } }, { internalToken: TOKEN, getSearch: () => search });
+  const handlers = routes[path];
 
   const answer = { status: 200, body: null };
   const res = {
@@ -38,4 +39,15 @@ test("the search endpoint needs the store token and passes the step, the questio
   assert.deepEqual(asked, [["stap1", "Welke rol past?", "conv-1", "1.2"]]);
 
   assert.equal((await post(null, { token: TOKEN, body })).status, 503);
+});
+
+test("the section endpoint needs the store token and passes the step, the chunk, the case and the substep on", async () => {
+  const asked = [];
+  const search = { readSection: async (stepId, chunkId, caseId, substepId) => { asked.push([stepId, chunkId, caseId, substepId]); return { chunks: [] }; } };
+  const path = "/api/beleidskompas/section";
+  const body = { step_id: "stap1", substep_id: "1.2", chunk_id: "412", case_id: "conv-1" };
+
+  assert.equal((await post(search, { path, body })).status, 401);
+  assert.deepEqual(await post(search, { path, token: TOKEN, body }), { status: 200, body: { chunks: [] } });
+  assert.deepEqual(asked, [["stap1", "412", "conv-1", "1.2"]]);
 });

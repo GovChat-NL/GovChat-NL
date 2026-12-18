@@ -135,12 +135,19 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     });
   }
 
+  /** The settings, without the rest of the state, for the search, which
+   *  reads them on every request. */
+  async function getSettings() {
+    const { rows } = await pool.query("SELECT data FROM settings WHERE key = 'settings'");
+    return { ...defaultSettings, ...rows[0]?.data };
+  }
+
   async function saveSettings(settings) {
     const { rows } = await pool.query("INSERT INTO settings (data) VALUES ($1::jsonb) ON CONFLICT (key) DO UPDATE SET data = settings.data || EXCLUDED.data RETURNING data", [JSON.stringify(settings)]);
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, insertTemplate, insertVersion, saveVersion, deployVersion, deleteTemplate, saveSettings };
+  return { getState, getLiveDocumentIds, getTemplate, insertTemplate, insertVersion, saveVersion, deployVersion, deleteTemplate, getSettings, saveSettings };
 }
 
 module.exports = { createTemplateRepository };

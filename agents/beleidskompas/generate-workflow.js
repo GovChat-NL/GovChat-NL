@@ -415,12 +415,14 @@ function stepAgentWorkflowName(step) {
  */
 const TOOLS = {
   document_search: require('./tools/document-search'),
+  document_section: require('./tools/document-section'),
   instrument_score: require('./tools/instrument-score'),
 };
 
-// Every agent of a step can search the documents of its step. The other
-// tools of a step are the ones the step lists in `tools`.
-const TOOLS_OF_EVERY_STEP = ['document_search'];
+// Every agent of a step can search the documents of its step, and read the
+// text around a passage it found. The other tools of a step are the ones
+// the step lists in `tools`.
+const TOOLS_OF_EVERY_STEP = ['document_search', 'document_section'];
 
 /** The node of one tool of the agent of `step`. `toolName` is the name of
  *  the tool in TOOLS. */

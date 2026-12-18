@@ -13,6 +13,13 @@ export function renderGeneral({ store }) {
       { class: "form-grid" },
       field("Bewaartermijn casussen (dagen)", bound(settings, "retention_days", { type: "number" })),
       field("Standaardmodel", bound(settings, "default_model"), "Moet een chatmodel van LiteLLM zijn (standaard govchat-default)."),
+      field("Aantal zoekresultaten", bound(settings, "search_result_count", { type: "number" }), "Zoveel passages krijgt een agent per zoekvraag (1 tot en met 20, standaard 8)."),
+      field(
+        "Minimale overeenkomst per document",
+        bound(settings, "search_min_similarity", { type: "number" }),
+        "Een document krijgt altijd een plaats in de zoekresultaten als zijn best passende passage minstens zo dicht bij de zoekvraag ligt (0 tot en met 1, standaard 0,5).",
+      ),
+      field("Maximale lengte sectie (tekens)", bound(settings, "section_max_length", { type: "number" }), "Zoveel tekst rond een passage krijgt een agent als hij om de sectie vraagt (standaard 4000)."),
     ),
     h(
       "div",

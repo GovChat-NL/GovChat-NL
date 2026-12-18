@@ -103,6 +103,20 @@ test('the agent of every step can search the documents of its own step, and the 
   }
 });
 
+test('the agent of every step can read the section around a passage of its own step, and the model fills only the passage id', () => {
+  for (const [i, agent] of agents.entries()) {
+    const tools = adminTools(agent, '/api/beleidskompas/section');
+    assert.equal(tools.length, 1, `${agent.name} has one section tool`);
+    const [tool] = tools;
+    assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
+    assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`));
+    assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"));
+    assert.ok(tool.parameters.jsonBody.includes("case_id: $('Opdracht opbouwen').first().json.case_id"));
+    assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
+    assert.ok(tool.parameters.jsonBody.includes("chunk_id: $fromAI("));
+  }
+});
+
 test('only the agent of a step that lists the instrument score can ask for it, and the model fills the five answers', () => {
   for (const [i, agent] of agents.entries()) {
     const tools = adminTools(agent, '/api/beleidskompas/instruments/score');

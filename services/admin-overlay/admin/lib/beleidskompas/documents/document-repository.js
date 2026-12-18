@@ -8,7 +8,8 @@
  *   and deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
- * - searching: the chunks of given documents that fit a question best;
+ * - searching: the chunks of given documents that fit a question best,
+ *   and the section around one of them;
  * - citing: the chunks of given documents that have a given id;
  * - the documents of a case: which are ready to search, removing one, and
  *   the file of a document a user opens from the case.
@@ -136,6 +137,19 @@ function createDocumentRepository(pool) {
     await pool.query("UPDATE documents SET index_status = 'pending' WHERE index_status = 'indexing'");
   }
 
+  /** A document whose chunks were made by an older version of the indexing
+   *  than `indexVersion` waits again, so it gets the chunks of this version.
+   *  Its old chunks stay searchable until saveChunks replaces them. A
+   *  document that failed is left alone. */
+  async function requeueOutdated(indexVersion) {
+    await pool.query(
+      `UPDATE documents d SET index_status = 'pending'
+       WHERE index_status = 'ready' AND available
+         AND EXISTS (SELECT 1 FROM document_chunks c WHERE c.document_id = d.id AND c.index_version < $1)`,
+      [indexVersion],
+    );
+  }
+
   /** Marks the next waiting document as indexing and returns its id, or
    *  null when none is waiting. */
   async function takePending() {
@@ -163,11 +177,12 @@ function createDocumentRepository(pool) {
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [documentId]);
       for (const chunk of chunks) {
         await db.query(
-          `INSERT INTO document_chunks (document_id, chunk_number, heading, text, location, page, embedding, embedding_model, index_version)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::halfvec, $8, $9)`,
+          `INSERT INTO document_chunks (document_id, chunk_number, section_number, heading, text, location, page, embedding, embedding_model, index_version)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::halfvec, $9, $10)`,
           [
             documentId,
             chunk.number,
+            chunk.section,
             withoutNul(chunk.heading),
             withoutNul(chunk.text),
             chunk.location,
@@ -212,8 +227,16 @@ function createDocumentRepository(pool) {
    *
    * `similarity` says how close the chunk is to the question in meaning,
    * from 1 (the same) down to -1.
+   *
+   * Every document whose closest chunk has a similarity of at least
+   * `minSimilarity` gets that chunk in the result first; the places left go
+   * to the highest scores. Otherwise a large document, with many chunks
+   * that are a bit alike, would fill every place, and the passage of a
+   * small document that answers the question would not be found. When more
+   * documents have such a chunk than there are places, the highest scores
+   * win.
    */
-  async function searchChunks({ question, embedding, documentIds, limit }) {
+  async function searchChunks({ question, embedding, documentIds, limit, minSimilarity }) {
     if (!documentIds.length) return [];
 
     return inTransaction(pool, async (db) => {
@@ -238,17 +261,33 @@ function createDocumentRepository(pool) {
            WHERE c.document_id = ANY($3::int[]) AND c.search_words @@ q.words
            ORDER BY ts_rank_cd(c.search_words, q.words) DESC, c.id
            LIMIT $4
+         ),
+         -- The closest chunk of every document. Ordered by document first, so
+         -- the index on the embeddings is not used and no document is missed.
+         closest_of_document AS (
+           SELECT DISTINCT ON (document_id) id
+           FROM document_chunks
+           WHERE document_id = ANY($3::int[])
+           ORDER BY document_id, embedding <=> $1::halfvec
+         ),
+         candidates AS (
+           SELECT c.id, c.document_id, d.filename, c.chunk_number, c.section_number, c.heading, c.text, c.location, c.page,
+                  (1 - (c.embedding <=> $1::halfvec))::float8 AS similarity,
+                  (COALESCE(1.0 / ($5::int + m.place), 0) + COALESCE(1.0 / ($5::int + w.place), 0))::float8 AS score,
+                  b.id IS NOT NULL AND 1 - (c.embedding <=> $1::halfvec) >= $7::float8 AS closest_and_close_enough
+           FROM (SELECT id FROM by_meaning UNION SELECT id FROM by_words UNION SELECT id FROM closest_of_document) ids
+           LEFT JOIN by_meaning m USING (id)
+           LEFT JOIN by_words w USING (id)
+           LEFT JOIN closest_of_document b USING (id)
+           JOIN document_chunks c USING (id)
+           JOIN documents d ON d.id = c.document_id
+           ORDER BY closest_and_close_enough DESC, score DESC, similarity DESC, c.id
+           LIMIT $6
          )
-         SELECT c.id::text, c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
-                (1 - (c.embedding <=> $1::halfvec))::float8 AS similarity,
-                (COALESCE(1.0 / ($5::int + m.place), 0) + COALESCE(1.0 / ($5::int + w.place), 0))::float8 AS score
-         FROM by_meaning m
-         FULL JOIN by_words w USING (id)
-         JOIN document_chunks c USING (id)
-         JOIN documents d ON d.id = c.document_id
-         ORDER BY score DESC, c.id
-         LIMIT $6`,
-        [toVector(embedding), question, documentIds.map(requireId), CANDIDATES_PER_SEARCH, RANK_CONSTANT, limit],
+         SELECT id::text, document_id::text, filename, chunk_number, section_number, heading, text, location, page, similarity, score
+         FROM candidates c
+         ORDER BY c.score DESC, c.similarity DESC, c.id`,
+        [toVector(embedding), question, documentIds.map(requireId), CANDIDATES_PER_SEARCH, RANK_CONSTANT, limit, minSimilarity],
       );
       return rows;
     });
@@ -274,6 +313,37 @@ function createDocumentRepository(pool) {
        JOIN documents d ON d.id = c.document_id
        WHERE c.id = ANY($1::bigint[]) AND c.document_id = ANY($2::int[])`,
       [ids, documentIds.map(requireId)],
+    );
+    return rows;
+  }
+
+  /**
+   * The chunks of the section of chunk `chunkId`, in reading order, when
+   * its document is in `documentIds`; otherwise none, like getChunks.
+   * A section longer than `maxLength` characters gives the chunks nearest
+   * to that chunk, the chunk itself always included, up to `maxLength`
+   * characters of text. Of two chunks as near, the one before comes first.
+   */
+  async function getSection({ chunkId, documentIds, maxLength }) {
+    if (!isId(chunkId) || !documentIds.length) return [];
+
+    const { rows } = await pool.query(
+      `WITH asked AS (
+         SELECT document_id, section_number, chunk_number FROM document_chunks
+         WHERE id = $1 AND document_id = ANY($2::int[])
+       ),
+       same_section AS (
+         SELECT c.id, c.document_id, c.chunk_number, c.heading, c.text, c.location, c.page,
+                sum(length(c.text)) OVER (ORDER BY abs(c.chunk_number - asked.chunk_number), c.chunk_number) AS length_so_far
+         FROM document_chunks c
+         JOIN asked ON c.document_id = asked.document_id AND c.section_number = asked.section_number
+       )
+       SELECT s.id::text, s.document_id::text, d.filename, s.chunk_number, s.heading, s.text, s.location, s.page
+       FROM same_section s
+       JOIN documents d ON d.id = s.document_id
+       WHERE s.length_so_far <= $3 OR s.id = $1
+       ORDER BY s.chunk_number`,
+      [chunkId, documentIds.map(requireId), maxLength],
     );
     return rows;
   }
@@ -311,7 +381,7 @@ function createDocumentRepository(pool) {
 
   return {
     listDocuments, uploadDocument, updateDocument, listFiles, getDocument, deleteDocument,
-    requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks, getChunks,
+    requeueInterrupted, requeueOutdated, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks, getSection, getChunks,
     caseDocumentIds, deleteCaseDocument, getCaseFile,
   };
 }
