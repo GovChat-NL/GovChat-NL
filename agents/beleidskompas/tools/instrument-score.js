@@ -104,7 +104,7 @@ module.exports = {
   // the name of the tool. Every text is a paragraph.
   explanation: [
     'De Instrumentenkiezer bepaalt op basis van de antwoorden uit de eerdere deelstappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.',
-    'Het Beleidskompas beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen. De uitkomst daarvan staat in het rapport en is een advies.',
+    'De assistent beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen en doet een voorstel.',
   ],
 
   outputAsText: scoresAsText,
