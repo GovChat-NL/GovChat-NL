@@ -18,7 +18,7 @@ try {
 function tourPage({ listOpacity, spot }) {
   return `<!doctype html><html><body style="margin:0">
     <nav style="position:fixed;left:0;top:0;width:56px;height:100vh;background:#eee">
-      <button data-testid="nav-panel-conversations" style="position:absolute;left:8px;top:120px;width:40px;height:40px">G</button>
+      <button data-testid="nav-panel-conversations" style="position:absolute;left:8px;top:120px;width:40px;height:40px;padding:0"><svg aria-hidden="true" width="40" height="40"><rect width="40" height="40"/></svg></button>
     </nav>
     <div id="lijst" aria-hidden="true" style="position:fixed;left:64px;top:60px;width:240px;height:400px;opacity:${listOpacity}">
       <button id="filter" style="width:200px;height:36px">Filter</button>
@@ -55,7 +55,11 @@ test('gebruikersronde in de browser: markering, echte app-pagina en net te hoog'
       <div style="height:100vh"><h1 id="new-title" style="margin:0">Nieuwe opname</h1></div></body></html>`);
     const transcriptie = await inspectAppPage(page, { id: 'transcriptie' });
     assert.ok(transcriptie.some((line) => /niet ingelogd/.test(line)), transcriptie.join('; '));
-    assert.ok(transcriptie.some((line) => /44 px hoger/.test(line)), transcriptie.join('; '));
+    assert.ok(transcriptie.some((line) => /44 px hoger.*rekent met de vensterhoogte/.test(line)), transcriptie.join('; '));
+
+    // Een pagina met gewoon wat meer inhoud dan het venster: mag scrollen.
+    await page.setContent('<html><head><title>Vertaler · GovChat-NL</title></head><body style="margin:0"><h1 id="title" style="margin:0">Vertaler</h1><div style="height:780px">Tekst</div></body></html>');
+    assert.deepEqual(await inspectAppPage(page, { id: 'vertaler' }), []);
 
     // Een goede app-pagina.
     await page.setContent('<html><head><title>Vertaler · GovChat-NL</title></head><body style="margin:0"><h1 id="title">Vertaler</h1></body></html>');

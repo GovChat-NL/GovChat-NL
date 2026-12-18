@@ -8,7 +8,7 @@
  * - is het echt de app (en niet de indexpagina van LibreChat die ook 200 geeft)?
  * - staat er geen foutmelding zoals "Je bent niet ingelogd" of "404"?
  * - past de pagina in het venster (niet net te hoog, niet te breed)?
- * - staat elke markering van de rondleiding op iets wat de gebruiker echt ziet,
+ * - staat elke markering van de rondleiding op iets wat de gebruiker echt ziet (niet doorzichtig of verborgen),
  *   en bedekt het uitlegvenster die markering niet?
  *
  * Draait op de wegwerpstack (CI, elke PR) en tegen een bestaande omgeving zoals de devserver
@@ -146,9 +146,9 @@ async function measureTourStep(page) {
       for (let el = node; el && el.nodeType === 1; el = el.parentElement) {
         const style = getComputedStyle(el);
         if (style.visibility === 'hidden' || style.display === 'none') return 'verborgen';
+        // Alleen wat het oog ziet telt. aria-hidden zegt niets over zichtbaarheid: pictogrammen in
+        // knoppen zijn bijna altijd aria-hidden. De fout van de ingeklapte zijbalk was opacity 0.
         if (Number(style.opacity) < 0.05) return `doorzichtig (${describe(el)})`;
-        if (el.getAttribute('aria-hidden') === 'true') return `aria-hidden (${describe(el)})`;
-        if (el.hasAttribute('inert')) return `inert (${describe(el)})`;
       }
       return '';
     };
@@ -202,7 +202,34 @@ async function inspectAppPage(page, app) {
   if (seen.librechat) problems.push(`dit is de pagina van LibreChat, niet de app (titel "${seen.title}")`);
   else if (known.title && !known.title.test(seen.title)) problems.push(`verkeerde titel "${seen.title}"`);
   problems.push(...errorTextsIn(seen.text));
-  problems.push(...judgeFit(seen));
+  const fit = judgeFit(seen);
+  if (fit.some((line) => line.includes('net te hoog'))) {
+    // Een pagina met veel inhoud mag scrollen. Een indeling die met de vensterhoogte rekent, blijft
+    // ook in een hoger venster te hoog: alleen dan is het een fout. Noem het onderdeel dat uitsteekt.
+    const culprit = await page.evaluate(() => {
+      const bottom = window.innerHeight;
+      let best = null;
+      for (const el of document.body ? document.body.querySelectorAll('*') : []) {
+        const r = el.getBoundingClientRect();
+        if (r.bottom > bottom + 1 && r.height > bottom * 0.5 && (!best || r.height > best.height)) {
+          best = { name: `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${el.classList.length ? `.${[...el.classList].slice(0, 2).join('.')}` : ''}`, height: Math.round(r.height), top: Math.round(r.top) };
+        }
+      }
+      return best;
+    }).catch(() => null);
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: size.width, height: size.height + 200 });
+    await page.waitForTimeout(300);
+    const taller = await measurePage(page);
+    await page.setViewportSize(size);
+    if (taller.scrollHeight - taller.innerHeight > 1) {
+      const where = culprit ? `; ${culprit.name} is ${culprit.height} px hoog en begint op ${culprit.top} px` : '';
+      problems.push(`${fit.find((line) => line.includes('net te hoog'))}, ook in een hoger venster: de indeling rekent met de vensterhoogte${where}`);
+    }
+    problems.push(...fit.filter((line) => !line.includes('net te hoog')));
+  } else {
+    problems.push(...fit);
+  }
   return problems;
 }
 
@@ -279,6 +306,8 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
       page.on('response', (response) => {
         const url = new URL(response.url());
         if (url.origin !== origin || response.status() < 400) return;
+        // Zonder (geldige) sessie probeert LibreChat eerst te verversen; die 401 hoort bij het inloggen.
+        if (url.pathname === '/api/auth/refresh' && response.status() === 401) return;
         // Op de app-pagina's en het startscherm is elke fout van de eigen server er een die de gebruiker raakt.
         // In de chat telt alleen een serverfout of een fout op een GovChat-adres.
         const inChat = /^\/c\//.test(new URL(page.url()).pathname);
@@ -316,6 +345,7 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
         return !problems.length;
       };
 
+      let landed = '';
       const loggedIn = await step('inloggen', async () => {
         // Na de eerste persona is er een sessie; die gebruiken de anderen in plaats van opnieuw in te loggen.
         if (session) {
@@ -328,6 +358,9 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
           }
         }
         await logIn(page, login);
+        // Waar de gebruiker na het inloggen terechtkomt: dat hoort het startscherm te zijn.
+        await page.waitForURL((url) => url.pathname === '/start/', { timeout: 20000 }).catch(() => {});
+        landed = new URL(page.url()).pathname;
         return `ingelogd via ${login.kind}`;
       });
       if (!loggedIn) {
@@ -339,9 +372,9 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
         for (const stap of persona.stappen) {
           if (stap === 'startscherm') {
             await step('startscherm', async () => {
-              await page.goto('/', { waitUntil: 'domcontentloaded' });
-              await page.waitForURL((url) => url.pathname === '/start/', { timeout: 20000 })
-                .catch(() => { throw new Error(`na het inloggen geen startscherm maar ${new URL(page.url()).pathname}`); });
+              if (landed && landed !== '/start/') throw new Error(`na het inloggen geen startscherm maar ${landed}`);
+              if (new URL(page.url()).pathname !== '/start/') await page.goto('/start/', { waitUntil: 'domcontentloaded' });
+              if (new URL(page.url()).pathname !== '/start/') throw new Error(`/start/ stuurt door naar ${new URL(page.url()).pathname}: het startscherm staat uit`);
               return inspectAppPage(page, { id: 'start' });
             });
           } else if (stap === 'zijbalk-inklappen') {

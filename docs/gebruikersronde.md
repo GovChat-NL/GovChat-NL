@@ -19,8 +19,8 @@ De apps komen uit de appkiezer en het startscherm zelf. Een app die een beheerde
 - **Echt de app.** De pagina heeft de titel en het hoofdonderdeel van de app, en is niet de pagina van LibreChat.
 - **Geen foutmelding in beeld**, zoals "Je bent niet ingelogd", "404", "geen toegang" of "Er ging iets mis".
 - **Geen foutstatus** van de eigen server tijdens het laden van een app of het startscherm.
-- **Past in het venster.** Een pagina die tot 120 pixels hoger is dan het venster, is "net te hoog". Dat is bijna altijd een fout in de indeling, geen bedoeld lange pagina. Een pagina mag nooit breder zijn dan het venster.
-- **De rondleiding.** Bij elke stap staat de markering binnen het venster en op een onderdeel dat de gebruiker echt ziet. Een leeg vlak, of een onderdeel dat doorzichtig, verborgen of `aria-hidden` is, telt niet. Het uitlegvenster mag de markering niet bedekken. De rondleiding moet tot het einde te volgen zijn.
+- **Past in het venster.** Een pagina die tot 120 pixels hoger is dan het venster, is verdacht. De ronde maakt het venster dan 200 pixels hoger. Is de pagina nog steeds te hoog, dan rekent de indeling met de vensterhoogte en klopt de som niet (zoals `100vh` plus een melding). Dat is een fout, en het verslag noemt het onderdeel dat uitsteekt. Een pagina met gewoon veel inhoud mag scrollen. Een pagina mag nooit breder zijn dan het venster.
+- **De rondleiding.** Bij elke stap staat de markering binnen het venster en op een onderdeel dat de gebruiker echt ziet. Een leeg vlak, of een onderdeel dat doorzichtig of verborgen is, telt niet. Het uitlegvenster mag de markering niet bedekken. De rondleiding moet tot het einde te volgen zijn.
 - **Startscherm.** Na het inloggen komt de gebruiker op het startscherm, niet in de chat.
 - **De vraag.** De vraag komt in een gesprek terecht en er komt binnen twee minuten een antwoord, zonder foutmelding.
 
@@ -87,4 +87,3 @@ De ronde staat in [`tests/e2e/lib/gebruikersronde.js`](../tests/e2e/lib/gebruike
 
 - De ronde vult in de apps niets in en verstuurt er niets. Of een app een goed resultaat geeft, toetsen de unittests en de scenario's van de end-to-end tests.
 - Inloggen via Entra wordt alleen op de devserver getest, niet op de wegwerpstack.
-- "Net te hoog" is een vuistregel. Een pagina die bedoeld net iets langer is dan het venster, geeft een vals alarm. Pas dan de pagina aan of verhoog `NEAR_OVERFLOW_PX` in overleg.
