@@ -4,7 +4,7 @@ De pagina **Dashboard** in GovChat Admin staat in het menu direct onder *Overzic
 
 Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signalering](signalering.md), [Gebruik](inzicht-gebruik.md) en [Waardering](inzicht-waardering.md) ook tonen. Het zijn dus aantallen, zonder gespreksinhoud en zonder namen van gebruikers van de chat. Een blok met gegevens die niet zijn gekoppeld (bijvoorbeeld kosten zonder `GOVCHAT_USAGE_LITELLM_KEY`) zegt dat, en de rest van het dashboard werkt gewoon. Alleen volledige beheerders zien de pagina (zie [beheerders en rollen](beheerders-en-rollen.md)).
 
-![Het dashboard met de voorinstelling Cybersecurity](img/dashboard.png)
+![Het dashboard met de voorinstelling Overzicht: wat aandacht vraagt, bereik, kosten en budget](img/dashboard.png)
 
 ## Blokken
 
@@ -46,14 +46,20 @@ De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCH
 | Gebruik | Bereik, gebruik per maand, apps en hulpmiddelen in de chat, hulpmiddelen van de assistent, apps buiten de chat, responstijd, uploads, waardering |
 | Kosten | Kosten deze maand, budget, bereik, kosten per model, kosten per maand |
 
+## Bekijken
+
+Bovenaan staan tabbladen. Het eerste tabblad is wat je normaal ziet: je eigen indeling, de standaardindeling of de voorinstelling. Met de andere tabbladen bekijk je een voorinstelling (Overzicht, Cybersecurity, Gebruik, Kosten) zonder iets op te slaan. Het paneel onthoudt je keuze tot je het tabblad of de browser sluit. Is de indeling voor iedereen vastgezet, dan staan er geen tabbladen.
+
+Elk blok toont de belangrijkste cijfers bovenaan en daaronder een lijst met balken of een grafiek. Ga met de muis of het toetsenbord naar een staaf om de waarde te zien. Groen is geslaagd en rood is mislukt; de aantallen en percentages staan er altijd als tekst bij. Met **Details** ga je naar de pagina met alle gegevens. Het dashboard ververst zichzelf elke vijf minuten; met de knop met de ronde pijl ververs je het meteen.
+
 ## Zelf inrichten
 
-Kies **Indeling aanpassen**. Je kunt dan:
+Kies **Aanpassen**. Elk blok krijgt dan knoppen en je kunt:
 
 - een voorinstelling laden als begin;
-- een blok toevoegen of verwijderen;
-- de volgorde wijzigen door te slepen of met de pijltjes (die werken ook met het toetsenbord);
-- per blok de grootte kiezen: klein (een derde), half of de hele breedte. Op een smal scherm staan alle blokken onder elkaar.
+- een blok toevoegen met één klik op de naam, of verwijderen met het kruisje;
+- de volgorde wijzigen door een blok te slepen of met de pijltjes (die werken ook met het toetsenbord);
+- per blok de grootte kiezen: S (een derde), M (half) of L (de hele breedte). Op een smal scherm staan alle blokken onder elkaar.
 
 Het dashboard laat de wijziging meteen zien. Daarna kies je:
 
@@ -69,7 +75,7 @@ Wat een beheerder ziet, gaat in deze volgorde:
 2. De standaardindeling die een beheerder heeft opgeslagen.
 3. De voorinstelling uit *Voorinstelling voor de standaardindeling* (`GOVCHAT_DASHBOARD_PRESET`).
 
-Zet **Iedereen ziet de standaardindeling** aan (`GOVCHAT_DASHBOARD_LOCKED`) als iedereen hetzelfde moet zien, bijvoorbeeld voor een vast overleg over informatiebeveiliging. Eigen indelingen blijven bewaard, maar worden niet gebruikt totdat je het weer uitzet. Met **Standaardindeling terug naar de voorinstelling** gooi je de opgeslagen standaardindeling weg.
+De instellingen staan onderaan het dashboard onder **Instellingen voor alle beheerders**. Zet **Iedereen ziet de standaardindeling** aan (`GOVCHAT_DASHBOARD_LOCKED`) als iedereen hetzelfde moet zien, bijvoorbeeld voor een vast overleg over informatiebeveiliging. Eigen indelingen blijven bewaard, maar worden niet gebruikt totdat je het weer uitzet. Met **Standaardindeling terug naar de voorinstelling** gooi je de opgeslagen standaardindeling weg.
 
 ## Instellingen
 
