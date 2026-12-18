@@ -15,6 +15,19 @@
 - [ ] Bij een tool- of promptwijziging: eval-cases toegevoegd en `make eval-static` groen
 - [ ] Bij een wijziging aan wat gebruikers zien: de [gebruikersronde](../docs/gebruikersronde.md) groen en de schermafbeeldingen bekeken
 
+## Documentatie
+
+<!-- Zie "Een PR is pas klaar als alles mee is" in AGENTS.md. Vink af, of schrijf waarom het niet van toepassing is. -->
+
+- [ ] `docs/` (het onderwerp en documenten die het noemen)
+- [ ] `README.md`, `UPGRADE.md` en zo nodig een migratie
+- [ ] `.env.example` en `env-regels.json`
+- [ ] Beheerdershandleiding: helpteksten in GovChat Admin en `docs/beheerpaneel-instellingen.json`
+- [ ] Gebruikershandleiding in de app, met schermafbeeldingen
+- [ ] Website: PR in GovChat-NL.github.io (link), pagina's gevonden met `npm run paginakaart`
+- [ ] Roadmap en changelog: `Closes #…`; changelog volgt bij de release
+- [ ] Gegenereerde bestanden opnieuw gemaakt (Helm-chart, workflows)
+
 ## Uitrol
 
 <!-- Wat moet een beheerder doen: workflows opnieuw importeren, image builden, .env aanpassen? Of: niets. Een handeling bij het bijwerken hoort als script in migraties/ (zie docs/migraties.md). -->
