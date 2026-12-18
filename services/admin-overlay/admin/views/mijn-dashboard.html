@@ -6,117 +6,207 @@
 <title>Dashboard - GovChat Admin</title>
 <link rel="stylesheet" href="admin-assets/admin.css">
 <style>
-  .toolbar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .75rem; }
-  .toolbar .source { font-size: .82rem; color: #56657a; margin-right: auto; }
-  .dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1rem; margin-top: 1rem; align-items: start; }
-  .block { grid-column: span 3; background: #fff; border: 1px solid #dde3ea; border-radius: 10px; padding: 1rem 1.1rem; min-width: 0; overflow-wrap: anywhere; }
+  /* Dashboard: rustige kaarten, één accentkleur, status altijd met tekst. */
+  .dash-page { --d-line: #e5eaf0; --d-soft: #f6f8fb; --d-ink: #0f2238; --d-muted: #5b6b80; --d-accent: #2563eb; --d-accent-soft: #c7d7fb; --d-good: #15803d; --d-bad: #c2312f; --d-bad-soft: #f6c9c8; --d-warn: #b45309; }
+  .dash-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; justify-content: space-between; }
+  .dash-head h1 { font-size: 1.75rem; letter-spacing: -.02em; color: var(--d-ink); }
+  .dash-head .sub { color: var(--d-muted); font-size: .88rem; margin-top: .25rem; display: flex; flex-wrap: wrap; gap: .35rem .9rem; align-items: center; }
+  .dash-head .sub .dot { width: .5rem; height: .5rem; border-radius: 50%; background: var(--d-good); display: inline-block; margin-right: .35rem; box-shadow: 0 0 0 3px #dcfce7; }
+  .head-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .head-actions .btn svg { width: 16px; height: 16px; }
+  .icon-btn { width: 2.35rem; padding: .5rem 0; }
+  .views { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: 1.25rem; padding: .25rem; background: #e9eef4; border-radius: 12px; width: fit-content; max-width: 100%; }
+  .views button { border: 0; background: transparent; border-radius: 9px; padding: .42rem .9rem; font-size: .84rem; font-weight: 600; color: #42536a; cursor: pointer; }
+  .views button:hover { color: var(--d-ink); background: rgba(255,255,255,.55); }
+  @media (max-width: 700px) { .views { flex-wrap: nowrap; overflow-x: auto; width: auto; } .views button { flex: none; } .items li { grid-template-columns: minmax(0, 1fr); gap: .35rem; } .items li > div:first-child { order: -1; } }
+  .views button[aria-pressed="true"] { background: #fff; color: var(--d-ink); box-shadow: 0 1px 2px rgba(15,34,56,.1), 0 1px 6px rgba(15,34,56,.06); }
+  .view-note { font-size: .8rem; color: var(--d-muted); margin-top: .5rem; min-height: 1.2em; }
+  .dash { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 1.1rem; margin-top: .9rem; align-items: start; }
+  .block { grid-column: span 3; background: #fff; border: 1px solid var(--d-line); border-radius: 16px; padding: 1.1rem 1.2rem 1.2rem; min-width: 0; overflow-wrap: anywhere; box-shadow: 0 1px 2px rgba(15,34,56,.04), 0 6px 20px -8px rgba(15,34,56,.08); transition: box-shadow .15s, transform .15s; }
   .block.klein { grid-column: span 2; } .block.breed { grid-column: span 6; }
-  @media (max-width: 1000px) { .block.klein { grid-column: span 3; } .block.middel { grid-column: span 6; } }
-  @media (max-width: 640px) { .dash { grid-template-columns: minmax(0, 1fr); } .block, .block.klein, .block.middel, .block.breed { grid-column: auto; } }
-  .block h2 { font-size: .95rem; color: #1a365d; margin: 0; }
-  .block .head { display: flex; justify-content: space-between; gap: .5rem; align-items: baseline; }
-  .block .head a { font-size: .76rem; white-space: nowrap; }
-  .block .body { margin-top: .6rem; font-size: .86rem; }
-  .block .loading, .block .empty { color: #56657a; font-size: .84rem; text-align: left; border: 0; padding: 0; margin: 0; }
-  .block .problem { color: #92400e; font-size: .84rem; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .6rem; }
-  .kpi .value { font-size: 1.45rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
-  .kpi .label { font-size: .76rem; color: #56657a; }
-  .kpi.alarm .value { color: #b91c1c; } .kpi.goed .value { color: #15803d; }
-  table { width: 100%; border-collapse: collapse; font-size: .82rem; }
-  th { text-align: left; font-size: .68rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .6rem .35rem 0; white-space: nowrap; }
-  td { padding: .4rem .6rem .4rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; vertical-align: top; }
+  @media (max-width: 1100px) { .block.klein { grid-column: span 3; } .block.middel { grid-column: span 6; } }
+  @media (max-width: 700px) { .dash { grid-template-columns: minmax(0, 1fr); } .block, .block.klein, .block.middel, .block.breed { grid-column: auto; } }
+  .block .head { display: flex; gap: .65rem; align-items: center; }
+  .topic { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; }
+  .topic svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .topic.algemeen { background: #fff1e6; color: #c2410c; } .topic.cybersecurity { background: #eef0ff; color: #4338ca; }
+  .topic.gebruik { background: #e8f0fe; color: #1d4ed8; } .topic.kosten { background: #e3f6ef; color: #0f766e; }
+  .block h2 { font-size: .95rem; font-weight: 650; color: var(--d-ink); margin: 0; flex: 1; min-width: 0; }
+  .block .more { font-size: .78rem; font-weight: 600; color: var(--d-muted); text-decoration: none; white-space: nowrap; border-radius: 6px; padding: .15rem .35rem; }
+  .block .more:hover { color: var(--d-accent); background: var(--d-soft); }
+  .block .body { margin-top: .9rem; font-size: .86rem; }
+  .block .empty { color: var(--d-muted); font-size: .86rem; margin: 0; padding: .9rem 1rem; background: var(--d-soft); border-radius: 10px; }
+  .block .problem { color: #92400e; font-size: .84rem; margin: 0; padding: .8rem 1rem; background: #fffbeb; border-radius: 10px; }
+  .skeleton { display: grid; gap: .55rem; } .skeleton i { display: block; height: .8rem; border-radius: 6px; background: linear-gradient(90deg, #eef2f6 0, #f7f9fb 40%, #eef2f6 80%); background-size: 300% 100%; animation: shimmer 1.4s infinite linear; }
+  .skeleton i:first-child { height: 1.8rem; width: 40%; } .skeleton i:nth-child(3) { width: 70%; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skeleton i { animation: none; } .block { transition: none; } }
+  /* Kerncijfers */
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: .6rem; }
+  .kpi { background: var(--d-soft); border-radius: 12px; padding: .7rem .85rem; min-width: 0; }
+  .kpi .label { font-size: .75rem; color: var(--d-muted); font-weight: 500; }
+  .kpi .value { font-size: 1.6rem; line-height: 1.15; font-weight: 700; color: var(--d-ink); letter-spacing: -.02em; margin-top: .15rem; }
+  .kpi .note { display: inline-flex; align-items: center; gap: .25rem; font-size: .72rem; font-weight: 600; margin-top: .3rem; color: var(--d-muted); }
+  .kpi.alarm .note { color: var(--d-bad); } .kpi.goed .note { color: var(--d-good); }
+  .kpi .note::before { content: ""; width: .45rem; height: .45rem; border-radius: 50%; background: currentColor; }
+  .kpi:not(.alarm):not(.goed) .note::before { display: none; }
+  /* Lijsten met balken */
+  .barlist { list-style: none; margin: .9rem 0 0; padding: 0; display: grid; gap: .7rem; }
+  .barlist li { min-width: 0; }
+  .barlist .row { display: flex; justify-content: space-between; gap: .75rem; align-items: baseline; }
+  .barlist .name { color: var(--d-ink); font-weight: 550; min-width: 0; }
+  .barlist .name small { display: block; font-weight: 400; color: var(--d-muted); font-size: .76rem; overflow-wrap: anywhere; }
+  .barlist .name small code { font-size: .72rem; background: none; border: 0; padding: 0; color: inherit; }
+  .barlist .val { font-variant-numeric: tabular-nums; color: var(--d-ink); font-weight: 600; white-space: nowrap; }
+  .barlist .val em { font-style: normal; font-weight: 600; color: var(--d-muted); margin-left: .35rem; }
+  .barlist .val em.bad { color: var(--d-bad); }
+  .track { display: flex; gap: 2px; height: 8px; margin-top: .35rem; }
+  .track span { display: block; height: 100%; border-radius: 4px; background: var(--d-accent); min-width: 0; }
+  .track span.ok { background: #2f9e5a; } .track span.fail { background: var(--d-bad); } .track span.rest { background: transparent; }
+  .track span.soft { background: #8fb0f5; }
+  .legend { display: flex; flex-wrap: wrap; gap: .9rem; font-size: .74rem; color: var(--d-muted); margin-top: .8rem; }
+  .legend span { display: inline-flex; align-items: center; gap: .35rem; }
+  .legend i { width: .7rem; height: .7rem; border-radius: 3px; display: inline-block; }
+  .legend i.ok { background: #2f9e5a; } .legend i.fail { background: var(--d-bad); }
+  /* Kolomgrafiek */
+  .chart { margin-top: 1rem; }
+  .chart .title { display: flex; justify-content: space-between; gap: .5rem; font-size: .74rem; color: var(--d-muted); margin-bottom: .35rem; }
+  .bars { display: block; width: 100%; height: 72px; overflow: visible; }
+  .bars rect { fill: var(--d-accent-soft); } .bars rect.last { fill: var(--d-accent); } .bars rect.hit { fill: var(--d-bad); }
+  .bars rect:hover { fill: var(--d-accent); } .bars rect.hit:hover { fill: #9f1f1d; }
+  .bars line { stroke: var(--d-line); }
+  .caption { font-size: .74rem; color: var(--d-muted); margin-top: .55rem; }
+  /* Tabellen in een blok: licht, zonder kader */
+  .block .table-wrap { border: 0; border-radius: 0; background: transparent; margin-top: .4rem; }
+  .block table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+  .block th { background: transparent; text-align: left; font-size: .7rem; font-weight: 600; letter-spacing: .02em; text-transform: none; color: var(--d-muted); padding: 0 .6rem .4rem 0; white-space: nowrap; border-bottom: 1px solid var(--d-line); }
+  .block td { padding: .5rem .6rem .5rem 0; border: 0; border-bottom: 1px solid #eef2f6; font-variant-numeric: tabular-nums; vertical-align: top; }
+  .block tr:last-child td { border-bottom: 0; }
   td.num, th.num { text-align: right; }
-  .table-wrap { overflow-x: auto; max-width: 100%; }
-  .pill { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
-  .pill.ok { background: #dcfce7; color: #166534; } .pill.waarschuwing { background: #fef3c7; color: #92400e; }
-  .pill.fout, .pill.ernstig { background: #fee2e2; color: #991b1b; } .pill.info { background: #e0f2fe; color: #075985; }
+  /* Status */
+  .pill { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .55rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+  .pill::before { content: ""; width: .4rem; height: .4rem; border-radius: 50%; background: currentColor; }
+  .pill.ok { background: #e7f6ec; color: #166534; } .pill.waarschuwing { background: #fdf2dc; color: #8a3b0c; }
+  .pill.fout, .pill.ernstig { background: #fde7e7; color: #991b1b; } .pill.info { background: #e3f1fb; color: #075985; }
   .pill.uit, .pill.onbekend { background: #f1f5f9; color: #475569; }
-  .items { list-style: none; margin: 0; padding: 0; }
-  .items li { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); gap: .6rem; padding: .45rem 0; border-top: 1px solid #e2e8f0; }
-  .items li:first-child { border-top: 0; }
-  .items .what { font-weight: 600; color: #0f2238; } .items .detail { color: #475569; font-size: .8rem; }
-  .bars { display: block; width: 100%; height: 56px; margin-top: .5rem; }
-  .bars rect { fill: #64748b; } .bars rect.hit { fill: #b91c1c; } .bars rect.last { fill: #1a365d; } .bars line { stroke: #e2e8f0; }
-  .caption { font-size: .74rem; color: #56657a; }
-  .meter { height: .7rem; border-radius: 999px; background: #e2e8f0; overflow: hidden; margin: .5rem 0 .3rem; position: relative; }
-  .meter span { display: block; height: 100%; background: #1a365d; }
-  .meter span.warn { background: #b45309; } .meter span.over { background: #b91c1c; }
-  .meter i { position: absolute; top: 0; bottom: 0; width: 2px; background: #0f2238; }
-  .slower { color: #b45309; font-weight: 700; }
-  /* Indeling aanpassen */
-  .editor { margin-top: 1rem; }
-  .editor h2 { font-size: 1rem; color: #1a365d; }
-  .presets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: .6rem; margin-top: .5rem; }
-  .preset { text-align: left; border: 1.5px solid #cbd5e1; border-radius: 8px; padding: .6rem .75rem; background: #fff; cursor: pointer; font: inherit; }
-  .preset:hover, .preset:focus-visible { border-color: #1a365d; }
-  .preset b { display: block; color: #0f2238; } .preset span { font-size: .78rem; color: #56657a; }
-  .rows { list-style: none; margin: .5rem 0 0; padding: 0; }
-  .rows li { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .45rem .5rem; border: 1px solid #e2e8f0; border-radius: 8px; margin-top: .35rem; background: #fff; }
-  .rows li.drag { opacity: .5; } .rows li.over { border-color: #1a365d; }
-  .rows .grip { cursor: grab; color: #94a3b8; user-select: none; }
-  .rows .name { flex: 1 1 12rem; font-weight: 600; color: #0f2238; font-size: .86rem; }
-  .rows .name small { display: block; font-weight: 400; color: #56657a; }
-  .rows select, .add select { width: auto; margin: 0; padding: .3rem .5rem; font-size: .82rem; }
-  .add label { font-size: .84rem; font-weight: 600; color: #334155; margin: 0; }
-  .add { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-top: .75rem; }
-  .add select { min-width: 0; max-width: 100%; }
-  .btn-small { padding: .25rem .6rem; font-size: .76rem; }
+  .items { list-style: none; margin: 0; padding: 0; display: grid; gap: .45rem; }
+  .items li { display: grid; grid-template-columns: 5.6rem minmax(0, 1fr); gap: .75rem; padding: .6rem .75rem; border-radius: 10px; background: var(--d-soft); border-left: 3px solid #cbd5e1; }
+  .items li.ernstig, .items li.fout { border-left-color: var(--d-bad); background: #fef6f6; }
+  .items li.waarschuwing { border-left-color: #e19a2b; background: #fffaf0; }
+  .items li.ok { border-left-color: #2f9e5a; }
+  .items .what { font-weight: 600; color: var(--d-ink); } .items .detail { color: #4a5a6e; font-size: .8rem; margin-top: .1rem; }
+  .attention-head { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .75rem; }
+  .attention-head strong { font-size: 1.05rem; color: var(--d-ink); margin-right: .25rem; }
+  .linkish { background: none; border: 0; padding: .3rem 0; color: var(--d-accent); font-weight: 600; font-size: .82rem; cursor: pointer; margin-top: .5rem; }
+  .linkish:hover { text-decoration: underline; }
+  .allgood { display: flex; gap: .8rem; align-items: center; padding: .9rem 1rem; border-radius: 12px; background: #eefaf2; color: #14532d; font-weight: 600; }
+  .allgood svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.2; }
+  .meter { height: .75rem; border-radius: 999px; background: #e7edf6; overflow: hidden; margin: .9rem 0 .3rem; position: relative; }
+  .meter span { display: block; height: 100%; background: var(--d-accent); border-radius: 999px; }
+  .meter span.warn { background: #d97706; } .meter span.over { background: var(--d-bad); }
+  .meter i { position: absolute; top: -2px; bottom: -2px; width: 3px; border-radius: 2px; background: var(--d-ink); }
+  .slower { color: var(--d-warn); font-weight: 700; }
+  .delta { display: inline-block; font-size: .72rem; font-weight: 700; padding: .05rem .4rem; border-radius: 6px; margin-left: .4rem; }
+  .delta.up { background: #fdf2dc; color: #8a3b0c; }
+  /* Aanpassen: direct op het dashboard */
+  .editbar { position: sticky; top: .75rem; z-index: 20; margin-top: 1rem; background: #0f2238; color: #e2e8f0; border-radius: 16px; padding: 1rem 1.1rem; box-shadow: 0 12px 32px -12px rgba(15,34,56,.45); }
+  .editbar h2 { font-size: 1rem; color: #fff; margin: 0; }
+  .editbar p { font-size: .82rem; color: #b6c4d6; margin: .2rem 0 0; }
+  .editbar .top { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: space-between; align-items: flex-start; }
+  .editbar .actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .editbar .btn-secondary { background: transparent; color: #e2e8f0; border-color: #3b5272; }
+  .editbar .btn-secondary:hover { background: #1b3352; }
+  .editbar .btn-primary { background: #fff; color: #0f2238; border-color: #fff; }
+  .editbar .label { font-size: .72rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #8ea3bd; margin: .9rem 0 .4rem; }
+  .chips { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .chip { border: 1px solid #3b5272; background: #162d4b; color: #e2e8f0; border-radius: 999px; padding: .3rem .75rem; font-size: .8rem; font-weight: 600; cursor: pointer; }
+  .chip:hover { background: #21406a; border-color: #5a7499; }
+  .chip.add::before { content: "+ "; color: #8fb0f5; }
+  .chip:disabled { opacity: .45; cursor: not-allowed; }
+  .editing .block { outline: 2px dashed #b8c6d8; outline-offset: 3px; cursor: grab; }
+  .editing .block.drag { opacity: .45; } .editing .block.over { outline-color: var(--d-accent); outline-style: solid; }
+  .tools { display: none; gap: .25rem; align-items: center; flex-wrap: wrap; margin: -.2rem 0 .7rem; padding-bottom: .6rem; border-bottom: 1px solid var(--d-line); }
+  .editing .tools { display: flex; }
+  .tools .grip { color: #94a3b8; margin-right: auto; font-size: .78rem; display: inline-flex; gap: .35rem; align-items: center; user-select: none; }
+  .seg { display: inline-flex; background: #eef2f6; border-radius: 8px; padding: 2px; }
+  .seg button { border: 0; background: transparent; font-size: .72rem; font-weight: 700; color: #475569; padding: .2rem .5rem; border-radius: 6px; cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: #fff; color: var(--d-ink); box-shadow: 0 1px 2px rgba(15,34,56,.12); }
+  .tool { border: 1px solid #dbe2ea; background: #fff; border-radius: 7px; width: 1.75rem; height: 1.75rem; cursor: pointer; color: #334155; font-size: .8rem; display: inline-grid; place-items: center; }
+  .tool:hover { border-color: #94a3b8; } .tool:disabled { opacity: .4; cursor: default; }
+  .tool.remove:hover { color: var(--d-bad); border-color: #f0b4b3; }
+  /* Instellingen voor alle beheerders */
+  details.settings { margin-top: 2rem; background: #fff; border: 1px solid var(--d-line); border-radius: 16px; padding: 0; }
+  details.settings > summary { cursor: pointer; padding: 1rem 1.2rem; font-weight: 650; color: var(--d-ink); list-style: none; display: flex; justify-content: space-between; gap: 1rem; align-items: center; }
+  details.settings > summary::-webkit-details-marker { display: none; }
+  details.settings > summary::after { content: "▾"; color: var(--d-muted); transition: transform .15s; }
+  details.settings[open] > summary::after { transform: rotate(180deg); }
+  details.settings > summary small { display: block; font-weight: 400; color: var(--d-muted); font-size: .8rem; }
+  details.settings form { padding: 0 1.2rem 1.2rem; border-top: 1px solid var(--d-line); }
   .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; }
   .field { margin-top: 1rem; } .field > label { display: block; font-size: .82rem; font-weight: 600; color: #334155; }
   .field select { width: auto; max-width: 100%; margin-top: .3rem; }
   .field > label.check, .check { display: flex; gap: .6rem; align-items: center; font-size: .86rem; font-weight: 600; color: #334155; }
-  .hint { font-size: .78rem; color: #56657a; margin-top: .2rem; max-width: 46rem; }
+  .hint { font-size: .78rem; color: var(--d-muted); margin-top: .2rem; max-width: 46rem; }
   .badge { display: inline-block; margin-top: .3rem; padding: .1rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; }
   .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
-  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; z-index: 70; }
+  .tip { position: fixed; z-index: 80; pointer-events: none; background: #0f2238; color: #fff; font-size: .75rem; font-weight: 600; padding: .35rem .55rem; border-radius: 7px; box-shadow: 0 6px 16px rgba(15,34,56,.25); white-space: nowrap; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 10px; font-size: .8125rem; color: #fff; display: none; z-index: 70; }
   .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 </style>
 </head>
 <body class="admin">
 <!--admin-nav-->
-<main class="container" id="inhoud">
-  <header class="page-head"><div><h1>Dashboard</h1><p>Jouw eigen overzicht van beveiliging, gebruik en kosten. Kies een voorinstelling of stel zelf samen welke blokken je ziet, in welke volgorde en hoe groot.</p></div></header>
-  <div class="toolbar">
-    <span class="source" id="source"></span>
-    <button class="btn btn-secondary" type="button" id="edit" aria-expanded="false" aria-controls="editor">Indeling aanpassen</button>
-    <a class="btn btn-secondary" href="maandrapport">Maandrapport</a>
-  </div>
-
-  <section class="card editor" id="editor" hidden aria-labelledby="editor-title">
-    <h2 id="editor-title">Indeling aanpassen</h2>
-    <p class="muted" id="editor-intro">Begin met een voorinstelling of pas de lijst hieronder aan. Sleep een blok of gebruik de pijltjes om de volgorde te wijzigen.</p>
-    <div class="presets" id="presets"></div>
-    <h3 class="sr-only">Blokken in deze indeling</h3>
-    <ol class="rows" id="rows"></ol>
-    <div class="add"><label for="add-select">Blok toevoegen</label><select id="add-select"></select><button class="btn btn-secondary btn-small" type="button" id="add">Toevoegen</button></div>
-    <div class="actions">
-      <button class="btn btn-primary" type="button" id="save-own">Opslaan als mijn indeling</button>
-      <button class="btn btn-secondary" type="button" id="save-standard">Opslaan als standaard voor iedereen</button>
-      <button class="btn btn-secondary" type="button" id="reset-own">Mijn indeling verwijderen</button>
-      <button class="btn btn-secondary" type="button" id="cancel">Annuleren</button>
+<main class="container wide dash-page" id="inhoud">
+  <header class="dash-head">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="sub"><span><span class="dot" aria-hidden="true"></span><span id="updated">Laden…</span></span><span id="source"></span></p>
     </div>
+    <div class="head-actions">
+      <button class="btn btn-secondary icon-btn" type="button" id="refresh" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
+      <button class="btn btn-secondary" type="button" id="edit" aria-expanded="false" aria-controls="editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Aanpassen</button>
+      <a class="btn btn-primary" href="maandrapport"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8M8 17h5"/></svg>Maandrapport</a>
+    </div>
+  </header>
+  <div class="views" id="views" role="group" aria-label="Weergave"></div>
+  <p class="view-note" id="view-note" aria-live="polite"></p>
+
+  <section class="editbar" id="editor" hidden aria-labelledby="editor-title">
+    <div class="top">
+      <div><h2 id="editor-title" tabindex="-1">Dashboard aanpassen</h2><p id="editor-intro">Sleep blokken naar een andere plek, kies per blok de grootte of haal het weg. Wijzigingen zie je meteen.</p></div>
+      <div class="actions">
+        <button class="btn btn-primary" type="button" id="save-own">Opslaan als mijn indeling</button>
+        <button class="btn btn-secondary" type="button" id="save-standard">Opslaan als standaard voor iedereen</button>
+        <button class="btn btn-secondary" type="button" id="reset-own">Mijn indeling verwijderen</button>
+        <button class="btn btn-secondary" type="button" id="cancel">Annuleren</button>
+      </div>
+    </div>
+    <p class="label">Begin met een voorinstelling</p>
+    <div class="chips" id="presets"></div>
+    <p class="label">Blok toevoegen</p>
+    <div class="chips" id="add-list"></div>
     <p class="hint" id="locked-note" hidden>Iedereen ziet de standaardindeling; een eigen indeling staat uit. Wat je hier opslaat als standaard, zien alle beheerders.</p>
   </section>
 
   <div class="dash" id="dash" aria-live="polite"></div>
 
-  <form id="settings" class="card" novalidate>
-    <h2>Instellingen</h2>
-    <p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>). De standaardindeling zelf sla je op met "Opslaan als standaard voor iedereen".</p>
-    <div id="fields"></div>
-    <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset-settings" type="button">Terug naar de serverinstellingen</button><button class="btn btn-secondary" id="reset-standard" type="button">Standaardindeling terug naar de voorinstelling</button></div>
-  </form>
+  <details class="settings" id="settings-box">
+    <summary><span>Instellingen voor alle beheerders<small>Standaardindeling, vastzetten en dashboard als startpagina</small></span></summary>
+    <form id="settings" novalidate>
+      <p class="hint">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>). De standaardindeling zelf sla je op met "Opslaan als standaard voor iedereen".</p>
+      <div id="fields"></div>
+      <div class="actions"><button class="btn btn-primary" type="submit">Opslaan</button><button class="btn btn-secondary" id="reset-settings" type="button">Terug naar de serverinstellingen</button><button class="btn btn-secondary" id="reset-standard" type="button">Standaardindeling terug naar de voorinstelling</button></div>
+    </form>
+  </details>
 </main>
+<div class="tip" id="tip" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (() => {
   "use strict";
   const $ = id => document.getElementById(id);
   const num = new Intl.NumberFormat("nl-NL");
-  // Lange foutcodes mogen in een smal blok na een liggend streepje afbreken.
-  const breakable = code => String(code).replace(/_/g, "_\u200b");
   const dec = new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 1 });
   const money = v => new Intl.NumberFormat("nl-NL", { style: "currency", currency: "USD", maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v);
   const dateTime = v => v ? new Date(v).toLocaleString("nl-NL", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "–";
@@ -129,6 +219,9 @@
     return node;
   }
   const svg = (tag, attrs = {}) => { const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v); return n; };
+  const PARTS = { chat: "Chat", vertaler: "Vertaler", versimpelaar: "Versimpelaar", anonimiseren: "Anonimiseren", transcriptie: "Transcriptie", beleidskompas: "Beleidskompas", start: "Startscherm", beheer: "Beheerpaneel", overig: "Overig" };
+  const svgIcon = d => { const s = svg("svg", { viewBox: "0 0 24 24", "aria-hidden": "true" }); for (const part of d.split("|")) s.append(svg("path", { d: part })); return s; };
+  const TOPIC_ICON = { Algemeen: "M3 12h4l3-8 4 16 3-8h4", Cybersecurity: "M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6Z", Gebruik: "M4 20V11|M10 20V5|M16 20v-6|M21 20H3", Kosten: "M12 2v20|M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" };
   const pill = state => el("span", { className: "pill " + state }, STATE[state] || state);
   function toast(text, ok = true) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); clearTimeout(toast.timer); toast.timer = setTimeout(() => { t.className = "toast"; }, 3500); }
 
@@ -147,25 +240,52 @@
   let cache = {};
   const source = name => (cache[name] ||= api(SOURCES[name]));
 
+  // Kerncijfer: [waarde, label, "alarm"|"goed"|"", toelichting]
   function kpis(list) {
     const box = el("div", { className: "kpis" });
-    for (const [value, label, cls] of list) box.append(el("div", { className: "kpi" + (cls ? " " + cls : "") }, el("div", { className: "value" }, value), el("div", { className: "label" }, label)));
+    for (const [value, label, cls, note = cls === "alarm" ? "Let op" : ""] of list) box.append(el("div", { className: "kpi" + (cls ? " " + cls : "") }, el("div", { className: "label" }, label.charAt(0).toUpperCase() + label.slice(1)), el("div", { className: "value" }, value), note ? el("div", { className: "note" }, note) : null));
     return box;
   }
-  function bars(values, label, { threshold = 0, highlightLast = false } = {}) {
-    const w = 300, h = 56, step = w / Math.max(1, values.length), max = Math.max(1, threshold, ...values);
+  // Zwevende uitleg bij een staaf, ook met het toetsenbord.
+  function tipOn(node, text) {
+    node.setAttribute("tabindex", "0"); node.setAttribute("aria-label", text);
+    const show = () => { const t = $("tip"), r = node.getBoundingClientRect(); t.textContent = text; t.hidden = false; const w = t.offsetWidth; t.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + "px"; t.style.top = Math.max(8, r.top - t.offsetHeight - 8) + "px"; };
+    const hide = () => { $("tip").hidden = true; };
+    node.addEventListener("mouseenter", show); node.addEventListener("focus", show);
+    node.addEventListener("mouseleave", hide); node.addEventListener("blur", hide);
+  }
+  function bars(values, label, { threshold = 0, highlightLast = false, labels = [], unit = "" } = {}) {
+    const w = 300, h = 72, step = w / Math.max(1, values.length), max = Math.max(1, threshold, ...values), gap = Math.min(6, step * .25);
     const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, class: "bars", role: "img", "aria-label": label, preserveAspectRatio: "none" });
     s.append(svg("line", { x1: 0, x2: w, y1: h - 0.5, y2: h - 0.5 }));
-    values.forEach((v, i) => { const bh = v ? Math.max(2, (v / max) * (h - 2)) : 0; s.append(svg("rect", { x: i * step + 1, y: h - bh, width: Math.max(1, step - 2), height: bh, class: threshold && v >= threshold ? "hit" : (highlightLast && i === values.length - 1 ? "last" : "") })); });
-    return el("div", {}, s, el("div", { className: "caption" }, label));
+    values.forEach((v, i) => {
+      const bh = v ? Math.max(3, (v / max) * (h - 4)) : 0;
+      const r = svg("rect", { x: i * step + gap / 2, y: h - bh, width: Math.max(1, step - gap), height: bh, rx: Math.min(3, (step - gap) / 2), class: threshold && v >= threshold ? "hit" : (highlightLast && i === values.length - 1 ? "last" : "") });
+      tipOn(r, `${labels[i] ? labels[i] + ": " : ""}${num.format(v)}${unit}`);
+      s.append(r);
+    });
+    return el("div", { className: "chart" }, el("div", { className: "title" }, el("span", {}, label), el("span", {}, "hoogste " + num.format(Math.max(0, ...values)) + unit)), s);
   }
+  // Lijst met naam, waarde en een balk die de verhouding laat zien.
+  function barlist(rows, max) {
+    const ul = el("ul", { className: "barlist" });
+    for (const r of rows) {
+      const track = el("div", { className: "track", role: "img", "aria-label": r.aria || `${r.name}: ${r.value}` });
+      for (const [part, cls] of r.parts) if (part > 0) track.append(el("span", { className: cls || "", style: `flex: ${part} 1 0` }));
+      const rest = Math.max(0, max - r.parts.reduce((a, [v]) => a + v, 0)); if (rest) track.append(el("span", { className: "rest", style: `flex: ${rest} 1 0` }));
+      ul.append(el("li", {}, el("div", { className: "row" }, el("span", { className: "name" }, r.name, r.sub || r.code ? el("small", {}, r.code ? el("code", {}, r.code) : null, r.code && r.sub ? " · " : null, r.sub || null) : null), el("span", { className: "val" }, r.value, r.extra ? el("em", { className: r.bad ? "bad" : "" }, r.extra) : null)), track));
+    }
+    return ul;
+  }
+  const legend = list => el("div", { className: "legend", "aria-hidden": "true" }, ...list.map(([cls, text]) => el("span", {}, el("i", { className: cls }), text)));
   function table(headers, rows, label) {
     const head = el("tr"); headers.forEach(([text, cls]) => head.append(el("th", cls ? { className: cls } : {}, text)));
     const body = el("tbody"); rows.forEach(cells => { const tr = el("tr"); cells.forEach(([value, cls]) => tr.append(el("td", cls ? { className: cls } : {}, value))); body.append(tr); });
     return el("div", { className: "table-wrap", tabindex: "0", role: "region", "aria-label": label }, el("table", {}, el("thead", {}, head), body));
   }
   const empty = text => el("p", { className: "empty" }, text);
-  const items = list => { const ul = el("ul", { className: "items" }); list.forEach(([state, what, detail]) => ul.append(el("li", {}, el("div", {}, pill(state)), el("div", {}, el("div", { className: "what" }, what), detail ? el("div", { className: "detail" }, detail) : null)))); return ul; };
+  const items = list => { const ul = el("ul", { className: "items" }); list.forEach(([state, what, detail]) => ul.append(el("li", { className: state }, el("div", {}, pill(state)), el("div", {}, el("div", { className: "what" }, what), detail ? el("div", { className: "detail" }, detail) : null)))); return ul; };
+  const shortDay = key => new Date(key + "T12:00:00Z").toLocaleDateString("nl-NL", { weekday: "short", day: "numeric", month: "short" });
   const month = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" }).slice(0, 7);
   const monthName = key => new Date(key + "-15T12:00:00Z").toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
   const hiddenCell = "minder dan de grens";
@@ -182,7 +302,16 @@
       if (security.status === "fulfilled") for (const c of security.value.checks) if (["waarschuwing", "fout"].includes(c.state)) list.push([c.state, c.label, c.detail]);
       list.sort((a, b) => (RANK[a[0]] ?? 9) - (RANK[b[0]] ?? 9));
       if (alerts.status === "rejected" && security.status === "rejected") throw alerts.reason;
-      body.append(list.length ? items(list.slice(0, 12)) : empty("Niets dat aandacht vraagt. Alle signalen, controles en sleutels zijn in orde."));
+      if (!list.length) return body.append(el("div", { className: "allgood" }, svgIcon("M20 6 9 17l-5-5"), "Niets vraagt aandacht. Alle signalen, controles en sleutels zijn in orde."));
+      const serious = list.filter(([s]) => s === "ernstig" || s === "fout").length, warn = list.length - serious;
+      body.append(el("div", { className: "attention-head" }, el("strong", {}, `${list.length} ${list.length === 1 ? "punt vraagt" : "punten vragen"} aandacht`), serious ? el("span", { className: "pill fout" }, `${serious} ${serious === 1 ? "fout" : "fouten"} of ernstig`) : null, warn ? el("span", { className: "pill waarschuwing" }, `${warn} let op`) : null));
+      const SHOW = 4, ul = items(list.slice(0, 12)); body.append(ul);
+      if (list.length > SHOW) {
+        [...ul.children].slice(SHOW).forEach(li => { li.hidden = true; });
+        const more = el("button", { type: "button", className: "linkish", "aria-expanded": "false" }, `Alle ${Math.min(12, list.length)} tonen`);
+        more.addEventListener("click", () => { const open = more.getAttribute("aria-expanded") !== "true"; [...ul.children].slice(SHOW).forEach(li => { li.hidden = !open; }); more.setAttribute("aria-expanded", String(open)); more.textContent = open ? "Minder tonen" : `Alle ${Math.min(12, list.length)} tonen`; });
+        body.append(more);
+      }
       if (list.length > 12) body.append(el("p", { className: "caption" }, `En nog ${list.length - 12} punten op de pagina's Signalering en Beveiliging.`));
     },
     async signalen(body) {
@@ -191,22 +320,28 @@
     },
     async fouten(body) {
       const data = await source("fouten");
-      if (!data.kinds.length) return body.append(empty("Geen fouten in de laatste 7 dagen."));
-      body.append(kpis([[num.format(data.total), "fouten, 7 dagen", data.total ? "" : "goed"], [num.format(data.kinds.length), data.kinds.length === 1 ? "soort" : "soorten"]]));
-      body.append(table([["Soort"], ["Aantal", "num"], ["Waar"]], data.kinds.slice(0, 8).map(k => [[k.label === k.key || k.key.startsWith("HTTP ") ? k.label : `${k.label} (${breakable(k.key)})`], [num.format(k.count), "num"], [k.parts.slice(0, 2).map(p => p.part.charAt(0).toUpperCase() + p.part.slice(1)).join(", ")]]), "Fouten per soort"));
-      body.append(bars(data.perDay, "Fouten per dag, laatste 7 dagen"));
+      if (!data.kinds.length) return body.append(el("div", { className: "allgood" }, svgIcon("M20 6 9 17l-5-5"), "Geen fouten in de laatste 7 dagen."));
+      const top = data.kinds[0];
+      body.append(kpis([[num.format(data.total), "Fouten, 7 dagen"], [num.format(data.kinds.length), "Soorten"], [num.format(data.perDay[data.perDay.length - 1] || 0), "Vandaag"]]));
+      const max = top.count;
+      body.append(barlist(data.kinds.slice(0, 6).map(k => ({ name: k.label, code: k.label === k.key || k.key.startsWith("HTTP ") ? "" : k.key, sub: k.parts.slice(0, 2).map(p => PARTS[p.part] || p.part).join(", "), value: num.format(k.count), parts: [[k.count, "fail"]], aria: `${k.label}: ${k.count} fouten` })), max));
+      if (data.kinds.length > 6) body.append(el("p", { className: "caption" }, `En nog ${data.kinds.length - 6} ${data.kinds.length - 6 === 1 ? "soort" : "soorten"} op de pagina Foutmeldingen.`));
+      body.append(bars(data.perDay, "Fouten per dag", { labels: (data.days || []).map(shortDay), highlightLast: true }));
     },
     async hulpmiddelen(body) {
       const data = await source("hulpmiddelen");
       if (!data.calls) return body.append(empty("Geen aanroepen van hulpmiddelen in de laatste 7 dagen."));
-      body.append(kpis([[num.format(data.calls), "aanroepen, 7 dagen"], [num.format(data.succeeded), "geslaagd", "goed"], [num.format(data.failed) + " (" + dec.format(data.failureRate) + "%)", "mislukt", data.failureRate >= 20 ? "alarm" : ""]]));
-      body.append(table([["Hulpmiddel"], ["Aanroepen", "num"], ["Mislukt", "num"], ["Vaakste fout"]], data.tools.slice(0, 8).map(t => [[t.label], [num.format(t.calls), "num"], [t.failed ? `${num.format(t.failed)} (${dec.format(t.failureRate)}%)` : "0", "num"], [t.codes[0] ? breakable(t.codes[0].code) : "–"]]), "Hulpmiddelen van de assistent"));
+      const rate = 100 - data.failureRate;
+      body.append(kpis([[num.format(data.calls), "Aanroepen, 7 dagen"], [dec.format(rate) + "%", "Geslaagd", rate >= 95 ? "goed" : rate < 80 ? "alarm" : "", `${num.format(data.succeeded)} aanroepen`], [num.format(data.failed), "Mislukt", data.failureRate >= 20 ? "alarm" : "", data.failed ? dec.format(data.failureRate) + "%" : ""]]));
+      body.append(legend([["ok", "Geslaagd"], ["fail", "Mislukt"]]));
+      const max = Math.max(...data.tools.map(t => t.calls));
+      body.append(barlist(data.tools.slice(0, 8).map(t => ({ name: t.label, code: t.codes[0] ? t.codes[0].code : "", value: num.format(t.calls), extra: t.failed ? dec.format(t.failureRate) + "% mislukt" : "", bad: t.failureRate >= 20, parts: [[t.ok, "ok"], [t.failed, "fail"]], aria: `${t.label}: ${t.calls} aanroepen, ${t.ok} geslaagd, ${t.failed} mislukt` })), max));
     },
     async aanmeldingen(body) {
       const { logins } = await source("security");
       const c = logins.counts;
       body.append(kpis([[num.format(c.day.gelukt), "gelukt, 24 uur"], [num.format(c.day.mislukt), "mislukt, 24 uur", c.day.mislukt ? "alarm" : "goed"], [num.format(c.week.mislukt), "mislukt, 7 dagen"], [num.format(c.month.gelukt), "gelukt, 30 dagen"]]));
-      body.append(bars(logins.failuresPerHour, "Mislukte aanmeldingen per uur, laatste 24 uur"));
+      body.append(logins.failuresPerHour.some(Boolean) ? bars(logins.failuresPerHour, "Mislukte aanmeldingen per uur, laatste 24 uur") : el("p", { className: "caption" }, "Geen mislukte aanmeldingen in de laatste 24 uur."));
     },
     async adressen(body) {
       const { logins } = await source("security");
@@ -259,7 +394,8 @@
     },
     async bereik(body) {
       const { reach } = await source("kwaliteit");
-      const list = [[num.format(reach.activeUsers), "actieve gebruikers deze maand"], [num.format(reach.previousActiveUsers ?? 0), "vorige maand"]];
+      const prev = reach.previousActiveUsers ?? 0, diff = reach.activeUsers - prev;
+      const list = [[num.format(reach.activeUsers), "actieve gebruikers deze maand", "", prev ? `${diff >= 0 ? "+" : "−"}${num.format(Math.abs(diff))} ten opzichte van vorige maand` : ""], [num.format(prev), "vorige maand"]];
       if (reach.adoption !== null && reach.adoption !== undefined) list.push([dec.format(reach.adoption) + "%", "van de doelgroep"]);
       body.append(kpis(list));
     },
@@ -274,7 +410,9 @@
       const data = await source("apps");
       const used = data.apps.filter(a => a.used);
       if (!used.length) return body.append(empty("Nog geen taken in de apps buiten de chat."));
-      body.append(table([["App"], ["Taken", "num"], ["Mislukt", "num"], ["Mediaan", "num"]], used.map(a => a.hidden ? [[a.label], [hiddenCell, "num"], ["", "num"], ["", "num"]] : [[a.label], [num.format(a.tasks), "num"], [a.failed ? `${num.format(a.failed)} (${dec.format(a.failureRate)}%)` : "0", "num"], [a.medianSeconds === null || a.medianSeconds === undefined ? "–" : duration(a.medianSeconds), "num"]]), "Apps buiten de chat, 30 dagen"));
+      const shown = used.filter(a => !a.hidden), max = Math.max(1, ...shown.map(a => a.tasks));
+      body.append(legend([["ok", "Gelukt"], ["fail", "Mislukt"]]));
+      body.append(barlist(used.map(a => a.hidden ? { name: a.label, value: hiddenCell, parts: [] } : ({ name: a.label, sub: a.medianSeconds === null || a.medianSeconds === undefined ? "" : "mediaan " + duration(a.medianSeconds), value: num.format(a.tasks), extra: a.failed ? dec.format(a.failureRate) + "% mislukt" : "", bad: a.failureRate >= 20, parts: [[a.tasks - a.failed, "ok"], [a.failed, "fail"]], aria: `${a.label}: ${a.tasks} taken, ${a.failed} mislukt` })), max));
       body.append(el("p", { className: "caption" }, "Laatste 30 dagen."));
     },
     async chatapps(body) {
@@ -288,8 +426,10 @@
     async responstijd(body) {
       const { responses } = await source("kwaliteit");
       if (!responses.length) return body.append(empty("Nog te weinig antwoorden om te meten."));
-      body.append(table([["Model"], ["Nu", "num"], ["Ervoor", "num"]], responses.map(r => [[r.model], [r.current?.median === undefined || r.current?.median === null ? "–" : el("span", { className: r.slower ? "slower" : "" }, duration(r.current.median) + (r.slower ? " trager" : "")), "num"], [r.before?.median === undefined || r.before?.median === null ? "–" : duration(r.before.median), "num"]]), "Responstijd per model"));
-      body.append(el("p", { className: "caption" }, "Mediane tijd tot het antwoord, deze week tegen de weken ervoor."));
+      const val = r => r?.median === undefined || r?.median === null ? null : r.median;
+      const max = Math.max(1, ...responses.map(r => Math.max(val(r.current) || 0, val(r.before) || 0)));
+      body.append(barlist(responses.map(r => ({ name: r.model, sub: val(r.before) === null ? "" : "ervoor " + duration(val(r.before)), value: val(r.current) === null ? "–" : duration(val(r.current)), extra: r.slower ? "trager" : "", bad: r.slower, parts: [[val(r.current) || 0, r.slower ? "fail" : ""]], aria: `${r.model}: nu ${val(r.current) ?? "onbekend"} seconden, ervoor ${val(r.before) ?? "onbekend"}` })), max));
+      body.append(el("p", { className: "caption" }, "Mediane tijd tot het antwoord deze week, met de weken ervoor."));
     },
     async uploads(body) {
       const { uploads } = await source("kwaliteit");
@@ -348,70 +488,105 @@
     if (error?.code === "NOT_CONFIGURED" || error?.status === 503) return "Niet beschikbaar: " + (error.message || "deze gegevens zijn niet gekoppeld") + ".";
     return "Kon niet laden: " + (error?.message || "onbekende fout") + ".";
   }
+  let editing = false, view = null;
   function renderDashboard(layout) {
     const box = $("dash"); box.textContent = ""; cache = {};
-    if (!layout.length) { box.append(el("p", { className: "empty" }, "Deze indeling heeft geen blokken. Kies Indeling aanpassen om blokken toe te voegen.")); return; }
-    for (const item of layout) {
-      const def = blockById(item.id); if (!def) continue;
-      const body = el("div", { className: "body" }, el("p", { className: "loading" }, "Laden…"));
+    box.classList.toggle("editing", editing);
+    if (!layout.length) { box.append(el("p", { className: "empty" }, "Deze indeling heeft geen blokken. Kies Aanpassen om blokken toe te voegen.")); return; }
+    layout.forEach((item, index) => {
+      const def = blockById(item.id); if (!def) return;
+      const body = el("div", { className: "body" }, el("div", { className: "skeleton", "aria-label": "Laden" }, el("i"), el("i"), el("i")));
+      const topic = el("span", { className: "topic " + def.topic.toLowerCase(), title: def.topic }, svgIcon(TOPIC_ICON[def.topic] || TOPIC_ICON.Algemeen));
       const section = el("section", { className: "block " + item.size, "aria-labelledby": "b-" + def.id, "data-block": def.id },
-        el("div", { className: "head" }, el("h2", { id: "b-" + def.id }, def.title), el("a", { href: def.page }, "Details")), body);
+        editing ? editTools(item, index, def) : null,
+        el("div", { className: "head" }, topic, el("h2", { id: "b-" + def.id }, def.title), editing ? null : el("a", { className: "more", href: def.page, "aria-label": "Details: " + def.title }, "Details →")), body);
+      if (editing) dragAndDrop(section, index);
       box.append(section);
-      Promise.resolve().then(() => RENDER[def.id](body)).then(() => body.querySelector(".loading")?.remove(), error => { body.textContent = ""; body.append(el("p", { className: "problem" }, problem(error))); });
-    }
+      Promise.resolve().then(() => RENDER[def.id](body)).then(() => body.querySelector(".skeleton")?.remove(), error => { body.textContent = ""; body.append(el("p", { className: "problem" }, problem(error))); });
+    });
   }
   function describeSource(layout) {
-    if (layout.source === "eigen") return "Je ziet je eigen indeling.";
-    if (layout.source === "standaard") return "Je ziet de standaardindeling" + (layout.locked ? " (voor iedereen vastgezet)." : ".");
-    return `Je ziet de voorinstelling ${meta.presets[layout.preset]?.label || layout.preset}` + (layout.locked ? " (voor iedereen vastgezet)." : ".");
+    if (layout.source === "eigen") return "Je eigen indeling";
+    if (layout.source === "standaard") return "Standaardindeling" + (layout.locked ? ", voor iedereen vastgezet" : "");
+    return `Voorinstelling ${meta.presets[layout.preset]?.label || layout.preset}` + (layout.locked ? ", voor iedereen vastgezet" : "");
+  }
+  function stamp() { $("updated").textContent = "Bijgewerkt om " + new Date().toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" }); }
+
+  // Weergaven: je eigen indeling of een voorinstelling bekijken, zonder iets op te slaan.
+  const VIEW_KEY = "govchat-dashboard-weergave";
+  function renderViews() {
+    const box = $("views"); box.textContent = "";
+    box.hidden = meta.layout.locked || editing;
+    const own = meta.layout.source === "eigen" ? "Mijn indeling" : meta.layout.source === "standaard" ? "Standaard" : (meta.presets[meta.layout.preset]?.label || "Standaard");
+    const options = [["", own], ...Object.entries(meta.presets).filter(([key]) => meta.layout.source !== "voorinstelling" || key !== meta.layout.preset).map(([key, p]) => [key, p.label])];
+    for (const [key, label] of options) {
+      const b = el("button", { type: "button", "aria-pressed": String((view || "") === key) }, label);
+      b.addEventListener("click", () => { view = key || null; try { key ? sessionStorage.setItem(VIEW_KEY, key) : sessionStorage.removeItem(VIEW_KEY); } catch {} renderViews(); show(); });
+      box.append(b);
+    }
+  }
+  function show() {
+    const layout = view && meta.presets[view] && !meta.layout.locked ? meta.presets[view].blocks : meta.layout.blocks;
+    $("view-note").textContent = view && meta.presets[view] && !meta.layout.locked ? `Je bekijkt de voorinstelling ${meta.presets[view].label}. Kies Aanpassen om hem als je eigen indeling te bewaren.` : "";
+    renderDashboard(layout); stamp();
   }
 
-  // Indeling aanpassen
-  function renderRows() {
-    const list = $("rows"); list.textContent = "";
-    draft.forEach((item, index) => {
-      const def = blockById(item.id);
-      const size = el("select", { "aria-label": "Grootte van " + def.title });
-      for (const s of meta.sizes) { const o = el("option", { value: s }, { klein: "Klein", middel: "Half", breed: "Hele breedte" }[s]); if (s === item.size) o.selected = true; size.append(o); }
-      size.addEventListener("change", () => { item.size = size.value; renderDashboard(draft); });
-      const up = el("button", { type: "button", className: "btn btn-secondary btn-small", "aria-label": def.title + " omhoog" }, "↑"); up.disabled = index === 0;
-      const down = el("button", { type: "button", className: "btn btn-secondary btn-small", "aria-label": def.title + " omlaag" }, "↓"); down.disabled = index === draft.length - 1;
-      const remove = el("button", { type: "button", className: "btn btn-secondary btn-small", "aria-label": def.title + " verwijderen" }, "Verwijderen");
-      up.addEventListener("click", () => move(index, index - 1, "up"));
-      down.addEventListener("click", () => move(index, index + 1, "down"));
-      remove.addEventListener("click", () => { draft.splice(index, 1); refreshDraft(); });
-      const row = el("li", { draggable: "true", "data-index": String(index) }, el("span", { className: "grip", "aria-hidden": "true" }, "⠿"), el("span", { className: "name" }, def.title, el("small", {}, def.topic)), size, up, down, remove);
-      row.addEventListener("dragstart", e => { row.classList.add("drag"); e.dataTransfer.setData("text/plain", String(index)); e.dataTransfer.effectAllowed = "move"; });
-      row.addEventListener("dragend", () => row.classList.remove("drag"));
-      row.addEventListener("dragover", e => { e.preventDefault(); row.classList.add("over"); });
-      row.addEventListener("dragleave", () => row.classList.remove("over"));
-      row.addEventListener("drop", e => { e.preventDefault(); row.classList.remove("over"); const from = Number(e.dataTransfer.getData("text/plain")); if (Number.isInteger(from) && from !== index) move(from, index); });
-      list.append(row);
-    });
-    const add = $("add-select"); add.textContent = "";
-    const used = new Set(draft.map(d => d.id));
-    const topics = [...new Set(meta.blocks.map(b => b.topic))];
-    for (const topic of topics) {
-      const group = el("optgroup", { label: topic });
-      for (const b of meta.blocks.filter(b => b.topic === topic && !used.has(b.id))) group.append(el("option", { value: b.id }, b.title));
-      if (group.children.length) add.append(group);
+  // Aanpassen: knoppen op elk blok, slepen tussen blokken.
+  function editTools(item, index, def) {
+    const seg = el("span", { className: "seg", role: "group", "aria-label": "Grootte van " + def.title });
+    for (const size of meta.sizes) {
+      const b = el("button", { type: "button", "aria-pressed": String(size === item.size), title: { klein: "Klein", middel: "Half", breed: "Hele breedte" }[size] }, { klein: "S", middel: "M", breed: "L" }[size]);
+      b.setAttribute("aria-label", `${def.title}: ${{ klein: "klein", middel: "half", breed: "hele breedte" }[size]}`);
+      b.addEventListener("click", () => { item.size = size; refreshDraft(def.id, "seg"); });
+      seg.append(b);
     }
-    $("add").disabled = !add.options.length || draft.length >= meta.maxBlocks;
+    const tool = (label, text, cls, fn, disabled) => { const b = el("button", { type: "button", className: "tool " + cls, "aria-label": `${def.title} ${label}`, title: label }, text); b.disabled = disabled; b.addEventListener("click", fn); return b; };
+    return el("div", { className: "tools" }, el("span", { className: "grip", "aria-hidden": "true" }, "⠿ Slepen"), seg,
+      tool("omhoog", "↑", "up", () => move(index, index - 1, "up"), index === 0),
+      tool("omlaag", "↓", "down", () => move(index, index + 1, "down"), index === draft.length - 1),
+      tool("verwijderen", "✕", "remove", () => { draft.splice(index, 1); refreshDraft(); }, false));
+  }
+  function dragAndDrop(section, index) {
+    section.draggable = true;
+    section.addEventListener("dragstart", e => { section.classList.add("drag"); e.dataTransfer.setData("text/plain", String(index)); e.dataTransfer.effectAllowed = "move"; });
+    section.addEventListener("dragend", () => section.classList.remove("drag"));
+    section.addEventListener("dragover", e => { e.preventDefault(); section.classList.add("over"); });
+    section.addEventListener("dragleave", () => section.classList.remove("over"));
+    section.addEventListener("drop", e => { e.preventDefault(); section.classList.remove("over"); const from = Number(e.dataTransfer.getData("text/plain")); if (Number.isInteger(from) && from !== index) move(from, index); });
+  }
+  function renderAdd() {
+    const box = $("add-list"); box.textContent = "";
+    const used = new Set(draft.map(d => d.id)), full = draft.length >= meta.maxBlocks;
+    const free = meta.blocks.filter(b => !used.has(b.id));
+    if (!free.length) { box.append(el("span", { className: "hint" }, "Alle blokken staan al op je dashboard.")); return; }
+    for (const b of free) {
+      const chip = el("button", { type: "button", className: "chip add", title: b.topic }, b.title);
+      chip.disabled = full; chip.addEventListener("click", () => { draft.push({ id: b.id, size: b.size }); refreshDraft(b.id); });
+      box.append(chip);
+    }
   }
   function move(from, to, focus) {
-    const [item] = draft.splice(from, 1); draft.splice(to, 0, item); refreshDraft();
-    if (focus) { const btn = $("rows").children[to]?.querySelectorAll("button")[focus === "up" ? 0 : 1]; (btn && !btn.disabled ? btn : $("rows").children[to]?.querySelector("select"))?.focus(); }
+    const [item] = draft.splice(from, 1); draft.splice(to, 0, item); refreshDraft(item.id, focus);
   }
-  function refreshDraft() { renderRows(); renderDashboard(draft); }
+  function refreshDraft(focusId, focus) {
+    renderAdd(); renderDashboard(draft);
+    if (focusId) {
+      const block = document.querySelector(`[data-block="${focusId}"]`);
+      const target = focus ? block?.querySelector(focus === "seg" ? ".seg [aria-pressed=true]" : `.tool.${focus}`) : null;
+      (target && !target.disabled ? target : block?.querySelector(".tool.remove"))?.focus({ preventScroll: !focus });
+      if (!focus) block?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+  }
   function openEditor(open) {
-    $("editor").hidden = !open; $("edit").setAttribute("aria-expanded", String(open));
-    if (open) { draft = meta.layout.blocks.map(b => ({ ...b })); refreshDraft(); $("editor-title").focus?.(); }
-    else renderDashboard(meta.layout.blocks);
+    editing = open; $("editor").hidden = !open; $("edit").setAttribute("aria-expanded", String(open)); $("edit").hidden = open;
+    renderViews();
+    if (open) { draft = (view && meta.presets[view] && !meta.layout.locked ? meta.presets[view].blocks : meta.layout.blocks).map(b => ({ ...b })); refreshDraft(); $("editor-title").focus(); }
+    else show();
   }
   function renderPresets() {
     const box = $("presets"); box.textContent = "";
     for (const [key, p] of Object.entries(meta.presets)) {
-      const b = el("button", { type: "button", className: "preset" }, el("b", {}, p.label), el("span", {}, p.description));
+      const b = el("button", { type: "button", className: "chip preset", title: p.description }, p.label);
       b.addEventListener("click", () => { draft = p.blocks.map(x => ({ ...x })); refreshDraft(); toast(`Voorinstelling ${p.label} geladen. Sla op om hem te bewaren.`); });
       box.append(b);
     }
@@ -421,18 +596,21 @@
     $("source").textContent = describeSource(data.layout);
     const locked = data.layout.locked;
     $("save-own").hidden = locked; $("reset-own").hidden = locked || data.layout.source !== "eigen"; $("locked-note").hidden = !locked;
+    if (view && !meta.presets[view]) view = null;
   }
   async function save(url, method, body, message) {
-    try { applyMeta(await api(url, { method, body: body ? JSON.stringify(body) : undefined })); toast(message); openEditor(false); }
+    try { applyMeta(await api(url, { method, body: body ? JSON.stringify(body) : undefined })); view = null; try { sessionStorage.removeItem(VIEW_KEY); } catch {} toast(message); openEditor(false); }
     catch (e) { toast(e.message, false); }
   }
-  $("edit").addEventListener("click", () => openEditor($("editor").hidden));
-  $("cancel").addEventListener("click", () => openEditor(false));
-  $("add").addEventListener("click", () => { const id = $("add-select").value; if (!id) return; draft.push({ id, size: blockById(id).size }); refreshDraft(); });
+  $("edit").addEventListener("click", () => openEditor(true));
+  $("cancel").addEventListener("click", () => { openEditor(false); $("edit").focus(); });
+  $("refresh").addEventListener("click", () => editing ? renderDashboard(draft) : show());
   $("save-own").addEventListener("click", () => save("api/admin/dashboard/indeling", "PUT", { blocks: draft }, "Je indeling is opgeslagen"));
   $("reset-own").addEventListener("click", () => save("api/admin/dashboard/indeling", "DELETE", null, "Je ziet weer de standaardindeling"));
   $("save-standard").addEventListener("click", () => save("api/admin/dashboard/standaard", "PUT", { blocks: draft }, "De standaardindeling is opgeslagen"));
   $("reset-standard").addEventListener("click", () => save("api/admin/dashboard/standaard", "DELETE", null, "De standaardindeling volgt weer de voorinstelling"));
+  // Een open dashboard blijft actueel: elke vijf minuten opnieuw laden, niet tijdens het aanpassen.
+  setInterval(() => { if (!editing && !document.hidden && meta) show(); }, 5 * 60 * 1000);
 
   // Instellingen (zelfde opbouw als de andere pagina's)
   async function loadSettings() {
@@ -464,7 +642,7 @@
   });
 
   async function reload() {
-    try { applyMeta(await api("api/admin/dashboard")); renderPresets(); renderDashboard(meta.layout.blocks); await loadSettings(); }
+    try { applyMeta(await api("api/admin/dashboard")); try { view = sessionStorage.getItem(VIEW_KEY); } catch {} if (view && !meta.presets[view]) view = null; renderPresets(); renderViews(); show(); await loadSettings(); }
     catch (e) { $("dash").textContent = ""; $("dash").append(el("p", { className: "problem" }, problem(e))); }
   }
   reload();
