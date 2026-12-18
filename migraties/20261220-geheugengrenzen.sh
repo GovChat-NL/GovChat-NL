@@ -8,7 +8,11 @@
 # geheugen elke dienst nu gebruikt. Zit dat boven 70% van de nieuwe grens en
 # staat er nog geen eigen waarde in .env, dan zet hij een grens van twee keer
 # het huidige gebruik in .env. Draait de stack niet, dan is er niets te meten
-# en gelden de standaardwaarden. Terugdraaien: zet de reservekopie
+# en gelden de standaardwaarden.
+# Zet een eigen Compose-bestand (zoals docker-compose.local.yml) al een
+# geheugengrens met deploy.resources.limits.memory of mem_limit, dan neemt hij
+# precies die waarde over in .env; anders weigert Compose te starten omdat de
+# twee grenzen verschillen. Terugdraaien: zet de reservekopie
 # .env.voor-geheugengrenzen.<tijd> terug.
 set -euo pipefail
 cd "${GOVCHAT_REPO_ROOT:-$(dirname "$0")/..}"

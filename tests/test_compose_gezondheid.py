@@ -175,6 +175,27 @@ class MigratieGeheugenTest(unittest.TestCase):
         self.assertEqual(GG.as_size(7168 * MIB), "7g")
         self.assertEqual(GG.as_size(768 * MIB), "768m")
 
+    def test_eigen_grens_uit_compose_bestand_gaat_naar_env(self):
+        local = "services:\n  n8n:\n    deploy:\n      resources:\n        limits:\n          memory: 4g\n"
+        extra = "services:\n  tika:\n    mem_limit: 6g  # eigen keuze\n  onbekend:\n    mem_limit: 1g\n"
+        own = GG.own_limits([local, extra])
+        self.assertEqual(own, {"n8n": "4g", "tika": "6g", "onbekend": "1g"})
+        self.assertEqual(GG.own_limits([(ROOT / "docker-compose.local.example.yml").read_text(encoding="utf-8")]), {})
+        defaults = GG.compose_defaults(COMPOSE_TEXT)
+        changes = GG.plan({"GOVCHAT_MEM_TIKA": ""}, defaults, {"tika": 5000 * MIB}, own)
+        self.assertEqual(changes, {"GOVCHAT_MEM_N8N": "4g", "GOVCHAT_MEM_TIKA": "6g"})
+        self.assertEqual(GG.plan({"GOVCHAT_MEM_TIKA": "8g", "GOVCHAT_MEM_N8N": "4g"}, defaults, {}, own), {})
+
+    def test_voorbeeldoverlay_is_geldig_naast_de_geheugengrenzen(self):
+        self.assertNotIn("memory:", (ROOT / "docker-compose.local.example.yml").read_text(encoding="utf-8"))
+
+    def test_compose_bestanden_uit_env(self):
+        with tempfile.TemporaryDirectory() as folder:
+            local = pathlib.Path(folder) / "eigen.yml"
+            local.write_text("services: {}\n", encoding="utf-8")
+            files = GG.own_compose_files({"COMPOSE_FILE": f"docker-compose.yml:docker-compose.override.yml:{local}"})
+            self.assertEqual(files, [ROOT / "docker-compose.override.yml", local])
+
     def test_docker_stats_eenheden(self):
         self.assertEqual(GG.to_bytes("1.5GiB "), int(1.5 * 1024**3))
         self.assertEqual(GG.to_bytes("300MiB"), 300 * MIB)

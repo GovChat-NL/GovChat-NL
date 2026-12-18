@@ -9,7 +9,12 @@ geheugengebruik van draaiende containers (docker stats) met de grens die na de
 update geldt: de waarde in .env, anders de standaard uit docker-compose.yml.
 Gebruikt een dienst meer dan GRENS_FRACTIE daarvan en heeft .env nog geen eigen
 waarde, dan komt er een grens van twee keer het huidige gebruik in .env,
-afgerond op 256 MiB. Toont alleen namen en getallen, nooit andere waarden.
+afgerond op 256 MiB.
+
+Zet een eigen Compose-bestand (zoals docker-compose.local.yml) al een
+geheugengrens met deploy.resources.limits.memory of mem_limit, dan neemt de
+migratie precies die waarde over in .env. Compose weigert anders te starten,
+omdat beide grenzen dan verschillen. Toont alleen namen en getallen.
 Zie docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen.
 """
 from __future__ import annotations
@@ -91,14 +96,66 @@ def running_usage(compose: list[str]) -> dict[str, int]:
     return {service: by_container[name] for service, name in names.items() if name in by_container}
 
 
-def plan(env: dict[str, str], defaults: dict[str, tuple[str, int]], usage: dict[str, int]) -> dict[str, int]:
-    """Variabele -> nieuwe grens in bytes, alleen waar nodig en zonder eigen waarde in .env."""
-    changes: dict[str, int] = {}
+def own_compose_files(env: dict[str, str]) -> list[Path]:
+    """De Compose-bestanden naast docker-compose.yml die deze server gebruikt."""
+    listed = env.get("COMPOSE_FILE", "")
+    if listed:
+        separator = env.get("COMPOSE_PATH_SEPARATOR") or (";" if ";" in listed else ":")
+        names = [name.strip() for name in listed.split(separator) if name.strip()]
+    else:
+        names = ["docker-compose.override.yml", "docker-compose.local.yml"]
+    files = []
+    for name in names:
+        path = (REPO_ROOT / name) if not Path(name).is_absolute() else Path(name)
+        if path.resolve() != COMPOSE_FILE.resolve() and path.is_file():
+            files.append(path)
+    return files
+
+
+def own_limits(texts: list[str]) -> dict[str, str]:
+    """Dienst -> geheugengrens uit eigen Compose-bestanden (mem_limit of deploy.resources.limits.memory)."""
+    limits: dict[str, str] = {}
+    for text in texts:
+        service, path = None, []
+        in_services = False
+        for raw in text.splitlines():
+            line = raw.split(" #", 1)[0].rstrip()
+            if not line.strip() or line.lstrip().startswith("#"):
+                continue
+            indent = len(line) - len(line.lstrip())
+            key, _, value = line.strip().partition(":")
+            value = value.strip().strip("'\"")
+            if indent == 0:
+                in_services = key == "services"
+                service, path = None, []
+                continue
+            if not in_services:
+                continue
+            if indent == 2:
+                service, path = key, []
+                continue
+            if service is None:
+                continue
+            level = indent // 2 - 2
+            path = path[:level] + [key]
+            if path == ["mem_limit"] and value or path == ["deploy", "resources", "limits", "memory"] and value:
+                if re.fullmatch(r"\d+[bkmgBKMG]?", value):
+                    limits[service] = value.lower()
+    return limits
+
+
+def plan(env: dict[str, str], defaults: dict[str, tuple[str, int]], usage: dict[str, int],
+         own: dict[str, str] | None = None) -> dict[str, int | str]:
+    """Variabele -> nieuwe grens, alleen waar nodig en zonder eigen waarde in .env."""
+    changes: dict[str, int | str] = {}
+    for service, value in sorted((own or {}).items()):
+        if service in defaults and not env.get(defaults[service][0], ""):
+            changes[defaults[service][0]] = value
     for service, used in sorted(usage.items()):
         if service not in defaults:
             continue
         variable, default = defaults[service]
-        if env.get(variable, ""):
+        if env.get(variable, "") or variable in changes:
             continue
         if used > GRENS_FRACTIE * default:
             changes[variable] = max(default, math.ceil(2 * used / STAP) * STAP)
@@ -110,19 +167,22 @@ def as_size(amount: int) -> str:
     return f"{mib // 1024}g" if mib % 1024 == 0 else f"{mib}m"
 
 
-def apply(path: Path, changes: dict[str, int]) -> None:
+def apply(path: Path, changes: dict[str, int | str]) -> None:
     backup = path.with_name(f"{path.name}.voor-geheugengrenzen.{time.strftime('%Y%m%d%H%M%S')}")
     shutil.copy2(path, backup)
     lines = path.read_text(encoding="utf-8").splitlines()
     for variable, amount in changes.items():
-        entry = f"{variable}='{as_size(amount)}'"
+        size = amount if isinstance(amount, str) else as_size(amount)
+        entry = f"{variable}='{size}'"
         for index, line in enumerate(lines):
             if re.match(rf"\s*{variable}=", line):
                 lines[index] = entry
                 break
         else:
             lines.append(entry)
-        print(f"{variable} = {as_size(amount)} (gebruikt nu meer dan {int(GRENS_FRACTIE * 100)}% van de standaard)")
+        reason = ("overgenomen uit je eigen Compose-bestand" if isinstance(amount, str)
+                  else f"gebruikt nu meer dan {int(GRENS_FRACTIE * 100)}% van de standaard")
+        print(f"{variable} = {size} ({reason})")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     print(f"Reservekopie: {backup.name}")
 
@@ -133,7 +193,9 @@ def main(argv: list[str]) -> int:
     env_file = Path(files[0]) if files else REPO_ROOT / ".env"
     compose = os.environ.get("GOVCHAT_COMPOSE", "docker compose").split()
     defaults = compose_defaults(COMPOSE_FILE.read_text(encoding="utf-8"))
-    changes = plan(read_env(env_file), defaults, running_usage(compose))
+    env = read_env(env_file)
+    own = own_limits([path.read_text(encoding="utf-8", errors="replace") for path in own_compose_files(env)])
+    changes = plan(env, defaults, running_usage(compose), own)
     if check:
         return 1 if changes else 0
     if not changes:

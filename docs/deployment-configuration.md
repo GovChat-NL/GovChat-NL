@@ -68,7 +68,7 @@ Elke dienst heeft een geheugengrens. Zo kan één dienst die veel geheugen vraag
 
 De standaardwaarden passen bij een server met 16 GB geheugen of meer waarop niet alle profielen tegelijk zwaar belast worden. Kijk met `docker stats --no-stream` wat elke dienst nu gebruikt en zet de grens ruim daarboven. Een waarde is een Docker-grootte, zoals `512m` of `2g`; `0` betekent geen grens. Een gewijzigde waarde geldt na `docker compose up -d`, dat de container opnieuw aanmaakt.
 
-Bij de update naar deze versie kijkt de migratie `20261220-geheugengrenzen` hoeveel geheugen de draaiende diensten gebruiken. Zit een dienst boven 70% van de nieuwe standaard en staat er nog geen eigen waarde in `.env`, dan zet de migratie een grens van twee keer het huidige gebruik in `.env`.
+Bij de update naar deze versie kijkt de migratie `20261220-geheugengrenzen` hoeveel geheugen de draaiende diensten gebruiken. Zit een dienst boven 70% van de nieuwe standaard en staat er nog geen eigen waarde in `.env`, dan zet de migratie een grens van twee keer het huidige gebruik in `.env`. Zet je eigen `docker-compose.local.yml` al een geheugengrens (`deploy.resources.limits.memory` of `mem_limit`), dan neemt de migratie precies die waarde over in `.env`. Compose weigert anders te starten, omdat de twee grenzen verschillen. Je kunt de grens daarna uit `docker-compose.local.yml` halen.
 
 | Omgevingsvariabele | Standaard | Dienst | Wanneer meer nodig |
 | --- | --- | --- | --- |

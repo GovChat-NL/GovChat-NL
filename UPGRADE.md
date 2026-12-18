@@ -10,7 +10,9 @@ logs de schijf niet meer vullen. Elke dienst heeft een geheugengrens
 (`GOVCHAT_MEM_<DIENST>`, `0` = geen grens). De migratie
 `20261220-geheugengrenzen` kijkt vóór het starten hoeveel geheugen de draaiende
 diensten gebruiken, en zet een ruimere grens in `.env` voor een dienst die al
-dicht bij de nieuwe standaard zit. Docker maakt bij deze update alle containers
+dicht bij de nieuwe standaard zit, en neemt een geheugengrens uit een eigen
+`docker-compose.local.yml` over in `.env`, zodat Compose niet weigert te
+starten omdat twee grenzen verschillen. Docker maakt bij deze update alle containers
 opnieuw aan, omdat hun logconfiguratie verandert; dat geeft een korte
 onderbreking. Zie
 [docs/deployment-configuration.md](docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen).
