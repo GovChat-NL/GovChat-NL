@@ -92,13 +92,15 @@ function readUsage(usageDir, nowMs = Date.now()) {
   catch { return result; }
   const pairs = new Map();
   for (const name of names) {
-    let stored;
+    let stored, fd;
     try {
-      const file = path.join(usageDir, name);
-      const stat = fs.lstatSync(file);
+      // Eén keer openen (geen symlinks) en daarna alleen via die ingang controleren en lezen.
+      fd = fs.openSync(path.join(usageDir, name), fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW);
+      const stat = fs.fstatSync(fd);
       if (!stat.isFile() || stat.size > MAX_USAGE_BYTES) continue;
-      stored = JSON.parse(fs.readFileSync(file, "utf8"));
+      stored = JSON.parse(fs.readFileSync(fd, "utf8"));
     } catch { continue; }
+    finally { if (fd !== undefined) fs.closeSync(fd); }
     for (const event of Array.isArray(stored?.events) ? stored.events : []) {
       const at = Date.parse(event?.tijd);
       if (!Number.isFinite(at) || !MODEL_NAME.test(String(event.van)) || !MODEL_NAME.test(String(event.naar))) continue;

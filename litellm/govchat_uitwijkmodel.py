@@ -238,7 +238,8 @@ class Uitwijkmodel(CustomLogger):
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as out:
                 json.dump({"version": 1, "events": events}, out)
-            os.chmod(temporary, 0o644)
+            # Leesbaar voor het beheerpaneel via de groep; niet voor iedereen.
+            os.chmod(temporary, 0o640)
             os.replace(temporary, self.usage_file)
         finally:
             if os.path.exists(temporary):
