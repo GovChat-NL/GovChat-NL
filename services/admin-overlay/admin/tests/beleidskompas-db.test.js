@@ -76,6 +76,8 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     const second = listed.find((c) => c.id === "conv-2");
     assert.deepEqual(first.reports, { "1.1": { progress: null, behind: true }, "1.2": { progress: null, behind: false } });
     assert.deepEqual(second.reports, { "2.1": { progress: "90", behind: false } });
+    // The state of a case gives the same percentage with the report.
+    assert.equal((await repository.getState({ caseId: "conv-2", userId: "user-a" })).reports["2.1"].progress, "90");
 
     // A starred case stands above the others, whenever it was last worked on; another user cannot star it.
     await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: true });
@@ -84,6 +86,36 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await assert.rejects(repository.setStarred({ caseId: "conv-1", userId: "user-b", starred: false }), (err) => err.status === 404);
     await repository.setStarred({ caseId: "conv-1", userId: "user-a", starred: false });
     assert.deepEqual((await repository.listCases({ userId: "user-a" })).map((c) => c.id), ["conv-2", "conv-1"]);
+
+    // A substep is new when an answer about it came in after the user last looked at the case. Looking at
+    // the case ends that; a message of the user makes nothing new, and another user cannot look for this one.
+    const newSubsteps = async (id) => (await repository.listCases({ userId: "user-a" })).find((c) => c.id === id).new_substeps.sort();
+    await repository.setCaseText({ caseId: "conv-5", userId: "user-a", text: "Vijfde casus." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "user", askedFrom: "1.2", text: "Een vraag." });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", askedFrom: "1.2", text: "Een antwoord." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", askedFrom: "1.2", text: "Nog een antwoord." });
+    await repository.addTurn({ caseId: "conv-5", userId: "user-a", role: "assistant", stepId: "stap1", text: "Een antwoord zonder deelstap." });
+    assert.deepEqual(await newSubsteps("conv-5"), ["", "1.2"]);
+    await assert.rejects(repository.markSeen({ caseId: "conv-5", userId: "user-b" }), (err) => err.status === 404);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a" });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
+
+    // A report is new until the user has its substep on the screen: looking at the case, or at another
+    // substep, leaves it new, and a newer report of a substep makes it new again.
+    const newReports = async () => Object.entries((await repository.getState({ caseId: "conv-5", userId: "user-a" })).reports).filter(([, r]) => r.new).map(([id]) => id).sort();
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "1.3", text: "Rapport 1.3." });
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "3.1", text: "Rapport 3.1." });
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a" });
+    assert.deepEqual(await newSubsteps("conv-5"), ["1.3", "3.1"]);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "1.3" });
+    assert.deepEqual(await newSubsteps("conv-5"), ["3.1"]);
+    assert.deepEqual(await newReports(), ["3.1"]);
+    await repository.addReport({ caseId: "conv-5", userId: "user-a", substepId: "1.3", text: "Rapport 1.3, opnieuw." });
+    assert.deepEqual(await newReports(), ["1.3", "3.1"]);
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "1.3" });
+    await repository.markSeen({ caseId: "conv-5", userId: "user-a", substepId: "3.1" });
+    assert.deepEqual(await newSubsteps("conv-5"), []);
 
     // A new case records the template version that is live; without one it records none.
     assert.equal(first.template_version_id, null);

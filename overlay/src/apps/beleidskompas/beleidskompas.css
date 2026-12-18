@@ -453,6 +453,30 @@
   background: #ffcc00;
 }
 
+/* The block of a substep that is being worked on moves in light blue, and
+   stays light blue until the user has seen its answer. It stays still for
+   someone who asked the system for less motion. */
+.gc-bk-case .gc-bk-case-block.is-busy,
+.gc-bk-case .gc-bk-case-block.is-new {
+  background: #7dd3fc;
+}
+
+.gc-bk-case .gc-bk-case-block.is-busy {
+  animation: gc-bk-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes gc-bk-busy {
+  from {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-bk-case .gc-bk-case-block.is-busy {
+    animation: none;
+  }
+}
+
 /* The block under the pointer grows. */
 .gc-bk-case-block:hover,
 .gc-bk-case-block:focus-visible {
@@ -490,7 +514,7 @@
   color: #9ca3af;
 }
 
-.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy, .is-new) {
   background: #1f2937;
 }
 
@@ -1523,6 +1547,18 @@
   color: #15803d;
 }
 
+/* A substep with a report that is not at Uitstekend yet. */
+.gc-bk-step-link.is-substep.is-ongoing {
+  color: #b45309;
+}
+
+/* A substep with a report the user did not open yet or has to work out again, and the step it is in. */
+.gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.gc-bk-step-link.is-substep.is-new,
+.gc-bk-step-link.is-substep.is-behind {
+  color: #0284c7;
+}
+
 .gc-bk-startup-error {
   margin: 24px;
   color: #b91c1c;
@@ -2293,6 +2329,16 @@
 
 .dark .gc-bk-step-link.is-substep.is-done {
   color: #4ade80;
+}
+
+.dark .gc-bk-step-link.is-substep.is-ongoing {
+  color: #fbbf24;
+}
+
+.dark .gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.dark .gc-bk-step-link.is-substep.is-new,
+.dark .gc-bk-step-link.is-substep.is-behind {
+  color: #7dd3fc;
 }
 
 .dark .gc-bk-citation-btn,
