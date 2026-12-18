@@ -68,7 +68,7 @@
   "use strict";
   const $ = id => document.getElementById(id);
   const API = "api/admin/error-references";
-  const PARTS = { chat: "Chat", vertaler: "Vertaler", versimpelaar: "Versimpelaar", anonimiseren: "Anonimiseren", transcriptie: "Transcriptie", beleidskompas: "Beleidskompas", start: "Startscherm", beheer: "Beheerpaneel", overig: "Overig" };
+  const PARTS = { chat: "Chat", vertaler: "Vertaler", versimpelaar: "Versimpelaar", anonimiseren: "Anonimiseren", "alt-teksten": "Alt-teksten", transcriptie: "Transcriptie", beleidskompas: "Beleidskompas", start: "Startscherm", beheer: "Beheerpaneel", overig: "Overig" };
   const SOURCES = { server: "Fout in GovChat Admin", taak: "Taak op de achtergrond mislukt", browser: "Fout getoond in de chat" };
   const ORIGIN = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
   const fmt = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "medium" });

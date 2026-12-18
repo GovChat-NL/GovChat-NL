@@ -1,3 +1,14 @@
+# Nieuwe app Alt-teksten (december 2026)
+
+Er is een app **Alt-teksten** bij gekomen. Medewerkers krijgen daarin per
+afbeelding een voorstel voor een alt-tekst, ook voor de afbeeldingen in een
+Word-document of PDF, en zetten de goedgekeurde teksten terug in het document.
+De app staat uit. Er is niets om te doen: je zet hem aan in GovChat Admin →
+Alt-teksten of met `ALT_TEKSTEN_ENABLED=true`, met een model in LiteLLM dat
+afbeeldingen kan lezen (`ALT_TEKSTEN_MODEL`). De proxy krijgt de nieuwe pagina
+`/alt-teksten/` via de bestaande migratie `20261218-proxyconfig-vernieuwen`.
+Zie [docs/alt-teksten.md](docs/alt-teksten.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude

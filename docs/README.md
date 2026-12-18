@@ -93,6 +93,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Vertaler](vertaler.md) | Gebruik, controles, privacy en instellingen |
 | [Transcriptie](transcriptie.md) | Functies, architectuur, limieten en instellingen |
 | [Anonimiseren](anonimiseren.md) | Documenten lakken voor Woo-openbaarmaking |
+| [Alt-teksten](alt-teksten.md) | Alt-teksten bij afbeeldingen, ook in Word en PDF: gebruik, privacy en instellingen |
 | [Versimpelaar via MCP](versimpelaar-mcp.md) | De Versimpelaar gebruiken vanuit andere agents en chats |
 | [Verder in een andere app](verder-in-apps.md) | Een resultaat meenemen naar de chat of een andere app |
 

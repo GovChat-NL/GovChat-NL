@@ -14,6 +14,7 @@ const APP_ICONS = {
   transcriptie: { emoji: ["🎙", "🎤"], svg: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V20.5"/>' },
   vertaler: { emoji: ["🌐"], svg: '<path d="M4 6h8M8 4v2M6 6c.4 3.3 2.6 5.8 5.5 6.8M10 6c-.5 3.3-2.6 5.8-5.5 6.8"/><path d="m12.5 20 3.8-8.5L20 20M13.8 17.2h5"/>' },
   anonimiseren: { emoji: ["⬛"], svg: '<path d="M5 6.5h14M5 17.5h8"/><rect x="5" y="10" width="14" height="4" rx="1" fill="currentColor"/>' },
+  "alt-teksten": { emoji: ["🏷"], svg: '<rect x="3.5" y="3.5" width="13" height="10" rx="2"/><circle cx="8" cy="7.5" r="1.4"/><path d="m16.5 11-3.5-3.5-7 6"/><path d="M3.5 17h17M3.5 20.5h11"/>' },
   "afbeelding-generator": { emoji: ["🖼"], svg: '<rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="m20.5 15.5-4.5-4.5-8.5 8.5"/>' },
   actielijst: { emoji: ["☑"], svg: '<path d="m4.5 7.5 1.8 1.8L9.5 6M4.5 15.5l1.8 1.8 3.2-3.3M12.5 8h7M12.5 16h7"/>' },
 };

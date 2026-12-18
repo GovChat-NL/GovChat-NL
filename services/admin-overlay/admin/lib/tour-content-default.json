@@ -171,6 +171,11 @@
         "text": "Met de app Anonimiseren lak je persoonsgegevens in documenten voordat ze openbaar worden. Je beoordeelt zelf elk voorstel. De app staat onder Apps.",
         "prompt": ""
       },
+      "alt-teksten": {
+        "title": "Alt-teksten bij afbeeldingen",
+        "text": "Met de app Alt-teksten laat je een voorstel maken voor de alternatieve tekst van afbeeldingen, ook in Word en PDF. Je beoordeelt zelf elk voorstel. De app staat onder Apps.",
+        "prompt": ""
+      },
       "vertaler": {
         "title": "Teksten en documenten vertalen",
         "text": "Met de app Vertaler vertaal je een tekst of een document naar een andere taal. De app staat onder Apps.",
@@ -258,6 +263,22 @@
     "anonimiseren-eerder": {
       "title": "Je documenten",
       "text": "Documenten waar je mee bezig bent, staan hier. Je kunt later verder gaan."
+    },
+    "alt-teksten-plek": {
+      "title": "Waar komt de afbeelding?",
+      "text": "Kies waar de afbeeldingen komen te staan, zoals een webpagina of een nieuwsbericht. Dan past het voorstel bij die plek."
+    },
+    "alt-teksten-bestand": {
+      "title": "Afbeeldingen of document",
+      "text": "Kies of sleep losse afbeeldingen, een Word-document of een PDF. Upload geen afbeeldingen met herkenbare personen of vertrouwelijke inhoud als je organisatie dat niet toestaat."
+    },
+    "alt-teksten-werkwijze": {
+      "title": "Jij beoordeelt",
+      "text": "De app doet per afbeelding een voorstel. Jij past het aan en keurt het goed; pas dan komt de tekst in je document."
+    },
+    "alt-teksten-eerder": {
+      "title": "Je uploads",
+      "text": "Uploads waar je mee bezig bent, staan hier. Je kunt later verder gaan."
     },
     "transcriptie-bron": {
       "title": "Wat neem je op?",
