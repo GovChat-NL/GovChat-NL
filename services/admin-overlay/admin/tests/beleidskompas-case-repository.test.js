@@ -48,6 +48,16 @@ test("a case id taken by another user cannot be written to, and reads as unknown
   assert.ok(db.calls.every((c) => !c.sql.includes("FROM cases WHERE id") || c.params[1] === "user-b"));
 });
 
+test("deleteCase deletes an owned case and refuses one of another user", async () => {
+  const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE) });
+  const repository = createCaseRepository(db.query);
+  await repository.deleteCase({ caseId: "conv-1", userId: "user-a" });
+  assert.deepEqual(db.calls.at(-1), { sql: "DELETE FROM cases WHERE id = $1", params: ["conv-1"] });
+  const before = db.calls.length;
+  await assert.rejects(repository.deleteCase({ caseId: "conv-1", userId: "user-b" }), (err) => err.status === 404);
+  assert.ok(db.calls.slice(before).every((c) => !c.sql.startsWith("DELETE")));
+});
+
 test("setCaseText adds a version, but not when the text equals the newest version", async () => {
   const db = fakeDatabase({
     "FROM cases WHERE id": ownedBy(CASE),
@@ -98,10 +108,10 @@ test("an insert that collides on the version number is tried once more", async (
 test("addTurn numbers the turns, creates the case when needed, and only accepts user and assistant", async () => {
   const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE), "INSERT INTO conversation_turns": [{ seq: 4 }] });
   const repository = createCaseRepository(db.query);
-  assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.3", newInformation: ["1.1"], text: "Antwoord." }), { seq: 4 });
+  assert.deepEqual(await repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "assistant", stepId: "stap3", askedFrom: "1.3", newInformation: ["1.1"], kind: "instrumenten", data: { instruments: [] }, text: "Antwoord." }), { seq: 4 });
   assert.match(db.calls[0].sql, /INSERT INTO cases .* ON CONFLICT \(id\) DO NOTHING/);
   const insert = db.calls.find((c) => c.sql.startsWith("INSERT INTO conversation_turns"));
-  assert.deepEqual(insert.params, ["conv-1", "assistant", "stap3", "1.3", "Antwoord.", ["1.1"]]);
+  assert.deepEqual(insert.params, ["conv-1", "assistant", "stap3", "1.3", "Antwoord.", ["1.1"], "instrumenten", '{"instruments":[]}']);
   await assert.rejects(repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "system", text: "x" }), (err) => err.status === 400);
 });
 

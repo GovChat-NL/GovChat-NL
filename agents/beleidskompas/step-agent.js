@@ -242,4 +242,70 @@ function buildResult({ assignment, reply, saved }) {
   };
 }
 
-module.exports = { CITING_INSTRUCTION, asksForReport, buildSystemPrompt, buildUserPrompt, readStepTemplate, buildAssignment, unwrapCodeBlock, processReply, buildResult };
+// --- 4. What a tool returned, for the chat ---
+
+/** The object a tool returned, from the form in which n8n keeps it, or null
+ *  when the tool returned no object. Depending on its version, n8n keeps
+ *  the object itself, the object as text, or either of those in a list or
+ *  as a block of text: `{ type: "text", text }`. */
+function readToolOutput(kept) {
+  if (typeof kept === 'string') {
+    try {
+      return readToolOutput(JSON.parse(kept));
+    } catch {
+      return null;
+    }
+  }
+  if (Array.isArray(kept)) return kept.map(readToolOutput).find(Boolean) || null;
+  if (!kept || typeof kept !== 'object') return null;
+  if (kept.type === 'text' && typeof kept.text === 'string') return readToolOutput(kept.text);
+  return kept;
+}
+
+/** The turn that shows in the chat what `tool` returned the last time the
+ *  agent called it. `found` is false when the agent did not call the tool,
+ *  or the tool returned an error.
+ *
+ *  - `tool` is `{ name, shownInChatAs, outputAsText }` from the file of the
+ *    tool.
+ *  - `kind` is the kind of the turn, by which the page knows how to draw it.
+ *  - `data` is what the tool returned. The page draws the turn from `data`.
+ *  - `text` is what the agents read of the turn in the conversation. A tool
+ *    with `outputAsText` says in the text what it returned. */
+function buildToolOutputForChat({ assignment, agent, tool }) {
+  // n8n names a tool after its node, with "_" in place of every space.
+  const nameInN8n = (name) => String(name || '').replace(/\s+/g, '_');
+  const steps = agent && Array.isArray(agent.intermediateSteps) ? agent.intermediateSteps : [];
+  const calls = steps.filter((step) => step && step.action && nameInN8n(step.action.tool) === nameInN8n(tool.name));
+
+  const lastCall = calls[calls.length - 1];
+  const output = lastCall ? readToolOutput(lastCall.observation) : null;
+  if (!output || output.error) return { found: false };
+
+  const title = `Uitkomst van "${tool.name}". De gebruiker ziet deze uitkomst in de chat.`;
+
+  return {
+    found: true,
+    case_id: assignment.case_id,
+    user_id: assignment.user_id,
+    step_id: assignment.step_id,
+    asked_from: assignment.substep_id || null,
+    kind: tool.shownInChatAs,
+    text: tool.outputAsText ? `${title}\n${tool.outputAsText(output)}` : title,
+    data: output,
+  };
+}
+
+module.exports = {
+  CITING_INSTRUCTION,
+  asksForReport,
+  buildSystemPrompt,
+  buildUserPrompt,
+  readStepTemplate,
+  buildAssignment,
+  unwrapCodeBlock,
+  processReply,
+  buildResult,
+  readToolOutput,
+  buildToolOutputForChat,
+};

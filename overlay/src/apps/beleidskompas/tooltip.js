@@ -1,6 +1,8 @@
 // The one tooltip of the page: a card that shows at an element while the
 // pointer or the keyboard focus is on it. An element says what its tooltip
 // is in `data-tip`; a panel that makes the content itself calls showTip.
+// A wide element can mark a part of itself with `data-tip-at`: the card
+// then stands at that part, wherever on the element the pointer is.
 
 import { escapeHTML } from "../../shared/html.js";
 
@@ -36,7 +38,7 @@ export function hideTip() {
 export function setupTooltips() {
   const show = (e) => {
     const el = e.target.closest("[data-tip]");
-    if (el && el.dataset.tip) showTip(el, escapeHTML(el.dataset.tip));
+    if (el && el.dataset.tip) showTip(el.querySelector("[data-tip-at]") || el, escapeHTML(el.dataset.tip));
   };
   for (const event of ["mouseover", "focusin"]) document.addEventListener(event, show);
   for (const event of ["mouseout", "focusout"]) document.addEventListener(event, hideTip);

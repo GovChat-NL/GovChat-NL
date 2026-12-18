@@ -82,6 +82,10 @@ export const stepDocumentIds = (step) =>
 // All feedback, of both kinds, as one Excel file.
 export const feedbackExportUrl = "/api/beleidskompas-feedback-export";
 
+// A version that ticks a deleted document. It cannot go live, so it is never the live one.
+export const ticksDeletedDocument = (version, documents) =>
+  (version.snapshot.steps || []).some((s) => documents.some((d) => !d.available && stepDocumentIds(s).has(d.id)));
+
 export const listGeneralFeedback = async () => (await request("GET", "/api/beleidskompas-general-feedback")).items || [];
 
 // The template follows from version_id; items without a known version show as "Onbekend template".

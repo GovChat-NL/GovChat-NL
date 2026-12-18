@@ -352,6 +352,8 @@ export function readCaseState(state) {
     role: t.role,
     text: String(t.text || ""),
     agent: t.role === "assistant" ? t.step_id || null : null,
+    kind: t.kind || null,
+    data: t.data || null,
     substepId: t.asked_from || "",
     ts: t.created_at,
   }));
@@ -390,6 +392,12 @@ export async function listBeleidskompasCases() {
     versionId: String(c.template_version_id ?? ""),
     reports: c.reports || {},
   }));
+}
+
+/** Deletes a case with everything under it. */
+export async function deleteCase(caseId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}`, { method: "DELETE" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 }
 
 /** Stars a case, or takes its star away. */

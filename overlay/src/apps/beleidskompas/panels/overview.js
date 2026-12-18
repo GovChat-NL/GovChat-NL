@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -17,6 +17,8 @@ import { openStepInfo } from "../popups.js";
 const OPEN_WITHOUT_STAR = 5;
 
 const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
+
+const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
  *  `resumeConversation` opens a case in the workspace. */
@@ -67,7 +69,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   }
 
   /** One case as a row: on the left its name and when it was last worked
-   *  on, then its star in a column of its own, then its progress. `open` says whether
+   *  on, then its star and its delete button, then its progress. `open` says whether
    *  the progress shows. */
   function caseHTML(c, open) {
     return `
@@ -77,38 +79,45 @@ export function setupOverview(store, { versionId, resumeConversation }) {
           <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
         </div>
         <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
+        <button type="button" class="gc-bk-case-delete" data-delete aria-label="Casus verwijderen" data-tip="Casus verwijderen">${DELETE_ICON}</button>
         ${open ? `<div class="gc-bk-case-steps">${blocksHTML(c)}</div>` : ""}
       </div>`;
   }
 
-  async function renderCases() {
+  // The cases as last fetched from the server.
+  let cases = [];
+
+  function drawCases() {
+    // The starred cases and the first few of the others are open when there is progress to show, and so is
+    // a case in which a request is running or that has something new; the user opens any other case with a click.
+    const starred = cases.filter((c) => c.starred);
+    const others = cases.filter((c) => !c.starred);
+    const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId) || c.newSubsteps.length > 0;
+    favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
+    casesEl.innerHTML = cases.length
+      ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
+      : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
+  }
+
+  async function loadCases() {
     clearTimeout(runningTimer);
     try {
-      const [cases, nowRunning] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
-      running = nowRunning;
+      [cases, running] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
       // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
       if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
-      // The starred cases and the first few of the others are open when there is progress to show, and so is
-      // a case in which a request is running or that has something new; the user opens any other case with a click.
-      const starred = cases.filter((c) => c.starred);
-      const others = cases.filter((c) => !c.starred);
-      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId) || c.newSubsteps.length > 0;
-      favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
-      casesEl.innerHTML = cases.length
-        ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
-        : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
+      drawCases();
     } catch (err) {
       favoritesEl.innerHTML = "";
       casesEl.innerHTML = '<p class="gc-bk-cases-note">Kon casuslijst niet laden.</p>';
     }
   }
 
-  /** Looks whether the running requests changed, and draws the list again only when they did:
+  /** Looks whether the running requests changed, and loads the list again only when they did:
    *  a list that is drawn again loses the pointer's tooltip and the keyboard's place. */
   async function watchRunning() {
     if (state.view !== "overview") return;
     const now = await runningSubsteps().catch(() => running);
-    if (now.size !== running.size || [...now].some(([caseId, substepId]) => running.get(caseId) !== substepId)) return renderCases();
+    if (now.size !== running.size || [...now].some(([caseId, substepId]) => running.get(caseId) !== substepId)) return loadCases();
     runningTimer = setTimeout(watchRunning, 4000);
   }
 
@@ -118,7 +127,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     workspaceEl.hidden = isOverview;
     viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
-    if (isOverview) renderCases();
+    if (isOverview) loadCases();
   });
 
   viewToggleBtn.addEventListener("click", () => store.setView(state.view === "overview" ? "workspace" : "overview"));
@@ -135,12 +144,21 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     try {
       const star = e.target.closest("[data-star]");
       const block = e.target.closest("[data-substep-id]");
-      if (star) {
-        await starCase(conversationId, star.dataset.star === "true");
-        await renderCases();
+      if (e.target.closest("[data-delete]")) {
+        if (!confirm("Casus verwijderen? Dit kan niet ongedaan worden gemaakt.")) return;
+        await deleteCase(conversationId);
+        cases = cases.filter((c) => c.conversationId !== conversationId);
+        opened.delete(conversationId);
+        if (conversationId === state.conversationId) store.startNewSession();
+        drawCases();
+      } else if (star) {
+        const starred = star.dataset.star === "true";
+        await starCase(conversationId, starred);
+        cases.find((c) => c.conversationId === conversationId).starred = starred;
+        drawCases();
       } else if (!row.classList.contains("is-open")) {
         opened.add(conversationId);
-        await renderCases();
+        drawCases();
       } else {
         if (conversationId !== state.conversationId) await resumeConversation(conversationId);
         if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));

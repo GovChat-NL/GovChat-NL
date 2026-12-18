@@ -83,7 +83,7 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  return { content: h("div", { class: "stack" }, notice, rules, prompts, list) };
+  return { notice, content: h("div", { class: "stack" }, rules, prompts, list) };
 }
 
 const LABELS = {

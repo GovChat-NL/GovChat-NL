@@ -201,7 +201,7 @@ function docPreview(doc, { store, reloadDocs }) {
       { class: "kv kv-inline" },
       h("dt", {}, "Type"), h("dd", {}, doc.mime_type),
       h("dt", {}, "Grootte"), h("dd", {}, formatBytes(doc.size_bytes)),
-      h("dt", {}, "Geüpload"), h("dd", {}, formatDate(doc.uploaded_at)),
+      h("dt", {}, "Laatst geüpload"), h("dd", {}, formatDate(doc.uploaded_at)),
       h("dt", {}, "Gebruikt in"), h("dd", {}, usedIn.length ? usedIn.map((s) => s.title).join(", ") : "geen stappen"),
       h("dt", {}, "Status"), h("dd", {}, statusBadge(doc)),
     ),

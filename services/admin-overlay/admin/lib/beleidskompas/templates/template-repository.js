@@ -35,8 +35,12 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   /** Stores a template with its first version and returns the id of the
    *  template. `db` is a client inside a transaction. */
   async function insertTemplate(db, name, flow) {
-    const title = String(name || "").trim();
-    if (!title) throw new HttpError(400, "Naam van het template is verplicht");
+    const base = String(name || "").trim();
+    if (!base) throw new HttpError(400, "Naam van het template is verplicht");
+    // A name that is taken gets the first free number, so the picker can tell the templates apart.
+    const taken = new Set((await db.query("SELECT name FROM templates")).rows.map((r) => r.name));
+    let title = base;
+    for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
     await insertVersion(db, rows[0].id, flow, "Eerste versie");
     return String(rows[0].id);
@@ -106,6 +110,10 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
       const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
       if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
+      if (!rows[0].snapshot.steps?.length) throw new HttpError(409, "Deze versie heeft geen stappen en kan niet live gaan");
+      if (rows[0].snapshot.steps.some((step) => !step.substeps?.length)) throw new HttpError(409, "Deze versie heeft een stap zonder deelstappen en kan niet live gaan");
+      // The step agent works from a substep's instructions; save already fills an empty title.
+      if (rows[0].snapshot.steps.some((step) => step.substeps.some((sub) => !String(sub.prompt || "").trim()))) throw new HttpError(409, "Er zijn deelstappen zonder instructies; deze versie kan niet live gaan");
       const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
       if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);

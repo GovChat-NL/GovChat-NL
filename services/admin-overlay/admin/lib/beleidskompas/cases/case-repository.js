@@ -105,20 +105,31 @@ function createCaseRepository(query) {
    *  (role "user") or what a step answered (role "assistant", with the step
    *  in `stepId`). `askedFrom` is the substep the user was in.
    *  `newInformation` are the substeps the user gave new information about
-   *  in this turn. Creates the
+   *  in this turn. `kind` says what kind of turn it is, for a turn the page
+   *  draws in a way of its own, and `data` is what such a turn holds besides
+   *  its text, as an object. Creates the
    *  case when needed: a conversation in LibreChat's own chat starts with a
    *  question, not with a case text. */
-  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, text }) {
+  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, kind, data, text }) {
     const content = requireText(text, "turn text");
     const who = requireText(role, "role");
     if (who !== "user" && who !== "assistant") throw new HttpError(400, 'role must be "user" or "assistant"');
     const { id } = await ensureCase({ id: caseId, userId });
     const { rows } = await withOneRetry(() =>
       query(
-        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information)
-         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6 FROM conversation_turns WHERE case_id = $1
+        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information, kind, data)
+         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6, $7, $8::jsonb FROM conversation_turns WHERE case_id = $1
          RETURNING seq`,
-        [id, who, String(stepId || "").trim() || null, String(askedFrom || "").trim() || null, content, Array.isArray(newInformation) ? newInformation.map(String) : []],
+        [
+          id,
+          who,
+          String(stepId || "").trim() || null,
+          String(askedFrom || "").trim() || null,
+          content,
+          Array.isArray(newInformation) ? newInformation.map(String) : [],
+          String(kind || "").trim() || null,
+          data && typeof data === "object" ? JSON.stringify(data) : null,
+        ],
       ),
     );
     await touch(id);
@@ -144,6 +155,12 @@ function createCaseRepository(query) {
     if (substepId) await query("INSERT INTO substeps_seen (case_id, substep_id) VALUES ($1, $2) ON CONFLICT (case_id, substep_id) DO UPDATE SET seen_at = now()", [id, String(substepId)]);
   }
 
+  /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
+  async function deleteCase({ caseId, userId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("DELETE FROM cases WHERE id = $1", [id]);
+  }
+
   /** The state of a case: the case row, the newest case text, the newest
    *  report per substep and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
@@ -159,7 +176,7 @@ function createCaseRepository(query) {
         [row.id],
       ),
       query(
-        `SELECT seq, role, step_id, asked_from, text, created_at FROM (
+        `SELECT seq, role, step_id, asked_from, text, kind, data, created_at FROM (
            SELECT * FROM conversation_turns WHERE case_id = $1 ORDER BY seq DESC LIMIT $2
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
@@ -188,7 +205,7 @@ function createCaseRepository(query) {
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
       documents: documents.rows,
-      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
+      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, kind: t.kind || null, data: t.data || null, created_at: t.created_at })),
     };
   }
 
@@ -218,7 +235,7 @@ function createCaseRepository(query) {
     return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, getState, listCases };
 }
 
 module.exports = { createCaseRepository };
