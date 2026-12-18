@@ -1,0 +1,43 @@
+{
+  "id": "ruimtelijke-plannen-tool",
+  "beschrijving": "De tool voor ruimtelijke plannen wordt in de keten uitgevoerd. De teststack heeft geen sleutel, dus de tool meldt dat netjes en de melding komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Welk bestemmingsplan geldt op RD-coördinaat 155000, 463000?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_ruimtelijke_plannen_tool",
+                "arguments": {
+                  "request": "{\"action\": \"locatie\", \"x\": 155000, \"y\": 463000}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "De koppeling meldt: {{tool.error.message}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_ruimtelijke_plannen_tool"
+        ],
+        "forbid": [
+          "govchat_omgevingsloket_tool"
+        ],
+        "answer_contains": [
+          "API-sleutel"
+        ],
+        "stub": {
+          "tool_result_pattern": "API-sleutel voor de Ruimtelijke Plannen API"
+        },
+        "model": {
+          "answer_pattern": "sleutel|niet beschikbaar|bestemmingsplan"
+        }
+      }
+    }
+  ]
+}

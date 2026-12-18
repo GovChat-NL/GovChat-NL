@@ -1,0 +1,43 @@
+{
+  "id": "kvk-tool",
+  "beschrijving": "De KVK-tool haalt live de rechtsvorm van een beursgenoteerde onderneming uit de open dataset van de KVK en het resultaat komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Wat is de rechtsvorm van KVK-nummer 17001910?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_kvk_tool",
+                "arguments": {
+                  "request": "{\"action\": \"bedrijf\", \"kvk_nummer\": \"17001910\"}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "De rechtsvorm is {{tool.bedrijf.rechtsvorm}}."
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_kvk_tool"
+        ],
+        "forbid": [
+          "govchat_cbs_statline_tool"
+        ],
+        "answer_contains": [
+          "naamloze vennootschap"
+        ],
+        "stub": {
+          "tool_result_pattern": "naamloze vennootschap \\(NV\\)"
+        },
+        "model": {
+          "answer_pattern": "naamloze vennootschap|NV"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "id": "ted-tool",
+  "beschrijving": "De TED-tool zoekt live Europese aanbestedingen en de link naar de aankondiging komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Welke Nederlandse overheden hebben de afgelopen twee jaar laadpalen aanbesteed?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_ted_tool",
+                "arguments": {
+                  "request": "{\"action\": \"zoeken\", \"zoekterm\": \"laadpalen\", \"land\": \"NLD\", \"limiet\": 3}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Een voorbeeld: {{tool.aanbestedingen.url}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_ted_tool"
+        ],
+        "forbid": [
+          "govchat_bekendmakingen_tool"
+        ],
+        "answer_contains": [
+          "https://ted.europa.eu/"
+        ],
+        "stub": {
+          "tool_result_pattern": "ted\\.europa\\.eu/[a-z]{2}/notice/"
+        },
+        "model": {
+          "answer_pattern": "ted\\.europa\\.eu"
+        }
+      }
+    }
+  ]
+}

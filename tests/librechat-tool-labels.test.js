@@ -28,6 +28,13 @@ test('tools met een JSON-string als request krijgen een zin op basis van de acti
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"zoeken","organisatie":"Voorbeeldstad"}' }, 'running'), 'Officiële bekendmakingen doorzoeken');
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"tellen"}' }, 'done'), 'Officiële bekendmakingen geteld');
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', { request: '{"action":"lezen","id":"gmb-2026-1"}' }, 'done'), 'Officiële bekendmaking gelezen');
+  assert.equal(describeToolCall('govchat_rechtspraak_tool', { request: '{"action":"zoeken","zoekterm":"Woo"}' }, 'running'), 'Uitspraken zoeken bij de Rechtspraak');
+  assert.equal(describeToolCall('govchat_rechtspraak_tool', { request: '{"action":"uitspraak","ecli":"ECLI:NL:RVS:2026:1"}' }, 'done'), 'Uitspraak gelezen bij de Rechtspraak');
+  assert.equal(describeToolCall('govchat_kvk_tool', { request: '{"action":"bedrijf","kvk_nummer":"12345678"}' }, 'done'), 'Bedrijf opgezocht in het Handelsregister');
+  assert.equal(describeToolCall('govchat_ruimtelijke_plannen_tool', { request: '{"action":"locatie"}' }, 'running'), 'Bestemmingsplan opzoeken');
+  assert.equal(describeToolCall('govchat_knmi_tool', { request: '{"action":"metingen"}' }, 'done'), 'Weergegevens opgehaald bij het KNMI');
+  assert.equal(describeToolCall('govchat_erfgoed_tool', {}, 'done'), 'Monumenten opgezocht');
+  assert.equal(describeToolCall('govchat_ted_tool', { request: '{"action":"zoeken","zoekterm":"laadpalen"}' }, 'running'), 'Zoeken in Europese aanbestedingen naar “laadpalen”');
   assert.equal(describeToolCall('govchat_bekendmakingen_tool', {}, 'done'), 'Officiële bekendmakingen doorzocht');
 });
 
