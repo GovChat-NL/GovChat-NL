@@ -12951,7 +12951,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tour-content.js",
-      "sha256": "ef9626582638878f1e49b9cd1f6ff03237d9e21c6ecfedc3e19276f3308628f9",
+      "sha256": "cf91947f8bf553a0b6d7d02e2609b8bc8271e157ccc81acdd7264f66ece20cc6",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
