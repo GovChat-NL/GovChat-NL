@@ -194,8 +194,14 @@
   flex-direction: column;
   flex: 1;
   min-height: 0;
-  padding: 14px 24px 0;
+  margin: 12px;
+  padding: 12px 16px 0;
   background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  /* The same tinted surround as the workspace grid: a wide shadow, cut off at the margin. */
+  box-shadow: 0 0 0 99px #f3f7fb;
+  clip-path: inset(-12px);
 }
 
 /* A case is 8px wider than its text on both sides, for its highlight. */
@@ -486,6 +492,8 @@
 
 .dark .gc-bk-overview {
   background: #0b1220;
+  border-color: #374151;
+  box-shadow: none;
 }
 
 .dark #gc-bk-favorites {
