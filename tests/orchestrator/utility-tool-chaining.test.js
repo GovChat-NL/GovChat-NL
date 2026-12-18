@@ -67,7 +67,8 @@ test("ketenregel staat één keer in beide systeemprompts en noemt het aantal to
     const prompt = (maxSteps) => evaluate(expression, { orchestratorPrompt: "Organisatieprompt.", orchestratorMaxSteps: maxSteps,
       body: { streamId: "11111111-1111-4111-8111-111111111111" }, mcp_capabilities: [] });
     const standard = prompt(undefined);
-    assert.match(standard, /\[TOOLS COMBINEREN\] Heeft een vraag meerdere stappen nodig/);
+    assert.match(standard, /\[TOOLS COMBINEREN\] Gebruik een tool alleen als/, "toolkeuzeregel staat vooraan in de regel");
+    assert.match(standard, /Heeft een vraag meerdere stappen nodig/);
     assert.match(standard, /hooguit 11 toolrondes/, "standaard 12 stappen = 11 toolrondes plus het antwoord");
     assert.match(prompt(5), /hooguit 4 toolrondes/);
     assert.ok(standard.endsWith(marker), "stream-marker blijft het einde van de prompt");

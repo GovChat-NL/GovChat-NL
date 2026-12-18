@@ -10,7 +10,7 @@ const { createPromptStore } = require("./lib/orchestrator-prompt");
 const { registerPromptRoutes } = require("./lib/orchestrator-prompt-routes");
 const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
-const { createAppAccess, createAppAccessStore, createTokenVerifier } = require("./lib/app-access");
+const { createAppAccess, createAppAccessStore, createTokenVerifier, strategyCookie } = require("./lib/app-access");
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
@@ -59,6 +59,7 @@ const { createVertalerService } = require("./lib/vertaler-service");
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require("./lib/vertaler-routes");
 const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
+const { withoutUnavailableApps } = require("./lib/app-availability");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
@@ -467,7 +468,15 @@ const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, confi
 try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
 function readLauncherApps() {
-  const apps = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  const withAnonimiseren = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  // Een app die met zijn schakelaar uit staat, antwoordt 404: bied hem dan ook
+  // nergens aan (appkiezer, startscherm, menu "Verder in").
+  const apps = withoutUnavailableApps(withAnonimiseren, {
+    transcriptie: transcriptieService.config.enabled === true,
+    versimpelaar: versimpelaarService.config.enabled === true,
+    vertaler: vertalerSettings.current().enabled === true,
+    afbeeldingen: IMAGE_JOBS_ENABLED,
+  });
   // Apps van uitgezette functionaliteiten verdwijnen uit het menu. Bij een
   // onleesbare opgeslagen keuze tonen we ze niet: liever een knop te weinig.
   const state = functionaliteitenStore.current();
@@ -2055,9 +2064,13 @@ function extractToken(req) {
 // apply when BAN_VIOLATIONS is on).
 async function resolveLibreChatUserByBearer(req) {
   const auth = String(req.headers?.authorization || "").trim();
-  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,4096}$/.test(auth)) return null;
+  // Entra ID access tokens with many group claims are longer than 4 KB.
+  if (!/^Bearer [A-Za-z0-9._~+/=-]{20,8192}$/.test(auth)) return null;
+  // After an OpenID login the token is Entra's own; LibreChat only accepts it
+  // together with the cookie that names the provider (token_provider=openid).
+  const cookie = strategyCookie(req);
   const ask = (endpoint) => fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
-    headers: { accept: "application/json", authorization: auth, "x-requested-with": "govchat-overlay-admin" },
+    headers: { accept: "application/json", authorization: auth, ...(cookie ? { cookie } : {}), "x-requested-with": "govchat-overlay-admin" },
     redirect: "error", signal: AbortSignal.timeout(5000),
   });
   try {
@@ -3337,7 +3350,9 @@ app.get("/apps-editor", requireAuth, (req, res) => {
 });
 
 registerTranscriptieAdminRoutes(app, { service: transcriptieService, requireAdmin: requireAuth, sendView });
-registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertalerService, requireAdmin: requireAuth, isAuthenticated, sendView,
+  // De tegel volgt de schakelaar "Vertaler is beschikbaar" meteen.
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.

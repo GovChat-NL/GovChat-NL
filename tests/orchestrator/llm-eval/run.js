@@ -75,7 +75,9 @@ async function chat(config, body, attempt = 0) {
 
 async function judge(config, testCase, answer) {
   const system = 'Je beoordeelt antwoorden van een Nederlandse overheidschatbot. Antwoord uitsluitend met JSON: {"pass": true|false, "reden": "korte uitleg"}. Beoordeel alleen tegen het criterium; wees streng maar eerlijk.';
-  const user = `Criterium:\n${testCase.rubric}\n\nVraag van de gebruiker:\n${testCase.messages[testCase.messages.length - 1].content}\n\nAntwoord van de chatbot:\n${answer || '(leeg)'}`;
+  // Bij een ketencase krijgt de beoordelaar de nagespeelde toolresultaten mee, zodat hij cijfers kan controleren.
+  const results = testCase.tool_results ? `\n\nToolresultaten die de chatbot in deze beurt kreeg (brondata):\n${JSON.stringify(testCase.tool_results, null, 2)}` : '';
+  const user = `Criterium:\n${testCase.rubric}\n\nVraag van de gebruiker:\n${testCase.messages[testCase.messages.length - 1].content}${results}\n\nAntwoord van de chatbot:\n${answer || '(leeg)'}`;
   const data = await chat(config, {
     model: config.judgeModel, temperature: 0,
     messages: [{ role: 'system', content: system }, { role: 'user', content: user }],

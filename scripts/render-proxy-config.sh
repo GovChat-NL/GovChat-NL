@@ -82,8 +82,9 @@ EOF
         fail 'GOVCHAT_LIBRECHAT_UPSTREAM and GOVCHAT_ADMIN_UPSTREAM must be host:port'
     done
     export GOVCHAT_PROXY_RESOLVER GOVCHAT_LIBRECHAT_UPSTREAM GOVCHAT_ADMIN_UPSTREAM
+    template=/opt/govchat/nginx/librechat-overlay.conf
     envsubst '${GOVCHAT_SERVER_NAMES} ${GOVCHAT_UI_HEAD} ${GOVCHAT_PROXY_RESOLVER} ${GOVCHAT_LIBRECHAT_UPSTREAM} ${GOVCHAT_ADMIN_UPSTREAM}' \
-      < /opt/govchat/nginx/librechat-overlay.conf > /etc/nginx/conf.d/default.conf
+      < "$template" > /etc/nginx/conf.d/default.conf
     ;;
   management)
     N8N_MANAGEMENT_PATH=${N8N_MANAGEMENT_PATH:-/}
@@ -98,8 +99,15 @@ EOF
     esac
     MANAGEMENT_FORWARDED_PROTO=${MANAGEMENT_FORWARDED_PROTO:-https}
     export N8N_MANAGEMENT_PATH QDRANT_MANAGEMENT_PATH MANAGEMENT_FORWARDED_PROTO
+    template=/opt/govchat/nginx/management-proxy.conf
     envsubst '${N8N_MANAGEMENT_PATH} ${QDRANT_MANAGEMENT_PATH} ${MANAGEMENT_FORWARDED_PROTO}' \
-      < /opt/govchat/nginx/management-proxy.conf > /etc/nginx/conf.d/default.conf
+      < "$template" > /etc/nginx/conf.d/default.conf
     ;;
   *) fail 'unknown proxy configuration' ;;
 esac
+
+# Fingerprint of the template and this script as rendered now. Compose does not
+# recreate the proxy when only a mounted file changes, and nginx renders its
+# configuration only at start; migraties/20261218-proxyconfig-vernieuwen.sh
+# compares this fingerprint with the repository after every update.
+cat "$template" "$0" | sha256sum | cut -d' ' -f1 > /etc/nginx/conf.d/govchat-config.sha256

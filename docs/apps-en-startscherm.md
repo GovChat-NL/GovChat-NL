@@ -6,6 +6,8 @@ Gebruikers openen de apps van GovChat-NL op twee plekken: via het app-menu in de
 
 De standaardlijst staat in [`overlay/defaults/apps.json`](../overlay/defaults/apps.json). Per app staan daar de naam, het icoon, de beschrijving, het adres en de manier van openen. Onder `landing` staan de titel en ondertitel van het startscherm en de apps die daar als tegel verschijnen, in die volgorde. Staat `landing.enabled` op `false` of is de lijst met tegels leeg, dan gaan gebruikers na het inloggen direct naar de chat.
 
+Het startscherm staat standaard aan. Ontbreekt `landing` in de lijst, bijvoorbeeld omdat een oudere standaardmap is gekoppeld of omdat het blok Apps is opgeslagen voordat het startscherm bestond, dan vult de adminservice het bij de start aan: met het startscherm uit de standaardlijst, of anders met de titel `Waarmee kan ik je helpen?` en de Versimpelaar, het Beleidskompas, de Transcriptie en de Vertaler als tegels, voor zover die apps in de lijst staan. De rest van een opgeslagen lijst blijft zoals hij is. Een startscherm dat een beheerder heeft opgeslagen, ook een uitgezet startscherm, verandert niet. Wil je het startscherm niet, zet dan `GOVCHAT_START_ENABLED=false` of zet het uit in het beheerpaneel.
+
 De adminservice (`govchat-overlay-admin`) publiceert de lijst voor de browser. Zonder die service is er geen app-menu en geen startscherm.
 
 ## Aanpassen in GovChat Admin
@@ -53,11 +55,11 @@ Op dezelfde pagina staat het blok **Startscherm**. Daar bepaal je:
 
 Alleen apps die als eigen pagina openen kunnen een tegel zijn. De tekst op een tegel is de naam en de beschrijving van de app. Zonder vraagveld toont het startscherm alleen de tegels, in groot formaat. Kies **Opslaan** om de wijziging door te voeren.
 
-Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, gebruik dan deze variabelen in `.env`. Ze gelden zolang er in het beheerpaneel nog niets is opgeslagen. Daarna wint wat in het beheerpaneel staat.
+Wil je de standaard voor een installatie vastleggen zonder het beheerpaneel, gebruik dan deze variabelen in `.env`. Ze gelden zolang er in het beheerpaneel nog geen startscherm is opgeslagen. Daarna wint wat in het beheerpaneel staat.
 
 | Variabele | Betekenis | Standaard |
 |---|---|---|
-| `GOVCHAT_START_ENABLED` | `true` of `false`: startscherm tonen na het inloggen | leeg (de standaardlijst bepaalt het: aan) |
+| `GOVCHAT_START_ENABLED` | `true` of `false`: startscherm tonen na het inloggen | leeg (aan, ook als de lijst geen `landing` heeft) |
 | `GOVCHAT_START_TITLE` | Titel van het startscherm | leeg (`Waarmee kan ik je helpen?`) |
 | `GOVCHAT_START_SUBTITLE` | Ondertitel | leeg (geen ondertitel) |
 | `GOVCHAT_START_GREETING_ENABLED` | `true` of `false`: begroeting met de voornaam boven de titel | leeg (aan) |

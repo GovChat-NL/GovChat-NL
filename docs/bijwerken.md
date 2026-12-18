@@ -97,6 +97,8 @@ docker compose … up -d --build
 
 Compose bouwt de images die bij de repository horen opnieuw (onder meer GovChat Admin en de bridge) en maakt de containers opnieuw aan waarvan de configuratie is veranderd. Gebruikers merken een korte onderbreking.
 
+Compose kijkt daarbij alleen naar de Compose-configuratie, niet naar de inhoud van gekoppelde bestanden. De proxy leest zijn nginx-configuratie uit zo'n bestand en alleen bij het starten. Daarom maakt de migratie `20261218-proxyconfig-vernieuwen` in stap 6 de proxy opnieuw aan als zijn configuratie in de repository is veranderd. Zonder die stap kan een nieuwe pagina, zoals `/anonimiseren/`, een 404-melding van LibreChat geven.
+
 Gebruik je de images die CI heeft gebouwd, zet dan eerst de digests van de nieuwe versie in `.env` en gebruik `pull` en `up -d --no-build`. Zie [Images uit CI](images-uit-ci.md).
 
 Kijk of alles draait:

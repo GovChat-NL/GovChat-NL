@@ -9,6 +9,7 @@ const cookieParser = require('cookie-parser');
 const { createVertalerSettings } = require('../../services/admin-overlay/admin/lib/vertaler-settings');
 const { createVertalerService } = require('../../services/admin-overlay/admin/lib/vertaler-service');
 const { registerVertalerRoutes, registerVertalerAdminRoutes } = require('../../services/admin-overlay/admin/lib/vertaler-routes');
+const { withoutUnavailableApps } = require('../../services/admin-overlay/admin/lib/app-availability');
 
 async function setup(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vertaler-http-'));
@@ -83,4 +84,29 @@ test('admin routes need the admin session, save overrides that win at once and s
   assert.equal(reset.settings.find(row => row.key === 'enabled').value, true);
   assert.equal((await request('/api/vertaler/config', { headers: user })).retentionDays, 30);
   assert.ok(host);
+});
+
+test('switching the Vertaler off in the admin panel republishes the tiles at once', async (t) => {
+  const shipped = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', 'overlay', 'defaults', 'apps.json'), 'utf8'));
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'app-availability-'));
+  const env = { LITELLM_API_KEY: 'synthetic-key', JWT_SECRET: 'a'.repeat(32) };
+  const settings = createVertalerSettings({ dataDir, env });
+  const service = createVertalerService({ dataDir, settings, env, fetchImpl: async () => Response.json({}) });
+  const published = [];
+  const app = express();
+  // No cookie middleware needed: the test admin session is a plain header.
+  app.use(express.json());
+  const isAuthenticated = (req) => req.get('x-test-admin') === 'yes';
+  registerVertalerAdminRoutes(app, { settings, service, isAuthenticated, requireAdmin: (req, res, next) => next(), sendView: (res, name) => res.send(name),
+    onChange: () => published.push(withoutUnavailableApps(shipped, { vertaler: settings.current().enabled === true }).apps.map((a) => a.id)) });
+  const server = app.listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
+  t.after(() => { service.close(); server.closeAllConnections(); server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  const url = `http://127.0.0.1:${server.address().port}/api/admin/vertaler/settings`;
+  const headers = { 'x-test-admin': 'yes', 'content-type': 'application/json' };
+  let res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ overrides: { enabled: false } }) });
+  assert.equal(res.status, 200);
+  assert.equal(published.at(-1).includes('vertaler'), false);
+  res = await fetch(url, { method: 'DELETE', headers });
+  assert.equal(res.status, 200);
+  assert.equal(published.at(-1).includes('vertaler'), true);
 });

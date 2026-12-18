@@ -173,7 +173,7 @@ Beperkingen: iOS stopt de microfoon bij vergrendelen altijd; dat kan een webapp 
 
 | Variabele | Standaard | |
 |---|---|---|
-| `TRANSCRIPTIE_ENABLED` | `true` | App en API aan of uit; ook de handleidingcapability `transcript` |
+| `TRANSCRIPTIE_ENABLED` | `true` | App en API aan of uit; ook de handleidingcapability `transcript`. Staat hij op `false`, dan verdwijnt de tegel uit het app-menu, het startscherm en het menu "Verder in" |
 | `TRANSCRIPTIE_STT_MODEL` | `gpt-4o-transcribe` | LiteLLM-alias voor spraak naar tekst |
 | `TRANSCRIPTIE_LLM_MODEL` | `govchat-default` | LiteLLM-alias voor uitwerkingen |
 | `TRANSCRIPTIE_STT_CONCURRENCY` | `3` | Gelijktijdige STT-verzoeken per container (1–16) |
