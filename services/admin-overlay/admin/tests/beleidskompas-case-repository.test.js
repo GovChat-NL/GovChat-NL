@@ -48,6 +48,16 @@ test("a case id taken by another user cannot be written to, and reads as unknown
   assert.ok(db.calls.every((c) => !c.sql.includes("FROM cases WHERE id") || c.params[1] === "user-b"));
 });
 
+test("deleteCase deletes an owned case and refuses one of another user", async () => {
+  const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE) });
+  const repository = createCaseRepository(db.query);
+  await repository.deleteCase({ caseId: "conv-1", userId: "user-a" });
+  assert.deepEqual(db.calls.at(-1), { sql: "DELETE FROM cases WHERE id = $1", params: ["conv-1"] });
+  const before = db.calls.length;
+  await assert.rejects(repository.deleteCase({ caseId: "conv-1", userId: "user-b" }), (err) => err.status === 404);
+  assert.ok(db.calls.slice(before).every((c) => !c.sql.startsWith("DELETE")));
+});
+
 test("setCaseText adds a version, but not when the text equals the newest version", async () => {
   const db = fakeDatabase({
     "FROM cases WHERE id": ownedBy(CASE),
@@ -132,8 +142,8 @@ test("getState puts the newest case text, the newest report per substep and the 
 });
 
 test("listCases returns the cases of one user, newest first, with a capped limit", async () => {
-  const db = fakeDatabase({ "FROM cases WHERE user_id": [{ id: "conv-2", title: null, created_at: "t", updated_at: "t" }] });
+  const db = fakeDatabase({ "FROM cases WHERE user_id": [{ id: "conv-2", title: null, created_at: "t", updated_at: "t", starred: true, template_version_id: 7, reports: null }] });
   const cases = await createCaseRepository(db.query).listCases({ userId: "user-a", limit: 1000 });
-  assert.deepEqual(cases, [{ id: "conv-2", title: null, created_at: "t", updated_at: "t" }]);
+  assert.deepEqual(cases, [{ id: "conv-2", title: null, created_at: "t", updated_at: "t", starred: true, template_version_id: 7, reports: {} }]);
   assert.deepEqual(db.calls[0].params, ["user-a", 200]);
 });

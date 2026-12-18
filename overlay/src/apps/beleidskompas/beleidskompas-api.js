@@ -329,15 +329,32 @@ export async function renameCase(caseId, title) {
   return kept;
 }
 
-/** The user's own cases from the store, newest first, so a case can be
- *  reopened without its id already being in sessionStorage. */
-export async function listBeleidskompasCases(limit) {
-  const resp = await fetch(`${STORE_URL}/cases?limit=${encodeURIComponent(limit || 20)}`, { cache: "no-store" });
+/** The user's own cases from the store: the starred ones first, and then
+ *  the one that was worked on last first. Each case has
+ *  the template version it started on (`versionId`) and, per substep with
+ *  a report, how far that report is (`reports`, see substepStatus). */
+export async function listBeleidskompasCases() {
+  const resp = await fetch(`${STORE_URL}/cases?limit=200`, { cache: "no-store" });
   if (!resp.ok) throw new Error(`Kon casuslijst niet ophalen (HTTP ${resp.status}).`);
   const cases = await resp.json().catch(() => []);
   return (Array.isArray(cases) ? cases : []).map((c) => ({
     conversationId: c.id,
     title: String(c.title || "").trim() || "Naamloze casus",
     updatedAt: c.updated_at || c.created_at || null,
+    starred: Boolean(c.starred),
+    versionId: String(c.template_version_id ?? ""),
+    reports: c.reports || {},
   }));
+}
+
+/** Deletes a case with everything under it. */
+export async function deleteCase(caseId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}`, { method: "DELETE" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+}
+
+/** Stars a case, or takes its star away. */
+export async function starCase(caseId, starred) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/star`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starred }) });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 }
