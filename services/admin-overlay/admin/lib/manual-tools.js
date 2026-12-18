@@ -23,6 +23,12 @@ const CATALOG = Object.freeze([
   { id: "bekendmakingen", key: "bekendmakingen", category: "retrieval", name: "Zoeken in officiële bekendmakingen", sourceName: "Officiële bekendmakingen", passageId: "tools-bekendmakingen", nodeId: "ToolBekendmakingen" },
   { id: "omgevingsloket", key: "omgevingsloket", category: "retrieval", name: "Omgevingsdocumenten opzoeken in het Omgevingsloket", sourceName: "Omgevingsloket (DSO)", passageId: "tools-omgevingsloket", nodeId: "ToolOmgevingsloket" },
   { id: "cbs_statline", key: "cbs_statline", category: "retrieval", name: "Cijfers opzoeken bij CBS StatLine", sourceName: "CBS StatLine", passageId: "tools-cbs-statline", nodeId: "ToolCbsStatline" },
+  { id: "rechtspraak", key: "rechtspraak", category: "retrieval", name: "Uitspraken opzoeken bij de Rechtspraak", sourceName: "Open data van de Rechtspraak", passageId: "tools-rechtspraak", nodeId: "ToolRechtspraak" },
+  { id: "kvk", key: "kvk", category: "retrieval", name: "Bedrijfsgegevens opzoeken in het Handelsregister", sourceName: "KVK Handelsregister", passageId: "tools-kvk", nodeId: "ToolKvk" },
+  { id: "ruimtelijke_plannen", key: "ruimtelijke_plannen", category: "retrieval", name: "Bestemmingsplan op een adres opzoeken", sourceName: "Ruimtelijke Plannen API (DSO)", passageId: "tools-ruimtelijke-plannen", nodeId: "ToolRuimtelijkePlannen" },
+  { id: "knmi", key: "knmi", category: "retrieval", name: "Weer- en klimaatgegevens van het KNMI ophalen", sourceName: "KNMI Data Platform", passageId: "tools-knmi", nodeId: "ToolKnmi" },
+  { id: "erfgoed", key: "erfgoed", category: "retrieval", name: "Rijksmonumenten en beschermde gezichten opzoeken", sourceName: "Rijksdienst voor het Cultureel Erfgoed (PDOK)", passageId: "tools-erfgoed", nodeId: "ToolErfgoed" },
+  { id: "ted", key: "ted", category: "retrieval", name: "Europese aanbestedingen zoeken in TED", sourceName: "TED (EU)", passageId: "tools-ted", nodeId: "ToolTed" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "tools-bekendmakingen": "bron-bekendmakingen", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
@@ -43,7 +49,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

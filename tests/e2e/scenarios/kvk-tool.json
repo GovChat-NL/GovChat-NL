@@ -1,0 +1,43 @@
+{
+  "id": "kvk-tool",
+  "beschrijving": "De KVK-tool wordt in de keten uitgevoerd. Zoeken op naam vraagt een eigen KVK-sleutel en de teststack heeft die niet, dus de tool meldt dat zonder de bron te benaderen en de melding komt terug bij het model. De open dataset zelf staat maar één verzoek per minuut toe en is daarom niet geschikt voor CI; die is met nep-antwoorden getest in tests/orchestrator/utility-koppelingen.test.js.",
+  "turns": [
+    {
+      "user": "Zoek bij de KVK het bedrijf Voorbeeldbouw in Maastricht.",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_kvk_tool",
+                "arguments": {
+                  "request": "{\"action\": \"zoeken\", \"naam\": \"Voorbeeldbouw\", \"plaats\": \"Maastricht\"}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "De koppeling meldt: {{tool.error.message}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_kvk_tool"
+        ],
+        "forbid": [
+          "govchat_cbs_statline_tool"
+        ],
+        "answer_contains": [
+          "KVK-sleutel"
+        ],
+        "stub": {
+          "tool_result_pattern": "eigen KVK-sleutel van de organisatie"
+        },
+        "model": {
+          "answer_pattern": "sleutel|KVK-nummer|niet beschikbaar"
+        }
+      }
+    }
+  ]
+}
