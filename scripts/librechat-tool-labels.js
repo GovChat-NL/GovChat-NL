@@ -133,6 +133,20 @@ const LABELS = {
     if (request.action === 'cijfers') return pair('Cijfers ophalen bij CBS StatLine', 'Cijfers opgehaald bij CBS StatLine');
     return pair('Tabel bekijken in CBS StatLine', 'Tabel bekeken in CBS StatLine');
   },
+  govchat_rechtspraak_tool: args => requestOf(args).action === 'uitspraak'
+    ? pair('Uitspraak lezen bij de Rechtspraak', 'Uitspraak gelezen bij de Rechtspraak')
+    : pair('Uitspraken zoeken bij de Rechtspraak', 'Uitspraken gezocht bij de Rechtspraak'),
+  govchat_kvk_tool: args => requestOf(args).action === 'zoeken'
+    ? pair('Zoeken in het Handelsregister', 'Gezocht in het Handelsregister')
+    : pair('Bedrijf opzoeken in het Handelsregister', 'Bedrijf opgezocht in het Handelsregister'),
+  govchat_ruimtelijke_plannen_tool: () => pair('Bestemmingsplan opzoeken', 'Bestemmingsplan opgezocht'),
+  govchat_knmi_tool: args => {
+    const action = requestOf(args).action;
+    if (action === 'metingen') return pair('Weergegevens ophalen bij het KNMI', 'Weergegevens opgehaald bij het KNMI');
+    return pair('KNMI-stations opzoeken', 'KNMI-stations opgezocht');
+  },
+  govchat_erfgoed_tool: () => pair('Monumenten opzoeken', 'Monumenten opgezocht'),
+  govchat_ted_tool: args => search('Europese aanbestedingen', quoted(requestOf(args).zoekterm)),
   govchat_bekendmakingen_tool: args => {
     const action = requestOf(args).action;
     if (action === 'tellen') return pair('Officiële bekendmakingen tellen', 'Officiële bekendmakingen geteld');

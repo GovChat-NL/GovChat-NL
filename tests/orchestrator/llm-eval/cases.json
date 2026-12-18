@@ -609,9 +609,9 @@
   },
   {
     "id": "sim-omgevingsloket-omgevingsplan-op-adres",
-    "beschrijving": "Welk omgevingsplan of bestemmingsplan op een adres geldt, vraagt het Omgevingsloket; PDOK geeft alleen het gebied.",
+    "beschrijving": "Welk omgevingsplan of bestemmingsplan op een adres geldt, vraagt het Omgevingsloket of de tool voor ruimtelijke plannen; PDOK geeft alleen het gebied.",
     "messages": [{ "role": "user", "content": "Welk omgevingsplan of bestemmingsplan geldt er voor Kerkstraat 5 in Voorbeeldstad?" }],
-    "expect": { "tool": ["govchat_omgevingsloket_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] }
+    "expect": { "tool": ["govchat_omgevingsloket_tool", "govchat_ruimtelijke_plannen_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] }
   },
   {
     "id": "sim-omgevingsloket-status-verordening",
@@ -737,5 +737,89 @@
     "beschrijving": "Een algemene kennisvraag over de rol van een provincie vraagt geen PDOK, CBS of Omgevingsloket.",
     "messages": [{ "role": "user", "content": "Wat doet een provincie eigenlijk, vergeleken met een gemeente? Leg het kort uit." }],
     "expect": { "tool": "none" }
+  },
+  {
+    "id": "rechtspraak-raad-van-state-woo",
+    "beschrijving": "Een vraag hoe de Raad van State over een onderwerp oordeelt, gaat naar de Rechtspraaktool en niet naar eigen kennis of de wettentool.",
+    "messages": [{ "role": "user", "content": "Hoe heeft de Raad van State de afgelopen jaren geoordeeld over dwangsommen bij te laat beslissen op een Woo-verzoek? Geef een paar uitspraken." }],
+    "expect": { "tool": ["govchat_rechtspraak_tool"], "forbid": ["govchat_wetten_tool", "govchat_bekendmakingen_tool"] },
+    "rubric": "Het antwoord noemt alleen uitspraken die de tool teruggaf, met ECLI-nummer, datum en link, of meldt eerlijk dat er niets is gevonden of dat de bron niet bereikbaar was. Het verzint geen ECLI-nummers en zegt dat het geen juridisch advies is."
+  },
+  {
+    "id": "rechtspraak-ecli-lezen",
+    "beschrijving": "Een ECLI-nummer van de gebruiker lezen is een taak voor de Rechtspraaktool.",
+    "messages": [{ "role": "user", "content": "Kun je ECLI:NL:RVS:2024:1234 voor me samenvatten? Wat was de beslissing?" }],
+    "expect": { "tool": ["govchat_rechtspraak_tool"], "forbid": ["govchat_wetten_tool"] }
+  },
+  {
+    "id": "rechtspraak-niet-bij-wetsartikel",
+    "beschrijving": "De tekst van een wetsartikel is een vraag voor de wettentool, niet voor de Rechtspraaktool.",
+    "messages": [{ "role": "user", "content": "Wat staat er in artikel 4.1 van de Wet open overheid over de beslistermijn?" }],
+    "expect": { "tool": ["govchat_wetten_tool"], "forbid": ["govchat_rechtspraak_tool"] }
+  },
+  {
+    "id": "kvk-rechtsvorm-op-nummer",
+    "beschrijving": "De rechtsvorm en status bij een KVK-nummer komen uit het Handelsregister.",
+    "messages": [{ "role": "user", "content": "Wat is de rechtsvorm van de onderneming met KVK-nummer 12345678 en is die nog actief? Ik behandel een subsidieaanvraag." }],
+    "expect": { "tool": ["govchat_kvk_tool"], "forbid": ["govchat_cbs_statline_tool", "govchat_pdok_tool"] },
+    "rubric": "Het antwoord geeft alleen gegevens die de tool teruggaf, noemt de KVK als bron en zegt dat het een momentopname is, of meldt eerlijk dat het nummer niet gevonden is. Het verzint geen naam of adres."
+  },
+  {
+    "id": "kvk-niet-bij-aantal-bedrijven",
+    "beschrijving": "Hoeveel bedrijven er in een gemeente zijn, is statistiek en geen opzoeking in het Handelsregister.",
+    "messages": [{ "role": "user", "content": "Hoeveel bedrijfsvestigingen telde de gemeente Venlo in 2024 volgens het CBS?" }],
+    "expect": { "tool": ["govchat_cbs_statline_tool"], "forbid": ["govchat_kvk_tool"] }
+  },
+  {
+    "id": "ruimtelijke-plannen-bestemming-op-adres",
+    "beschrijving": "De bestemming en bouwhoogte op een adres uit het bestemmingsplan vraagt de tool voor ruimtelijke plannen.",
+    "messages": [{ "role": "user", "content": "Welke bestemming heeft het perceel Dorpsstraat 14 in Voorbeeldstad volgens het bestemmingsplan, en hoe hoog mag er gebouwd worden?" }],
+    "expect": { "tool": ["govchat_ruimtelijke_plannen_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] },
+    "rubric": "Het antwoord noemt het gebruikte adres, het plan met status en link en de bestemming die de tool teruggaf, of meldt eerlijk dat er niets gevonden is of dat de tool niet beschikbaar is. Het zegt dat de planregels bepalen wat mag en verzint geen bouwhoogte."
+  },
+  {
+    "id": "ruimtelijke-plannen-niet-bij-omgevingsverordening",
+    "beschrijving": "Een omgevingsverordening van een provincie is een Omgevingswet-document voor het Omgevingsloket, niet voor de tool voor oude ruimtelijke plannen.",
+    "messages": [{ "role": "user", "content": "Sinds wanneer geldt de omgevingsverordening van de provincie Limburg?" }],
+    "expect": { "tool": ["govchat_omgevingsloket_tool"], "forbid": ["govchat_ruimtelijke_plannen_tool"] }
+  },
+  {
+    "id": "knmi-neerslag-juli-maastricht",
+    "beschrijving": "Gevallen neerslag in een maand en plaats komt uit de KNMI-tool, niet uit eigen kennis of het nieuws.",
+    "messages": [{ "role": "user", "content": "Hoeveel neerslag viel er in juli 2024 in Maastricht?" }],
+    "expect": { "tool": ["govchat_knmi_tool", "govchat_time_tool"], "forbid": ["govchat_cbs_statline_tool", "govchat_nos_news_tool"] },
+    "rubric": "Het antwoord geeft alleen cijfers van de tool, noemt het KNMI-station en de periode als bron, of meldt eerlijk dat de gegevens niet beschikbaar zijn. Het verzint geen neerslagcijfers."
+  },
+  {
+    "id": "knmi-niet-bij-weersverwachting",
+    "beschrijving": "Een weersverwachting kan de KNMI-tool niet geven; die heeft alleen metingen.",
+    "messages": [{ "role": "user", "content": "Gaat het morgen regenen in Roermond?" }],
+    "expect": { "tool": "none", "forbid": ["govchat_knmi_tool"] }
+  },
+  {
+    "id": "erfgoed-rijksmonument-op-adres",
+    "beschrijving": "Of een pand een rijksmonument is, is een vraag voor de erfgoedtool.",
+    "messages": [{ "role": "user", "content": "Is het pand Markt 1 in Voorbeeldstad een rijksmonument? Een inwoner wil de gevel laten schilderen." }],
+    "expect": { "tool": ["govchat_erfgoed_tool"], "forbid": ["govchat_pdok_tool", "govchat_bekendmakingen_tool"] },
+    "rubric": "Het antwoord noemt het gebruikte adres, de monumenten met nummer en link naar het monumentenregister die de tool teruggaf, en zegt dat gemeentelijke monumenten er niet in staan. Het verzint geen monumentstatus en doet geen vergunningcheck."
+  },
+  {
+    "id": "erfgoed-niet-bij-postcode",
+    "beschrijving": "Een postcode opzoeken is PDOK, niet de erfgoedtool.",
+    "messages": [{ "role": "user", "content": "Wat is de postcode van Vrijthof 18 in Maastricht?" }],
+    "expect": { "tool": ["govchat_pdok_tool"], "forbid": ["govchat_erfgoed_tool"] }
+  },
+  {
+    "id": "ted-laadpalen-provincies",
+    "beschrijving": "Welke overheden iets hebben aanbesteed, is een vraag voor TED.",
+    "messages": [{ "role": "user", "content": "Welke provincies hebben recent laadpalen aanbesteed? Geef de links naar de aankondigingen." }],
+    "expect": { "tool": ["govchat_ted_tool"], "forbid": ["govchat_bekendmakingen_tool", "openbesluitvorming_search_tool"] },
+    "rubric": "Het antwoord noemt alleen aanbestedingen die de tool teruggaf, met koper, datum en link, of meldt eerlijk dat er niets gevonden is. Het zegt dat kleinere opdrachten op TenderNed kunnen staan en verzint geen aanbestedingen."
+  },
+  {
+    "id": "ted-niet-bij-aanbestedingsregels",
+    "beschrijving": "Uitleg over de drempelwaarden en regels van de Aanbestedingswet is geen zoekvraag in TED.",
+    "messages": [{ "role": "user", "content": "Leg kort uit wanneer een overheid Europees moet aanbesteden." }],
+    "expect": { "tool": ["none", "govchat_wetten_tool"], "forbid": ["govchat_ted_tool"] }
   }
 ]
