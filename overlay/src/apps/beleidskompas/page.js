@@ -113,8 +113,8 @@ function openBeleidskompas(config, help) {
   container.hidden = false;
   // The tour points at the parts of the workspace, so it opens that first.
   function tour() {
-    setView("workspace");
-    startTour();
+    store.setView("workspace");
+    startTour(store.setView);
   }
   if (!tourSeen()) tour();
 
