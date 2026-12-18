@@ -2378,6 +2378,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_CHAT_MASK_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_CHAT_MASK_DEFAULT_ON
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_CHAT_MASK_DEFAULT_ON" "op" ":-" "default" "")) | quote }}
+- name: ANONIMISEREN_CHAT_MASK_ALWAYS_ON
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_CHAT_MASK_ALWAYS_ON" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_DETECT_KINDS
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_DETECT_KINDS" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_KEEP_TERMS

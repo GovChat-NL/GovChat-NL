@@ -19,7 +19,7 @@ import "./shared/diagrams.js?v=20261215-1";
 // Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
 import "./shared/announcement.js?v=20261216-1";
 import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
-import { initializeChatMask } from "./shared/chat-mask.js?v=20261218-1";
+import { initializeChatMask } from "./shared/chat-mask.js?v=20261218-2";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
 initializeFilePreview();

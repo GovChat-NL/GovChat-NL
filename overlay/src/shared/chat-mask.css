@@ -47,6 +47,7 @@
   transition: transform .15s;
 }
 .gc-mask-bar.is-on .gc-mask-switch { border-color: #15803d; background: #f0fdf4; color: #14532d; }
+.gc-mask-bar.is-locked .gc-mask-switch { cursor: default; }
 .gc-mask-bar.is-on .gc-mask-track { background: #15803d; }
 .gc-mask-bar.is-on .gc-mask-thumb { transform: translateX(12px); }
 .gc-mask-status { flex: 1 1 260px; min-width: 0; }

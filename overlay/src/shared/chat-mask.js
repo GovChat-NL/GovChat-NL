@@ -126,6 +126,7 @@ export function initializeChatMask(win = globalThis.window) {
       + '<span class="gc-mask-status" aria-live="polite"></span><button type="button" class="gc-mask-more" aria-expanded="false" hidden>Bekijk</button>'
       + '<div class="gc-mask-list" hidden><p class="gc-mask-list-intro">Zo ging je laatste bericht naar het taalmodel:</p><ul></ul></div>';
     bar.querySelector(".gc-mask-switch").addEventListener("click", () => {
+      if (state.locked) return;
       state.on = !state.on;
       try { win.localStorage.setItem(PREFERENCE_KEY, state.on ? "aan" : "uit"); } catch { /* alleen voor deze pagina */ }
       if (state.on) void checkNames();
@@ -138,7 +139,8 @@ export function initializeChatMask(win = globalThis.window) {
     const last = state.last;
     const files = last?.files ? " Bijlagen worden niet aangepast." : "";
     const names = state.names === false ? " Let op: namen worden nu niet herkend, alleen e-mailadressen, nummers en postcodes." : "";
-    if (!last) return `Namen en nummers gaan als [PERSOON_1] naar het taalmodel; jij ziet de echte waarden.${names}`;
+    const locked = state.locked ? "Staat altijd aan (ingesteld door de beheerder). " : "";
+    if (!last) return `${locked}Namen en nummers gaan als [PERSOON_1] naar het taalmodel; jij ziet de echte waarden.${names}`;
     if (!last.replaced.length) return `Geen persoonsgegevens gevonden in je laatste bericht.${files}${names}`;
     const n = last.replaced.length;
     return `${n === 1 ? "1 gegeven" : `${n} gegevens`} verborgen in je laatste bericht: ${describeCounts(last.replaced)}.${files}${names}`;
@@ -147,6 +149,10 @@ export function initializeChatMask(win = globalThis.window) {
     if (!bar) return;
     const toggle = bar.querySelector(".gc-mask-switch");
     toggle.setAttribute("aria-checked", String(state.on));
+    // aria-disabled en geen disabled: zo blijft de schakelaar met het toetsenbord bereikbaar en leest een schermlezer hem voor.
+    if (state.locked) toggle.setAttribute("aria-disabled", "true"); else toggle.removeAttribute("aria-disabled");
+    if (state.locked) toggle.title = "De beheerder heeft dit altijd aangezet."; else toggle.removeAttribute("title");
+    bar.classList.toggle("is-locked", state.locked === true);
     bar.classList.toggle("is-on", state.on);
     bar.classList.toggle("is-warning", state.on && state.names === false);
     bar.querySelector(".gc-mask-status").textContent = statusText();
@@ -212,9 +218,11 @@ export function initializeChatMask(win = globalThis.window) {
       state.enabled = true;
       let preference = null;
       try { preference = win.localStorage.getItem(PREFERENCE_KEY); } catch { /* geen voorkeur */ }
-      state.on = preference === "aan" ? true : preference === "uit" ? false : data.defaultOn !== false;
+      // "Altijd aan": de beheerder heeft gekozen; een eerdere eigen keuze telt dan niet.
+      state.locked = data.alwaysOn === true;
+      state.on = state.locked || (preference === "aan" ? true : preference === "uit" ? false : data.defaultOn !== false);
       const css = doc.createElement("link");
-      css.rel = "stylesheet"; css.href = new URL("./chat-mask.css?v=20261218-1", import.meta.url).href;
+      css.rel = "stylesheet"; css.href = new URL("./chat-mask.css?v=20261218-2", import.meta.url).href;
       doc.head.append(css);
       if (state.on) void checkNames();
       if (doc.body) start(); else win.addEventListener("DOMContentLoaded", start, { once: true });

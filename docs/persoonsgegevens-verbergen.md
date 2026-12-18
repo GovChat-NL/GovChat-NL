@@ -4,6 +4,20 @@ Een medewerker wil een brief laten herschrijven of een mail laten samenvatten, m
 
 De functie staat standaard **uit**. Zie [Aanzetten](#aanzetten).
 
+## Wie kiest wat
+
+De beheerder bepaalt het beleid voor de hele organisatie, de gebruiker kiest daarbinnen:
+
+| Beleid van de beheerder | Wat de gebruiker ziet |
+|---|---|
+| **Uit** | Geen schakelaar; berichten gaan zoals ze getypt zijn. |
+| **De gebruiker kiest** | Een schakelaar die de gebruiker aan of uit zet. De beheerder kiest of hij standaard aan staat; de browser onthoudt de keuze van de gebruiker. |
+| **Altijd aan** | De schakelaar staat vast aan, met de tekst *Staat altijd aan (ingesteld door de beheerder)*. Elk bericht gaat met placeholders naar het taalmodel. |
+
+Daarnaast kiest de beheerder welke soorten gegevens verborgen worden en welke namen (zoals van bestuurders) leesbaar blijven. Die keuze geldt in elke stand en is dezelfde als in de app Anonimiseren.
+
+Kies *altijd aan* als het beleid is dat persoonsgegevens nooit naar het taalmodel gaan, bijvoorbeeld bij een model buiten de eigen omgeving. Weet dan dat vragen over een adres of persoon zelf minder goed werken (zie [Is het antwoord nog bruikbaar?](#is-het-antwoord-nog-bruikbaar)) en dat de herkenning nooit volledig is.
+
 ## Hoe het werkt voor de gebruiker
 
 1. Boven het invoerveld staat de schakelaar *Persoonsgegevens verbergen*, met een korte uitleg ernaast.
@@ -42,13 +56,14 @@ Probeer de functie met verzonnen teksten voordat je hem voor iedereen aanzet, en
 
 1. Start de detectieservice van Anonimiseren, zoals beschreven in [Anonimiseren: in gebruik nemen](anonimiseren.md#in-gebruik-nemen). De app Anonimiseren zelf hoeft niet aan te staan.
 2. Open **GovChat Admin → Anonimiseren** en zet onder *Persoonsgegevens verbergen in de chat* de schakelaar *Bied in de chat de schakelaar “Persoonsgegevens verbergen” aan* aan. Of zet `ANONIMISEREN_CHAT_MASK_ENABLED=true` in `.env`.
-3. Kies of de schakelaar bij gebruikers standaard aan staat. Een gebruiker kan hem zelf uitzetten; de browser onthoudt die keuze (alleen aan of uit, geen gegevens).
+3. Kies of de schakelaar bij gebruikers standaard aan staat. Een gebruiker kan hem zelf uitzetten; de browser onthoudt die keuze (alleen aan of uit, geen gegevens). Of zet *Altijd aan* aan: dan kan de gebruiker hem niet uitzetten en telt de standaardstand niet.
 4. Herlaad de chat. Binnen vijf minuten zien gebruikers de schakelaar boven het invoerveld.
 
 | Instelling in het paneel | Omgevingsvariabele | Standaard |
 |---|---|---|
 | Bied in de chat de schakelaar “Persoonsgegevens verbergen” aan | `ANONIMISEREN_CHAT_MASK_ENABLED` | `false` |
 | De schakelaar staat bij gebruikers standaard aan | `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` | `true` |
+| Altijd aan: gebruikers kunnen de schakelaar niet uitzetten | `ANONIMISEREN_CHAT_MASK_ALWAYS_ON` | `false` |
 
 Wat in het paneel is opgeslagen, gaat vóór de omgevingsvariabele. Welke gegevens herkend worden en welke namen leesbaar blijven, stel je in bij dezelfde pagina onder *Voorstellen*; dat geldt voor de app en de chat samen.
 
@@ -70,16 +85,16 @@ De antwoorden op de [toetsvragen](toetsvragen.md), kort. De details staan hierbo
 12. **Gebruiker.** Het herkenningsverzoek gaat alleen met een geldig toegangstoken van LibreChat en alleen vanaf de eigen website.
 13. **Externe inhoud.** De tekst is alleen invoer voor de vaste regels; er is geen taalmodel bij de herkenning betrokken.
 14. **Images.** Geen nieuwe images.
-15. **Toegang beperken.** Nee, de schakelaar geldt voor iedereen in de chat als de beheerder hem aanzet; elke gebruiker kan hem zelf uitzetten.
+15. **Toegang beperken.** Nee, de schakelaar geldt voor iedereen in de chat als de beheerder hem aanzet. De beheerder kiest of elke gebruiker hem zelf mag uitzetten of dat hij altijd aan staat.
 16. **Taalmodel.** Het model van de chat zelf; de herkenning gebruikt geen model.
 17. **Hoog risico.** Nee: de functie verbergt gegevens voor het model en neemt geen besluit.
 18. **Transparantie.** Ongewijzigd: het antwoord komt in de chat, zoals altijd.
-19. **Besluit.** Geen; de gebruiker kiest zelf wat er verstuurd wordt en ziet wat er verborgen is.
+19. **Besluit.** Geen; de gebruiker kiest zelf wat er verstuurd wordt en ziet wat er verborgen is. Staat de functie altijd aan, dan ziet de gebruiker dat aan de vaste schakelaar.
 20. **Beperkingen.** Naast de schakelaar (geen namen zonder detectieservice, bijlagen niet aangepast) en in dit document.
 
 ## Techniek
 
-- De browser leest `/govchat-overlay/chat-mask.json` (alleen `enabled` en `defaultOn`). Zonder dat bestand, of met `enabled: false`, verschijnt de schakelaar niet en verandert er niets aan de chat.
+- De browser leest `/govchat-overlay/chat-mask.json` (alleen `enabled`, `defaultOn` en `alwaysOn`). Met `alwaysOn: true` telt een eigen keuze in `localStorage` niet en kan de schakelaar niet worden uitgezet. Zonder dat bestand, of met `enabled: false`, verschijnt de schakelaar niet en verandert er niets aan de chat.
 - Bij versturen vraagt de browser `POST /govchat-api/chat-mask/detect` met de tekst, alleen met het toegangstoken van LibreChat. GovChat Admin roept `POST /detect-text` van de detectieservice aan en filtert het antwoord op de gekozen soorten en de lijst met leesbare namen. Teksten langer dan 50.000 tekens worden geweigerd.
 - `GET /govchat-api/chat-mask/status` zegt of namen nu herkend kunnen worden.
 - De code staat in [`overlay/src/shared/chat-mask.js`](../overlay/src/shared/chat-mask.js) (pagina) en [`chat-mask-core.js`](../overlay/src/shared/chat-mask-core.js) (regels). Tests: [`tests/overlay/chat-mask.test.js`](../tests/overlay/chat-mask.test.js), [`tests/overlay/chat-mask-browser.cjs`](../tests/overlay/chat-mask-browser.cjs) en de routetests in [`tests/anonimiseren/routes.test.js`](../tests/anonimiseren/routes.test.js).

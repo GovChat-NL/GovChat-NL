@@ -728,6 +728,9 @@
     "ANONIMISEREN_CHAT_MASK_DEFAULT_ON": {
       "soort": "janee"
     },
+    "ANONIMISEREN_CHAT_MASK_ALWAYS_ON": {
+      "soort": "janee"
+    },
     "ANONIMISEREN_DETECT_KINDS": {
       "soort": "tekst"
     },

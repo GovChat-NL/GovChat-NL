@@ -92,7 +92,7 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
 // the Anonimiseren app itself is off: it has its own switch.
 const CHAT_MASK_FILE = 'chat-mask.json';
 function chatMaskPublic(values) {
-  return { version: 1, enabled: values.chatMaskEnabled === true, defaultOn: values.chatMaskDefaultOn !== false };
+  return { version: 1, enabled: values.chatMaskEnabled === true, defaultOn: values.chatMaskDefaultOn !== false, alwaysOn: values.chatMaskAlwaysOn === true };
 }
 function registerChatMaskRoutes(app, { settings, service, requireUser, publicBaseUrl }) {
   const router = express.Router();

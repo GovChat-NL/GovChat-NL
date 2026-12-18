@@ -159,6 +159,7 @@ test('chat mask: off by default, then places and kinds only, with the keep list 
 
 test('chat mask: the published file only says on or off', () => {
   const { chatMaskPublic } = require('../../services/admin-overlay/admin/lib/anonimiseren-routes');
-  assert.deepEqual(chatMaskPublic({ chatMaskEnabled: true, chatMaskDefaultOn: false, keepTerms: ['x'] }), { version: 1, enabled: true, defaultOn: false });
-  assert.deepEqual(chatMaskPublic({}), { version: 1, enabled: false, defaultOn: true });
+  assert.deepEqual(chatMaskPublic({ chatMaskEnabled: true, chatMaskDefaultOn: false, keepTerms: ['x'] }), { version: 1, enabled: true, defaultOn: false, alwaysOn: false });
+  assert.deepEqual(chatMaskPublic({ chatMaskEnabled: true, chatMaskAlwaysOn: true }), { version: 1, enabled: true, defaultOn: true, alwaysOn: true });
+  assert.deepEqual(chatMaskPublic({}), { version: 1, enabled: false, defaultOn: true, alwaysOn: false });
 });

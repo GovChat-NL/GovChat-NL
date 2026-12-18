@@ -206,6 +206,31 @@ async function main() {
       assert.deepEqual(errors, []);
       await context.close();
     }
+    // Altijd aan: een eerdere eigen keuze telt niet en de schakelaar gaat niet uit.
+    {
+      const state = { config: { version: 1, enabled: true, defaultOn: false, alwaysOn: true }, service: true, detected: [], model: [] };
+      const { context, page, errors } = await open(browser, state);
+      await page.evaluate(() => localStorage.setItem('gc_chat_mask', 'uit'));
+      await page.reload();
+      await page.locator('.gc-mask-bar.is-locked').waitFor();
+      const toggle = page.locator('.gc-mask-switch');
+      assert.equal(await toggle.getAttribute('aria-checked'), 'true');
+      assert.equal(await toggle.getAttribute('aria-disabled'), 'true');
+      assert.match(await page.locator('.gc-mask-status').innerText(), /^Staat altijd aan \(ingesteld door de beheerder\)\./);
+      await page.fill('#prompt-textarea', MESSAGE);
+      await shot(page, '5-altijd-aan.png');
+      await toggle.click({ force: true });
+      assert.equal(await toggle.getAttribute('aria-checked'), 'true', 'clicking does not switch it off');
+      await toggle.focus();
+      await page.keyboard.press('Space');
+      assert.equal(await toggle.getAttribute('aria-checked'), 'true', 'neither does the keyboard');
+      await page.click('[data-testid="send-button"]');
+      await page.waitForFunction(() => window.__answered === 1);
+      assert.ok(state.model[0].startsWith('Schrijf een korte reactie aan [PERSOON_1]'), 'the message is masked');
+      assert.equal(await page.evaluate(() => localStorage.getItem('gc_chat_mask')), 'uit', 'the own choice is kept for when the policy changes');
+      assert.deepEqual(errors, []);
+      await context.close();
+    }
     // Detectieservice onbereikbaar: waarschuwing vooraf, vaste vormen worden toch verborgen.
     {
       const state = { config: { version: 1, enabled: true, defaultOn: true }, service: false, detected: [], model: [] };
