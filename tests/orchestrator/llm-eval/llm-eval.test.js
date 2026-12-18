@@ -46,6 +46,13 @@ test('routingscore', () => {
   assert.equal(lib.scoreRouting(c, ['a', 'x']).pass, false);
   assert.equal(lib.scoreRouting({ expect: { tool: 'none' } }, []).pass, true);
   assert.equal(lib.scoreRouting({ expect: { tool: 'none' } }, ['a']).pass, false);
+  // "none" in een lijst: geen tool is ook goed, een andere tool niet.
+  const ofGeen = { expect: { tool: ['a', 'none'], forbid: ['x'] } };
+  assert.equal(lib.scoreRouting(ofGeen, []).pass, true);
+  assert.equal(lib.scoreRouting(ofGeen, ['a']).pass, true);
+  assert.equal(lib.scoreRouting(ofGeen, ['b']).pass, false);
+  assert.deepEqual(lib.validateCases([{ id: 'c', messages: [{ role: 'user', content: 'q' }], expect: ofGeen.expect }], ['a', 'x']), []);
+  assert.deepEqual(lib.coverage([{ expect: ofGeen.expect }], ['a', 'none']), ['none']);
 });
 
 test('cases.json is geldig', () => {
