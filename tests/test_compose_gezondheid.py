@@ -180,14 +180,10 @@ class MigratieGeheugenTest(unittest.TestCase):
         extra = "services:\n  tika:\n    mem_limit: 6g  # eigen keuze\n  onbekend:\n    mem_limit: 1g\n"
         own = GG.own_limits([local, extra])
         self.assertEqual(own, {"n8n": "4g", "tika": "6g", "onbekend": "1g"})
-        self.assertEqual(GG.own_limits([(ROOT / "docker-compose.local.example.yml").read_text(encoding="utf-8")]), {})
         defaults = GG.compose_defaults(COMPOSE_TEXT)
         changes = GG.plan({"GOVCHAT_MEM_TIKA": ""}, defaults, {"tika": 5000 * MIB}, own)
         self.assertEqual(changes, {"GOVCHAT_MEM_N8N": "4g", "GOVCHAT_MEM_TIKA": "6g"})
         self.assertEqual(GG.plan({"GOVCHAT_MEM_TIKA": "8g", "GOVCHAT_MEM_N8N": "4g"}, defaults, {}, own), {})
-
-    def test_voorbeeldoverlay_is_geldig_naast_de_geheugengrenzen(self):
-        self.assertNotIn("memory:", (ROOT / "docker-compose.local.example.yml").read_text(encoding="utf-8"))
 
     def test_compose_bestanden_uit_env(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -208,6 +204,19 @@ class MigratieGeheugenTest(unittest.TestCase):
             GG.apply(env, {"GOVCHAT_MEM_TIKA": 7168 * MIB, "GOVCHAT_MEM_N8N": 3072 * MIB})
             self.assertEqual(env.read_text(encoding="utf-8"), "A='1'\nGOVCHAT_MEM_TIKA='7g'\nGOVCHAT_MEM_N8N='3g'\n")
             self.assertEqual(len(list(pathlib.Path(folder).glob(".env.voor-geheugengrenzen.*"))), 1)
+
+
+LOCAL_EXAMPLE = ROOT / "docker-compose.local.example.yml"
+
+
+# De regressiekopie (scripts/run_regressions.py) laat bewust elk bestand met
+# ".local." weg; de kwaliteitsworkflow draait deze klasse op de volledige checkout.
+@unittest.skipUnless(LOCAL_EXAMPLE.is_file(), "voorbeeldoverlay zit niet in de regressiekopie")
+class VoorbeeldOverlayTest(unittest.TestCase):
+    def test_voorbeeldoverlay_zet_geen_geheugengrens(self):
+        text = LOCAL_EXAMPLE.read_text(encoding="utf-8")
+        self.assertNotIn("memory:", text)
+        self.assertEqual(GG.own_limits([text]), {})
 
 
 if __name__ == "__main__":

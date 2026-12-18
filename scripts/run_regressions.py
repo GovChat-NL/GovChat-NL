@@ -48,8 +48,6 @@ FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
 FILES.add(".github/workflows/librechat-regression.yml")
 # De kern zonder orkestrator (docs/kern-en-profielen.md), gelezen door tests/test_kern_en_profielen.py.
 FILES.add("librechat.kern.yaml")
-# Gelezen door tests/test_compose_gezondheid.py: het voorbeeld mag geen geheugengrens zetten.
-FILES.add("docker-compose.local.example.yml")
 FILES.update({".github/workflows/build.yml", ".github/workflows/images.yml", "docker-compose.tika-upload.yml"})
 # Read by tests/test_build_workflow.py (signing, attestations, rescan, release check).
 FILES.update({".github/workflows/images-scannen.yml", ".github/workflows/release.yml"})
