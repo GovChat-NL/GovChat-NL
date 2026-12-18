@@ -10,6 +10,7 @@ Sinds versie 26.12.0.
 
 ### Nieuw
 
+- **alt-teksten**: app voor alt-teksten bij afbeeldingen, Word en PDF ([#451](https://github.com/govchat-nl/govchat-nl/pull/451))
 - **branding**: gedeelde links krijgen een voorbeeldkaart in eigen huisstijl ([#389](https://github.com/govchat-nl/govchat-nl/pull/389))
 - **document-extractor**: afbeeldingen in PDF's laten beschrijven door een visionmodel ([#412](https://github.com/govchat-nl/govchat-nl/pull/412))
 - **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))

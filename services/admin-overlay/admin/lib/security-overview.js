@@ -24,6 +24,7 @@ const SENSITIVE = Object.freeze([
   ["/api/admin/metrics", "Metrics voor de monitoring"],
   ["/api/admin/setup", "Onderdeel bewust op de standaard gelaten"],
   ["/api/admin/anonimiseren/settings", "Instellingen van Anonimiseren"],
+  ["/api/admin/alt-teksten/settings", "Instellingen van Alt-teksten"],
   ["/api/admin/transcriptie/settings", "Instellingen van Transcriptie"],
   ["/api/admin/vertaler/settings", "Instellingen van de Vertaler"],
   ["/api/crawler/config", "Bronnen van de overheidscrawler"],

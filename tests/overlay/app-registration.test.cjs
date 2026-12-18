@@ -49,7 +49,7 @@ for (const id of apps) {
 
   test(`${id}: manual and help`, () => {
     assert.match(read('services/admin-overlay/admin/lib/manual-tools.js'), new RegExp(`appId: "${id}"`), `manual-tools.js: geen hulponderwerp met appId "${id}"`);
-    assert.match(read('services/admin-overlay/admin/lib/manual-context.js'), new RegExp(`\\b${id}: "`), `manual-context.js: "${id}" ontbreekt in de koppeling app naar hulponderwerp`);
+    assert.match(read('services/admin-overlay/admin/lib/manual-context.js'), new RegExp(`(?:\\b|")${id}"?: "`), `manual-context.js: "${id}" ontbreekt in de koppeling app naar hulponderwerp`);
   });
 
   test(`${id}: documentation`, () => {
