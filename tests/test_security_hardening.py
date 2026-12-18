@@ -33,6 +33,15 @@ class SecurityHardeningTests(unittest.TestCase):
         self.assertIn("activeUserJobs >= 2", self.admin)
         self.assertIn("req.get(\"origin\")", self.admin)
 
+    def test_admin_upstream_receives_host_with_port(self):
+        # Same-origin checks in GovChat Admin compare the Origin (with port) to Host.
+        blocks = re.findall(r"\n  location [^\n]*\{\n(.*?)\n  \}", self.nginx, re.S)
+        admin_blocks = [block for block in blocks if "$govchat_admin_upstream" in block and "proxy_set_header Host" in block]
+        self.assertGreaterEqual(len(admin_blocks), 5)
+        for block in admin_blocks:
+            self.assertIn("proxy_set_header Host $http_host;", block)
+            self.assertNotIn("proxy_set_header Host $host;", block)
+
     def test_workflow_authenticates_and_writes_only_to_user_directory(self):
         prepare = self.workflow_nodes["Prepare Image Request"]["parameters"]["jsCode"]
         response = self.workflow_nodes["Build Image Response"]["parameters"]["jsCode"]
