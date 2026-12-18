@@ -7,17 +7,17 @@ const { DISCLAIMER } = require('../shared');
 const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
-const { TEMPLATE } = require('./template-fixture');
+const { TEST_TEMPLATE } = require('./template-fixture');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
-  TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
+  TEST_TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEST_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
 
 
 const [step1, step2] = STEPS;
 
 /** What the orchestrator passes of the template for one step: the step as
  *  stepFromTemplate gives it, with a label per substep. */
-function templateFor(step, template = TEMPLATE) {
+function templateFor(step, template = TEST_TEMPLATE) {
   return JSON.stringify({
     model: 'een-model',
     rules: template.rules,
@@ -42,7 +42,7 @@ test('the assignment for a report holds only the asked substep, with its answer 
   const a = buildAssignment({ input });
 
   assert.deepEqual([a.mode, a.valid, a.step_id, a.substep_id, a.substep_title, a.model], ['report', true, 'stap1', idOf('1.2'), 'Overheidsinterventie', 'een-model']);
-  assert.ok(a.system_prompt.startsWith(TEMPLATE.steps[0].prompt));
+  assert.ok(a.system_prompt.startsWith(TEST_TEMPLATE.steps[0].prompt));
   assert.ok(a.system_prompt.includes('Deelstap 1.2: Overheidsinterventie'));
   assert.ok(!a.system_prompt.includes('Deelstap 1.1:'));
   assert.ok(!/\{\{\w+\}\}/.test(a.system_prompt), 'every placeholder is filled');
@@ -106,8 +106,8 @@ test('the agent is told how to cite for a report, and not for a question', () =>
 
 test('the model names a moved substep by its new label, and the report is stored under its id', () => {
   // Overheidsinterventie, the second substep, is moved to the top of step 1.
-  const [first, second, ...rest] = TEMPLATE.steps[0].substeps;
-  const moved = { ...TEMPLATE, steps: [{ ...TEMPLATE.steps[0], substeps: [second, first, ...rest] }, ...TEMPLATE.steps.slice(1)] };
+  const [first, second, ...rest] = TEST_TEMPLATE.steps[0].substeps;
+  const moved = { ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [second, first, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] };
   const a = buildAssignment({ input: { ...input, substep_label: '1.1', template: templateFor(step1, moved) } });
 
   assert.deepEqual([a.mode, a.substep_id, a.substep_label, a.substep_title], ['report', idOf('1.2'), '1.1', 'Overheidsinterventie']);

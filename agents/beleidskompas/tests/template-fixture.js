@@ -3,7 +3,7 @@
 // The default template with short prompts for the tests; the real prompts are in the admin's database.
 const { DEFAULT_TEMPLATE } = require('../template');
 
-const TEMPLATE = {
+const TEST_TEMPLATE = {
   ...DEFAULT_TEMPLATE,
   rules: 'Gebruik alleen informatie uit het gesprek.\nVerzin niets.',
   report_prompt: '{{role}}\n\n{{substeps}}\n\nAlgemene regels:\n{{rules}}\n\n### Samenvatting casus\nkort\n\n{{substep_format}}\n\n### Redenering\nstap voor stap\n\n### Aannames en ontbrekende informatie\n- aannames',
@@ -16,4 +16,4 @@ const TEMPLATE = {
   })),
 };
 
-module.exports = { TEMPLATE };
+module.exports = { TEST_TEMPLATE };
