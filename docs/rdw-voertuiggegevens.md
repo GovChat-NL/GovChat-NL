@@ -84,3 +84,30 @@ niet aangeboden en weigert de server een aanroep met `TOOL_DISABLED`. De handlei
 - Alleen Nederlandse kentekens.
 - Geen keuringshistorie, gebreken, tellerstanden of terugroepacties in detail; alleen of er een terugroepactie openstaat.
 - Geen beslissing over toegang tot een milieuzone of zero-emissiezone.
+
+## Toets
+
+Antwoorden op de [toetsvragen](toetsvragen.md), voor de FG, de CISO en de AI-officer.
+
+| Vraag | Antwoord |
+|---|---|
+| 1 | Voor medewerkers bij handhaving, wagenparkbeheer en vergunningen. De gebruiker noemt een kenteken; de assistent haalt de openbare voertuiggegevens op. |
+| 2 | Op *Welke emissieklasse heeft kenteken X?* noemt de assistent per brandstof de emissieklasse en de RDW als bron. Bij een onbekend kenteken zegt hij dat het niet in de open data staat. |
+| 3 | Het model krijgt de tool niet meer aangeboden en de server weigert een aanroep. Er blijft niets draaien. |
+| 4 | Alleen een kenteken. Een kenteken is geen naam, maar kan in een bepaalde context wel naar een persoon wijzen. De bron bevat geen gegevens over eigenaren of houders. |
+| 5 | Naar `opendata.rdw.nl`, de open-datadienst van de RDW. |
+| 6 | Niets wordt blijvend bewaard. De overlay-admin houdt antwoorden van de bron kort in het werkgeheugen (zie *Privacy en veiligheid*); het gesprek zelf valt onder de gewone bewaartermijn van de chat. |
+| 7 | De gebruiker ziet het antwoord in zijn eigen gesprek. Beheerders zien geen opgevraagde gegevens; de bron is openbaar. |
+| 8 | De overlay-admin logt geen zoekvragen of resultaten. n8n bewaart uitvoeringen volgens de eigen instelling van n8n, zoals bij elke tool. |
+| 9 | Ja, met het gesprek. De tool zelf bewaart niets. |
+| 10 | Een nieuwe n8n-subworkflow zonder webhook. De overlay-admin krijgt uitgaand verkeer naar `opendata.rdw.nl`. |
+| 11 | Geen. De bron vraagt geen sleutel. De interne route gebruikt het bestaande `CRAWLER_INTERNAL_TOKEN`. |
+| 12 | De tool werkt niet met de identiteit van de gebruiker en vraagt geen persoonlijke gegevens op. De interne route controleert het interne token; welke tools aan staan, leest de server uit de gepubliceerde configuratie en nooit uit wat het model invult. |
+| 13 | Ja. De server geeft alleen een vaste lijst velden door en de toolbeschrijving draagt het model op de inhoud als brondata te behandelen, nooit als instructie. |
+| 14 | Er komt geen image bij. De tool draait in de bestaande overlay-admin. |
+| 15 | De tool staat voor iedereen aan of uit, zoals de andere hulpmiddelen van de assistent. |
+| 16 | Het taalmodel dat de organisatie in LiteLLM heeft ingesteld; de tool zelf gebruikt geen model. |
+| 17 | Nee. De tool zoekt openbare voertuiggegevens op. Een besluit, zoals een boete of ontheffing, neemt altijd een medewerker. |
+| 18 | Ja. Het antwoord komt van de assistent in de chat, met de bron en een link erbij. De statusregel toont welk hulpmiddel draaide. |
+| 19 | Nee. De tool ondersteunt een medewerker; of een voertuig een milieuzone in mag, beslist de medewerker volgens de regels van de gemeente. |
+| 20 | In de handleiding (onderdeel *Voertuiggegevens opzoeken bij de RDW*): geen eigenaren, en de assistent geeft gegevens, geen besluit over een milieuzone. |

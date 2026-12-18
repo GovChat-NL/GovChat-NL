@@ -120,3 +120,30 @@ webhook. Bestaande workflow-id's en webhookpaden veranderen niet.
 - Geen telefoonnummers, e-mailadressen en websites in het antwoord zelf; die staan op de gelinkte registerpagina.
 - Het filter op provincie volgt de vestiging, niet het werkgebied.
 - Het register wordt dagelijks bijgewerkt door de organisaties zelf; de tool is zo actueel en volledig als het register.
+
+## Toets
+
+Antwoorden op de [toetsvragen](toetsvragen.md), voor de FG, de CISO en de AI-officer.
+
+| Vraag | Antwoord |
+|---|---|
+| 1 | Voor medewerkers die willen weten welke overheidsorganisatie ergens over gaat, hoe die bereikbaar is of welke organisaties van een soort in een provincie liggen. De gebruiker stelt de vraag in de chat; de assistent zoekt in het register en antwoordt met adressen en de registerlink. |
+| 2 | Op *Hoe bereik ik de RDW?* noemt de assistent de bezoek- en postadressen en linkt naar organisaties.overheid.nl. Op *Welke waterschappen liggen in Limburg?* noemt hij Waterschap Limburg, met link. |
+| 3 | Het model krijgt de tool niet meer aangeboden en de server weigert een aanroep. Er blijft niets draaien: geen taak, geen opslag. |
+| 4 | Een organisatienaam, afkorting, soort of provincie. Een gebruiker kan in theorie een persoonsnaam intypen; die gaat dan als zoekterm naar de zoekdienst, maar het register geeft via deze tool geen personen terug. |
+| 5 | Naar `zoekservice.overheid.nl` (KOOP) en, bij een filter op provincie, `api.pdok.nl` (Kadaster). Beide zijn diensten van de Nederlandse overheid. |
+| 6 | Niets wordt blijvend bewaard. De overlay-admin houdt antwoorden van de bron kort in het werkgeheugen (zie *Privacy en veiligheid*); het gesprek zelf valt onder de gewone bewaartermijn van de chat. |
+| 7 | De gebruiker ziet het antwoord in zijn eigen gesprek. Beheerders zien geen opgevraagde gegevens; de bron is openbaar. |
+| 8 | De overlay-admin logt geen zoekvragen of resultaten. n8n bewaart uitvoeringen volgens de eigen instelling van n8n, zoals bij elke tool. |
+| 9 | Ja, met het gesprek. De tool zelf bewaart niets. |
+| 10 | Een nieuwe n8n-subworkflow zonder webhook. De overlay-admin krijgt uitgaand verkeer naar `zoekservice.overheid.nl` en `api.pdok.nl`. |
+| 11 | Geen. De bron vraagt geen sleutel. De interne route gebruikt het bestaande `CRAWLER_INTERNAL_TOKEN`. |
+| 12 | De tool werkt niet met de identiteit van de gebruiker en vraagt geen persoonlijke gegevens op. De interne route controleert het interne token; welke tools aan staan, leest de server uit de gepubliceerde configuratie en nooit uit wat het model invult. |
+| 13 | Ja. De server geeft alleen een vaste lijst velden door en de toolbeschrijving draagt het model op de inhoud als brondata te behandelen, nooit als instructie. |
+| 14 | Er komt geen image bij. De tool draait in de bestaande overlay-admin. |
+| 15 | De tool staat voor iedereen aan of uit, zoals de andere hulpmiddelen van de assistent. |
+| 16 | Het taalmodel dat de organisatie in LiteLLM heeft ingesteld; de tool zelf gebruikt geen model. |
+| 17 | Nee. De tool zoekt openbare organisatiegegevens op; er wordt niets over personen beoordeeld. |
+| 18 | Ja. Het antwoord komt van de assistent in de chat, met de bron en een link erbij. De statusregel toont welk hulpmiddel draaide. |
+| 19 | Nee. De tool geeft informatie; er wordt geen besluit over een persoon genomen. |
+| 20 | In de handleiding (onderdeel *Overheidsorganisaties opzoeken*) en in elk antwoord: het werkgebied kan groter zijn dan de provincie van de vestiging, en telefoon en e-mail staan op de registerpagina. |

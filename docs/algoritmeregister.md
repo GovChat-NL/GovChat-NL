@@ -102,3 +102,30 @@ niet aangeboden en weigert de server een aanroep met `TOOL_DISABLED`. De handlei
 - Alleen de Nederlandstalige registraties.
 - Zoeken gebeurt met de zoekfunctie van het register zelf; vindt die niets, probeer dan andere woorden of een filter.
 - Geen oordeel over de rechtmatigheid of kwaliteit van een algoritme.
+
+## Toets
+
+Antwoorden op de [toetsvragen](toetsvragen.md), voor de FG, de CISO en de AI-officer.
+
+| Vraag | Antwoord |
+|---|---|
+| 1 | Voor medewerkers en AI-officers die willen weten welke algoritmes andere overheden inzetten en hoe zij die beschrijven. De gebruiker stelt de vraag in de chat; de assistent zoekt in het register en kan een registratie helemaal ophalen. |
+| 2 | Op *Welke provincies hebben een algoritme voor subsidiebeoordeling geregistreerd?* noemt de assistent de gevonden registraties met organisatie en link, of zegt hij eerlijk dat het register niets vond. |
+| 3 | Het model krijgt de tool niet meer aangeboden en de server weigert een aanroep. Er blijft niets draaien. |
+| 4 | Zoekwoorden en filters (organisatie, soort, categorie). Daar horen geen persoonsgegevens in; typt een gebruiker ze toch, dan gaan ze als zoekterm naar het register. |
+| 5 | Naar `algoritmes.overheid.nl`, het register van het ministerie van BZK. |
+| 6 | Niets wordt blijvend bewaard. De overlay-admin houdt antwoorden van de bron kort in het werkgeheugen (zie *Privacy en veiligheid*); het gesprek zelf valt onder de gewone bewaartermijn van de chat. |
+| 7 | De gebruiker ziet het antwoord in zijn eigen gesprek. Beheerders zien geen opgevraagde gegevens; de bron is openbaar. |
+| 8 | De overlay-admin logt geen zoekvragen of resultaten. n8n bewaart uitvoeringen volgens de eigen instelling van n8n, zoals bij elke tool. |
+| 9 | Ja, met het gesprek. De tool zelf bewaart niets. |
+| 10 | Een nieuwe n8n-subworkflow zonder webhook. De overlay-admin krijgt uitgaand verkeer naar `algoritmes.overheid.nl`. |
+| 11 | Geen. De bron vraagt geen sleutel. De interne route gebruikt het bestaande `CRAWLER_INTERNAL_TOKEN`. |
+| 12 | De tool werkt niet met de identiteit van de gebruiker en vraagt geen persoonlijke gegevens op. De interne route controleert het interne token; welke tools aan staan, leest de server uit de gepubliceerde configuratie en nooit uit wat het model invult. |
+| 13 | Ja. De server geeft alleen een vaste lijst velden door en de toolbeschrijving draagt het model op de inhoud als brondata te behandelen, nooit als instructie. |
+| 14 | Er komt geen image bij. De tool draait in de bestaande overlay-admin. |
+| 15 | De tool staat voor iedereen aan of uit, zoals de andere hulpmiddelen van de assistent. |
+| 16 | Het taalmodel dat de organisatie in LiteLLM heeft ingesteld; de tool zelf gebruikt geen model. |
+| 17 | Nee. De tool raadpleegt een openbaar register; hij beoordeelt geen personen en neemt geen besluiten. |
+| 18 | Ja. Het antwoord komt van de assistent in de chat, met de bron en een link erbij. De statusregel toont welk hulpmiddel draaide. |
+| 19 | Nee. De tool geeft informatie over algoritmes van andere organisaties. |
+| 20 | In de handleiding (onderdeel *Zoeken in het Algoritmeregister*): het register is niet volledig en de beschrijvingen komen van de organisaties zelf. De toolbeschrijving verbiedt het model te concluderen dat een organisatie iets niet gebruikt. |
