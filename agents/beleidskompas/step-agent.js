@@ -47,7 +47,7 @@ const SEARCH_LEVELS = {
   1: 'Noem in je tekst de bronnen waarop deze deelstap steunt.',
   3: 'Zet een verwijzing bij elke conclusie, elk oordeel en elk kernfeit van deze deelstap. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
   4: 'Zet een verwijzing bij elke uitspraak die uit de documenten komt: elk feit, elke regel, elk cijfer en elke definitie. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
-  5: 'Zet achter elke zin van deze deelstap een verwijzing naar de passage die de zin steunt. Zoek met "Zoeken in documenten" tot je voor elke zin een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+  5: 'Zet achter elke zin van deze deelstap een verwijzing naar elke passage die de zin steunt: zoveel verwijzingen als nodig zijn om de hele zin te dekken. Zoek met "Zoeken in documenten" tot elke zin gedekt is. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
 };
 
 /** True when the assignment asks for a report: the word "uitwerken". */
