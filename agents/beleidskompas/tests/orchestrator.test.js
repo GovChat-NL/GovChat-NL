@@ -17,7 +17,7 @@ const {
 } = require('../orchestrator');
 const { STEPS } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
-const { TEMPLATE: DEFAULT_TEMPLATE } = require('./template-fixture');
+const { TEMPLATE } = require('./template-fixture');
 
 // A failure text as the page gets it, with the line it knows a failure by.
 const asFailure = (code) => `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;
@@ -25,12 +25,12 @@ const asFailure = (code) => `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;
 const env = { N8N_WEBHOOK_TOKEN: 'geheim', BELEIDSKOMPAS_STORE_URL: 'http://store', BELEIDSKOMPAS_STORE_TOKEN: 'store-token' };
 const headers = { authorization: 'Bearer geheim' };
 // What the admin answers: the published template and its settings.
-const live = { version_id: 'v1', flow: DEFAULT_TEMPLATE, settings: { default_model: 'een-model' } };
+const live = { version_id: 'v1', flow: TEMPLATE, settings: { default_model: 'een-model' } };
 const stepIds = STEPS.map((step) => step.id);
 
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
-  DEFAULT_TEMPLATE.steps.flatMap((step) => stepFromTemplate(DEFAULT_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
+  TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
 
 function pageMessage(request, shown = 'Zichtbare tekst') {
   return `${shown}\n\n[${REQUEST_META_LABEL}]: data:application/json;base64,${Buffer.from(JSON.stringify(request), 'utf8').toString('base64')}`;
@@ -165,7 +165,7 @@ test('a request for a report of a substep that does not exist is refused with a 
 });
 
 test('the context holds what the agents need from the template', () => {
-  const edited = { ...live, flow: { ...DEFAULT_TEMPLATE, rules: 'Een eigen regel.', orchestrator_prompt: 'Eigen instructie.\n{{steps}}' } };
+  const edited = { ...live, flow: { ...TEMPLATE, rules: 'Een eigen regel.', orchestrator_prompt: 'Eigen instructie.\n{{steps}}' } };
   const context = buildContext({ request: prepare({ currentMessage: 'Vraag' }), state, live: edited, stepIds: ['stap1', 'stap2'] });
 
   assert.equal(context.model, 'een-model');
@@ -174,14 +174,14 @@ test('the context holds what the agents need from the template', () => {
   assert.deepEqual(Object.keys(context.step_templates), ['stap1', 'stap2']);
   assert.ok(!context.system_prompt.includes('stap3_agent'));
   const forStep2 = JSON.parse(context.step_templates.stap2);
-  assert.deepEqual([forStep2.model, forStep2.rules, forStep2.step], ['een-model', 'Een eigen regel.', stepFromTemplate(DEFAULT_TEMPLATE, 'stap2')]);
+  assert.deepEqual([forStep2.model, forStep2.rules, forStep2.step], ['een-model', 'Een eigen regel.', stepFromTemplate(TEMPLATE, 'stap2')]);
 });
 
 test('the models read the number of a substep in the list, while the page sends its id', () => {
   // Overheidsinterventie is moved to the top, and a substep is added.
-  const [first, second, ...rest] = DEFAULT_TEMPLATE.steps[0].substeps;
+  const [first, second, ...rest] = TEMPLATE.steps[0].substeps;
   const added = { ...first, id: 'sub_k3x9q2m7', title: 'Nieuw' };
-  const flow = { ...DEFAULT_TEMPLATE, steps: [{ ...DEFAULT_TEMPLATE.steps[0], substeps: [second, first, ...rest, added] }, ...DEFAULT_TEMPLATE.steps.slice(1)] };
+  const flow = { ...TEMPLATE, steps: [{ ...TEMPLATE.steps[0], substeps: [second, first, ...rest, added] }, ...TEMPLATE.steps.slice(1)] };
   const moved = { ...live, flow };
 
   const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live: moved, stepIds });
@@ -197,8 +197,8 @@ test('the models read the number of a substep in the list, while the page sends 
 // --- The orchestrator's prompt ---
 
 test('the system prompt of the orchestrator lists the agent of every step with its substeps', () => {
-  const steps = DEFAULT_TEMPLATE.steps.map((step) => stepFromTemplate(DEFAULT_TEMPLATE, step.id));
-  const prompt = buildOrchestratorPrompt(steps, DEFAULT_TEMPLATE.orchestrator_prompt);
+  const steps = TEMPLATE.steps.map((step) => stepFromTemplate(TEMPLATE, step.id));
+  const prompt = buildOrchestratorPrompt(steps, TEMPLATE.orchestrator_prompt);
   assert.ok(!prompt.includes('{{'));
   assert.ok(prompt.includes('- stap1_agent: stap 1, Publiek en provinciaal belang (1.1 Probleemdefinitie, '));
   for (const step of STEPS) assert.ok(prompt.includes(`- stap${step.nr}_agent: stap ${step.nr}, ${step.title} (`));
