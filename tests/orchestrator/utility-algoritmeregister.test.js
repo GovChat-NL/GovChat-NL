@@ -19,7 +19,12 @@ function source({ status = 200, redirect } = {}) {
     requests.push({ url, method: options.method || "GET", body: options.body ? JSON.parse(options.body) : undefined, headers: options.headers });
     if (redirect) return new Response(null, { status: 302, headers: { location: redirect } });
     if (status !== 200) return new Response("{}", { status });
-    if (url.pathname === "/api/algoritme/NLD") return new Response(fixture("zoeken-waterschap-limburg.json"), { status: 200 });
+    if (url.pathname === "/api/algoritme/NLD") {
+      const body = JSON.parse(options.body);
+      // Het opzoeken van een organisatie: zoeken op haar naam, met één treffer.
+      if (body.limit === 1 && !body.organisation) return new Response(fixture("organisatie-opzoeken-waterschap-limburg.json"), { status: 200 });
+      return new Response(fixture("zoeken-waterschap-limburg.json"), { status: 200 });
+    }
     return new Response(fixture("registratie-88145932.json"), { status: 200 });
   };
   return { requests, client: createSourceClient({ fetchImpl }) };
@@ -31,7 +36,7 @@ test("zoeken stuurt de filters als JSON en geeft korte registraties met link", a
   const result = await algoritmeregisterTool({ action: "search", query: "afvoer", organisatietype: "waterschap", categorie: "overig", limit: 3 }, client);
   assert.equal(result.ok, true);
   assert.equal(result.total, 5);
-  assert.equal(result.count, 3);
+  assert.equal(result.count, 5, "zoveel treffers geeft de bron terug");
   const [first] = result.results;
   assert.equal(first.id, "88145932");
   assert.equal(first.naam, "Datagedreven Verwachtingen afvoer beken");
@@ -40,7 +45,7 @@ test("zoeken stuurt de filters als JSON en geeft korte registraties met link", a
   assert.equal(first.publicatiecategorie, "Overige algoritmes");
   assert.deepEqual(first.onderwerpen, ["Organisatie en bedrijfsvoering"]);
   assert.equal("contact_email" in first, false);
-  assert.deepEqual(result.organisaties_in_treffers, [{ naam: "Waterschap Limburg", aantal: 5 }]);
+  assert.deepEqual(result.organisaties_in_treffers, [{ naam: "Waterschap Limburg", code: "ws0665", aantal: 5 }]);
   assert.match(result.notice, /niet volledig/);
   const [request] = requests;
   assert.equal(request.method, "POST");
@@ -97,4 +102,29 @@ test("bron: alleen de lees-API, en een zoekvraag volgt geen doorverwijzing", asy
   await rejects(algoritmeregisterTool({ query: "subsidie" }, client), "SOURCE_REDIRECT_REJECTED");
   assert.equal(htmlText("<p>Een</p><ul><li>twee</li></ul>"), "Een\n- twee");
   assert.equal(htmlText("<p>nvt</p>"), undefined);
+});
+
+test("een organisatienaam wordt eerst omgezet in de code waarop het register filtert", async () => {
+  const { requests, client } = source();
+  const result = await algoritmeregisterTool({ action: "search", organisatie: "waterschap  Limburg", limit: 5 }, client);
+  assert.equal(requests.length, 2);
+  assert.deepEqual(requests[0].body, { page: 1, limit: 1, searchtext: "waterschap Limburg", sort_option: "sort_name" });
+  assert.deepEqual(requests[1].body, { page: 1, limit: 5, sort_option: "sort_name", organisation: "ws0665" });
+  assert.equal(result.organisatie, "waterschap Limburg");
+  assert.equal(result.organisatiecode, "ws0665");
+  assert.equal(result.total, 5);
+  assert.equal(result.results[0].link, "https://algoritmes.overheid.nl/nl/algoritme/88145932");
+  assert.ok(result.results.every((item) => item.organisatie === "Waterschap Limburg"));
+});
+
+test("een code gaat zonder opzoeken door; een naam die niet exact past geeft keuzes, geen treffers", async () => {
+  const { requests, client } = source();
+  await algoritmeregisterTool({ organisatie: "WS0665", limit: 5 }, client);
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].body.organisation, "ws0665");
+  const result = await algoritmeregisterTool({ organisatie: "Limburg" }, client);
+  assert.equal(requests.length, 2, "alleen het opzoeken, geen zoekvraag met een gegokte organisatie");
+  assert.equal(result.count, 0);
+  assert.deepEqual(result.organisaties_in_treffers.map((item) => item.code), ["pv31", "ws0665"]);
+  assert.match(result.message, /geen organisatie met precies deze naam/);
 });

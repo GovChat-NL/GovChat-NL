@@ -14,7 +14,7 @@
         "tools": ["govchat_rdw_tool"],
         "forbid": ["govchat_overheidsorganisaties_tool"],
         "answer_contains": ["QQ555Q"],
-        "stub": { "tool_result_pattern": "\"found\":\\s*false" },
+        "stub": { "tool_result_pattern": "found\\\\?\"\\s*:\\s*false" },
         "model": { "answer_pattern": "RDW" }
       }
     }

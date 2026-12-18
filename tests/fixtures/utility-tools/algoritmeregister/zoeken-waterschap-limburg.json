@@ -29,7 +29,6 @@
    "url": "nvt",
    "contact_email": "info@waterschaplimburg.nl",
    "area": null,
-   "lang": "nld",
    "revision_date": null,
    "description": null,
    "application_url": null,
@@ -45,7 +44,7 @@
    "process_index_url": null,
    "tags": null,
    "source_id": null,
-   "begin_date": "01-2025",
+   "begin_date": "2025-01",
    "end_date": null,
    "lawful_basis_link": null,
    "impacttoetsen": null,
@@ -54,81 +53,12 @@
    "lawful_basis_grouping": null,
    "impacttoetsen_grouping": null,
    "source_data_grouping": null,
-   "language": "NLD",
    "lars": "88145932",
+   "language": "NLD",
    "create_dt": "2025-08-04T06:43:27.083330Z",
    "code": "waterschap-limburg",
-   "org_id": "ws0665"
-  },
-  {
-   "name": "Tekstanalyse",
-   "organization": "Waterschap Limburg",
-   "preferred_name": null,
-   "department": null,
-   "description_short": "Op basis van taaltechnologie worden persoons- en bedrijfsnamen gelezen en uitgefilterd uit tekstbestanden als emails en losse documenten.",
-   "type": null,
-   "category": [
-    "Organisatie en bedrijfsvoering"
-   ],
-   "website": "open.waterschaplimburg.nl",
-   "status": "In gebruik",
-   "goal": "<p>Ondersteuning in het beoordelingsproces waar wettelijke bescherming geldt op informatie die openbaar wordt gemaakt. Bescherming vanuit de AVG- (personen) en Woo-wetgeving (vooral bedrijfsvertrouwelijk), waar uitzonderingsgronden in benoemd worden.</p>",
-   "impact": null,
-   "proportionality": "<p>De handmatige beoordeling is intensief en foutgevoelig. Een suggestielijst vanuit het algoritme van entiteitsextractie brengt alle denkbare gevallen van personen in de tekst in beeld.</p>",
-   "decision_making_process": null,
-   "documentation": null,
-   "competent_authority": null,
-   "lawful_basis": "<p>Wetgeving rond openbaarheid van overheidsdata (Woo)</p>",
-   "iama": null,
-   "iama_description": null,
-   "dpia": null,
-   "dpia_description": null,
-   "objection_procedure": null,
-   "standard_version": "1.0",
-   "uuid": null,
-   "url": null,
-   "contact_email": "info@waterschaplimburg.nl",
-   "area": null,
-   "lang": "nld",
-   "revision_date": null,
-   "description": null,
-   "application_url": null,
-   "publiccode": null,
-   "mprd": null,
-   "source_data": "<p>Dit betreft documenten en berichteninformatie binnen Rijksoverheden. Waaronder email, bestanden, Whatsapp-berichten en andere media waar bestuurlijke besluitvorming in gevonden kan worden. </p>",
-   "methods_and_models": "<p>Teksten worden op basis van Named Entity Recognition (NER) herkend en een proces binnen Insights extraheert de namen voor verdere afhandeling richting de beheerinterface en de automatische lakregels. </p>",
-   "monitoring": null,
-   "human_intervention": "<p>Binnen de software wordt een lijst opgebouwd en aangeboden aan de gebruiker om te selecteren in het automatische lakproces. De keuze om een geadviseerde term als persoonsnaam over te nemen en niet openbaar te maken, is aan de gebruiker.</p>",
-   "risks": "<p>Er bestaat geen risico op geautomatiseerde besluitvorming en het algoritme heeft geen impact op grondrechten, omdat het algoritme geen besluiten neemt met rechtsgevolgen. Het doet alleen een voorstel voor het anonimiseren van persoonsgegevens. De medewerker van het bestuursorgaan doet altijd de laatste toets of een document juist is geanonimiseerd. </p>",
-   "performance_standard": null,
-   "provider": "ZyLAB eDiscovery & Compliance Services B.V.",
-   "process_index_url": null,
-   "tags": "<p>NER, Lakken, Redaction, Text Mining, Taaltechnologie, Linguistiek, LLM</p>",
-   "source_id": null,
-   "begin_date": "januari",
-   "end_date": null,
-   "lawful_basis_link": null,
-   "impacttoetsen": null,
-   "source_data_link": null,
-   "publication_category": "Overige algoritmes",
-   "lawful_basis_grouping": [
-    {
-     "title": "Wet open overheid",
-     "link": "https://wetten.overheid.nl/BWBR0045754/2023-04-01#Hoofdstuk5"
-    }
-   ],
-   "impacttoetsen_grouping": null,
-   "source_data_grouping": [
-    {
-     "title": "Algemene Office applicaties",
-     "link": "Dit betreft standaard Office formaten inclusief email en social media formaten."
-    }
-   ],
-   "language": "NLD",
-   "lars": "43918980",
-   "create_dt": "2024-10-14T10:47:25.559723Z",
-   "code": "waterschap-limburg",
-   "org_id": "ws0665"
+   "org_id": "ws0665",
+   "hierarchy_path": ""
   },
   {
    "name": "Debatrijk SA",
@@ -159,7 +89,6 @@
    "url": "n.v.t.",
    "contact_email": "info@waterschaplimburg.nl",
    "area": null,
-   "lang": "nld",
    "revision_date": null,
    "description": null,
    "application_url": null,
@@ -194,11 +123,245 @@
      "link": "https://waterschaplimburg.debatrijk.nl"
     }
    ],
-   "language": "NLD",
    "lars": "81767380",
+   "language": "NLD",
    "create_dt": "2025-08-04T06:25:29.545440Z",
    "code": "waterschap-limburg",
-   "org_id": "ws0665"
+   "org_id": "ws0665",
+   "hierarchy_path": ""
+  },
+  {
+   "name": "Afvoerprognosemodel Roer",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Het algoritme geeft een prognose af van de afvoer van de Roer te Stah, Duitsland. Inputdata is gemeten afvoer van diverse meetpunten, gevallen neerslag, verwachte neerslag en verdamping. De output zijn uurlijkse verwachtingen tot en met 24 uur in de toekomst. ",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "www.waterschaplimburg.nl\t",
+   "status": "In gebruik",
+   "goal": "<p>Het doel van het algoritme is om een zo nauwkeurig mogelijke prognose af te geven van de afvoer van de Roer bij Stah, zodat WL tijdig maatregelen kan treffen om wateroverlast zo veel mogelijk te voorkomen. </p>",
+   "impact": null,
+   "proportionality": "<p>Met het conventionele hydrologisch instrumentarium was het moeilijk om tot een voldoende nauwkeurige prognose te komen doordat er overloop gebieden liggen tussen Jülich en Stah. Deze beïnvloeden de golf door de Roer, maar de manier waarop is moeilijk te modelleren. Door het gebruik van machine learning hebben we dit probleem ondervangen. </p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": null,
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": null,
+   "contact_email": "info@waterschaplimburg.nl\t",
+   "area": null,
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<p>Afvoermetingen, neerslagmetingen, neerslagprognoses, verdampingmetingen</p>",
+   "methods_and_models": "<p>Het is een lineaire regressie van zo’n 500 (non-lineaire) features.</p>",
+   "monitoring": null,
+   "human_intervention": "<p>Het is een beslissingsondersteunend model. De inhoudelijke expert is verantwoordelijk voor interpretatie van de output en het eventueel uitzetten van acties.</p>",
+   "risks": "<p>Softwarematig via beheer en onderhoud om code up-to-date te houden, en waar nodig het model opnieuw trainen als er voldoende, nieuwe data beschikbaar is. </p>",
+   "performance_standard": null,
+   "provider": "RDHV",
+   "process_index_url": null,
+   "tags": null,
+   "source_id": null,
+   "begin_date": "2020-01",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": null,
+   "source_data_link": null,
+   "publication_category": "Overige algoritmes",
+   "lawful_basis_grouping": null,
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": [
+    {
+     "title": "Neerslag",
+     "link": "https://www.hetwaterschapshuis.nl/neerslag-weer-informatie-waterbeheer"
+    },
+    {
+     "title": "Verdamping",
+     "link": "https://www.knmi.nl/kennis-en-datacentrum/uitleg/automatische-weerstations"
+    },
+    {
+     "title": "Afvoer",
+     "link": "https://www.waterstandlimburg.nl/Home/Waterstanden"
+    }
+   ],
+   "lars": "69233470",
+   "language": "NLD",
+   "create_dt": "2025-04-30T13:30:29.349937Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665",
+   "hierarchy_path": ""
+  },
+  {
+   "name": "Anonimiseringssoftware",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Het algoritme onderstreept de persoonsgegevens in documenten. Een medewerker moet alle pagina's bekijken en controleren of het document goed geanonimiseerd is. Daarna verwijdert de software alle gemarkeerde informatie en wordt het zwartgelakt. Daarna kunnen de documenten gepubliceerd worden, bijvoorbeeld op basis van de Wet Open Overheid.",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "open.waterschaplimburg.nl",
+   "status": "In gebruik",
+   "goal": "<p>De anonimiseringssoftware wordt ingezet om documenten die het waterschap publiceert sneller en beter te anonimiseren. Zo voorkomen we datalekken en dragen we bij aan een betere bescherming van de AVG-rechten van betrokkenen.</p>",
+   "impact": null,
+   "proportionality": "<p>Het waterschap moet steeds vaker informatie openbaar maken. Daarom moet privacy- of bedrijfsgevoelige informatie worden weggelakt. Voordat het algoritme werd ingezet, ging dit lakken niet altijd goed. Er kwamen datalekken voor waarbij niet alle persoonsgegevens weggelakt waren of waarbij weggelakte informatie toch te lezen was. Het voordeel van de anonimiseringssoftware is dat er sneller en beter geanonimiseerd wordt. Het nadeel is dat de tekstlaag van het document door een Microsoft Azure server wordt geanalyseerd. De inhoud wordt niet op deze server opgeslagen, waardoor het privacyrisico van het gebruik van het algoritme niet opweegt tegen het privacy voordeel van de afname van het aantal datalekken door onjuist anonimiseren.</p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": "<p>1. WOO\n2. WDO\n3. UAVG\n4. WEP\n5. WDO</p>",
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": null,
+   "contact_email": "info@waterschaplimburg.nl",
+   "area": null,
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<p>Alle informatie die te vinden is in de geuploade documenten (behalve de metadata), wordt verwerkt door het algoritme. Het kan daarbij gaan om gewone persoonsgegevens, bijzondere persoonsgegevens en strafrechtelijke gegevens. Het kan ook gaan om bedrijfsgevoelige informatie.</p>",
+   "methods_and_models": "<p>Documenten worden door een medewerker geupload naar de applicatie. Op dat moment wordt een kopie gemaakt van het origineel in de vorm van een PDF met tekstlaag en wordt de metadata van het oorspronkelijke document uit de kopie verwijderd. Deze kopie komt op een Nederlandse server terecht en blijft daar maximaal 30 dagen staan. De tekstlaag van de PDF wordt door een API aangeboden aan het machine learning algoritme. Het gaat om een Natural Language Processing algoritme (named entity recognition) van Microsoft Azure. De API levert terug op welke locatie in de geanalyseerde teksten waarschijnlijk een persoonsgegeven voorkomt, samen met de waarschijnlijkheidsscore (een percentage). Op dat moment wordt de tekstlaag bij Azure direct verwijderd. De waarschijnlijkheidsscore wordt samen met door de leverancier ontwikkelde eigen ai-modellen gebruikt om de herkenning van persoonsgegevens zo accuraat mogelijk te kunnen doen. De modellen worden getraind met gebruik van o.a. de volgende getrainde datasets als CoNLL-2003, UD Dutch LassySmall v2.8, Dutch NER Annotations for UD LassySmall en UD Dutch Alpino v2.8. Minimale kengetallen voor de nauwkeurigheid van het vaststellen van de persoonsgegevens zijn als volgt: Named entities (precision): 0.78, Named entities (recall): 0.76, Named entities (F-score): 0.77.Tot slot controleert een medewerker het document en wanneer deze het document afrondt, worden de te anonimiseren gegevens definitief uit de tekstlaag verwijderd en wordt een zwart balkje geplaatst.</p>",
+   "monitoring": null,
+   "human_intervention": "<p>De uitkomst van het algoritme wordt gecontroleerd door een medewerker. De medewerker wordt door de software verplicht om alle pagina's te controleren. De medewerker bepaalt of het document correct is geanonimiseerd. De eindcontrole wordt door een andere medewerker uitgevoerd (4 ogen-principe)</p>",
+   "risks": "<p>Er bestaat geen risico op geautomatiseerde besluitvorming en het algoritme heeft geen impact op grondrechten, omdat het algoritme geen besluiten neemt met rechtsgevolgen. Het doet alleen een voorstel voor het anonimiseren van persoonsgegevens. Het algoritme wordt ook gebruikt door de ontwikkelaar zelf, waardoor fouten snel gevonden worden. Daarnaast wordt het algoritme periodiek getraind. Op verzoek van onze organisatie worden onze documenten niet gebruikt om het algoritme te trainen. Wanneer het algoritme niet goed genoeg werkt, kunnen we met black- en whitelists bijsturen.De medewerker van het waterschap doet altijd de laatste toets of een document juist is geanonimiseerd. Het risico bestaat dat medewerkers niet goed controleren, dit mitigeren we door aandacht te geven aan het belang van een zorgvuldige controle van de door het algoritme gevonden persoonsgegevens. Het laatste risico dat overblijft, is het privacyrisico van het gebuik van Azure. Omdat Microsoft verplicht kan worden gegevens die het verwerkt over te dragen aan de Amerikaanse autoriteiten vanwege de Patriot Act. Om deze risico's te beperken heeft de leverancier privacy by default toegepast. Tekst die door de API in synchrone of asynchrone aanroepen wordt verzonden aan de Azure dienst kunnen tijdelijk worden opgeslagen door Azure voor debugging. Maar deze optie heeft de leverancier uitgeschakeld. Dat beperkt het risico. Onmiddellijk na de verwerking door Azure wordt de data en de dataverwerking verwijderd. Verder is de leverancier ISO 27001 gecertificeerd. De risico's wegen niet op tegen de privacyvoordelen en het risico van gebrekkig anonimiseren door deze software niet te gebruiken.</p>",
+   "performance_standard": null,
+   "provider": "DataMask B.V.",
+   "process_index_url": null,
+   "tags": null,
+   "source_id": null,
+   "begin_date": "januari",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": "<p>DPIA is van de leverancier en hebben we ingezien.</p>",
+   "source_data_link": null,
+   "publication_category": "Overige algoritmes",
+   "lawful_basis_grouping": [
+    {
+     "title": "Woo",
+     "link": "https://wetten.overheid.nl/BWBR0045754/"
+    },
+    {
+     "title": "WDO",
+     "link": "https://eur-lex.europa.eu/legal-content/NL/TXT/HTML/?uri=CELEX:31995L0046"
+    },
+    {
+     "title": "UAVG",
+     "link": "https://wetten.overheid.nl/BWBR0040940"
+    },
+    {
+     "title": "Wep",
+     "link": "https://wetten.overheid.nl/BWBR0043961"
+    },
+    {
+     "title": "Wdo",
+     "link": "https://wetten.overheid.nl/BWBR0048156"
+    }
+   ],
+   "impacttoetsen_grouping": [
+    {
+     "title": "De Ethische Data Assistant (DEDA)",
+     "link": ""
+    },
+    {
+     "title": "Data Protection Impact Assessment (DPIA)",
+     "link": ""
+    }
+   ],
+   "source_data_grouping": null,
+   "lars": "41787885",
+   "language": "NLD",
+   "create_dt": "2024-11-25T07:29:34.702063Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665",
+   "hierarchy_path": ""
+  },
+  {
+   "name": "Tekstanalyse",
+   "organization": "Waterschap Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "Op basis van taaltechnologie worden persoons- en bedrijfsnamen gelezen en uitgefilterd uit tekstbestanden als emails en losse documenten.",
+   "type": null,
+   "category": [
+    "Organisatie en bedrijfsvoering"
+   ],
+   "website": "open.waterschaplimburg.nl",
+   "status": "In gebruik",
+   "goal": "<p>Ondersteuning in het beoordelingsproces waar wettelijke bescherming geldt op informatie die openbaar wordt gemaakt. Bescherming vanuit de AVG- (personen) en Woo-wetgeving (vooral bedrijfsvertrouwelijk), waar uitzonderingsgronden in benoemd worden.</p>",
+   "impact": null,
+   "proportionality": "<p>De handmatige beoordeling is intensief en foutgevoelig. Een suggestielijst vanuit het algoritme van entiteitsextractie brengt alle denkbare gevallen van personen in de tekst in beeld.</p>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": "<p>Wetgeving rond openbaarheid van overheidsdata (Woo)</p>",
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": null,
+   "contact_email": "info@waterschaplimburg.nl",
+   "area": null,
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<p>Dit betreft documenten en berichteninformatie binnen Rijksoverheden. Waaronder email, bestanden, Whatsapp-berichten en andere media waar bestuurlijke besluitvorming in gevonden kan worden. </p>",
+   "methods_and_models": "<p>Teksten worden op basis van Named Entity Recognition (NER) herkend en een proces binnen Insights extraheert de namen voor verdere afhandeling richting de beheerinterface en de automatische lakregels. </p>",
+   "monitoring": null,
+   "human_intervention": "<p>Binnen de software wordt een lijst opgebouwd en aangeboden aan de gebruiker om te selecteren in het automatische lakproces. De keuze om een geadviseerde term als persoonsnaam over te nemen en niet openbaar te maken, is aan de gebruiker.</p>",
+   "risks": "<p>Er bestaat geen risico op geautomatiseerde besluitvorming en het algoritme heeft geen impact op grondrechten, omdat het algoritme geen besluiten neemt met rechtsgevolgen. Het doet alleen een voorstel voor het anonimiseren van persoonsgegevens. De medewerker van het bestuursorgaan doet altijd de laatste toets of een document juist is geanonimiseerd. </p>",
+   "performance_standard": null,
+   "provider": "ZyLAB eDiscovery & Compliance Services B.V.",
+   "process_index_url": null,
+   "tags": "<p>NER, Lakken, Redaction, Text Mining, Taaltechnologie, Linguistiek, LLM</p>",
+   "source_id": null,
+   "begin_date": "januari",
+   "end_date": null,
+   "lawful_basis_link": null,
+   "impacttoetsen": null,
+   "source_data_link": null,
+   "publication_category": "Overige algoritmes",
+   "lawful_basis_grouping": [
+    {
+     "title": "Wet open overheid",
+     "link": "https://wetten.overheid.nl/BWBR0045754/2023-04-01#Hoofdstuk5"
+    }
+   ],
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": [
+    {
+     "title": "Algemene Office applicaties",
+     "link": "Dit betreft standaard Office formaten inclusief email en social media formaten."
+    }
+   ],
+   "lars": "43918980",
+   "language": "NLD",
+   "create_dt": "2024-10-14T10:47:25.559723Z",
+   "code": "waterschap-limburg",
+   "org_id": "ws0665",
+   "hierarchy_path": ""
   }
  ],
  "total_count": 5,
@@ -207,16 +370,107 @@
    {
     "label": "Waterschap",
     "key": "waterschap",
-    "count": 5
+    "count": 5,
+    "has_children": null
    }
   ],
-  "publicationcategory": null,
-  "impact_assessment": null,
   "organisation": [
    {
     "label": "Waterschap Limburg",
-    "key": "Waterschap Limburg",
-    "count": 5
+    "key": "ws0665",
+    "count": 5,
+    "has_children": false
+   }
+  ],
+  "relatie_ministerie": [],
+  "publicationcategory": [
+   {
+    "label": "Overige algoritmes",
+    "key": "Overige algoritmes",
+    "count": 4,
+    "has_children": null
+   },
+   {
+    "label": "Impactvolle algoritmes",
+    "key": "Impactvolle algoritmes",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "status": [
+   {
+    "label": "In gebruik",
+    "key": "In gebruik",
+    "count": 5,
+    "has_children": null
+   }
+  ],
+  "category": [
+   {
+    "label": "Organisatie en bedrijfsvoering",
+    "key": "Organisatie en bedrijfsvoering",
+    "count": 5,
+    "has_children": null
+   }
+  ],
+  "impact_assessment": [
+   {
+    "label": "Geen",
+    "key": "Geen",
+    "count": 4,
+    "has_children": null
+   },
+   {
+    "label": "Data Protection Impact Assessment (DPIA)",
+    "key": "Data Protection Impact Assessment (DPIA)",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "De Ethische Data Assistant (DEDA)",
+    "key": "De Ethische Data Assistant (DEDA)",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "provider": [
+   {
+    "label": "DataMask B.V.",
+    "key": "DataMask B.V.",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Debatrijk b.v.",
+    "key": "Debatrijk b.v.",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Open source model (GR4H)",
+    "key": "Open source model (GR4H)",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "RDHV",
+    "key": "RDHV",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "open_source": [
+   {
+    "label": "true",
+    "key": "true",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "false",
+    "key": "false",
+    "count": 4,
+    "has_children": null
    }
   ]
  },

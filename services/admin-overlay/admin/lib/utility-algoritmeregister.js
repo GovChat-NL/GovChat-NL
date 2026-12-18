@@ -125,6 +125,25 @@ function details(item) {
   });
 }
 
+const CODE_PATTERN = /^[a-z]{2,5}\d{1,8}$/;
+function organisationEntry(item) {
+  const code = typeof item.key === "string" && CODE_PATTERN.test(item.key) ? item.key : undefined;
+  return compact({ naam: htmlText(item.label, 200), code, aantal: item.count });
+}
+// Zoekt de code van een organisatie bij haar naam. Een code (zoals gm0935) gaat ongewijzigd door.
+async function organisationCode(name, client) {
+  if (CODE_PATTERN.test(name.toLowerCase())) return { code: name.toLowerCase(), candidates: [] };
+  const lookup = { page: 1, limit: 1, searchtext: name, sort_option: "sort_name" };
+  const fetched = await client.get(`${ORIGIN}${SEARCH_PATH}`, { ttl: 3600000, allowed: allowedSource, body: lookup });
+  const organisations = fetched.data?.filter_data?.organisation;
+  if (!Array.isArray(organisations)) throw new ToolError("SOURCE_INVALID_RESPONSE", "Invalid Algoritmeregister response", 502);
+  const candidates = organisations.filter((item) => typeof item?.label === "string" && Number.isSafeInteger(item.count))
+    .map(organisationEntry).filter((item) => item.naam && item.code);
+  const wanted = name.toLocaleLowerCase("nl");
+  const match = candidates.find((item) => item.naam.toLocaleLowerCase("nl") === wanted);
+  return { code: match?.code, candidates: candidates.slice(0, 25), fetched_at: fetched.fetched_at, cache: fetched.cache };
+}
+
 async function algoritmeregisterTool(body, client) {
   const action = body.action ?? "search";
   const allowed = ACTIONS[action];
@@ -148,7 +167,7 @@ async function algoritmeregisterTool(body, client) {
   }
   const request = { page: integer(body.pagina, "pagina", 1, 100, 1), limit: integer(body.limit, "limit", 1, MAX_LIMIT, 10), sort_option: "sort_name" };
   if (body.query !== undefined) request.searchtext = plainText(body.query, "query", 200);
-  if (body.organisatie !== undefined) request.organisation = plainText(body.organisatie, "organisatie", 200);
+  const organisationName = body.organisatie === undefined ? undefined : plainText(body.organisatie, "organisatie", 200);
   if (body.organisatietype !== undefined) {
     if (!ORGANISATION_TYPES.includes(body.organisatietype)) invalid(`organisatietype moet een van deze waarden zijn: ${ORGANISATION_TYPES.join(", ")}`);
     request.organisationtype = body.organisatietype;
@@ -157,8 +176,24 @@ async function algoritmeregisterTool(body, client) {
     if (!Object.hasOwn(CATEGORIES, body.categorie)) invalid(`categorie moet een van deze waarden zijn: ${Object.keys(CATEGORIES).join(", ")}`);
     request.publicationcategory = CATEGORIES[body.categorie];
   }
-  if (!request.searchtext && !request.organisation && !request.organisationtype && !request.publicationcategory) {
+  if (!request.searchtext && !organisationName && !request.organisationtype && !request.publicationcategory) {
     invalid("Geef een zoekterm (query) of een filter (organisatie, organisatietype of categorie)");
+  }
+  if (organisationName) {
+    // Het register filtert op de organisatiecode (zoals ws0665), niet op de naam. Een naam zoekt de tool
+    // eerst op in de organisaties die bij die naam als zoekterm horen; alleen een exacte naam telt.
+    const found = await organisationCode(organisationName, client);
+    if (!found.code) {
+      return compact({
+        ok: true, action, query: request.searchtext, organisatie: organisationName, pagina: request.page, total: 0, count: 0, results: [],
+        organisaties_in_treffers: found.candidates.length ? found.candidates : undefined,
+        message: found.candidates.length
+          ? "Er staat geen organisatie met precies deze naam in het Algoritmeregister. Kies een naam of code uit organisaties_in_treffers en zoek opnieuw; trek geen conclusie dat de organisatie geen algoritmes gebruikt."
+          : "Deze organisatie staat niet in het Algoritmeregister. Het register is niet volledig: trek geen conclusie dat de organisatie geen algoritmes gebruikt.",
+        ...common, search_url: `${ORIGIN}/nl/algoritme`, fetched_at: found.fetched_at, cache: found.cache,
+      });
+    }
+    request.organisation = found.code;
   }
   const fetched = await client.get(`${ORIGIN}${SEARCH_PATH}`, { ttl: 900000, allowed: allowedSource, body: request });
   const data = fetched.data;
@@ -169,10 +204,10 @@ async function algoritmeregisterTool(body, client) {
   // De organisaties in de treffers, met hun exacte naam: daarmee kan het model verder filteren.
   const organisations = Array.isArray(data.filter_data?.organisation)
     ? data.filter_data.organisation.filter((item) => typeof item?.label === "string" && Number.isSafeInteger(item.count)).slice(0, 25)
-      .map((item) => ({ naam: htmlText(item.label, 200), aantal: item.count })).filter((item) => item.naam)
+      .map(organisationEntry).filter((item) => item.naam)
     : undefined;
   return compact({
-    ok: true, action, query: request.searchtext, organisatie: request.organisation, organisatietype: request.organisationtype,
+    ok: true, action, query: request.searchtext, organisatie: organisationName, organisatiecode: request.organisation, organisatietype: request.organisationtype,
     categorie: request.publicationcategory, pagina: request.page, total: data.total_count, count: results.length, results,
     organisaties_in_treffers: organisations?.length ? organisations : undefined,
     message: results.length ? undefined : "Geen registraties gevonden in het Algoritmeregister. Zoek ruimer of met andere woorden; trek geen conclusie dat een organisatie geen algoritmes gebruikt.",

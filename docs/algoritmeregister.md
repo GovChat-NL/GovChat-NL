@@ -47,11 +47,16 @@ en verzint de assistent niets. De tests leggen het formaat van de API vast.
 
 | Actie | Velden |
 |---|---|
-| `search` (standaard) | Minstens één van `query` (zoekwoorden), `organisatie` (exacte naam zoals in het register), `organisatietype` (zoals `provincie` of `gemeente`) en `categorie` (`impactvol`, `hoog_risico_ai` of `overig`); optioneel `limit` (1 tot 25, standaard 10) en `pagina` |
+| `search` (standaard) | Minstens één van `query` (zoekwoorden), `organisatie` (de naam zoals in het register, of de code van de organisatie, zoals `pv31`), `organisatietype` (zoals `provincie` of `gemeente`) en `categorie` (`impactvol`, `hoog_risico_ai` of `overig`); optioneel `limit` (1 tot 25, standaard 10) en `pagina` |
 | `details` | `id`: het nummer van een registratie, zoals het in de link staat |
 
-Een zoekresultaat bevat ook `organisaties_in_treffers`: de exacte namen van de organisaties in de treffers, waarmee de
-assistent verder kan filteren.
+Een zoekresultaat bevat ook `organisaties_in_treffers`: de exacte namen en codes van de organisaties in de treffers,
+waarmee de assistent verder kan filteren.
+
+Het register filtert op de code van een organisatie, niet op haar naam. Krijgt de tool een naam, dan zoekt hij eerst
+de code op: hij zoekt op die naam en neemt de organisatie waarvan de naam precies overeenkomt (hoofdletters tellen
+niet). Past geen naam precies, bijvoorbeeld bij alleen *Limburg*, dan geeft de tool geen treffers maar de organisaties
+met hun naam en code om uit te kiezen. Zo filtert de tool nooit op een gegokte organisatie.
 
 ## Privacy en veiligheid
 
