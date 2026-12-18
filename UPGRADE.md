@@ -1,3 +1,16 @@
+# Proxy krijgt nieuwe pagina's na een update (december 2026)
+
+Na een update kon de proxy (`librechat-proxy`) nog met zijn oude
+nginx-configuratie draaien. Compose maakt die container niet opnieuw aan als
+alleen `nginx/librechat-overlay.conf` verandert, en nginx leest die configuratie
+alleen bij het starten. Een nieuwe pagina zoals `/anonimiseren/` of `/vertaler/`
+kwam dan bij LibreChat uit, dat een eigen 404-melding toonde. De proxy legt nu
+vast met welke configuratie hij is gestart. De migratie
+`20261218-proxyconfig-vernieuwen` vergelijkt dat bij elke update met de
+repository en maakt de proxy alleen opnieuw aan als hij verouderd is. Dat geeft
+een onderbreking van een paar seconden. De eerste keer na deze versie gebeurt
+dat altijd, omdat een draaiende proxy de vingerafdruk nog niet heeft.
+
 # Eigen dashboard en maandrapport in GovChat Admin (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Dashboard**, direct onder Overzicht.
