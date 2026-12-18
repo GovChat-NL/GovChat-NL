@@ -10,7 +10,6 @@ Sinds versie 26.12.0.
 
 ### Nieuw
 
-- **chat**: persoonsgegevens verbergen voordat een bericht naar het taalmodel gaat ([#446](https://github.com/govchat-nl/govchat-nl/pull/446))
 - **branding**: gedeelde links krijgen een voorbeeldkaart in eigen huisstijl ([#389](https://github.com/govchat-nl/govchat-nl/pull/389))
 - **document-extractor**: afbeeldingen in PDF's laten beschrijven door een visionmodel ([#412](https://github.com/govchat-nl/govchat-nl/pull/412))
 - **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))
