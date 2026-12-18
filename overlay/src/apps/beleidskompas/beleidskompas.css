@@ -122,6 +122,41 @@
   user-select: none;
 }
 
+/* The head bar at the top of the left panel (panels/overview.js moves it
+   there in the workspace): the title with the two buttons under it. */
+.gc-bk-stepper > .gc-bk-head {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 0 0 10px;
+}
+
+.gc-bk-stepper .gc-bk-menu {
+  right: auto;
+  left: 0;
+}
+
+/* Folded in: the two buttons under the toggle, the menu beside the strip. */
+.gc-bk-stepper.is-collapsed > .gc-bk-head {
+  order: 1;
+  align-items: center;
+  padding: 0;
+  border-bottom: 0;
+}
+
+.gc-bk-stepper.is-collapsed #gc-bk-title {
+  display: none;
+}
+
+.gc-bk-stepper.is-collapsed .gc-bk-launcher {
+  flex-direction: column;
+}
+
+.gc-bk-stepper.is-collapsed .gc-bk-menu {
+  top: 0;
+  left: calc(100% + 10px);
+}
+
 /* The toggle doubles as the "Stappen" title of the left panel. */
 .gc-bk-stepper > .gc-bk-panel-toggle {
   flex-direction: row-reverse;
@@ -147,7 +182,7 @@
   padding: 8px 4px;
 }
 
-.gc-bk-stepper.is-collapsed > :not(.gc-bk-panel-toggle),
+.gc-bk-stepper.is-collapsed > :not(.gc-bk-panel-toggle, .gc-bk-head),
 .gc-bk-chat.is-collapsed > :not(.gc-bk-card-head),
 .gc-bk-step.is-collapsed > :not(.gc-bk-card-head) {
   display: none;
@@ -565,18 +600,20 @@
   text-overflow: clip;
 }
 
-/* The launcher: an icon button in the head bar with the page's actions in a
-   menu below it. */
+/* The feedback button and the launcher: icon buttons in the head bar, the
+   launcher with the page's other actions in a menu below it. */
 .gc-bk-launcher {
   position: relative;
+  display: flex;
+  gap: 10px;
 }
 
-#gc-bk-launcher {
+.gc-bk-launcher > .gc-mini-nav-btn {
   display: inline-flex;
   padding: 5px 9px;
 }
 
-#gc-bk-launcher svg {
+.gc-bk-launcher > .gc-mini-nav-btn svg {
   width: 16px;
   height: 16px;
 }
@@ -607,7 +644,7 @@
 
 .gc-bk-head-btn {
   display: inline-flex;
-  padding: 4px;
+  padding: 5px;
   color: #6b7280;
   background: transparent;
   border: none;
@@ -621,8 +658,8 @@
 }
 
 .gc-bk-head-btn svg {
-  width: 17px;
-  height: 17px;
+  width: 18px;
+  height: 18px;
 }
 
 /* --- Chat ---------------------------------------------------------------- */
@@ -1203,8 +1240,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
+  width: 28px;
+  height: 28px;
   color: #374151;
   background: #fff;
   border: 1px solid #d1d5db;
@@ -1222,14 +1259,14 @@
 }
 
 .gc-bk-step-nav svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .gc-bk-info-badge {
-  width: 22px !important;
-  height: 22px !important;
-  font-size: 11px;
+  width: 28px !important;
+  height: 28px !important;
+  font-size: 13px;
   font-weight: 700;
   color: #374151;
   background: #e5e7eb !important;
