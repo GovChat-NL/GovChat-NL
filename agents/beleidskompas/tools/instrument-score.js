@@ -103,7 +103,7 @@ module.exports = {
   // What the user reads about the tool above its outcome in the chat, below
   // the name of the tool. Every text is a paragraph.
   explanation: [
-    'De Instrumentenkiezer bepaalt op basis van de antwoorden uit de vorige stappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.',
+    'De Instrumentenkiezer bepaalt op basis van de antwoorden uit de eerdere deelstappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.',
     'Het Beleidskompas beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen. De uitkomst daarvan staat in het rapport en is een advies.',
   ],
 
