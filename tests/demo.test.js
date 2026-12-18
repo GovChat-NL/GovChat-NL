@@ -1,11 +1,10 @@
 'use strict';
 // Tests voor de demo zonder sleutels (docs/demo.md). Draaien zonder Docker:
-// het nepmodel over echte HTTP, en scripts/demo.sh met een nagemaakte docker-opdracht.
+// het nepmodel over echte HTTP en de configuratie. scripts/demo.sh, de Makefile
+// en de documentatie test tests/test_demo.py, omdat die bash nodig heeft.
 // De hele keten met Docker controleert tests/e2e/demo.js (CI-job "Demo zonder sleutels").
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
-const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 
@@ -111,141 +110,4 @@ test('de democonfiguratie bevat geen adressen of sleutels en wijst naar de kernm
   assert.doesNotMatch(compose, /ports:/, 'het nepmodel heeft geen poort naar buiten');
   assert.match(compose, /image: node:[^\s]+@sha256:[0-9a-f]{64}/, 'image vastgezet op digest');
   assert.match(compose, /read_only: true/);
-});
-
-test('make demo, demo-stop en demo-wissen roepen scripts/demo.sh aan', () => {
-  const makefile = read('Makefile');
-  assert.match(makefile, /^demo: .*## /m);
-  assert.match(makefile, /^\tscripts\/demo\.sh start$/m);
-  assert.match(makefile, /^demo-stop: .*\n\tscripts\/demo\.sh stop$/m);
-  assert.match(makefile, /^demo-wissen: .*\n\tscripts\/demo\.sh wissen$/m);
-  assert.ok(fs.statSync(path.join(ROOT, 'scripts/demo.sh')).mode & 0o100, 'uitvoerbaar');
-});
-
-/** Een nagemaakte docker-opdracht: schrijft elke aanroep weg en doet alsof alles lukt. */
-function fakeDocker(dir) {
-  const log = path.join(dir, 'docker.log');
-  const bin = path.join(dir, 'bin');
-  fs.mkdirSync(bin);
-  fs.writeFileSync(path.join(bin, 'docker'), `#!/usr/bin/env bash
-echo "COMPOSE_PROFILES=[\${COMPOSE_PROFILES-unset}] $*" >> "${log}"
-case "$*" in
-  "compose version --short") echo "2.29.1" ;;
-  "inspect librechat "*) exit 1 ;;
-  "inspect librechat-seed-admin "*) echo "exited 0" ;;
-esac
-exit 0
-`, { mode: 0o755 });
-  return { bin, log };
-}
-
-function demo(args, { map, docker, extra = {} }) {
-  return spawnSync('bash', [path.join(ROOT, 'scripts/demo.sh'), ...args], {
-    encoding: 'utf8',
-    env: { PATH: `${docker.bin}:${process.env.PATH}`, HOME: path.dirname(map), DEMO_MAP: map, ...extra },
-  });
-}
-
-test('scripts/demo.sh maakt eigen geheimen buiten de repository en start alleen de kern', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-demo-'));
-  try {
-    const docker = fakeDocker(dir);
-    const map = path.join(dir, 'demo');
-    const first = demo(['start'], { map, docker });
-    assert.equal(first.status, 0, first.stderr);
-    assert.match(first.stdout, /http:\/\/localhost:3080/);
-    assert.match(first.stdout, /demo@example\.test/);
-    assert.match(first.stdout, /Niet voor\s+productie/);
-
-    const geheimen = fs.readFileSync(path.join(map, 'geheimen.env'), 'utf8');
-    const instellingen = fs.readFileSync(path.join(map, 'instellingen.env'), 'utf8');
-    assert.equal(fs.statSync(map).mode & 0o777, 0o700);
-    assert.equal(fs.statSync(path.join(map, 'geheimen.env')).mode & 0o077, 0);
-    for (const name of ['JWT_SECRET', 'CREDS_KEY', 'CREDS_IV', 'MEILI_MASTER_KEY', 'LITELLM_MASTER_KEY', 'DEV_SEED_ADMIN_PASSWORD']) {
-      const match = new RegExp(`^${name}='([^']+)'$`, 'm').exec(geheimen);
-      assert.ok(match && match[1].length >= 12, name);
-      assert.doesNotMatch(match[1], /change_me/);
-    }
-    assert.equal(/^CREDS_KEY='([0-9a-f]+)'$/m.exec(geheimen)[1].length, 64);
-    assert.equal(/^CREDS_IV='([0-9a-f]+)'$/m.exec(geheimen)[1].length, 32);
-    assert.match(first.stdout, new RegExp(/^DEV_SEED_ADMIN_PASSWORD='([^']+)'$/m.exec(geheimen)[1]));
-    assert.match(instellingen, /^LC_BIND_IP='127\.0\.0\.1'$/m);
-    assert.match(instellingen, /^LIBRECHAT_CONFIG_PATH='\.\/demo\/librechat\.demo\.yaml'$/m);
-    assert.match(instellingen, /^LITELLM_CONFIG_PATH='\.\/demo\/litellm\.demo\.yaml'$/m);
-    assert.match(instellingen, /^DEMO_UPSTREAM_API_BASE='http:\/\/demo-model:8080\/v1'$/m);
-    assert.match(instellingen, /^CUSTOM_FOOTER='Demo van GovChat-NL/m);
-
-    const calls = fs.readFileSync(docker.log, 'utf8').split('\n').filter((line) => line.includes(' compose -p govchat-demo '));
-    const up = calls.find((line) => / up -d/.test(line));
-    assert.ok(up, 'compose up is aangeroepen');
-    assert.match(up, /^COMPOSE_PROFILES=\[\] /, 'zonder profielen: alleen de kern');
-    assert.match(up, /--env-file \.env\.example --env-file \S+geheimen\.env --env-file \S+instellingen\.env/);
-    assert.match(up, /-f docker-compose\.yml -f docker-compose\.override\.yml -f demo\/docker-compose\.demo\.yml/);
-
-    // Een tweede start houdt dezelfde geheimen, zodat het account en de gesprekken blijven werken.
-    assert.equal(demo(['start'], { map, docker }).status, 0);
-    assert.equal(fs.readFileSync(path.join(map, 'geheimen.env'), 'utf8'), geheimen);
-
-    // Een eigen model via DEMO_MODEL_URL, bijvoorbeeld Ollama op de laptop.
-    const own = demo(['start'], { map, docker, extra: { DEMO_MODEL_URL: 'http://host.docker.internal:11434/v1', DEMO_MODEL_NAAM: 'klein-model' } });
-    assert.equal(own.status, 0, own.stderr);
-    const eigen = fs.readFileSync(path.join(map, 'instellingen.env'), 'utf8');
-    assert.match(eigen, /^DEMO_UPSTREAM_MODEL='openai\/klein-model'$/m);
-    assert.match(eigen, /^DEMO_UPSTREAM_API_BASE='http:\/\/host\.docker\.internal:11434\/v1'$/m);
-    const missing = demo(['start'], { map, docker, extra: { DEMO_MODEL_URL: 'http://host.docker.internal:11434/v1' } });
-    assert.notEqual(missing.status, 0);
-    assert.match(missing.stderr, /DEMO_MODEL_NAAM ontbreekt/);
-    const quote = demo(['start'], { map, docker, extra: { DEMO_MODEL_URL: "http://x'y", DEMO_MODEL_NAAM: 'm' } });
-    assert.notEqual(quote.status, 0);
-
-    assert.equal(demo(['stop'], { map, docker }).status, 0);
-    const wiped = demo(['wissen'], { map, docker });
-    assert.equal(wiped.status, 0, wiped.stderr);
-    assert.ok(!fs.existsSync(map), 'de demomap is weg');
-    assert.ok(fs.readFileSync(docker.log, 'utf8').includes('down -v --remove-orphans'));
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('scripts/demo.sh weigert naast een andere GovChat-installatie te starten', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-demo-'));
-  try {
-    const docker = fakeDocker(dir);
-    fs.writeFileSync(path.join(docker.bin, 'docker'), `#!/usr/bin/env bash
-case "$*" in
-  "compose version --short") echo "2.29.1" ;;
-  "inspect librechat "*) echo "librechat" ;;
-esac
-exit 0
-`, { mode: 0o755 });
-    const result = demo(['start'], { map: path.join(dir, 'demo'), docker });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /Er draait al een GovChat-installatie/);
-    assert.ok(!fs.existsSync(path.join(dir, 'demo', 'geheimen.env')), 'geen geheimen gemaakt');
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('scripts/demo.sh weigert een te oude Docker Compose', () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-demo-'));
-  try {
-    const docker = fakeDocker(dir);
-    fs.writeFileSync(path.join(docker.bin, 'docker'), '#!/usr/bin/env bash\n[ "$*" = "compose version --short" ] && echo "v2.17.3"\nexit 0\n', { mode: 0o755 });
-    const result = demo(['start'], { map: path.join(dir, 'demo'), docker });
-    assert.notEqual(result.status, 0);
-    assert.match(result.stderr, /te oud/);
-  } finally {
-    fs.rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test('de demo is gedocumenteerd en staat in het overzicht', () => {
-  const doc = read('docs/demo.md');
-  for (const word of ['make demo', 'make demo-stop', 'make demo-wissen', 'DEMO_MODEL_URL', 'DEMO_POORT', 'DEMO_MAP', 'Niet voor productie']) {
-    assert.ok(doc.includes(word), word);
-  }
-  assert.match(read('docs/README.md'), /\(demo\.md\)/);
-  assert.match(read('README.md'), /make demo/);
 });
