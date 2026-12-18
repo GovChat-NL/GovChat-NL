@@ -5,6 +5,10 @@ import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
 import { substepDocuments } from "../components/substep-documents.js";
 
+// The names of a substep's search levels 1 to 5. What each level tells the agent is SEARCH_LEVELS in
+// agents/beleidskompas/step-agent.js; a substep without a level is level 2.
+const SEARCH_LEVELS = ["Alleen als nodig", "Standaard", "Grondig", "Streng", "Elke regel onderbouwd"];
+
 // The step's <li> in the rendered list (index in store.flow.steps).
 const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx];
 
@@ -151,6 +155,20 @@ function stepEditor(step, { store, markDirty, render }) {
           field("Titel", bound(sub, "title", { onInput: markDirty })),
           field("Instructies", bound(sub, "prompt", { multiline: true, rows: 3, onInput: markDirty })),
           field("Vereiste antwoordstructuur", bound(sub, "answer_format", { multiline: true, rows: 3, onInput: markDirty })),
+          h(
+            "label",
+            { class: "search-level" },
+            "Zoekintensiteit",
+            h("input", {
+              type: "range", min: 1, max: 5, step: 1, value: sub.search_level ?? 2,
+              onInput: (e) => {
+                sub.search_level = Number(e.target.value);
+                e.target.nextSibling.textContent = SEARCH_LEVELS[sub.search_level - 1];
+                markDirty();
+              },
+            }),
+            h("span", {}, SEARCH_LEVELS[(sub.search_level ?? 2) - 1]),
+          ),
           substepDocuments({ sub, docs: docs.filter((d) => d.available && docIds.has(d.id)), onChange: markDirty }),
         ),
         h(

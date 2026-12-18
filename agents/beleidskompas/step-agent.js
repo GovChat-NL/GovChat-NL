@@ -40,6 +40,15 @@ const CITING_INSTRUCTION = [
   'Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.',
 ].join(' ');
 
+// What the agent is told about searching, by the search level the admin set
+// for a substep. Level 2 is how the agent works without it: it adds nothing.
+const SEARCH_LEVELS = {
+  1: 'Zoek alleen met "Zoeken in documenten" als je deze deelstap zonder de documenten niet kunt uitwerken. Baseer je verder op wat de gebruiker heeft verteld.',
+  3: 'Zoek met "Zoeken in documenten" voor elk onderdeel van deze deelstap. Steunt een document wat je schrijft, verwijs er dan naar.',
+  4: 'Zoek met "Zoeken in documenten" meerdere keren, met verschillende vragen, zodat je niets mist. Zet achter elke inhoudelijke uitspraak een verwijzing, of zeg dat de documenten er niets over zeggen.',
+  5: 'Elke regel steunt op een passage die je met "Zoeken in documenten" hebt gevonden, met een verwijzing. Zoek zo vaak als nodig. Wat de documenten niet steunen, laat je weg of geef je aan als "onbekend".',
+};
+
 /** True when the assignment asks for a report: the word "uitwerken". */
 function asksForReport(assignmentText) {
   return /^uitwerk/i.test(String(assignmentText || '').trim());
@@ -50,7 +59,7 @@ function asksForReport(assignmentText) {
 function buildSystemPrompt({ template, step, substeps, rules }) {
   const values = {
     role: step.role,
-    substeps: substeps.map((substep) => `Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`).join('\n\n'),
+    substeps: substeps.map((substep) => [`Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`, SEARCH_LEVELS[substep.search_level]].filter(Boolean).join('\n')).join('\n\n'),
     rules: rules.map((rule) => '- ' + rule).join('\n'),
     substep_format: substeps.map((substep) => substep.format).join('\n\n'),
   };
@@ -298,6 +307,7 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
 
 module.exports = {
   CITING_INSTRUCTION,
+  SEARCH_LEVELS,
   asksForReport,
   buildSystemPrompt,
   buildUserPrompt,

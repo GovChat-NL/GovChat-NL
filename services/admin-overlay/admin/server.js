@@ -458,6 +458,8 @@ function normalizeBeleidskompasFlow(input) {
           answer_format: textOrDefault(sub?.answer_format, sfb.answer_format),
           // The documents of the step this substep uses. Missing = all of them.
           document_ids: Array.isArray(sub?.document_ids) ? (documentIds || []).filter((d) => sub.document_ids.map(String).includes(d)) : undefined,
+          // How intensively the agent searches the documents, 1 to 5. Missing = 2, how it worked before.
+          search_level: [1, 2, 3, 4, 5].includes(sub?.search_level) ? sub.search_level : undefined,
         };
       }),
     };
