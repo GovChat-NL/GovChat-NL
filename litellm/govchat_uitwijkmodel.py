@@ -234,12 +234,12 @@ class Uitwijkmodel(CustomLogger):
         events.append({"tijd": when.strftime("%Y-%m-%dT%H:%M:%SZ"), "van": requested, "naar": served})
         events = events[-USAGE_KEEP_EVENTS:]
         os.makedirs(self.usage_dir, exist_ok=True)
+        # mkstemp maakt het bestand met rechten 0600. Het beheerpaneel leest het als root,
+        # zowel in Compose als in de Helm-chart; ruimere rechten zijn niet nodig.
         handle, temporary = tempfile.mkstemp(prefix=".gebruik-", suffix=".tmp", dir=self.usage_dir)
         try:
             with os.fdopen(handle, "w", encoding="utf-8") as out:
                 json.dump({"version": 1, "events": events}, out)
-            # Leesbaar voor het beheerpaneel via de groep; niet voor iedereen.
-            os.chmod(temporary, 0o640)
             os.replace(temporary, self.usage_file)
         finally:
             if os.path.exists(temporary):
