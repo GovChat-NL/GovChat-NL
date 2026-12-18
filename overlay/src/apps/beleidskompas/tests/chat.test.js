@@ -28,6 +28,9 @@ async function withChat(libreChat, run) {
   const realFetch = globalThis.fetch;
   globalThis.window = {};
   globalThis.document = { getElementById: (id) => (elements[id] ||= fakeElement()) };
+  globalThis.ResizeObserver = class {
+    observe() {}
+  };
   globalThis.fetch = async (url) => {
     if (url === "/api/auth/refresh") return { ok: true, json: async () => ({ token: "t" }) };
     const answer = await libreChat[url];
@@ -42,6 +45,7 @@ async function withChat(libreChat, run) {
     globalThis.fetch = realFetch;
     delete globalThis.window;
     delete globalThis.document;
+    delete globalThis.ResizeObserver;
   }
 }
 
