@@ -3,6 +3,23 @@ const express = require('express');
 const cookieParser = require('cookie-parser');
 const { ApiError, MAX_BYTES_CEILING } = require('./anonimiseren-service');
 
+// A signed-in LibreChat user, on a request from GovChat itself.
+function sameSiteUser(publicBaseUrl, sendError) {
+  return (req, res, next) => {
+    if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(req.librechatUser?.id || ''))) return sendError(res, new ApiError(401, 'UNAUTHORIZED', 'Niet ingelogd'));
+    const origin = req.get('origin'), site = req.get('sec-fetch-site');
+    const bearerOnly = /^Bearer /i.test(req.get('authorization') || '') && !req.get('cookie') && !site;
+    const mutation = !['GET', 'HEAD'].includes(req.method);
+    if (site && site !== 'same-origin') return sendError(res, new ApiError(403, 'CROSS_SITE', 'Cross-site verzoek geweigerd'));
+    if (origin || (mutation && !bearerOnly)) {
+      let expected;
+      try { expected = new URL(publicBaseUrl).origin; } catch { return sendError(res, new ApiError(503, 'ORIGIN_NOT_CONFIGURED', 'PUBLIC_BASE_URL ontbreekt')); }
+      if (origin !== expected) return sendError(res, new ApiError(403, 'CROSS_SITE', 'Cross-origin verzoek geweigerd'));
+    }
+    next();
+  };
+}
+
 // User routes of the Anonimiseren app (/govchat-api/anonimiseren/ behind the proxy).
 function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }) {
   const router = express.Router();
@@ -15,19 +32,7 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
     if (!service.config().enabled) return sendError(res, new ApiError(404, 'DISABLED', 'Anonimiseren staat uit'));
     next();
   }, cookieParser(), (req, res, next) => Promise.resolve(requireUser(req, res, next)).catch(e => sendError(res, e)));
-  router.use((req, res, next) => {
-    if (!/^[A-Za-z0-9_-]{1,128}$/.test(String(req.librechatUser?.id || ''))) return sendError(res, new ApiError(401, 'UNAUTHORIZED', 'Niet ingelogd'));
-    const origin = req.get('origin'), site = req.get('sec-fetch-site');
-    const bearerOnly = /^Bearer /i.test(req.get('authorization') || '') && !req.get('cookie') && !site;
-    const mutation = !['GET', 'HEAD'].includes(req.method);
-    if (site && site !== 'same-origin') return sendError(res, new ApiError(403, 'CROSS_SITE', 'Cross-site verzoek geweigerd'));
-    if (origin || (mutation && !bearerOnly)) {
-      let expected;
-      try { expected = new URL(publicBaseUrl).origin; } catch { return sendError(res, new ApiError(503, 'ORIGIN_NOT_CONFIGURED', 'PUBLIC_BASE_URL ontbreekt')); }
-      if (origin !== expected) return sendError(res, new ApiError(403, 'CROSS_SITE', 'Cross-origin verzoek geweigerd'));
-    }
-    next();
-  });
+  router.use(sameSiteUser(publicBaseUrl, sendError));
   const user = req => req.librechatUser.id;
   const route = handler => (req, res) => Promise.resolve().then(() => handler(req, res)).catch(e => sendError(res, e));
   const json = [
@@ -80,6 +85,41 @@ function registerAnonimiserenRoutes(app, { service, requireUser, publicBaseUrl }
   app.use('/api/anonimiseren', router);
 }
 
+// Persoonsgegevens verbergen in de chat (/govchat-api/chat-mask/ behind the
+// proxy; docs/persoonsgegevens-verbergen.md). The chat asks which places in a
+// message are personal data before it sends the message to the model. Only
+// places and kinds come back; the text is not stored or logged. Works while
+// the Anonimiseren app itself is off: it has its own switch.
+const CHAT_MASK_FILE = 'chat-mask.json';
+function chatMaskPublic(values) {
+  return { version: 1, enabled: values.chatMaskEnabled === true, defaultOn: values.chatMaskDefaultOn !== false };
+}
+function registerChatMaskRoutes(app, { settings, service, requireUser, publicBaseUrl }) {
+  const router = express.Router();
+  const sendError = (res, e) => {
+    const status = Number.isInteger(e.status) ? e.status : 503;
+    return res.status(status).json({ ok: false, error: { code: e.code || 'SERVICE_UNAVAILABLE', message: e instanceof ApiError ? e.message : 'Herkenning is niet beschikbaar' } });
+  };
+  router.use((req, res, next) => {
+    res.set('Cache-Control', 'no-store'); res.set('X-Content-Type-Options', 'nosniff');
+    if (settings.current().chatMaskEnabled !== true) return sendError(res, new ApiError(404, 'DISABLED', 'Persoonsgegevens verbergen staat uit'));
+    next();
+  }, cookieParser(), (req, res, next) => Promise.resolve(requireUser(req, res, next)).catch(e => sendError(res, e)));
+  router.use(sameSiteUser(publicBaseUrl, sendError));
+  // Of namen nu herkend worden: de chat zegt het vóór het versturen als dat niet zo is.
+  router.get('/status', (req, res) => Promise.resolve(service.state()).then(state => res.json({ ok: true, names: state.serviceReachable === true })).catch(e => sendError(res, e)));
+  router.post('/detect',
+    (req, res, next) => req.is('application/json') ? next() : sendError(res, new ApiError(415, 'INVALID_CONTENT_TYPE', 'Gebruik application/json')),
+    express.json({ limit: '256kb', strict: true }),
+    (req, res) => Promise.resolve().then(async () => res.json({ ok: true, hits: await service.detectText(req.body?.text) })).catch(e => sendError(res, e)));
+  router.use((err, req, res, next) => {
+    if (err.type === 'entity.too.large') return sendError(res, new ApiError(413, 'TEXT_TOO_LONG', 'De tekst is te lang'));
+    if (err.type === 'entity.parse.failed') return sendError(res, new ApiError(400, 'INVALID_JSON', 'Ongeldige JSON'));
+    return sendError(res, err);
+  });
+  app.use('/api/chat-mask', router);
+}
+
 // Admin panel (admin-overlay login): every setting, saved values win over the
 // environment. Registered after the cookie and JSON parsers of the admin app.
 function registerAnonimiserenAdminRoutes(app, { settings, service, requireAdmin, isAuthenticated, sendView, onChange = () => {} }) {
@@ -114,4 +154,4 @@ function registerAnonimiserenAdminRoutes(app, { settings, service, requireAdmin,
   });
 }
 
-module.exports = { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes };
+module.exports = { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes, registerChatMaskRoutes, chatMaskPublic, CHAT_MASK_FILE };

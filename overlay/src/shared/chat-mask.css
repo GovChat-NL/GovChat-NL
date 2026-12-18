@@ -1,0 +1,86 @@
+/* Schakelaar "Persoonsgegevens verbergen" boven het invoerveld van de chat (chat-mask.js). */
+.gc-mask-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0 auto 6px;
+  padding: 4px 6px;
+  width: 100%;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: #4b5563;
+  box-sizing: border-box;
+}
+.gc-mask-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 8px 3px 4px;
+  border: 1px solid #d1d5db;
+  border-radius: 999px;
+  background: #fff;
+  color: #1f2937;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.gc-mask-switch:focus-visible,
+.gc-mask-more:focus-visible { outline: 2px solid #2563eb; outline-offset: 2px; }
+.gc-mask-track {
+  position: relative;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: #9ca3af;
+  transition: background .15s;
+  flex: none;
+}
+.gc-mask-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform .15s;
+}
+.gc-mask-bar.is-on .gc-mask-switch { border-color: #15803d; background: #f0fdf4; color: #14532d; }
+.gc-mask-bar.is-on .gc-mask-track { background: #15803d; }
+.gc-mask-bar.is-on .gc-mask-thumb { transform: translateX(12px); }
+.gc-mask-status { flex: 1 1 260px; min-width: 0; }
+.gc-mask-bar.is-warning .gc-mask-status { color: #92400e; }
+.gc-mask-more {
+  padding: 2px 6px;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.gc-mask-list {
+  flex-basis: 100%;
+  padding: 6px 10px;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  background: #f9fafb;
+}
+.gc-mask-list-intro { margin: 0 0 4px; }
+.gc-mask-list ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 2px; }
+.gc-mask-list li { display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.gc-mask-value { color: #111827; }
+.gc-mask-arrow { color: #6b7280; }
+.gc-mask-list code { font-size: 12px; padding: 0 4px; border-radius: 4px; background: #e5e7eb; color: #111827; }
+@media (prefers-reduced-motion: reduce) { .gc-mask-track, .gc-mask-thumb { transition: none; } }
+
+html.dark .gc-mask-bar { color: #c5ccd6; }
+html.dark .gc-mask-switch { background: #1f2937; border-color: #4b5563; color: #f3f4f6; }
+html.dark .gc-mask-bar.is-on .gc-mask-switch { background: #052e16; border-color: #4ade80; color: #dcfce7; }
+html.dark .gc-mask-bar.is-on .gc-mask-track { background: #22c55e; }
+html.dark .gc-mask-bar.is-warning .gc-mask-status { color: #fcd34d; }
+html.dark .gc-mask-more { color: #93c5fd; }
+html.dark .gc-mask-list { background: #111827; border-color: #374151; }
+html.dark .gc-mask-value { color: #f9fafb; }
+html.dark .gc-mask-list code { background: #374151; color: #f9fafb; }

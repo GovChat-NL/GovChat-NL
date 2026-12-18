@@ -9,7 +9,7 @@ import json
 import os
 import threading
 
-from fastapi import FastAPI, File, Form, Header, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, Header, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, Response
 
 import audit
@@ -23,6 +23,8 @@ import pdfwork
 
 MAX_BYTES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_BYTES", str(50 * 1024 * 1024)))
 MAX_PAGES = int(os.environ.get("ANONIMISEREN_SERVICE_MAX_PAGES", "1000"))
+# A chat message, not a document: the chat sends the text it is about to send to the model.
+MAX_TEXT = 50_000
 TOKEN = os.environ.get("ANONIMISEREN_SERVICE_TOKEN", "")
 
 # One file is converted at a time: a large photo or a Word document takes a lot of memory.
@@ -34,6 +36,11 @@ def _fail(status: int, code: str):
 
 
 _STATUS = {"UNSUPPORTED_FORMAT": 415, "ENCRYPTED_DOCUMENT": 422, "UNREADABLE_DOCUMENT": 422, "EMPTY_DOCUMENT": 422, "TOO_MANY_PAGES": 413, "PAGE_TOO_LARGE": 413, "OCR_FAILED": 502, "CONVERTER_MISSING": 501, "CONVERSION_FAILED": 422}
+
+
+def _utf16(text: str, index: int) -> int:
+    """Place `index` (in code points) of `text` in UTF-16 code units."""
+    return index + sum(1 for ch in text[:index] if ord(ch) > 0xFFFF)
 
 
 def _authorise(authorization: str | None) -> None:
@@ -184,6 +191,23 @@ def create_app() -> FastAPI:
             # Only used for the optional second check by the language model.
             "texts": [p.text for p in pages] if options.get("texts") else None,
         }
+
+    @app.post("/detect-text")
+    async def detect_text(request: Request, authorization: str | None = Header(None)):
+        """Proposals in a plain text, for hiding personal data in the chat.
+        Places are counted in UTF-16 code units, as JavaScript in the browser
+        counts them. The text is not stored or logged."""
+        _authorise(authorization)
+        try:
+            body = await request.json()
+        except ValueError:
+            _fail(400, "INVALID_INPUT")
+        text = body.get("text") if isinstance(body, dict) else None
+        if not isinstance(text, str):
+            _fail(400, "INVALID_INPUT")
+        if len(text) > MAX_TEXT:
+            _fail(413, "TEXT_TOO_LONG")
+        return {"hits": [{**hit, "start": _utf16(text, hit["start"]), "end": _utf16(text, hit["end"])} for hit in detect.detect(text)]}
 
     @app.post("/find")
     async def find(file: UploadFile = File(...), spec: str = Form(...), authorization: str | None = Header(None)):

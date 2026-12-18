@@ -1013,3 +1013,22 @@ def test_a_redacted_page_of_plain_text_is_stored_in_sixteen_greys_and_reads_the_
     hit = next(hit for hit in post(client, "/analyze", mixed.getvalue()).json()["findings"] if hit["kind"] == "naam")
     kept = PdfReader(io.BytesIO(post(client, "/redact", mixed.getvalue(), {"redactions": [{"page": 0, "rects": hit["rects"], "label": "5.1.2.e"}]}).content)).pages[0]
     assert next(iter(kept["/Resources"]["/XObject"].values())).get_object()["/BitsPerComponent"] == 8
+
+
+def test_detect_text_for_the_chat(client):
+    """Persoonsgegevens verbergen in de chat: dezelfde regels op een losse tekst,
+    met plaatsen zoals JavaScript ze telt (UTF-16)."""
+    text = "🙂 Schrijf een brief aan de heer J. Jansen, Dorpsstraat 1, bereikbaar op jjansen@example.com."
+    response = client.post("/detect-text", json={"text": text})
+    assert response.status_code == 200
+    hits = response.json()["hits"]
+    # De emoji telt in JavaScript als twee eenheden; zonder emoji is dat niet anders dan de gewone plek.
+    utf16 = text.encode("utf-16-le")
+    found = {hit["kind"]: utf16[hit["start"] * 2:hit["end"] * 2].decode("utf-16-le") for hit in hits}
+    assert found["email"] == "jjansen@example.com"
+    assert "Jansen" in found["naam"]
+    assert client.post("/detect-text", json={"text": 5}).status_code == 400
+    assert client.post("/detect-text", content=b"geen json", headers={"content-type": "application/json"}).status_code == 400
+    too_long = client.post("/detect-text", json={"text": "a" * (service.MAX_TEXT + 1)})
+    assert too_long.status_code == 413 and too_long.json() == {"code": "TEXT_TOO_LONG"}
+    assert service._utf16("a🙂b", 2) == 3

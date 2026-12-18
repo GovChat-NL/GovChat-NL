@@ -173,6 +173,8 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 |---|---|---|---|
 | Anonimiseren is beschikbaar voor gebruikers | `ANONIMISEREN_ENABLED` | `false` | `true` of `false` |
 | Laat de orkestrator in de chat naar deze app verwijzen | `ANONIMISEREN_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
+| Bied in de chat de schakelaar “Persoonsgegevens verbergen” aan | `ANONIMISEREN_CHAT_MASK_ENABLED` | `false` | `true` of `false`; werkt los van de app, zie [persoonsgegevens verbergen in de chat](persoonsgegevens-verbergen.md) |
+| De schakelaar staat bij gebruikers standaard aan | `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` | `true` | `true` of `false` |
 | Gegevens waarvoor de app voorstellen doet | `ANONIMISEREN_DETECT_KINDS` | `naam,adres,telefoon,email,bsn,iban,kenteken,geboortedatum,nummer` | minstens één van deze soorten |
 | Namen en woorden die standaard leesbaar blijven | `ANONIMISEREN_KEEP_TERMS` | `[]` | JSON-lijst, hooguit 500 namen of woorden |
 | Lees gescande pagina's en tekst in afbeeldingen (tekstherkenning) | `ANONIMISEREN_OCR_ENABLED` | `true` | `true` of `false` |
