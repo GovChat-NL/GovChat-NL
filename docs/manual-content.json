@@ -787,6 +787,28 @@
         "aliases": [],
         "codes": [],
         "messages": []
+      },
+      {
+        "id": "persoonsgegevens-verbergen",
+        "title": "Persoonsgegevens verbergen voor het taalmodel",
+        "content": "<p>Heeft je organisatie dit aangezet, dan staat boven het invoerveld de schakelaar <strong>Persoonsgegevens verbergen</strong>. Staat hij aan, dan vervangt je browser vlak voor het versturen namen, adressen, telefoonnummers, e-mailadressen, BSN's en andere persoonsgegevens door placeholders zoals <code>[PERSOON_1]</code> en <code>[EMAIL_1]</code>. Het taalmodel krijgt alleen die placeholders. In je eigen bericht, in het antwoord en bij kopiëren zie je weer de echte waarden.</p><ol><li>Typ of plak je tekst zoals altijd, met de echte namen.</li><li>Verstuur het bericht. Naast de schakelaar staat hoeveel gegevens er verborgen zijn. Met <strong>Bekijk</strong> zie je welke waarde welke placeholder werd.</li><li>Lees het antwoord na. Zie je toch een placeholder staan, dan kon de browser die niet terugzetten, bijvoorbeeld na het herladen van de pagina.</li></ol><h3>Goed om te weten</h3><ul><li>De herkenning is nooit volledig. Een ongebruikelijke naam, een bijnaam of een omschrijving waaraan iemand te herkennen is, kan doorglippen. Lees je bericht dus na en deel niet meer dan nodig.</li><li>Bijlagen worden niet aangepast. Een geüpload document gaat zoals het is; lak het eerst met de app Anonimiseren.</li><li>Welke waarde bij welke placeholder hoort, blijft alleen in je geopende tabblad. Na herladen of in een ander tabblad zie je in oudere berichten de placeholders. Het gesprek wordt ook met placeholders bewaard.</li><li>Het model kan niets zeggen over de persoon of het adres zelf. Zet de schakelaar voor zo'n vraag uit als dat mag, of stel de vraag zonder persoonsgegevens.</li><li>Je organisatie kan bepalen dat de schakelaar altijd aan staat. Dan zie je <em>Staat altijd aan (ingesteld door de beheerder)</em> en kun je hem niet uitzetten.</li><li>Staat er een waarschuwing dat namen nu niet herkend worden, dan verbergt de browser alleen e-mailadressen, nummers en postcodes. Haal namen dan zelf weg of wacht tot de herkenning weer werkt.</li></ul>",
+        "requires": [
+          "chat"
+        ],
+        "rights": [],
+        "related": [
+          "apps-anonimiseren"
+        ],
+        "items": [],
+        "aliases": [
+          "placeholders",
+          "persoonsgegevens",
+          "maskeren",
+          "privacy",
+          "verbergen"
+        ],
+        "codes": [],
+        "messages": []
       }
     ],
     "aliases": [],
