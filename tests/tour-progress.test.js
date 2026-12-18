@@ -97,6 +97,13 @@ test("routes need a signed-in user, take the user from the session and block cro
   assert.deepEqual(await initial.json(), { version: 1, done: false, seen: [] });
   assert.equal((await post({ done: true }, { Origin: "https://evil.example" })).status, 403);
   assert.equal((await post({ done: true }, { "Sec-Fetch-Site": "cross-site" })).status, 403);
+  // The proxy passes the host with its port (localhost:3080), so the page's own origin is
+  // accepted, and the same host on another port is not.
+  const port = server.address().port;
+  const ownOrigin = await post({ seen: ["welkom"] }, { Origin: `http://127.0.0.1:${port}`, "Sec-Fetch-Site": "same-origin" });
+  assert.equal(ownOrigin.status, 200);
+  assert.equal((await post({ done: true }, { Origin: `http://127.0.0.1:${port + 1}` })).status, 403);
+  assert.equal((await post({ done: true }, { Origin: "http://127.0.0.1" })).status, 403);
   assert.equal((await fetch(base, { method: "POST", headers: { "Content-Type": "text/plain" }, body: "done=true" })).status, 415);
   assert.equal((await post({ done: false })).status, 400);
   assert.equal((await post({ done: true, userId: "user-b" })).status, 400);
