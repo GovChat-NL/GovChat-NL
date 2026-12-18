@@ -111,11 +111,7 @@ function openBeleidskompas(config, help) {
 
   store.changed("chat", "steps", "conversation", "view");
   container.hidden = false;
-  // The tour points at the parts of the workspace, so it opens that first.
-  function tour() {
-    store.setView("workspace");
-    startTour(store.setView);
-  }
+  const tour = () => startTour(store.setView);
   if (!tourSeen()) tour();
 
   if (store.state.conversationId) {

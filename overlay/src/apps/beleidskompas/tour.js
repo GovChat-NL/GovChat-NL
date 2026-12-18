@@ -17,6 +17,8 @@ export const tourSeen = () => localStorage.getItem(SEEN_KEY) === "1";
 export async function startTour(setView) {
   const steps = await (await fetch(TOUR_URL, { cache: "no-store" })).json();
   localStorage.setItem(SEEN_KEY, "1");
+  // The panels of the workspace are measured below, so it has to be open.
+  setView("workspace");
   driver({
     steps: steps
       .filter((step) => step.view || document.querySelector(step.element)?.offsetParent)
