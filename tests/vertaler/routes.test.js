@@ -94,14 +94,15 @@ test('switching the Vertaler off in the admin panel republishes the tiles at onc
   const service = createVertalerService({ dataDir, settings, env, fetchImpl: async () => Response.json({}) });
   const published = [];
   const app = express();
-  app.use(express.json()); app.use(cookieParser());
-  const isAuthenticated = (req) => req.cookies?.admin === 'yes';
+  // No cookie middleware needed: the test admin session is a plain header.
+  app.use(express.json());
+  const isAuthenticated = (req) => req.get('x-test-admin') === 'yes';
   registerVertalerAdminRoutes(app, { settings, service, isAuthenticated, requireAdmin: (req, res, next) => next(), sendView: (res, name) => res.send(name),
     onChange: () => published.push(withoutUnavailableApps(shipped, { vertaler: settings.current().enabled === true }).apps.map((a) => a.id)) });
   const server = app.listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
   t.after(() => { service.close(); server.closeAllConnections(); server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
   const url = `http://127.0.0.1:${server.address().port}/api/admin/vertaler/settings`;
-  const headers = { cookie: 'admin=yes', 'content-type': 'application/json' };
+  const headers = { 'x-test-admin': 'yes', 'content-type': 'application/json' };
   let res = await fetch(url, { method: 'PUT', headers, body: JSON.stringify({ overrides: { enabled: false } }) });
   assert.equal(res.status, 200);
   assert.equal(published.at(-1).includes('vertaler'), false);
