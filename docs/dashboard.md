@@ -14,9 +14,10 @@ Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signa
 | Algemeen | Kerncijfers | Tegels met fouten, het deel geslaagde aanroepen van hulpmiddelen, het aantal aanroepen, taken in de apps, mislukte aanmeldingen en kosten, elk met het verloop per dag | Signalering |
 | Algemeen | Signalen | Alle signalen met hun uitkomst | Signalering |
 | Algemeen | Fouten per soort | Fouten per foutcode in 7 dagen, de meest voorkomende eerst, en het aantal per dag | Foutmeldingen |
+| Cybersecurity | Mogelijke aanvallen | Patronen die op een aanval kunnen wijzen, zoals wachtwoord raden of een onmogelijke reis, met uitleg en advies (zie [Beveiliging](beveiliging.md#mogelijke-aanvallen)) | Beveiliging |
 | Cybersecurity | Aanmeldingen op het beheerpaneel | Gelukt en mislukt per dag, week en maand, mislukte pogingen per uur | Beveiliging |
 | Cybersecurity | Adressen met mislukte pogingen | De adressen met de meeste mislukte aanmeldingen in 7 dagen, met de plaats | Beveiliging |
-| Cybersecurity | Plaatsen van bezoek en aanmeldingen | Aantallen per laag van de kaart en de plaatsen met de meeste (alleen als de kaart aan staat) | Beveiliging |
+| Cybersecurity | Waar verbindingen vandaan komen | Een draaiende wereldbol met per plaats een punt en een lijn naar Nederland, per laag aan of uit te zetten, en de plaatsen met de meeste verbindingen (alleen als de kaart aan staat) | Beveiliging |
 | Cybersecurity | Controle van de instellingen | De uitkomst van de beveiligingscontrole | Beveiliging |
 | Cybersecurity | Actieve sessies | Wie nu is aangemeld op het beheerpaneel | Beveiliging |
 | Cybersecurity | Gevoelige wijzigingen | De laatste wijzigingen aan accounts, beveiliging, toegang en meldingen | Beveiliging |
@@ -42,8 +43,8 @@ De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCH
 
 | Voorinstelling | Blokken |
 |---|---|
-| Overzicht (standaard) | Kerncijfers, wat vraagt aandacht, bereik, kosten, budget, fouten per soort, hulpmiddelen van de assistent, apps buiten de chat, responstijd, aanmeldingen, sleutels |
-| Cybersecurity | Kerncijfers, wat vraagt aandacht, aanmeldingen, adressen, plaatsen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
+| Overzicht (standaard) | Kerncijfers, wat vraagt aandacht, mogelijke aanvallen, bereik, kosten, budget, fouten per soort, hulpmiddelen van de assistent, apps buiten de chat, responstijd, aanmeldingen, sleutels |
+| Cybersecurity | Kerncijfers, mogelijke aanvallen, waar verbindingen vandaan komen, wat vraagt aandacht, aanmeldingen, adressen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
 | Gebruik | Kerncijfers, bereik, gebruik per maand, apps en hulpmiddelen in de chat, hulpmiddelen van de assistent, apps buiten de chat, responstijd, uploads, waardering |
 | Kosten | Kosten deze maand, budget, bereik, kosten per model, kosten per maand |
 
@@ -53,9 +54,11 @@ Bovenaan staan tabbladen. Het eerste tabblad is wat je normaal ziet: je eigen in
 
 ## Periode kiezen
 
-Onder de tabbladen kies je de periode: **Vandaag**, **7 dagen**, **30 dagen**, **90 dagen** of een **eigen periode** met de velden *Van* en *Tot en met* (hooguit 400 dagen terug). Je kunt ook over de tijdlijn slepen. De tijdlijn toont voor de laatste 90 dagen per dag de aanroepen van hulpmiddelen en taken in de apps (boven) en de fouten (onder). Ga met de muis over een dag om de aantallen te zien.
+Rechtsboven staat de **periodekiezer**. Klik erop voor de snelle keuzes (*Vandaag*, *Gisteren*, *Laatste 7, 30 of 90 dagen*, *Deze maand*, *Vorige maand*) of vul een eigen periode in met *Van* en *Tot en met* (hooguit 400 dagen terug). Met de pijltjes ‹ en › ernaast schuif je de periode een even lange stap terug of vooruit.
 
-De blokken *Kerncijfers*, *Fouten per soort*, *Hulpmiddelen van de assistent* en *Apps buiten de chat* volgen de gekozen periode. Ze vergelijken de cijfers met de periode van dezelfde lengte ervoor, bijvoorbeeld "+12% t.o.v. vorige periode". Rood betekent dat het slechter gaat, zoals meer fouten. Groen betekent dat het beter gaat. De andere blokken hebben een vaste periode, zoals *Deze maand* of *Nu*; dat staat bij de titel van het blok. Het foutregister bewaart fouten zo lang als de bewaartermijn van de [referentiecodes](referentiecodes.md#instellingen) (standaard 14 dagen). Kies je een oudere periode, dan zegt het blok dat de dagen ervoor leeg zijn.
+Onder de tabbladen staat de **tijdlijn** van de laatste 90 dagen: boven de aanroepen van hulpmiddelen en taken in de apps per dag, onder de fouten. De gekozen periode heeft een gekleurd kader. Sleep het kader om de periode te verschuiven, sleep een rand om hem langer of korter te maken, of sleep ergens anders over de tijdlijn voor een nieuwe periode. Een stip boven een dag betekent dat het paneel die dag een [mogelijke aanval](beveiliging.md#mogelijke-aanvallen) herkende, in de kleur van de ernstigste. Het gearceerde deel van de foutenband valt buiten de bewaartermijn van het foutregister: daar zijn fouten niet meer bekend, wat iets anders is dan geen fouten. Ga met de muis over een dag om de aantallen te zien.
+
+De blokken *Kerncijfers*, *Fouten per soort*, *Hulpmiddelen van de assistent*, *Apps buiten de chat* en *Mogelijke aanvallen* volgen de gekozen periode (*Mogelijke aanvallen* hooguit 90 dagen). *Waar verbindingen vandaan komen* kiest de kleinste periode van de kaart (vandaag, 7, 30 of 90 dagen) die de gekozen periode omvat. Ze vergelijken de cijfers met de periode van dezelfde lengte ervoor, bijvoorbeeld "+12% t.o.v. vorige periode". Rood betekent dat het slechter gaat, zoals meer fouten. Groen betekent dat het beter gaat. De andere blokken hebben een vaste periode, zoals *Deze maand* of *Nu*; dat staat bij de titel van het blok. Het foutregister bewaart fouten zo lang als de bewaartermijn van de [referentiecodes](referentiecodes.md#instellingen) (standaard 14 dagen). Kies je een oudere periode, dan zegt het blok dat de dagen ervoor leeg zijn.
 
 De gekozen weergave en periode staan in het adres van de pagina, bijvoorbeeld `mijn-dashboard?weergave=cybersecurity&periode=30`. Zo kun je een collega met beheerrechten precies dezelfde weergave sturen.
 
@@ -72,6 +75,8 @@ Met **Presenteren** verdwijnen het menu en de knoppen om aan te passen, en vult 
 ## Blokken lezen
 
 Elk blok toont de belangrijkste cijfers bovenaan en daaronder een lijst met balken of een grafiek. Ga met de muis of het toetsenbord naar een staaf om de waarde te zien. Groen is geslaagd en rood is mislukt; de aantallen en percentages staan er altijd als tekst bij. Met **Details** ga je naar de pagina met alle gegevens. Het dashboard ververst zichzelf elke vijf minuten; met de knop met de ronde pijl ververs je het meteen.
+
+De **wereldbol** in *Waar verbindingen vandaan komen* toont dezelfde gegevens als de kaart op de pagina [Beveiliging](beveiliging.md#de-kaart): alleen plaatsen, nooit adressen, en een plaats met te weinig verschillende adressen telt mee bij het land. Elke laag (mislukt of gelukt op het beheerpaneel of in de chat, en bezoek) zet je aan of uit met de knoppen ernaast. Sleep de bol om hem te draaien, of pauzeer het draaien met de knop eronder. Wie in het besturingssysteem minder beweging heeft gekozen, krijgt een stilstaande bol. De lijst naast de bol toont dezelfde plaatsen als tekst.
 
 ## Zelf inrichten
 

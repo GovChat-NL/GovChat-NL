@@ -11,10 +11,12 @@
      statuskleuren altijd met tekst erbij. Twee thema's: licht en donker (volgt het systeem, of je eigen keuze). */
   html { --bg: #f2f4f8; --panel: #ffffff; --panel-2: #f5f7fb; --line: #e2e7ee; --grid: #edf0f5; --ink: #0f2238; --muted: #5d6c82; --faint: #8b98aa;
     --brand: #d9480f; --series: #2563eb; --series-soft: rgba(37, 99, 235, .16); --good: #13803c; --good-soft: rgba(19, 128, 60, .12); --warn: #b45309; --warn-soft: rgba(217, 119, 6, .12);
-    --bad: #c62828; --bad-soft: rgba(198, 40, 40, .10); --chip: #e9edf3; --shadow: 0 1px 2px rgba(15, 34, 56, .05); --tip: #0f2238; --tip-ink: #fff; }
+    --bad: #c62828; --bad-soft: rgba(198, 40, 40, .10); --chip: #e9edf3; --shadow: 0 1px 2px rgba(15, 34, 56, .05); --tip: #0f2238; --tip-ink: #fff;
+    --l-bezoek: #0e7490; --l-chat-ok: #13803c; --l-chat-fout: #d97706; --l-beheer-ok: #2563eb; --l-beheer-fout: #c62828; --globe-sea: #e8eef7; --globe-land: #7d8ca3; }
   html[data-theme="dark"] { color-scheme: dark; --bg: #0a111d; --panel: #101a2a; --panel-2: #152238; --line: #1f2e45; --grid: #1a273b; --ink: #e8eef7; --muted: #93a5bf; --faint: #6c7f99;
     --brand: #ff8a4c; --series: #5aa9ff; --series-soft: rgba(90, 169, 255, .20); --good: #3ecf8e; --good-soft: rgba(62, 207, 142, .14); --warn: #f2b84b; --warn-soft: rgba(242, 184, 75, .14);
-    --bad: #ff6369; --bad-soft: rgba(255, 99, 105, .14); --chip: #1b2a42; --shadow: none; --tip: #e8eef7; --tip-ink: #0a111d; }
+    --bad: #ff6369; --bad-soft: rgba(255, 99, 105, .14); --chip: #1b2a42; --shadow: none; --tip: #e8eef7; --tip-ink: #0a111d;
+    --l-bezoek: #2dd4bf; --l-chat-ok: #3ecf8e; --l-chat-fout: #f2b84b; --l-beheer-ok: #5aa9ff; --l-beheer-fout: #ff6369; --globe-sea: #0d1a2c; --globe-land: #4b6283; }
   body.admin { background: var(--bg); }
   .dash-page { color: var(--ink); }
   .dash-page a { color: inherit; }
@@ -38,20 +40,54 @@
   .seg { display: inline-flex; flex-wrap: wrap; max-width: 100%; gap: 2px; padding: 3px; background: var(--chip); border-radius: 9px; }
   .seg button { padding: .3rem .65rem; font-size: .78rem; }
   /* Periode en tijdlijn */
-  .periodbar { margin-top: .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .75rem .9rem .6rem; box-shadow: var(--shadow); }
-  .periodbar .top { display: flex; flex-wrap: wrap; gap: .6rem 1rem; align-items: center; }
-  .period-label { font-size: .86rem; color: var(--ink); font-weight: 650; font-variant-numeric: tabular-nums; }
-  .period-label small { display: block; font-weight: 400; color: var(--muted); font-size: .74rem; }
-  .period-custom { display: flex; flex-wrap: wrap; gap: .45rem; align-items: end; margin-left: auto; }
-  .period-custom label { font-size: .7rem; font-weight: 600; color: var(--muted); display: grid; gap: .15rem; }
-  .period-custom input { width: auto; margin: 0; padding: .28rem .45rem; font-size: .8rem; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; }
-  .timeline { position: relative; margin-top: .6rem; touch-action: none; user-select: none; }
-  .timeline svg { display: block; width: 100%; height: 70px; cursor: crosshair; }
-  .timeline .calls { fill: var(--series); opacity: .55; } .timeline .errs { fill: var(--bad); opacity: .8; }
-  .timeline .base { stroke: var(--line); }
-  .timeline .sel { fill: var(--brand); fill-opacity: .12; stroke: var(--brand); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-  .timeline .handle { fill: var(--brand); }
-  .timeline .axis { display: flex; justify-content: space-between; gap: 1rem; font-size: .7rem; color: var(--faint); margin-top: .25rem; }
+  /* Periodekiezer in de kop, zoals in monitoringtools */
+  .range { position: relative; display: inline-flex; gap: 0; align-items: stretch; }
+  .range > .btn { border-radius: 0; margin-left: -1px; }
+  .range > .btn:first-child { border-radius: 8px 0 0 8px; margin-left: 0; } .range > .btn:last-of-type { border-radius: 0 8px 8px 0; }
+  .range-btn { gap: .45rem; font-variant-numeric: tabular-nums; min-width: 12.5rem; justify-content: flex-start; }
+  .range-btn .caret { margin-left: auto; color: var(--muted); width: 14px; height: 14px; }
+  .range-pop { position: absolute; right: 0; top: calc(100% + 6px); z-index: 40; width: min(36rem, 92vw); display: grid; grid-template-columns: 1fr 13rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 18px 40px -12px rgba(0, 0, 0, .35); overflow: hidden; }
+  @media (max-width: 640px) { .range-pop { grid-template-columns: 1fr; right: auto; left: 0; } }
+  .range-pop h3 { font-size: .74rem; font-weight: 650; color: var(--muted); margin: 0 0 .5rem; }
+  .range-pop form { padding: .9rem 1rem; display: grid; gap: .55rem; align-content: start; border-right: 1px solid var(--line); }
+  .range-pop label { display: grid; gap: .2rem; font-size: .74rem; font-weight: 600; color: var(--muted); }
+  .range-pop input { margin: 0; padding: .4rem .55rem; font-size: .84rem; background: var(--panel-2); color: var(--ink); border: 1px solid var(--line); border-radius: 7px; }
+  .range-pop .quick { padding: .9rem .5rem .9rem .8rem; }
+  .range-pop ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; }
+  .range-pop li button { width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); font-size: .84rem; padding: .4rem .55rem; border-radius: 6px; cursor: pointer; }
+  .range-pop li button:hover { background: var(--panel-2); }
+  .range-pop li button[aria-current="true"] { background: var(--series-soft); color: var(--series); font-weight: 650; }
+  .range-pop .compare { font-size: .74rem; color: var(--muted); }
+  /* Tijdlijn: overzicht van 90 dagen met schuifselectie */
+  .periodbar { margin-top: .6rem; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: .7rem .9rem .55rem; box-shadow: var(--shadow); }
+  .periodbar .top { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; align-items: baseline; justify-content: space-between; }
+  .periodbar h2 { font-size: .84rem; font-weight: 650; color: var(--ink); margin: 0; }
+  .tl-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1.1rem; }
+  .tl-legend { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: .2rem .9rem; font-size: .72rem; color: var(--muted); }
+  .tl-legend li { display: inline-flex; align-items: center; gap: .35rem; }
+  .tl-legend i { width: .75rem; height: .22rem; border-radius: 2px; }
+  .tl-legend .sw-a { background: var(--series); } .tl-legend .sw-e { background: var(--bad); }
+  .tl-legend .sw-x { width: .5rem; height: .5rem; border-radius: 50%; background: var(--warn); box-shadow: 0 0 0 2px var(--panel), 0 0 0 3px var(--warn); }
+  .timeline .hatch { fill: url(#tl-hatch); }
+  .timeline .hatchlabel { fill: var(--faint); font-size: 10px; }
+  .timeline .marker { stroke: var(--panel); stroke-width: 1.5; pointer-events: none; }
+  .timeline path.muted { opacity: .45; }
+  .period-label { font-size: .8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .period-label b { color: var(--ink); font-weight: 650; }
+  .timeline { position: relative; margin-top: .45rem; touch-action: none; user-select: none; }
+  .timeline svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .timeline .band { fill: var(--panel-2); }
+  .timeline .vgrid { stroke: var(--grid); }
+  .timeline .mlabel { fill: var(--faint); font-size: 10.5px; }
+  .timeline .blabel { fill: var(--muted); font-size: 10px; font-weight: 600; }
+  .timeline path.line { fill: none; stroke-width: 1.5; stroke-linejoin: round; }
+  .timeline .dim { fill: var(--bg); fill-opacity: .62; pointer-events: none; }
+  .timeline .selframe { fill: none; stroke: var(--brand); stroke-width: 1.5; pointer-events: none; }
+  .timeline .grip { fill: var(--panel); stroke: var(--brand); stroke-width: 1.5; cursor: ew-resize; }
+  .timeline .griplines { stroke: var(--brand); stroke-width: 1; pointer-events: none; }
+  .timeline .hover { stroke: var(--faint); stroke-dasharray: 2 3; pointer-events: none; }
+  .timeline .hit { fill: transparent; cursor: crosshair; }
+  .timeline .hit.inside { cursor: grab; }
   .tag { font-size: .66rem; font-weight: 700; padding: .12rem .45rem; border-radius: 5px; background: var(--chip); color: var(--muted); white-space: nowrap; }
   .tag.live { background: var(--series-soft); color: var(--series); }
   /* Raster en panelen */
@@ -199,6 +235,43 @@
   body.presenting .admin-side, body.presenting .admin-skip, body.presenting details.settings, body.presenting #edit, body.presenting .views { display: none !important; }
   body.presenting .dash-page { max-width: none; }
   @media (max-width: 700px) { .views { flex-wrap: nowrap; overflow-x: auto; } .views button { flex: none; } .items li { grid-template-columns: minmax(0, 1fr); gap: .3rem; } }
+
+  /* Mogelijke aanvallen */
+  .findings { list-style: none; margin: .6rem 0 0; padding: 0; display: grid; gap: .45rem; }
+  .finding { display: grid; grid-template-columns: 7.2rem minmax(0, 1fr); gap: .3rem .9rem; padding: .65rem .8rem; border-radius: 8px; background: var(--panel-2); border-left: 3px solid var(--line); }
+  .finding.ernstig { border-left-color: var(--bad); } .finding.waarschuwing { border-left-color: var(--warn); } .finding.letop { border-left-color: var(--series); }
+  .finding .what { font-weight: 650; color: var(--ink); }
+  .finding .meta { font-size: .74rem; color: var(--muted); margin-top: .1rem; font-variant-numeric: tabular-nums; }
+  .finding .meta code { font-size: .72rem; background: var(--chip); color: var(--ink); padding: .05rem .35rem; border-radius: 4px; }
+  .finding .why { font-size: .8rem; color: var(--ink); margin: .3rem 0 0; opacity: .9; }
+  .finding details { margin-top: .25rem; font-size: .8rem; }
+  .finding summary { cursor: pointer; color: var(--series); font-weight: 600; width: max-content; }
+  .finding details p { margin: .25rem 0 0; color: var(--muted); }
+  .attack-head { display: flex; flex-wrap: wrap; gap: .45rem; align-items: center; }
+  .attack-head strong { margin-right: .3rem; }
+  .pill.letop { background: var(--series-soft); color: var(--series); }
+  .limits { margin-top: .7rem; font-size: .8rem; border-top: 1px solid var(--grid); padding-top: .55rem; }
+  .limits summary { cursor: pointer; font-weight: 600; color: var(--muted); }
+  .limits dl { margin: .45rem 0 0; display: grid; gap: .4rem; } .limits dt { font-weight: 650; color: var(--ink); } .limits dd { margin: 0; color: var(--muted); }
+  @media (max-width: 700px) { .finding { grid-template-columns: minmax(0, 1fr); } }
+
+  /* Wereldbol */
+  .globe-wrap { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(15rem, 1fr); gap: 1rem 1.4rem; align-items: start; }
+  @media (max-width: 860px) { .globe-wrap { grid-template-columns: minmax(0, 1fr); } }
+  .globe { position: relative; aspect-ratio: 1 / 1; max-width: 520px; width: 100%; margin: 0 auto; touch-action: none; cursor: grab; }
+  .globe.dragging { cursor: grabbing; }
+  .globe canvas { width: 100%; height: 100%; display: block; }
+  .globe .pause { position: absolute; right: .2rem; bottom: .2rem; }
+  .layers { display: flex; flex-wrap: wrap; gap: .35rem; margin-bottom: .7rem; }
+  .layers button { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: .2rem .65rem .2rem .5rem; font-size: .74rem; font-weight: 600; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .layers button i { width: .6rem; height: .6rem; border-radius: 50%; background: var(--c); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 25%, transparent); }
+  .layers button[aria-pressed="false"] { opacity: .5; } .layers button[aria-pressed="false"] i { background: transparent; box-shadow: inset 0 0 0 2px var(--c); }
+  .layers button b { color: var(--muted); font-weight: 600; }
+  .places { list-style: none; margin: 0; padding: 0; display: grid; gap: .1rem; font-size: .82rem; }
+  .places li { display: grid; grid-template-columns: .6rem minmax(0, 1fr) auto; gap: .55rem; align-items: center; padding: .3rem .2rem; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+  .places li i { width: .55rem; height: .55rem; border-radius: 50%; background: var(--c); }
+  .places li small { color: var(--muted); }
+  .places li span:last-child { font-weight: 650; }
 </style>
 </head>
 <body class="admin">
@@ -210,6 +283,21 @@
       <p class="sub"><span><span class="dot" aria-hidden="true"></span><span id="updated">Laden…</span></span><span id="source"></span></p>
     </div>
     <div class="head-actions">
+      <div class="range" id="range">
+        <button class="btn btn-secondary icon-btn" type="button" id="range-prev" aria-label="Vorige periode" title="Vorige periode">‹</button>
+        <button class="btn btn-secondary range-btn" type="button" id="range-open" aria-expanded="false" aria-controls="range-pop" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span id="range-text">Laatste 7 dagen</span><svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+        <button class="btn btn-secondary icon-btn" type="button" id="range-next" aria-label="Volgende periode" title="Volgende periode">›</button>
+        <div class="range-pop" id="range-pop" role="dialog" aria-label="Periode kiezen" hidden>
+          <form id="period-custom" novalidate>
+            <h3>Eigen periode</h3>
+            <label>Van<input type="date" id="from" required></label>
+            <label>Tot en met<input type="date" id="to" required></label>
+            <button class="btn btn-primary" type="submit">Periode toepassen</button>
+            <p class="compare" id="range-compare"></p>
+          </form>
+          <div class="quick"><h3>Snel kiezen</h3><ul id="periods"></ul></div>
+        </div>
+      </div>
       <button class="btn btn-secondary icon-btn" type="button" id="refresh" aria-label="Vernieuwen" title="Vernieuwen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button>
       <button class="btn btn-secondary icon-btn" type="button" id="theme" aria-pressed="false" aria-label="Donker thema" title="Donker thema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg></button>
       <button class="btn btn-secondary" type="button" id="present" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg><span>Presenteren</span></button>
@@ -220,16 +308,7 @@
   <div class="controls"><div class="views" id="views" role="group" aria-label="Weergave"></div></div>
   <p class="view-note" id="view-note" aria-live="polite"></p>
   <section class="periodbar" id="periodbar" aria-labelledby="period-title">
-    <h2 class="sr-only" id="period-title">Periode</h2>
-    <div class="top">
-      <span class="seg" id="periods" role="group" aria-label="Periode kiezen"></span>
-      <span class="period-label" id="period-label" aria-live="polite"></span>
-      <form class="period-custom" id="period-custom" novalidate>
-        <label>Van<input type="date" id="from" required></label>
-        <label>Tot en met<input type="date" id="to" required></label>
-        <button class="btn btn-secondary btn-small" type="submit">Toepassen</button>
-      </form>
-    </div>
+    <div class="top"><div class="tl-title"><h2 id="period-title">Tijdlijn, laatste 90 dagen</h2><ul class="tl-legend" aria-label="Legenda"><li><i class="sw-a"></i>Aanroepen en taken</li><li><i class="sw-e"></i>Fouten</li><li id="tl-legend-attack" hidden><i class="sw-x"></i>Mogelijke aanval</li></ul></div><span class="period-label" id="period-label" aria-live="polite"></span></div>
     <div class="timeline" id="timeline"></div>
   </section>
 
@@ -294,16 +373,19 @@
   }
   // Elke bron één keer per keer laden, ook als meerdere blokken hem gebruiken.
   const SOURCES = {
-    security: "api/admin/security", kaart: "api/admin/security/kaart", alerts: "api/admin/alerts?aantal=20",
+    security: "api/admin/security", kaart: () => "api/admin/security/kaart?dagen=" + mapDays(), alerts: "api/admin/alerts?aantal=20",
     usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback",
     // Deze drie volgen de gekozen periode.
     fouten: () => "api/admin/error-references/soorten?" + periodQuery(), hulpmiddelen: () => "api/admin/insights/usage/hulpmiddelen?" + periodQuery(), appsPeriode: () => "api/admin/insights/usage/apps?" + periodQuery(),
+    aanvallen: () => "api/admin/security/aanvallen?" + periodQuery(), wereld: "admin-assets/wereldkaart.json",
   };
+  // De kaart kent vaste perioden tot en met vandaag; kies de kleinste die de gekozen periode omvat.
+  const mapDays = () => { const [from] = periodRange(), n = spanDays(from, todayKey()); return [1, 7, 30, 90].find(d => d >= n) || 90; };
   let cache = {};
   const source = name => (cache[name] ||= api(typeof SOURCES[name] === "function" ? SOURCES[name]() : SOURCES[name]));
 
   // Periode: een vast aantal dagen tot en met vandaag of een eigen van–tot. Staat ook in het adres, zodat je een weergave kunt delen.
-  const PERIODS = [[1, "Vandaag"], [7, "7 dagen"], [30, "30 dagen"], [90, "90 dagen"]];
+  const PERIODS = [[1, "Vandaag"], [7, "Laatste 7 dagen"], [30, "Laatste 30 dagen"], [90, "Laatste 90 dagen"]];
   const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
   const todayKey = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Amsterdam" });
   const shiftDay = (day, n) => new Date(Date.parse(day + "T12:00:00Z") + n * 86400000).toISOString().slice(0, 10);
@@ -314,7 +396,7 @@
   const fmtDay = (day, year) => new Date(day + "T12:00:00Z").toLocaleDateString("nl-NL", { day: "numeric", month: "short", ...(year ? { year: "numeric" } : {}) });
   function periodText() {
     const [from, to] = periodRange();
-    if (!period.van && period.dagen === 1) return "Vandaag";
+    if (!period.van) return PERIODS.find(([d]) => d === period.dagen)?.[1] || "";
     return from === to ? fmtDay(from, true) : `${fmtDay(from)} – ${fmtDay(to, true)}`;
   }
   function previousText() {
@@ -337,23 +419,51 @@
     history.replaceState(null, "", location.pathname + (query ? "?" + query : ""));
   }
   function setPeriod(next) { period = next; writeUrl(); renderPeriod(); show(); }
+  // Snelle keuzes: vaste aantallen dagen en kalenderperiodes.
+  function quickRanges() {
+    const today = todayKey(), first = today.slice(0, 8) + "01", prevLast = shiftDay(first, -1), prevFirst = prevLast.slice(0, 8) + "01";
+    return [
+      ["Vandaag", { dagen: 1 }], ["Gisteren", { van: shiftDay(today, -1), tot: shiftDay(today, -1) }],
+      ["Laatste 7 dagen", { dagen: 7 }], ["Laatste 30 dagen", { dagen: 30 }], ["Laatste 90 dagen", { dagen: 90 }],
+      ["Deze maand", { van: first, tot: today }], ["Vorige maand", { van: prevFirst, tot: prevLast }],
+    ];
+  }
+  const samePeriod = (a, b) => a.van ? a.van === b.van && a.tot === b.tot : a.dagen === b.dagen && !b.van;
+  function rangeName() {
+    const hit = quickRanges().find(([, p]) => samePeriod(p, period));
+    return hit ? hit[0] : periodText();
+  }
   function renderPeriod() {
-    const box = $("periods"); box.textContent = "";
-    for (const [days, label] of PERIODS) {
-      const b = el("button", { type: "button", "aria-pressed": String(!period.van && period.dagen === days) }, label);
-      b.addEventListener("click", () => setPeriod({ dagen: days }));
-      box.append(b);
+    const list = $("periods"); list.textContent = "";
+    for (const [label, p] of quickRanges()) {
+      const b = el("button", { type: "button", "aria-current": String(samePeriod(p, period)) }, label);
+      b.addEventListener("click", () => { openRange(false); setPeriod(p); $("range-open").focus(); });
+      list.append(el("li", {}, b));
     }
-    const custom = el("button", { type: "button", "aria-pressed": String(Boolean(period.van)) }, "Eigen periode");
-    custom.addEventListener("click", () => $("from").focus());
-    box.append(custom);
-    $("period-label").textContent = "";
-    $("period-label").append(periodText(), el("small", {}, "Vergeleken met " + previousText()));
     const [from, to] = periodRange(), today = todayKey();
+    $("range-text").textContent = rangeName();
+    $("range-next").disabled = to >= today;
     $("from").value = from; $("to").value = to;
     $("from").max = today; $("to").max = today; $("from").min = shiftDay(today, -399); $("to").min = shiftDay(today, -399);
+    $("range-compare").textContent = "Cijfers worden vergeleken met " + previousText() + ".";
+    $("period-label").textContent = "";
+    $("period-label").append(el("b", {}, from === to ? fmtDay(from, true) : `${fmtDay(from)} – ${fmtDay(to, true)}`), ` · vergeleken met ${previousText()}`);
     drawTimeline();
   }
+  function openRange(open) { $("range-pop").hidden = !open; $("range-open").setAttribute("aria-expanded", String(open)); if (open) $("periods").querySelector("[aria-current=true]")?.focus() || $("from").focus(); }
+  $("range-open").addEventListener("click", () => openRange($("range-pop").hidden));
+  document.addEventListener("click", e => { if (!$("range").contains(e.target)) openRange(false); });
+  $("range").addEventListener("keydown", e => { if (e.key === "Escape" && !$("range-pop").hidden) { openRange(false); $("range-open").focus(); } });
+  // Verschuif de periode met zijn eigen lengte, zoals de pijltjes in een monitoringtool.
+  function shiftPeriod(dir) {
+    const [from, to] = periodRange(), n = spanDays(from, to), today = todayKey();
+    let van = shiftDay(from, dir * n), tot = shiftDay(to, dir * n);
+    if (tot > today) { tot = today; van = shiftDay(today, -(n - 1)); }
+    if (spanDays(van, today) > 400) return;
+    setPeriod(tot === today && PERIODS.some(([d]) => d === n) ? { dagen: n } : { van, tot });
+  }
+  $("range-prev").addEventListener("click", () => shiftPeriod(-1));
+  $("range-next").addEventListener("click", () => shiftPeriod(1));
   $("period-custom").addEventListener("submit", e => {
     e.preventDefault();
     const van = $("from").value, tot = $("to").value, today = todayKey();
@@ -361,43 +471,98 @@
     if (van > tot) return toast("De begindatum ligt na de einddatum.", false);
     if (tot > today) return toast("De einddatum ligt in de toekomst.", false);
     if (spanDays(van, tot) > 400) return toast("Kies een periode van hooguit 400 dagen.", false);
-    setPeriod({ van, tot });
+    openRange(false); setPeriod({ van, tot });
   });
 
-  // Tijdlijn: per dag de aanroepen en taken (boven) en de fouten (onder), elk met een eigen schaal.
-  // Sleep over de tijdlijn om een periode te kiezen; de datumvelden doen hetzelfde met het toetsenbord.
+  // Tijdlijn: twee banden met elk een eigen schaal (aanroepen en taken boven, fouten onder),
+  // maandlijnen, en een selectie die je versleept of aan de randen groter en kleiner maakt.
   let timelineData = null;
   async function loadTimeline() {
-    try { timelineData = await api("api/admin/dashboard/tijdlijn?dagen=90"); } catch { timelineData = null; }
+    const [t, a] = await Promise.allSettled([api("api/admin/dashboard/tijdlijn?dagen=90"), api("api/admin/security/aanvallen?dagen=90")]);
+    timelineData = t.status === "fulfilled" ? t.value : null;
+    if (timelineData && a.status === "fulfilled") { const at = new Map(a.value.days.map((d, i) => [d, a.value.perDay[i]])); timelineData.attacks = timelineData.days.map(d => at.get(d) || null); }
+    $("tl-legend-attack").hidden = !timelineData?.attacks?.some(x => x && (x.ernstig || x.waarschuwing || x["let op"]));
     drawTimeline();
   }
   function drawTimeline() {
     const box = $("timeline"); box.textContent = "";
     if (!timelineData) return;
-    const days = timelineData.days, n = days.length, w = 900, rowH = 26, gap = 8, h = rowH * 2 + gap, step = w / n;
-    const activity = days.map((_, i) => (timelineData.calls?.[i] || 0) + (timelineData.tasks?.[i] || 0));
-    const errs = timelineData.errors;
-    const maxA = Math.max(1, ...activity), maxE = Math.max(1, ...errs);
-    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: "none", role: "img", "aria-label": `Tijdlijn van de laatste ${n} dagen: aanroepen en taken per dag, en fouten per dag. Sleep om een periode te kiezen.` });
-    days.forEach((day, i) => {
-      const a = activity[i] ? Math.max(2, activity[i] / maxA * rowH) : 0, e = errs[i] ? Math.max(2, errs[i] / maxE * rowH) : 0;
-      if (a) s.append(svg("rect", { class: "calls", x: i * step + .5, width: Math.max(1, step - 1), y: rowH - a, height: a, rx: 1 }));
-      if (e) s.append(svg("rect", { class: "errs", x: i * step + .5, width: Math.max(1, step - 1), y: rowH + gap, height: e, rx: 1 }));
-    });
+    const days = timelineData.days, n = days.length, w = Math.max(280, box.clientWidth || 800), top = 10, bandA = 52, gap = 6, bandE = 26, axis = 16, h = top + bandA + gap + bandE + axis;
+    const x = i => i / (n - 1) * w, colW = w / (n - 1);
+    const activity = days.map((_, i) => (timelineData.calls?.[i] || 0) + (timelineData.tasks?.[i] || 0)), errs = timelineData.errors;
+    const s = svg("svg", { viewBox: `0 0 ${w} ${h}`, width: w, height: h, role: "img", "aria-label": `Tijdlijn van ${fmtDay(days[0], true)} tot vandaag. Boven het aantal aanroepen van hulpmiddelen en taken per dag, onder het aantal fouten per dag. Kies de periode ook met de knop rechtsboven.` });
+    const defs = svg("defs"); s.append(defs); gradient(defs, "series", "tl-a", .45); gradient(defs, "bad", "tl-e", .5);
+    const hatch = svg("pattern", { id: "tl-hatch", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" }); hatch.append(svg("line", { x1: 0, y1: 0, x2: 0, y2: 6, style: "stroke: var(--line); stroke-width: 2" })); defs.append(hatch);
+    const clip = svg("clipPath", { id: "tl-sel" }), clipRect = svg("rect", { x: 0, y: 0, width: w, height: h }); clip.append(clipRect); defs.append(clip);
+    const yA0 = top + bandA, yE0 = top + bandA + gap + bandE;
+    s.append(svg("rect", { class: "band", x: 0, y: top, width: w, height: bandA, rx: 4 }), svg("rect", { class: "band", x: 0, y: yA0 + gap, width: w, height: bandE, rx: 4 }));
+    // maandlijnen
+    days.forEach((d, i) => { if (d.endsWith("-01") || i === 0) { if (i) s.append(svg("line", { class: "vgrid", x1: x(i), x2: x(i), y1: top, y2: yE0 })); const t = svg("text", { class: "mlabel", x: x(i) + (i ? 4 : 0), y: h - 3 }); t.textContent = new Date(d + "T12:00:00Z").toLocaleDateString("nl-NL", { month: "short", ...(i === 0 ? { day: "numeric" } : {}) }); s.append(t); } });
+    // Lijn buiten de selectie gedempt, erbinnen vol: zo springt de gekozen periode eruit.
+    const area = (vals, y0, hgt, grad, color) => {
+      const max = Math.max(1, ...vals), pts = vals.map((v, i) => `${x(i).toFixed(1)},${(y0 - v / max * (hgt - 4)).toFixed(1)}`);
+      s.append(svg("path", { d: `M${pts.join("L")}L${w},${y0}L0,${y0}Z`, fill: `url(#${grad})` }), svg("path", { class: "line muted", d: `M${pts.join("L")}`, style: `stroke: var(--${color})` }),
+        svg("path", { class: "line", d: `M${pts.join("L")}`, style: `stroke: var(--${color})`, "clip-path": "url(#tl-sel)" }));
+    };
+    area(activity, yA0, bandA, "tl-a", "series"); area(errs, yE0, bandE, "tl-e", "bad");
+    // Dagen buiten de bewaartermijn van het foutregister: gearceerd, zodat 0 niet als "geen fouten" leest.
+    const kept = Math.min(n, timelineData.retentionDays || n), cut = n - kept;
+    if (cut > 0) {
+      s.append(svg("rect", { class: "hatch", x: 0, y: yA0 + gap, width: x(cut) - colW / 2, height: bandE, rx: 4 }));
+      const t = svg("text", { class: "hatchlabel", x: 6, y: yA0 + gap + bandE / 2 + 3.5 }); t.textContent = `Fouten worden ${timelineData.retentionDays} dagen bewaard`; s.append(t);
+    }
+    // selectie
+    const dimL = svg("rect", { class: "dim", y: top, height: yE0 - top }), dimR = svg("rect", { class: "dim", y: top, height: yE0 - top });
+    const frame = svg("rect", { class: "selframe", y: top + .75, height: yE0 - top - 1.5, rx: 3 });
+    const grip = () => { const g = svg("g"); g.append(svg("rect", { class: "grip", y: top + (yE0 - top) / 2 - 11, width: 9, height: 22, rx: 3 }), svg("path", { class: "griplines", d: "" })); return g; };
+    const gL = grip(), gR = grip(), hover = svg("line", { class: "hover", y1: top, y2: yE0, x1: 0, x2: 0, visibility: "hidden" });
+    const hit = svg("rect", { class: "hit", x: 0, y: top, width: w, height: yE0 - top });
+    // Mogelijke aanvallen als stip boven de dag, in de kleur van de ernstigste.
+    const attacks = timelineData.attacks || [];
+    const worst = a => a && (a.ernstig ? "bad" : a.waarschuwing ? "warn" : a["let op"] ? "series" : "");
+    const markers = svg("g");
+    attacks.forEach((a, i) => { const c = worst(a); if (c) markers.append(svg("circle", { class: "marker", cx: x(i), cy: top - 3, r: 3.6, style: `fill: var(--${c})` })); });
+    s.append(hover, dimL, dimR, frame, markers, hit, gL, gR);
     const [from, to] = periodRange();
-    const i0 = days.indexOf(from) >= 0 ? days.indexOf(from) : (from < days[0] ? 0 : -1), i1 = days.indexOf(to);
-    const sel = svg("rect", { class: "sel", y: 0, height: h, rx: 3 }), hl = svg("rect", { class: "handle", y: 0, width: 3, height: h, rx: 1.5 }), hr = svg("rect", { class: "handle", y: 0, width: 3, height: h, rx: 1.5 });
-    const place = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b); sel.setAttribute("x", lo * step); sel.setAttribute("width", (hi - lo + 1) * step); hl.setAttribute("x", lo * step - 1.5); hr.setAttribute("x", (hi + 1) * step - 1.5); };
-    if (i0 >= 0 && i1 >= 0) place(i0, i1); else { sel.setAttribute("width", 0); hl.setAttribute("width", 0); hr.setAttribute("width", 0); }
-    s.append(sel, hl, hr);
-    let start = null;
-    const indexAt = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left) / r.width * n))); };
-    s.addEventListener("pointerdown", e => { start = indexAt(e); s.setPointerCapture(e.pointerId); place(start, start); [hl, hr].forEach(x => x.setAttribute("width", 3)); });
-    s.addEventListener("pointermove", e => { const i = indexAt(e); if (start !== null) place(start, i); else { const t = $("tip"); t.textContent = `${fmtDay(days[i], true)}: ${num.format(activity[i])} aanroepen en taken, ${num.format(errs[i])} fouten`; t.hidden = false; const r = s.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, e.clientX - t.offsetWidth / 2)) + "px"; t.style.top = (r.top - t.offsetHeight - 8) + "px"; } });
-    s.addEventListener("pointerleave", () => { if (start === null) $("tip").hidden = true; });
-    s.addEventListener("pointerup", e => { if (start === null) return; const end = indexAt(e), lo = Math.min(start, end), hi = Math.max(start, end); start = null; $("tip").hidden = true; setPeriod({ van: days[lo], tot: days[hi] }); });
-    box.append(s, el("div", { className: "axis" }, el("span", {}, fmtDay(days[0], true)), el("span", { className: "hint" }, `Boven: aanroepen en taken · onder: fouten (het register bewaart ${timelineData.retentionDays} dagen) · sleep om een periode te kiezen`), el("span", {}, "vandaag")));
+    let lo = Math.max(0, days.indexOf(from) >= 0 ? days.indexOf(from) : from < days[0] ? 0 : n - 1), hi = days.indexOf(to) >= 0 ? days.indexOf(to) : n - 1;
+    const visible = to >= days[0];
+    const place = (a, b) => {
+      const x0 = Math.max(0, x(a) - colW / 2), x1 = Math.min(w, x(b) + colW / 2);
+      dimL.setAttribute("x", 0); dimL.setAttribute("width", Math.max(0, x0)); dimR.setAttribute("x", x1); dimR.setAttribute("width", Math.max(0, w - x1));
+      frame.setAttribute("x", x0); frame.setAttribute("width", Math.max(2, x1 - x0)); clipRect.setAttribute("x", x0); clipRect.setAttribute("width", Math.max(0, x1 - x0));
+      for (const [g, gx] of [[gL, x0], [gR, x1]]) { const r = g.firstChild, cy = top + (yE0 - top) / 2; r.setAttribute("x", gx - 4.5); g.lastChild.setAttribute("d", `M${gx - 1.5},${cy - 5}V${cy + 5}M${gx + 1.5},${cy - 5}V${cy + 5}`); }
+    };
+    if (visible) place(lo, hi); else { clipRect.setAttribute("width", 0); [dimL, dimR].forEach(r => r.setAttribute("width", 0)); frame.setAttribute("width", 0); gL.setAttribute("display", "none"); gR.setAttribute("display", "none"); }
+    const indexAt = e => { const r = s.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left) / r.width * (n - 1)))); };
+    let mode = null, anchor = 0, startLo = 0, startHi = 0;
+    const begin = (m, e) => { mode = m; anchor = indexAt(e); startLo = lo; startHi = hi; s.setPointerCapture(e.pointerId); $("tip").hidden = true; e.preventDefault(); };
+    gL.addEventListener("pointerdown", e => begin("left", e)); gR.addEventListener("pointerdown", e => begin("right", e));
+    hit.addEventListener("pointerdown", e => { const i = indexAt(e); if (visible && i >= lo && i <= hi && hi > lo) begin("move", e); else { begin("new", e); lo = hi = i; place(lo, hi); } });
+    s.addEventListener("pointermove", e => {
+      const i = indexAt(e);
+      if (!mode) {
+        hover.setAttribute("x1", x(i)); hover.setAttribute("x2", x(i)); hover.setAttribute("visibility", "visible"); hit.classList.toggle("inside", visible && i >= lo && i <= hi && hi > lo);
+        const a = attacks[i], na = a ? a.ernstig + a.waarschuwing + a["let op"] : 0;
+        const t = $("tip"); t.textContent = `${fmtDay(days[i], true)}: ${num.format(activity[i])} aanroepen en taken, ${i < cut ? "fouten niet meer bewaard" : num.format(errs[i]) + " fouten"}${na ? `, ${na} ${na === 1 ? "mogelijke aanval" : "mogelijke aanvallen"}` : ""}`; t.hidden = false;
+        const r = s.getBoundingClientRect(); t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, e.clientX - t.offsetWidth / 2)) + "px"; t.style.top = (r.top - t.offsetHeight - 6) + "px";
+        return;
+      }
+      if (mode === "new") { lo = Math.min(anchor, i); hi = Math.max(anchor, i); }
+      else if (mode === "left") lo = Math.min(i, hi);
+      else if (mode === "right") hi = Math.max(i, lo);
+      else { const d = Math.max(-startLo, Math.min(n - 1 - startHi, i - anchor)); lo = startLo + d; hi = startHi + d; }
+      place(lo, hi);
+      $("period-label").textContent = ""; $("period-label").append(el("b", {}, lo === hi ? fmtDay(days[lo], true) : `${fmtDay(days[lo])} – ${fmtDay(days[hi], true)}`));
+    });
+    s.addEventListener("pointerleave", () => { if (!mode) { $("tip").hidden = true; hover.setAttribute("visibility", "hidden"); } });
+    s.addEventListener("pointerup", () => {
+      if (!mode) return; mode = null;
+      const today = todayKey(), n2 = hi - lo + 1;
+      setPeriod(days[hi] === today && PERIODS.some(([d]) => d === n2) ? { dagen: n2 } : { van: days[lo], tot: days[hi] });
+    });
+    box.append(s);
   }
+  new ResizeObserver(() => drawTimeline()).observe($("timeline"));
   // Fouten: alleen dagen binnen de bewaartermijn van het register tellen mee in grafiek en vergelijking.
   function errorWindow(data) {
     const oldest = shiftDay(todayKey(), -(data.retentionDays - 1)), [from, to] = periodRange();
@@ -502,6 +667,133 @@
   const hiddenCell = "minder dan de grens";
 
   // Eén functie per blok: krijgt de body en vult die.
+
+  // Wereldbol: een bol van stippen (land uit de bestaande wereldkaart), met per plaats een punt
+  // en een boog naar Nederland. Draait langzaam, tenzij je minder beweging wilt; slepen draait hem zelf.
+  // Alleen geaggregeerde plaatsen uit de kaart; nooit een adres.
+  let landDots = null;
+  function buildLand(shape) {
+    if (landDots) return landDots;
+    const v = shape.views.wereld, W = shape.breedte, H = v.hoogte, [lonMin, latMin, lonMax, latMax] = v.bbox;
+    const c = document.createElement("canvas"); c.width = W; c.height = H;
+    const g = c.getContext("2d", { willReadFrequently: true }); g.fillStyle = "#000"; g.fill(new Path2D(v.d));
+    const px = g.getImageData(0, 0, W, H).data;
+    const merc = lat => Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)), yMax = merc(latMax), yMin = merc(latMin);
+    const dots = [];
+    for (let lat = latMin + 1; lat < latMax; lat += 1.6) {
+      const step = 1.6 / Math.max(.2, Math.cos(lat * Math.PI / 180));
+      for (let lon = -180; lon < 180; lon += step) {
+        const x = Math.round((lon - lonMin) / (lonMax - lonMin) * (W - 1)), y = Math.round((yMax - merc(lat)) / (yMax - yMin) * (H - 1));
+        if (px[(y * W + x) * 4 + 3] > 100) dots.push([lat * Math.PI / 180, lon * Math.PI / 180]);
+      }
+    }
+    return (landDots = dots);
+  }
+  function makeGlobe(shape, layers, LAYERS, on) {
+    const HOME = [52.1, 5.3];
+    const canvas = el("canvas", { role: "img" });
+    const pause = el("button", { type: "button", className: "btn btn-secondary icon-btn pause", "aria-pressed": "false", "aria-label": "Draaien pauzeren", title: "Draaien pauzeren" }, "❚❚");
+    const node = el("div", { className: "globe" }, canvas, pause);
+    const land = buildLand(shape), rad = Math.PI / 180;
+    const quiet = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let lon0 = -HOME[1] * rad + .35, lat0 = 28 * rad, spinning = !quiet, last = 0, drag = null, hoverAt = null, visible = true;
+    pause.setAttribute("aria-pressed", String(!spinning)); pause.textContent = spinning ? "❚❚" : "▶";
+    const points = () => LAYERS.filter(([k]) => on.get(k)).flatMap(([k, label, color]) => (layers[k]?.points || []).map(p => ({ ...p, label, color })));
+    const total = LAYERS.reduce((sum, [k]) => sum + (layers[k]?.count || 0), 0);
+    canvas.setAttribute("aria-label", `Wereldbol met ${num.format(total)} verbindingen uit ${num.format(LAYERS.reduce((s, [k]) => s + (layers[k]?.points.length || 0), 0))} plaatsen. De lijst ernaast toont dezelfde plaatsen.`);
+    function proj(lat, lon, R, cx, cy, lift = 1) {
+      const cosc = Math.sin(lat0) * Math.sin(lat) + Math.cos(lat0) * Math.cos(lat) * Math.cos(lon - lon0);
+      return [cx + R * lift * Math.cos(lat) * Math.sin(lon - lon0), cy - R * lift * (Math.cos(lat0) * Math.sin(lat) - Math.sin(lat0) * Math.cos(lat) * Math.cos(lon - lon0)), cosc];
+    }
+    // Punt op de grootcirkel tussen a en b (radialen), t van 0 tot 1.
+    function slerp(a, b, t) {
+      const v = ([la, lo]) => [Math.cos(la) * Math.cos(lo), Math.cos(la) * Math.sin(lo), Math.sin(la)];
+      const p = v(a), q = v(b), d = Math.acos(Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2])) || 1e-6;
+      const s1 = Math.sin((1 - t) * d) / Math.sin(d), s2 = Math.sin(t * d) / Math.sin(d);
+      const x = s1 * p[0] + s2 * q[0], y = s1 * p[1] + s2 * q[1], z = s1 * p[2] + s2 * q[2];
+      return [Math.atan2(z, Math.hypot(x, y)), Math.atan2(y, x), d];
+    }
+    let screen = [];
+    function draw(now = performance.now()) {
+      const box = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), size = Math.round(box.width);
+      if (!size) return;
+      if (canvas.width !== size * dpr) { canvas.width = size * dpr; canvas.height = size * dpr; }
+      const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, size, size);
+      const css = getComputedStyle(node), col = name => css.getPropertyValue(name).trim();
+      const cx = size / 2, cy = size / 2, R = size * .41;
+      // gloed en zee
+      const glow = g.createRadialGradient(cx, cy, R * .9, cx, cy, R * 1.18); glow.addColorStop(0, col("--series-soft")); glow.addColorStop(1, "transparent");
+      g.fillStyle = glow; g.beginPath(); g.arc(cx, cy, R * 1.18, 0, 7); g.fill();
+      const sea = g.createRadialGradient(cx - R * .35, cy - R * .4, R * .1, cx, cy, R); sea.addColorStop(0, col("--panel-2")); sea.addColorStop(1, col("--globe-sea"));
+      g.fillStyle = sea; g.beginPath(); g.arc(cx, cy, R, 0, 7); g.fill();
+      g.strokeStyle = col("--line"); g.lineWidth = 1; g.stroke();
+      // land als stippen, vager naar de rand
+      g.fillStyle = col("--globe-land");
+      for (const [la, lo] of land) {
+        const [x, y, c] = proj(la, lo, R, cx, cy);
+        if (c <= 0) continue;
+        g.globalAlpha = .25 + .6 * c; g.fillRect(x - .9, y - .9, 1.8, 1.8);
+      }
+      g.globalAlpha = 1;
+      const pts = points(), max = Math.max(1, ...pts.map(p => p.count)), home = [HOME[0] * rad, HOME[1] * rad];
+      // bogen naar Nederland voor de grootste plaatsen
+      g.lineWidth = 1.2;
+      for (const p of pts.slice().sort((a, b) => b.count - a.count).slice(0, 30)) {
+        const a = [p.lat * rad, p.lon * rad]; const [, , d] = slerp(a, home, 0);
+        if (d < .02) continue;
+        g.strokeStyle = col(p.color); g.globalAlpha = .55; g.beginPath();
+        let pen = false;
+        for (let i = 0; i <= 40; i++) {
+          const t = i / 40, [la, lo] = slerp(a, home, t), lift = 1 + Math.min(.35, d * .18) * Math.sin(Math.PI * t), [x, y, c] = proj(la, lo, R, cx, cy, lift);
+          const seen = c > 0 || Math.hypot(x - cx, y - cy) > R; // boven de rand blijft zichtbaar
+          if (seen) { pen ? g.lineTo(x, y) : g.moveTo(x, y); pen = true; } else pen = false;
+        }
+        g.stroke();
+      }
+      g.globalAlpha = 1;
+      // punten, met een pulserende ring bij mislukte pogingen
+      screen = [];
+      const pulse = (now / 1400) % 1;
+      for (const p of pts) {
+        const [x, y, c] = proj(p.lat * rad, p.lon * rad, R, cx, cy);
+        if (c <= 0) continue;
+        const r = 2.5 + 7 * Math.sqrt(p.count / max), color = col(p.color);
+        if (/mislukt/i.test(p.label) && !quiet) { g.strokeStyle = color; g.globalAlpha = (1 - pulse) * .7 * c; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, r + pulse * 10, 0, 7); g.stroke(); }
+        g.globalAlpha = .35 + .65 * c; g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+        g.globalAlpha = 1; g.strokeStyle = col("--panel"); g.lineWidth = 1.5; g.stroke();
+        screen.push({ x, y, r, p });
+      }
+      // Nederland
+      const [hx, hy, hc] = proj(home[0], home[1], R, cx, cy);
+      if (hc > 0) { g.fillStyle = col("--brand"); g.beginPath(); g.arc(hx, hy, 3.5, 0, 7); g.fill(); g.strokeStyle = col("--brand"); g.globalAlpha = .4; g.lineWidth = 1; g.beginPath(); g.arc(hx, hy, 8, 0, 7); g.stroke(); g.globalAlpha = 1; }
+    }
+    function frame(now) {
+      if (!canvas.isConnected) return;
+      if (visible && !document.hidden) {
+        if (spinning && !drag) lon0 += Math.min(64, now - (last || now)) * 0.00012;
+        if (spinning || !quiet || drag) draw(now);
+      }
+      last = now;
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame); requestAnimationFrame(() => draw());
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; }).observe(node);
+    pause.addEventListener("click", () => { spinning = !spinning; pause.setAttribute("aria-pressed", String(!spinning)); pause.textContent = spinning ? "❚❚" : "▶"; pause.title = spinning ? "Draaien pauzeren" : "Draaien hervatten"; pause.setAttribute("aria-label", pause.title); });
+    canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, lon0, lat0 }; node.classList.add("dragging"); canvas.setPointerCapture(e.pointerId); $("tip").hidden = true; });
+    canvas.addEventListener("pointermove", e => {
+      const r = canvas.getBoundingClientRect();
+      if (drag) { const k = Math.PI / r.width; lon0 = drag.lon0 - (e.clientX - drag.x) * k; lat0 = Math.max(-1.2, Math.min(1.2, drag.lat0 + (e.clientY - drag.y) * k)); if (!spinning || quiet) draw(); return; }
+      const x = e.clientX - r.left, y = e.clientY - r.top, hit = screen.filter(s => Math.hypot(s.x - x, s.y - y) <= s.r + 4).sort((a, b) => a.r - b.r)[0];
+      const t = $("tip");
+      if (!hit) { t.hidden = true; return; }
+      t.textContent = `${hit.p.city}, ${hit.p.country}: ${num.format(hit.p.count)} × ${hit.p.label.toLowerCase()}`; t.hidden = false;
+      t.style.left = Math.max(8, Math.min(innerWidth - t.offsetWidth - 8, e.clientX - t.offsetWidth / 2)) + "px"; t.style.top = (e.clientY - t.offsetHeight - 14) + "px";
+    });
+    const end = () => { drag = null; node.classList.remove("dragging"); };
+    canvas.addEventListener("pointerup", end); canvas.addEventListener("pointercancel", end);
+    canvas.addEventListener("pointerleave", () => { if (!drag) $("tip").hidden = true; });
+    return { node, redraw: () => draw() };
+  }
   const RENDER = {
     async kerncijfers(body) {
       const want = ["fouten", "hulpmiddelen", "appsPeriode", "security", "kwaliteit", "usage"];
@@ -592,13 +884,64 @@
       if (!logins.topFailedAddresses.length) return body.append(empty("Geen mislukte aanmeldingen in 7 dagen."));
       body.append(table([["Adres"], ["Plaats"], ["Pogingen", "num"], ["Laatste"]], logins.topFailedAddresses.slice(0, 8).map(r => [[r.ip], [r.place || "–"], [num.format(r.count), "num"], [dateTime(r.last)]]), "Adressen met mislukte pogingen"));
     },
+    async aanvallen(body) {
+      const data = await source("aanvallen");
+      const SEV = { ernstig: ["ernstig", "Ernstig"], waarschuwing: ["waarschuwing", "Waarschuwing"], "let op": ["letop", "Let op"] };
+      if (!data.findings.length) body.append(el("div", { className: "allgood" }, svgIcon("M20 6 9 17l-5-5"), "Geen patronen herkend die op een aanval wijzen. Dat is geen garantie: zie hieronder wat het paneel niet kan zien."));
+      else {
+        const c = data.counts;
+        body.append(el("div", { className: "attack-head" }, el("strong", {}, `${num.format(data.findings.length)} ${data.findings.length === 1 ? "mogelijke aanval" : "mogelijke aanvallen"}`),
+          ...Object.entries(SEV).filter(([k]) => c[k]).map(([k, [cls, label]]) => el("span", { className: "pill " + cls }, `${c[k]} ${label.toLowerCase()}`))));
+        const list = el("ul", { className: "findings" });
+        for (const f of data.findings.slice(0, 20)) {
+          const [cls, label] = SEV[f.severity];
+          const when = f.day ? fmtDay(f.day, true) : f.first === f.last ? dateTime(f.last) : `${dateTime(f.first)} tot ${dateTime(f.last)}`;
+          const meta = [f.place, f.addresses > 1 ? `${num.format(f.addresses)} adressen` : "", when].filter(Boolean).join(" · ");
+          list.append(el("li", { className: "finding " + cls },
+            el("div", {}, el("span", { className: "pill " + cls }, label)),
+            el("div", {}, el("div", { className: "what" }, f.title),
+              el("div", { className: "meta" }, f.address ? el("code", {}, f.address) : null, f.address ? " " : null, meta),
+              el("p", { className: "why" }, f.why),
+              el("details", {}, el("summary", {}, "Wat kun je doen"), el("p", {}, f.advice)))));
+        }
+        body.append(list);
+        const SHOW = 4;
+        if (data.findings.length > SHOW) {
+          [...list.children].slice(SHOW).forEach(li => { li.hidden = true; });
+          const n = Math.min(20, data.findings.length), more = el("button", { type: "button", className: "linkish", "aria-expanded": "false" }, `Alle ${n} tonen`);
+          more.addEventListener("click", () => { const open = more.getAttribute("aria-expanded") !== "true"; [...list.children].slice(SHOW).forEach(li => { li.hidden = !open; }); more.setAttribute("aria-expanded", String(open)); more.textContent = open ? "Minder tonen" : `Alle ${n} tonen`; });
+          body.append(more);
+        }
+      }
+      body.append(el("p", { className: "caption" }, "Een aanwijzing, geen bewijs. Het paneel blokkeert zelf niets; jij beslist wat er gebeurt." + (data.sources.chat ? "" : " Pieken in mislukte aanmeldingen op de chat tellen niet mee, omdat de kaart uit staat.")));
+      body.append(el("details", { className: "limits" }, el("summary", {}, "Wat het paneel niet betrouwbaar kan herkennen"),
+        el("dl", {}, ...data.limits.flatMap(l => [el("dt", {}, l.title), el("dd", {}, l.text)]))));
+    },
     async plaatsen(body) {
       const security = await source("security");
       if (!security.map?.enabled) return body.append(empty("De kaart staat uit. Zet hem aan op de pagina Beveiliging."));
-      const data = await source("kaart");
-      const rows = Object.values(data.layers).map(l => [[l.label], [num.format(l.count), "num"], [l.points.slice().sort((a, b) => b.count - a.count).slice(0, 3).map(p => p.city).join(", ") || "–"]]);
-      body.append(table([["Laag"], ["Aantal", "num"], ["Meeste uit"]], rows, "Aantallen per laag van de kaart"));
-      body.append(el("p", { className: "caption" }, `Laatste ${data.days} dagen. Plaatsen met minder dan ${data.minGroup} keer tellen we niet apart.`));
+      const [data, shape] = await Promise.all([source("kaart"), source("wereld")]);
+      const LAYERS = [["beheer_mislukt", "Mislukt op beheerpaneel", "--l-beheer-fout", true], ["chat_mislukt", "Mislukt in de chat", "--l-chat-fout", true], ["beheer_gelukt", "Aangemeld op beheerpaneel", "--l-beheer-ok", true], ["chat_gelukt", "Aangemeld in de chat", "--l-chat-ok", false], ["chat_bezoek", "Bezoek", "--l-bezoek", false]];
+      const on = new Map(LAYERS.map(([k, , , v]) => [k, v && (data.layers[k]?.count || 0) > 0]));
+      if (![...on.values()].some(Boolean)) for (const [k] of LAYERS) if (data.layers[k]?.points.length) { on.set(k, true); break; }
+      const globe = makeGlobe(shape, data.layers, LAYERS, on);
+      const chips = el("div", { className: "layers", role: "group", "aria-label": "Lagen op de wereldbol" });
+      const places = el("ol", { className: "places", "aria-label": "Plaatsen met de meeste verbindingen" });
+      const renderSide = () => {
+        chips.textContent = ""; places.textContent = "";
+        for (const [k, label, color] of LAYERS) {
+          const layer = data.layers[k]; if (!layer) continue;
+          const b = el("button", { type: "button", "aria-pressed": String(on.get(k)), style: `--c: var(${color})` }, el("i"), label, el("b", {}, num.format(layer.count)));
+          b.addEventListener("click", () => { on.set(k, !on.get(k)); renderSide(); globe.redraw(); });
+          chips.append(b);
+        }
+        const rows = LAYERS.filter(([k]) => on.get(k)).flatMap(([k, label, color]) => (data.layers[k]?.points || []).map(p => ({ ...p, label, color }))).sort((a, b) => b.count - a.count);
+        if (!rows.length) places.append(el("li", {}, el("i", { style: "--c: transparent" }), el("span", {}, "Geen plaatsen in de gekozen lagen."), el("span")));
+        for (const r of rows.slice(0, 8)) places.append(el("li", {}, el("i", { style: `--c: var(${r.color})`, title: r.label }), el("span", {}, `${r.city}, ${r.country} `, el("small", {}, r.label.toLowerCase())), el("span", {}, num.format(r.count))));
+      };
+      renderSide();
+      const side = el("div", {}, chips, places, el("p", { className: "caption" }, `Alleen plaatsen, nooit adressen. Een plaats met minder dan ${data.minGroup} verschillende adressen telt mee bij het land. De lijnen lopen naar Nederland. Sleep om te draaien.`));
+      body.append(el("div", { className: "globe-wrap" }, globe.node, side));
     },
     async controle(body) {
       const { checks, checkCounts } = await source("security");
@@ -736,8 +1079,8 @@
   }
   let editing = false, view = null;
   // Blokken die de gekozen periode volgen; de andere tonen hun eigen vaste periode.
-  const FOLLOWS = new Set(["kerncijfers", "fouten", "hulpmiddelen", "apps"]);
-  const FIXED = { aandacht: "Nu", signalen: "Nu", aanmeldingen: "24 uur tot 30 dagen", adressen: "7 dagen", plaatsen: "Periode van de kaart", controle: "Nu", sessies: "Nu", wijzigingen: "Laatste", sleutels: "Nu", meldingen: "Laatste", kanalen: "Nu", bereik: "Deze maand", vragen: "Per maand", chatapps: "Deze maand", responstijd: "Deze week", uploads: "Per week", waardering: "4 weken", kosten: "Deze maand", budget: "Deze maand", modelkosten: "Deze maand", kostenverloop: "Per maand" };
+  const FOLLOWS = new Set(["kerncijfers", "fouten", "hulpmiddelen", "apps", "aanvallen"]);
+  const FIXED = { aandacht: "Nu", signalen: "Nu", aanmeldingen: "24 uur tot 30 dagen", adressen: "7 dagen", controle: "Nu", sessies: "Nu", wijzigingen: "Laatste", sleutels: "Nu", meldingen: "Laatste", kanalen: "Nu", bereik: "Deze maand", vragen: "Per maand", chatapps: "Deze maand", responstijd: "Deze week", uploads: "Per week", waardering: "4 weken", kosten: "Deze maand", budget: "Deze maand", modelkosten: "Deze maand", kostenverloop: "Per maand" };
   function renderDashboard(layout) {
     const box = $("dash"); box.textContent = ""; cache = {};
     box.classList.toggle("editing", editing);
@@ -749,7 +1092,7 @@
       const section = el("section", { className: "block " + item.size, "aria-labelledby": "b-" + def.id, "data-block": def.id },
         editing ? editTools(item, index, def) : null,
         el("div", { className: "head" }, topic, el("h2", { id: "b-" + def.id }, def.title),
-          FOLLOWS.has(def.id) ? el("span", { className: "tag live", title: "Volgt de gekozen periode" }, periodText()) : FIXED[def.id] ? el("span", { className: "tag", title: "Vaste periode van dit blok" }, FIXED[def.id]) : null,
+          FOLLOWS.has(def.id) ? el("span", { className: "tag live", title: "Volgt de gekozen periode" }, periodText()) : def.id === "plaatsen" ? el("span", { className: "tag", title: "De kaart kent vaste perioden tot en met vandaag" }, mapDays() === 1 ? "Vandaag" : `Laatste ${mapDays()} dagen`) : FIXED[def.id] ? el("span", { className: "tag", title: "Vaste periode van dit blok" }, FIXED[def.id]) : null,
           editing ? null : el("a", { className: "more", href: def.page, "aria-label": "Details: " + def.title }, "Details →")), body);
       if (editing) dragAndDrop(section, index);
       box.append(section);

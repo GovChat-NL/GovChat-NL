@@ -167,6 +167,16 @@ test("a real server counts tool calls and shows them and the error kinds to an a
   assert.equal(timeline.calls.reduce((a, b) => a + b, 0), 3, "de aanroepen van vandaag staan op de tijdlijn");
   assert.equal(timeline.errors.length, 30);
   assert.equal((await fetch(base + "/api/admin/dashboard/tijdlijn")).status, 401);
+  // Mogelijke aanvallen: de aanmelding van deze test is geen aanval; de grenzen van wat te zien is staan erbij.
+  const attacks = await fetch(base + "/api/admin/security/aanvallen?dagen=7", { headers });
+  if (attacks.status === 409) assert.equal((await attacks.json()).error.code, "DISABLED");
+  else {
+    const body = await attacks.json();
+    assert.equal(body.ok, true); assert.deepEqual(body.findings, []); assert.equal(body.days.length, 7);
+    assert.ok(body.limits.some((l) => l.title === "IP-spoofing"));
+    assert.equal((await fetch(base + "/api/admin/security/aanvallen?dagen=1&van=2026-01-05&tot=2026-01-01", { headers })).status, 400);
+  }
+  assert.equal((await fetch(base + "/api/admin/security/aanvallen")).status, 401);
 });
 
 test("the pages with the new cards have no duplicate ids", () => {

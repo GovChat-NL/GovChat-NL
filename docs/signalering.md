@@ -31,6 +31,7 @@ Het paneel berekent de signalen elke vijf minuten. Gebeurtenissen uit het [wijzi
 | Responstijd van de modellen | Inzicht → Gebruik | Mediaan deze week 150% van de vier weken ervoor |
 | Mislukte taken per app | Inzicht → Gebruik | 20% of meer van minstens 10 taken in 7 dagen |
 | Mislukte aanroepen per hulpmiddel | Inzicht → Gebruik (hulpmiddelen van de assistent) | 20% of meer van minstens 10 aanroepen in 7 dagen |
+| Mogelijke aanvallen | [Beveiliging](beveiliging.md#mogelijke-aanvallen): wijzigingslogboek, tellingen van de kaart en het foutregister, laatste 24 uur | Elke vondst met ernst *waarschuwing* of *ernstig*; één melding per vondst |
 
 Een grens op 0 zet dat signaal uit.
 

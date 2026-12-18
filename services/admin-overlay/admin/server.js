@@ -92,7 +92,7 @@ const { createSecurityGeo } = require("./lib/security-geo");
 const { startVisitLog } = require("./lib/visit-log");
 const { registerSecurityRoutes } = require("./lib/security-routes");
 const { createAlertSettings } = require("./lib/alert-settings");
-const { createAppUsage } = require("./lib/app-usage");
+const { createAppUsage, dayKey } = require("./lib/app-usage");
 const { createAlerts } = require("./lib/alerts");
 const { createAlertRules } = require("./lib/alert-rules");
 const { registerAlertRoutes } = require("./lib/alert-routes");
@@ -102,6 +102,7 @@ const { registerDashboardRoutes } = require("./lib/dashboard-routes");
 const { summarizeErrors } = require("./lib/error-kinds");
 const { createSecretAges } = require("./lib/secret-ages");
 const { computeSignals } = require("./lib/security-signals");
+const { detectAttacks } = require("./lib/attack-patterns");
 const { createSiem } = require("./lib/siem");
 const { smtpSettings, sendMail } = require("./lib/smtp");
 const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
@@ -203,6 +204,16 @@ async function recentSpend() {
 }
 // Inzicht → Gebruik levert budget, responstijd en apps; wordt verderop ingevuld.
 const usageForSignals = { quality: null, apps: null, tools: null };
+// Mogelijke aanvallen in de laatste 24 uur, voor het signaal en de melding (lib/attack-patterns.js).
+function recentAttacks(now = Date.now()) {
+  const days = [];
+  for (let i = 8; i >= 0; i--) days.push(dayKey(now - i * 86_400_000));
+  return detectAttacks({
+    audit: adminAudit.all(), errors: errorReferences.since(now - 9 * 86_400_000), failedPerHour: alertSettings.values().failedLoginsPerHour,
+    chatFailures: securitySettings.values().mapEnabled ? securityGeo.daily("chat_mislukt", days) : [],
+    locate: (ip) => geoLookup.lookup(ip), from: now - 86_400_000, to: now, now,
+  });
+}
 async function currentSignals() {
   const values = alertSettings.values();
   return computeSignals({
@@ -214,6 +225,7 @@ async function currentSignals() {
     quality: usageForSignals.quality ? await usageForSignals.quality.overview().catch(() => null) : null,
     apps: usageForSignals.apps ? usageForSignals.apps.summary({ days: 7, minGroup: 1 }) : null,
     tools: usageForSignals.tools ? usageForSignals.tools.summary({ days: 7 }) : null,
+    attacks: securitySettings.values().enabled ? recentAttacks() : null,
     settings: values,
   });
 }
@@ -3463,6 +3475,7 @@ registerSecurityRoutes(app, {
     visitLogPort: visitLog ? VISIT_LOG_PORT : null,
   }) }),
   isAuthenticated, requireAdmin: requireAuth, sendView,
+  errors: (since) => errorReferences.since(since), failedPerHour: () => alertSettings.values().failedLoginsPerHour,
 });
 // Signalering: signalen, sleutels, meldingen en SIEM (docs/signalering.md).
 registerAlertRoutes(app, {
