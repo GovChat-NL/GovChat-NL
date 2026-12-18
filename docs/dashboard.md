@@ -1,0 +1,94 @@
+# Dashboard en maandrapport
+
+De pagina **Dashboard** in GovChat Admin staat in het menu direct onder *Overzicht*. Je ziet er in één keer de cijfers die je het vaakst nodig hebt over beveiliging, gebruik en kosten. Je kiest zelf welke blokken je ziet, in welke volgorde en hoe groot. Vanaf het dashboard, of via **Maandrapport** in het menu, open je ook het maandrapport, dat je opslaat als PDF.
+
+Het dashboard toont alleen wat de pagina's [Beveiliging](beveiliging.md), [Signalering](signalering.md), [Gebruik](inzicht-gebruik.md) en [Waardering](inzicht-waardering.md) ook tonen. Het zijn dus aantallen, zonder gespreksinhoud en zonder namen van gebruikers van de chat. Een blok met gegevens die niet zijn gekoppeld (bijvoorbeeld kosten zonder `GOVCHAT_USAGE_LITELLM_KEY`) zegt dat, en de rest van het dashboard werkt gewoon. Alleen volledige beheerders zien de pagina (zie [beheerders en rollen](beheerders-en-rollen.md)).
+
+![Het dashboard met de voorinstelling Cybersecurity](img/dashboard.png)
+
+## Blokken
+
+| Onderwerp | Blok | Wat het toont | Details op |
+|---|---|---|---|
+| Algemeen | Wat vraagt aandacht | Signalen, controles en sleutels die niet in orde zijn, het ernstigste eerst | Signalering, Beveiliging |
+| Algemeen | Signalen | Alle signalen met hun uitkomst | Signalering |
+| Cybersecurity | Aanmeldingen op het beheerpaneel | Gelukt en mislukt per dag, week en maand, mislukte pogingen per uur | Beveiliging |
+| Cybersecurity | Adressen met mislukte pogingen | De adressen met de meeste mislukte aanmeldingen in 7 dagen, met de plaats | Beveiliging |
+| Cybersecurity | Plaatsen van bezoek en aanmeldingen | Aantallen per laag van de kaart en de plaatsen met de meeste (alleen als de kaart aan staat) | Beveiliging |
+| Cybersecurity | Controle van de instellingen | De uitkomst van de beveiligingscontrole | Beveiliging |
+| Cybersecurity | Actieve sessies | Wie nu is aangemeld op het beheerpaneel | Beveiliging |
+| Cybersecurity | Gevoelige wijzigingen | De laatste wijzigingen aan accounts, beveiliging, toegang en meldingen | Beveiliging |
+| Cybersecurity | Sleutels en tokens | Sleutels die bijna verlopen of te oud zijn | Signalering |
+| Cybersecurity | Laatste meldingen | De meldingen die het paneel het laatst verstuurde | Signalering |
+| Cybersecurity | Kanalen voor meldingen | Of mail, webhook en SIEM zijn ingesteld en werken | Signalering |
+| Gebruik | Bereik | Actieve gebruikers deze en vorige maand, en het deel van de doelgroep | Gebruik |
+| Gebruik | Gebruik per maand | Gebruikers, gesprekken en vragen per maand | Gebruik |
+| Gebruik | Apps buiten de chat | Taken, mislukte taken en duur per app over 30 dagen | Gebruik |
+| Gebruik | Apps en hulpmiddelen in de chat | Gebruikers deze maand per app en hulpmiddel | Gebruik |
+| Gebruik | Responstijd per model | Mediane tijd tot het antwoord, met een waarschuwing als een model trager wordt | Gebruik |
+| Gebruik | Uploads | Geüploade bestanden per week en per soort | Gebruik |
+| Gebruik | Waardering | Duimpjes per model, app en hulpmiddel in de laatste 4 weken | Waardering |
+| Kosten | Kosten deze maand | Kosten tot nu toe, de verwachting en de kosten per gebruiker | Gebruik |
+| Kosten | Maandbudget | Hoeveel van het budget is gebruikt en wat de verwachting is | Gebruik |
+| Kosten | Kosten per model | Kosten en verzoeken per model deze maand | Gebruik |
+| Kosten | Kosten per maand | De kosten per maand over het laatste jaar | Gebruik |
+
+De groepsgrens uit [inzicht in gebruik](inzicht-gebruik.md#instellingen) (`GOVCHAT_INSIGHTS_MIN_GROUP`) geldt ook hier: een groep met te weinig gebruikers toont geen aantal.
+
+## Voorinstellingen
+
+| Voorinstelling | Blokken |
+|---|---|
+| Overzicht (standaard) | Wat vraagt aandacht, bereik, kosten, budget, apps buiten de chat, responstijd, aanmeldingen, sleutels |
+| Cybersecurity | Wat vraagt aandacht, aanmeldingen, adressen, plaatsen, controle, wijzigingen, sessies, kanalen, sleutels, meldingen |
+| Gebruik | Bereik, gebruik per maand, apps en hulpmiddelen in de chat, apps buiten de chat, responstijd, uploads, waardering |
+| Kosten | Kosten deze maand, budget, bereik, kosten per model, kosten per maand |
+
+## Zelf inrichten
+
+Kies **Indeling aanpassen**. Je kunt dan:
+
+- een voorinstelling laden als begin;
+- een blok toevoegen of verwijderen;
+- de volgorde wijzigen door te slepen of met de pijltjes (die werken ook met het toetsenbord);
+- per blok de grootte kiezen: klein (een derde), half of de hele breedte. Op een smal scherm staan alle blokken onder elkaar.
+
+Het dashboard laat de wijziging meteen zien. Daarna kies je:
+
+- **Opslaan als mijn indeling**: alleen jij ziet deze indeling.
+- **Opslaan als standaard voor iedereen**: alle beheerders zonder eigen indeling zien deze indeling.
+- **Mijn indeling verwijderen**: je ziet weer de standaardindeling.
+
+## Standaardindeling en vastzetten
+
+Wat een beheerder ziet, gaat in deze volgorde:
+
+1. Zijn eigen indeling, als hij er een heeft en de indeling niet is vastgezet.
+2. De standaardindeling die een beheerder heeft opgeslagen.
+3. De voorinstelling uit *Voorinstelling voor de standaardindeling* (`GOVCHAT_DASHBOARD_PRESET`).
+
+Zet **Iedereen ziet de standaardindeling** aan (`GOVCHAT_DASHBOARD_LOCKED`) als iedereen hetzelfde moet zien, bijvoorbeeld voor een vast overleg over informatiebeveiliging. Eigen indelingen blijven bewaard, maar worden niet gebruikt totdat je het weer uitzet. Met **Standaardindeling terug naar de voorinstelling** gooi je de opgeslagen standaardindeling weg.
+
+## Instellingen
+
+Zoals overal in het beheerpaneel gaat een waarde uit het paneel voor de waarde uit `.env`.
+
+| Instelling | Variabele | Standaard |
+|---|---|---|
+| Voorinstelling voor de standaardindeling | `GOVCHAT_DASHBOARD_PRESET` | `overzicht` (of `cybersecurity`, `gebruik`, `kosten`) |
+| Iedereen ziet de standaardindeling | `GOVCHAT_DASHBOARD_LOCKED` | `false` |
+| Dashboard als startpagina na het aanmelden | `GOVCHAT_DASHBOARD_HOME` | `false`; geldt voor beheerders met volledig beheer, de anderen openen het overzicht |
+
+Het paneel bewaart de instellingen in `private/dashboard-settings.json` en de indelingen in `private/dashboards.json`. Daarin staan alleen blokken, volgorde en grootte. Een eigen indeling staat onder een HMAC van de manier van aanmelden en de naam of het subject van de beheerder, met een willekeurige waarde die per installatie verschilt. Het bestand bevat dus geen namen. Bij [instellingen vergelijken en overzetten](instellingen-vergelijken.md) gaan de instellingen mee, de indelingen niet.
+
+## Maandrapport
+
+Kies **Maandrapport** op het dashboard of in het menu. Het rapport toont standaard de laatste volledige maand; met *Maand* kies je een andere maand uit het laatste jaar. Kies **Afdrukken of opslaan als PDF** en daarna in het afdrukvenster *Opslaan als PDF*. Het menu en de knoppen staan niet in de PDF.
+
+Het rapport bevat:
+
+- **Gebruik en kosten** van die maand: actieve gebruikers, gesprekken, vragen en kosten, met de verandering ten opzichte van de maand ervoor, de kosten per gebruiker, het budget, en tabellen per model en per app en hulpmiddel in de chat.
+- **Kwaliteit, laatste weken**: apps buiten de chat (30 dagen), responstijd per model, uploads en waardering. Deze cijfers zijn niet per kalendermaand beschikbaar; het rapport zegt dat erbij.
+- **Beveiliging**: aanmeldingen in de laatste 30 dagen, de controle van de instellingen op de dag van het rapport, gevoelige wijzigingen en meldingen in die maand, sleutels en open signalen.
+
+Het rapport staat niet op de server; het wordt in je browser gemaakt uit dezelfde gegevens als het dashboard. Bewaar de PDF volgens de regels van je organisatie: er staan namen van beheerders in (bij gevoelige wijzigingen), net als op de pagina Beveiliging.

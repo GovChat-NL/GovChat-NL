@@ -1,3 +1,16 @@
+# Eigen dashboard en maandrapport in GovChat Admin (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Dashboard**, direct onder Overzicht.
+Elke beheerder met volledig beheer stelt daar een eigen overzicht samen uit
+blokken over beveiliging, gebruik en kosten, of kiest een voorinstelling
+(Overzicht, Cybersecurity, Gebruik, Kosten). Een beheerder kan een indeling
+opslaan als standaard voor iedereen en die vastzetten
+(`GOVCHAT_DASHBOARD_PRESET`, `GOVCHAT_DASHBOARD_LOCKED`). Met
+`GOVCHAT_DASHBOARD_HOME` opent na het aanmelden het dashboard in plaats van het
+overzicht. Vanaf het dashboard maak je een maandrapport dat je als PDF opslaat.
+Er is niets om te doen; het overzicht met tegels blijft de startpagina.
+Zie [docs/dashboard.md](docs/dashboard.md).
+
 # Meer inzicht in gebruik: apps, responstijd, uploads en budget (december 2026)
 
 **Inzicht → Gebruik** toont nu ook het gebruik van de apps buiten de chat

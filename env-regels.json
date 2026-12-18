@@ -614,6 +614,15 @@
     "GOVCHAT_USAGE_LITELLM_KEY": {
       "soort": "geheim"
     },
+    "GOVCHAT_DASHBOARD_PRESET": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_DASHBOARD_LOCKED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_DASHBOARD_HOME": {
+      "soort": "janee"
+    },
     "GOVCHAT_METRICS_ENABLED": {
       "soort": "janee"
     },

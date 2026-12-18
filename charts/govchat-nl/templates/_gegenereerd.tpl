@@ -2227,6 +2227,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       name: {{ include "govchat.secretName" $ }}
       key: GOVCHAT_USAGE_LITELLM_KEY
       optional: true
+- name: GOVCHAT_DASHBOARD_PRESET
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DASHBOARD_PRESET" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DASHBOARD_LOCKED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DASHBOARD_LOCKED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_DASHBOARD_HOME
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_DASHBOARD_HOME" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_METRICS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_METRICS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_METRICS_TOKEN
