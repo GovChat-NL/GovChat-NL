@@ -61,7 +61,7 @@ Een release gaat in vijf stappen. Alleen de derde stap maakt iets wat niet terug
 
    Dat zet `VERSION` op `27.03.0` en maakt van **Nog niet uitgebracht** de sectie `## [27.03.0] - <datum>`. Schrijf bovenaan die sectie de samenvatting in gewone taal en loop de lijsten na. Loop ook het [compliancepakket](compliance/README.md) na en zet daar de regel *Nagelopen voor versie* op `27.03.0`; zonder die regel weigert de release. Open dan een PR naar `dev`.
 
-2. **Naar `main`.** Open de release-PR van `dev` naar `main`, zoals gewoonlijk.
+2. **Naar `main`.** Rol de stand van `dev` uit op de devserver en draai daar de [gebruikersronde](gebruikersronde.md) (`make ronde` met `E2E_BASE_URL`, of de workflow **Gebruikersronde op de devserver**). Zet de uitkomst in de release-PR. Open dan de release-PR van `dev` naar `main`, zoals gewoonlijk. Een release met een mislukte gebruikersronde gaat niet door.
 
 3. **Uitbrengen.** Start op GitHub onder **Actions** de workflow **Release** op `main` en vul ter bevestiging de versie in. De workflow controleert dat:
 

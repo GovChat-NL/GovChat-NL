@@ -171,6 +171,7 @@ NOT_IN_SUITE = {
     "tests/anonimiseren/test_final_check.py":
         "draait in kwaliteit.yml (job anonimiseren); vereist de Python-pakketten van services/anonimiseren",
     "tests/e2e/e2e-unit.test.js": "draait in e2e.yml",
+    "tests/e2e/gebruikersronde-browser.test.js": "draait in e2e.yml (keten met nepmodel), heeft Playwright met Chromium nodig",
     # Need a harness with mounts, services or images that this suite does not provide yet.
     "tests/document-processing/test_adapter.py": "draait in kwaliteit.yml (job documentextractor)",
     "tests/document-processing/test_macro_excel.py": "draait in kwaliteit.yml (job documentextractor)",

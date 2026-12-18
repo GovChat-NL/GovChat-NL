@@ -60,3 +60,4 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Raak geen productie, live n8n-instanties of echte gebruikersdata aan vanuit een codeersessie.
 - Wijzig geen workflow-JSON met zoek-en-vervang over het hele bestand; gebruik de generators of een gericht script en controleer met `make check`.
 - Rapporteer eerlijk wat je niet hebt kunnen testen (bijvoorbeeld omdat Docker of een provider ontbrak).
+- **Test zoals een gebruiker, niet alleen of de server antwoordt.** Een 200 kan de pagina van LibreChat zijn, en een app die laadt kan toch "niet ingelogd" tonen. Bij een wijziging aan wat gebruikers zien en na elke uitrol op de devserver draait de [gebruikersronde](docs/gebruikersronde.md) (`make ronde`, met `E2E_BASE_URL` voor de devserver). Een wijziging of uitrol is pas klaar als die groen is; kijk ook zelf naar de schermafbeeldingen. Kun je hem niet draaien, zeg dat dan.

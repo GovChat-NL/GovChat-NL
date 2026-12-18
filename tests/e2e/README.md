@@ -20,17 +20,18 @@ Het nepmodel kan niet beoordelen of een toolbeschrijving goed genoeg is om een e
 
 ## Wat er per run gebeurt
 
-In CI draait de keten twee keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml` en met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen vijf stappen, elk met een eigen verslag:
+In CI draait de keten twee keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml` en met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen zes stappen, elk met een eigen verslag:
 
 | Stap | Commando | Wat het controleert |
 |---|---|---|
-| Rooktest | `run.js rook` | Elke container draait en is gezond (en is niet herstart), `n8n-bootstrap` eindigde met 0, elk bestand onder `overlay/src` en elke app-pagina (`/start/`, `/anonimiseren/` …) geeft via de proxy een 200, en de logboeken van LibreChat, de proxy, het beheerpaneel, `govchat-retention`, Anonimiseren en de bridge bevatten geen rechtenfout. Verslag: `rook.md`. |
+| Rooktest | `run.js rook` | Elke container draait en is gezond (en is niet herstart), `n8n-bootstrap` eindigde met 0, elk bestand onder `overlay/src` en elke app-pagina (`/start/`, `/anonimiseren/` …) geeft via de proxy een 200, elke app-pagina is echt de app en niet de indexpagina van LibreChat (die ook 200 geeft als een locatie in de proxy ontbreekt), en de logboeken van LibreChat, de proxy, het beheerpaneel, `govchat-retention`, Anonimiseren en de bridge bevatten geen rechtenfout. Verslag: `rook.md`. |
 | Scenario's | `run.js test` | De gesprekken hieronder. Verslag: `rapport.md`. |
 | Browsertest | `run.js browser` | Met Playwright en Chromium: inloggen via het formulier, het startscherm na het inloggen, de overlay in de chat, de rondleiding vanuit het accountmenu, en de bestandskaart van een Word-document dat het nepmodel heeft laten maken (voorbeeld en download). Elk antwoord op de overlay, de app-pagina's en de bestanden moet zonder foutstatus zijn. Schermafbeeldingen staan in `browser/`. Verslag: `browser.md`. Alleen met het nepmodel. |
+| Gebruikersronde | `run.js ronde` | Drie gesimuleerde gebruikers (laptop, groot scherm in donker met ingeklapte zijbalk, telefoon) loggen in, komen op het startscherm, volgen de hele rondleiding, stellen een vraag en openen elke app uit de appkiezer of van het startscherm. Op elke pagina: echt de app, geen foutmelding in beeld, geen foutstatus, niet net te hoog of te breed, en elke markering van de rondleiding op een zichtbaar onderdeel. Draait ook tegen de devserver; zie [Gebruikersronde](../../docs/gebruikersronde.md). Verslag: `gebruikersronde.md`; schermafbeeldingen in `gebruikersronde/`. Alleen met het nepmodel. |
 | Toegankelijkheid | `run.js toegankelijkheid` | Met axe-core, het toetsenbord en een smal scherm: het startscherm, de GovChat-onderdelen van de chat, elke app (ook met de hulp geopend) en elk scherm van het beheerpaneel, in licht, donker en op een telefoon. Zie [Toegankelijkheid](../../docs/toegankelijkheid.md). Verslag: `toegankelijkheid.md` en `toegankelijkheid.json`; schermafbeeldingen in `toegankelijkheid/`. Alleen met het nepmodel. |
 | AVG-verzoek | `run.js avg` | Een nieuwe testgebruiker voert een gesprek en gebruikt de rondleiding. Daarna zoekt de beheerder de gebruiker op in het beheerpaneel, maakt een export (die het bericht, het leesbare gesprek en de rondleiding bevat, zonder wachtwoord of sessiegeheim) en verwijdert alles. De test controleert dat de controle achteraf *volledig* meldt, dat de gebruiker niet meer te vinden is, dat er niets in de chat en de apps over is, dat inloggen niet meer lukt en dat het wijzigingslogboek beide stappen noemt zonder het e-mailadres. Zie [AVG-verzoeken](../../docs/avg-verzoeken.md). Verslag: `avg.md`. Alleen met het nepmodel. |
 
-Voor de browsertest en de toegankelijkheidstoets zijn Playwright en axe-core nodig: `npm ci --prefix tests/e2e` en `npx --prefix tests/e2e playwright install chromium`.
+Voor de browsertest, de gebruikersronde en de toegankelijkheidstoets zijn Playwright en axe-core nodig: `npm ci --prefix tests/e2e` en `npx --prefix tests/e2e playwright install chromium`.
 
 ## Lokaal draaien
 
@@ -145,14 +146,15 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 | `docker-compose.e2e.yml` | Voegt het nepmodel toe en wijst LiteLLM naar de testconfiguratie |
 | `litellm.e2e.yaml` | LiteLLM-configuratie met één model, `e2e-orchestrator` |
 | `model-stub/server.js` | Het nepmodel (OpenAI-koppelingen *responses* en *chat completions*) |
-| `lib/` | LibreChat-client, beoordeling, geheimenfilter, stackbeheer, rooktest (`rook.js`), browsertest (`browser.js`) en AVG-test (`avg.js`) |
+| `lib/` | LibreChat-client, beoordeling, geheimenfilter, stackbeheer, rooktest (`rook.js`), browsertest (`browser.js`), gebruikersronde (`gebruikersronde.js`) en AVG-test (`avg.js`) |
 | `package.json` | Vastgezette versie van Playwright voor de browsertest |
 | `scenarios/` | De testgesprekken |
 | `e2e-unit.test.js` | Unittests en lektest; draaien zonder Docker |
+| `gebruikersronde-browser.test.js` | Test van de metingen van de gebruikersronde op verzonnen pagina's; zonder Docker, met Playwright |
 
 ## Bekende beperkingen
 
 - **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, kreeg soms een lege `400` terug, omdat de proxy de verbinding van de stream hergebruikte. De testclient herhaalt zo'n niet-verwerkt verzoek, zodat de tests niet van die volgorde afhangen.
 - **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. De tests wachten tot die klaar is en controleren het account daarna door in te loggen; de exitcode van de container telt niet mee.
-- **Nog niet in de browser.** Bijlagen uploaden, de getekende grafiek en inloggen via OpenID (Entra) worden nog niet in de browser getest; de scenario's controleren het grafiekblok in het antwoord.
+- **Nog niet in de browser.** Bijlagen uploaden en de getekende grafiek worden nog niet in de browser getest; de scenario's controleren het grafiekblok in het antwoord. Inloggen via OpenID (Entra) test de [gebruikersronde](../../docs/gebruikersronde.md) op de devserver, niet op de wegwerpstack.
 - **Geen beoordeling door een model.** Met een echt model controleert de test nu de toolkeuze en een patroon in het antwoord. Een inhoudelijke beoordeling volgt later.

@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env controleer-config up up-kern opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env controleer-config up up-kern opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit ronde ronde-inloggen test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -131,7 +131,13 @@ e2e: ## Start a throwaway stack, replay the end-to-end scenarios with the model 
 	node tests/e2e/run.js all
 
 e2e-unit: ## Run the unit tests of the end-to-end harness, including the secret-leak test (no Docker needed)
-	node --test tests/e2e/e2e-unit.test.js
+	node --test tests/e2e/e2e-unit.test.js tests/e2e/gebruikersronde-browser.test.js
+
+ronde: ## Gebruikersronde: simulated users log in, follow the tour, ask a question and open every app; set E2E_BASE_URL to run it against an existing server such as dev (see docs/gebruikersronde.md)
+	node tests/e2e/run.js ronde
+
+ronde-inloggen: ## Log in once yourself (e.g. via Entra) on E2E_BASE_URL and keep the session for make ronde
+	node tests/e2e/run.js ronde-inloggen
 
 test-beleidskompas: ## Run the Beleidskompas unit tests: step 1 logic and the page (no Docker needed)
 	cd agents/beleidskompas && node --test

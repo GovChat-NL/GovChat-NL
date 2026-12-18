@@ -58,14 +58,25 @@ function permissionLines(log) {
   return String(log).split('\n').filter((line) => PERMISSION_ERROR.test(line)).slice(0, 5);
 }
 
-async function fetchStatus(baseUrl, pathname) {
+async function fetchPage(baseUrl, pathname) {
   try {
     const response = await fetch(`${baseUrl}${pathname}`, { headers: { 'user-agent': 'Mozilla/5.0 e2e-rook' }, redirect: 'manual' });
-    await response.arrayBuffer();
-    return response.status;
+    return { status: response.status, body: await response.text() };
   } catch (error) {
-    return `fout: ${error.message}`;
+    return { status: `fout: ${error.message}`, body: '' };
   }
+}
+
+/**
+ * Een 200 is niet genoeg: een locatie die in de proxy ontbreekt, valt door naar LibreChat en
+ * geeft ook 200, met de indexpagina van LibreChat. Een app-pagina moet haar eigen bestanden laden.
+ * Geeft een probleem terug, of null.
+ */
+function wrongAppPage(pathname, body) {
+  const app = pathname.match(/^\/([a-z-]+)\/$/);
+  if (!app) return null;
+  if (body.includes(`/govchat-overlay/src/apps/${app[1]}/`)) return null;
+  return /<script[^>]+src="\/assets\//.test(body) ? 'geeft de pagina van LibreChat in plaats van de app' : 'laadt de bestanden van de app niet';
 }
 
 /**
@@ -80,11 +91,14 @@ async function runSmoke({ baseUrl, repoRoot, containers, logs, waitHealthy }) {
 
   const urls = [...overlayAssets(repoRoot), ...PAGES];
   const failed = [];
+  const wrong = [];
   for (const url of urls) {
-    const status = await fetchStatus(baseUrl, url);
+    const { status, body } = await fetchPage(baseUrl, url);
     if (status !== 200) failed.push(`${url} → ${status}`);
+    else if (wrongAppPage(url, body)) wrong.push(`${url} ${wrongAppPage(url, body)}`);
   }
   checks.push({ check: `${urls.length} overlaybestanden en app-pagina's geven 200`, ok: !failed.length, detail: failed.slice(0, 15).join('; ') });
+  checks.push({ check: 'elke app-pagina is echt de app (niet de indexpagina van LibreChat)', ok: !wrong.length, detail: wrong.join('; ') });
 
   const logProblems = [];
   for (const service of LOG_SERVICES) {
@@ -95,4 +109,4 @@ async function runSmoke({ baseUrl, repoRoot, containers, logs, waitHealthy }) {
   return checks;
 }
 
-module.exports = { LOG_SERVICES, ONE_SHOT, PAGES, judgeContainers, overlayAssets, permissionLines, runSmoke };
+module.exports = { LOG_SERVICES, ONE_SHOT, PAGES, judgeContainers, overlayAssets, permissionLines, runSmoke, wrongAppPage };

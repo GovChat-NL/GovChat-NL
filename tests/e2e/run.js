@@ -10,9 +10,15 @@
  *   node tests/e2e/run.js browser browsertest: inloggen, startscherm, rondleiding, bestandskaart
  *   node tests/e2e/run.js toegankelijkheid
  *                                 axe, toetsenbord en herschikken op startscherm, chat, apps en beheerpaneel
+ *   node tests/e2e/run.js ronde   gebruikersronde: gesimuleerde gebruikers loggen in, volgen de rondleiding,
+ *                                 stellen een vraag en openen elke app; met E2E_BASE_URL tegen een bestaande
+ *                                 omgeving zoals de devserver
+ *   node tests/e2e/run.js ronde-inloggen
+ *                                 eenmalig zelf inloggen (bijvoorbeeld via Entra) en de sessie bewaren
+ *                                 voor de gebruikersronde tegen een bestaande omgeving
  *   node tests/e2e/run.js avg     AVG-verzoek: export en verwijdering van een testgebruiker
  *   node tests/e2e/run.js down    stack en gegevens verwijderen
- *   node tests/e2e/run.js all     up, rook, test, browser, toegankelijkheid, avg en down achter elkaar
+ *   node tests/e2e/run.js all     up, rook, test, browser, ronde, toegankelijkheid, avg en down achter elkaar
  *   node tests/e2e/run.js kern    alleen de kern starten, een vraag stellen, controleren
  *                                 dat de rest niet draait, en weer verwijderen
  *
@@ -30,6 +36,7 @@ const { createClient } = require('./lib/librechat');
 const { runSmoke } = require('./lib/rook');
 const { createScrubber, findLeaks } = require('./lib/scrub');
 const { runAccessibility } = require('./lib/toegankelijkheid');
+const ronde = require('./lib/gebruikersronde');
 const stack = require('./lib/stack');
 const { secretNames } = require('./make-env');
 
@@ -50,6 +57,10 @@ function budgetUsd() {
 function secretsOf(env) {
   const secrets = Object.fromEntries(secretNames(env).map((name) => [name, env[name]]));
   if (process.env.E2E_ANTHROPIC_API_KEY) secrets.E2E_ANTHROPIC_API_KEY = process.env.E2E_ANTHROPIC_API_KEY;
+  // Inloggegevens voor de gebruikersronde tegen een bestaande omgeving.
+  for (const name of ['E2E_USER_EMAIL', 'E2E_USER_PASSWORD', 'E2E_ENTRA_EMAIL', 'E2E_ENTRA_PASSWORD']) {
+    if (process.env[name]) secrets[name] = process.env[name];
+  }
   return secrets;
 }
 
@@ -325,6 +336,91 @@ async function kernTest(p, env) {
   return code;
 }
 
+/** Waar de gebruikersronde draait: de wegwerpstack, of een bestaande omgeving uit E2E_BASE_URL. */
+function rondeTarget(p, env) {
+  const live = (process.env.E2E_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (!live) {
+    return { live: false, baseUrl: stack.BASE_URL, login: { kind: 'formulier', email: env.DEV_SEED_ADMIN_EMAIL, password: env.DEV_SEED_ADMIN_PASSWORD } };
+  }
+  if (!/^https?:\/\/[^/]+$/.test(live)) throw new Error('E2E_BASE_URL moet een adres zijn zoals https://govchat.example.nl, zonder pad');
+  const storageState = path.resolve(process.env.E2E_STORAGE_STATE || path.join(p.workDir, 'sessie.json'));
+  const kind = process.env.E2E_LOGIN
+    || (fs.existsSync(storageState) ? 'sessie' : process.env.E2E_ENTRA_EMAIL ? 'entra' : 'formulier');
+  if (kind === 'sessie') {
+    if (!fs.existsSync(storageState)) throw new Error(`Geen opgeslagen sessie in ${storageState}; maak er een met: node tests/e2e/run.js ronde-inloggen`);
+    return { live: true, baseUrl: live, login: { kind }, storageState };
+  }
+  if (kind === 'entra') {
+    if (!process.env.E2E_ENTRA_EMAIL || !process.env.E2E_ENTRA_PASSWORD) throw new Error('Voor E2E_LOGIN=entra zijn E2E_ENTRA_EMAIL en E2E_ENTRA_PASSWORD nodig');
+    return { live: true, baseUrl: live, login: { kind, email: process.env.E2E_ENTRA_EMAIL, password: process.env.E2E_ENTRA_PASSWORD } };
+  }
+  if (kind !== 'formulier') throw new Error('E2E_LOGIN moet formulier, entra of sessie zijn');
+  if (!process.env.E2E_USER_EMAIL || !process.env.E2E_USER_PASSWORD) throw new Error('Voor E2E_LOGIN=formulier zijn E2E_USER_EMAIL en E2E_USER_PASSWORD nodig');
+  return { live: true, baseUrl: live, login: { kind, email: process.env.E2E_USER_EMAIL, password: process.env.E2E_USER_PASSWORD } };
+}
+
+/** Gebruikersronde; zie lib/gebruikersronde.js en docs/gebruikersronde.md. */
+async function rondeTest(p, env) {
+  const target = rondeTarget(p, env);
+  if (!target.live && mode() !== 'stub') {
+    console.log('Gebruikersronde overgeslagen: op de wegwerpstack draait die alleen met het nepmodel.');
+    return 0;
+  }
+  const question = process.env.E2E_RONDE_VRAAG === undefined ? 'Wat kun je allemaal voor me doen?' : process.env.E2E_RONDE_VRAAG.trim();
+  const { chromium } = ronde.loadPlaywright();
+  const checks = await ronde.runGebruikersronde({
+    chromium, baseUrl: target.baseUrl, login: target.login, storageState: target.storageState, outputDir: p.outputDir,
+    question: question === 'uit' ? '' : question,
+    personas: (process.env.E2E_PERSONAS || '').split(',').map((item) => item.trim()).filter(Boolean),
+    // LibreChat vervangt de sessie bij het verversen; bewaar de nieuwste, anders is het bestand na één ronde verlopen.
+    saveSession: target.login.kind === 'sessie'
+      ? (state) => { fs.writeFileSync(target.storageState, JSON.stringify(state), { mode: 0o600 }); fs.chmodSync(target.storageState, 0o600); }
+      : null,
+  });
+  // De naam van een bestaande omgeving hoort niet in een verslag dat als artefact naar buiten kan gaan.
+  const where = target.live ? 'op de omgeving uit E2E_BASE_URL' : `op de teststack (LibreChat ${stack.librechatVersion()})`;
+  const summary = ronde.markdownReport(`Gebruikersronde ${where}`, checks);
+  const secrets = secretsOf(env);
+  if (target.live) secrets.E2E_BASE_URL = new URL(target.baseUrl).hostname;
+  const leaked = writeOutputs(p.outputDir, { 'gebruikersronde.md': summary, 'gebruikersronde.json': `${JSON.stringify(checks, null, 2)}\n` }, secrets);
+  process.stdout.write(`\n${createScrubber(secrets)(summary)}`);
+  console.log(`Verslag en schermafbeeldingen: ${p.outputDir}`);
+  if (leaked.length) {
+    console.error(`Eindcontrole mislukt: geheime waarde gevonden in de uitvoer (${leaked.join(', ')}).`);
+    return 3;
+  }
+  return checks.length && checks.every((item) => item.ok) ? 0 : 1;
+}
+
+/**
+ * Opent een zichtbare browser op E2E_BASE_URL. Log zelf in (bijvoorbeeld via Entra, met MFA);
+ * zodra de chat of het startscherm verschijnt, bewaart dit de sessie voor `run.js ronde`.
+ * Het bestand is een inlogsessie: het staat buiten de repository en is alleen voor de eigenaar leesbaar.
+ */
+async function rondeInloggen(p) {
+  const live = (process.env.E2E_BASE_URL || '').trim().replace(/\/+$/, '');
+  if (!live) throw new Error('Zet E2E_BASE_URL op het adres van de omgeving, bijvoorbeeld de devserver');
+  const file = path.resolve(process.env.E2E_STORAGE_STATE || path.join(p.workDir, 'sessie.json'));
+  if (file.startsWith(`${stack.REPO_ROOT}${path.sep}`)) throw new Error('Weigering: de sessie hoort niet in de repository; kies een pad erbuiten');
+  stack.privateDir(path.dirname(file));
+  const { chromium } = ronde.loadPlaywright();
+  const browser = await chromium.launch({ headless: false });
+  try {
+    const context = await browser.newContext({ baseURL: live, locale: 'nl-NL' });
+    const page = await context.newPage();
+    await page.goto('/login');
+    console.log('Log in het browservenster in. Dit wacht maximaal vijf minuten.');
+    await page.waitForURL((url) => url.origin === live && (url.pathname === '/start/' || /^\/c\//.test(url.pathname)), { timeout: 300000 });
+    const state = await context.storageState();
+    fs.writeFileSync(file, JSON.stringify(state), { mode: 0o600 });
+    fs.chmodSync(file, 0o600);
+    console.log(`Sessie bewaard in ${file}. Draai nu: node tests/e2e/run.js ronde`);
+  } finally {
+    await browser.close();
+  }
+  return 0;
+}
+
 async function avgTest(p, env) {
   if (mode() !== 'stub') {
     console.log('AVG-test overgeslagen: die draait alleen met het nepmodel.');
@@ -341,9 +437,19 @@ async function main(command) {
     stack.down({ envFile: p.envFile, workDir: p.workDir, scrub: String });
     return 0;
   }
-  if (!['up', 'rook', 'test', 'browser', 'toegankelijkheid', 'avg', 'all', 'kern'].includes(command)) {
-    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|toegankelijkheid|avg|down|all|kern>');
+  if (!['up', 'rook', 'test', 'browser', 'ronde', 'ronde-inloggen', 'toegankelijkheid', 'avg', 'all', 'kern'].includes(command)) {
+    console.error('Gebruik: node tests/e2e/run.js <up|rook|test|browser|ronde|ronde-inloggen|toegankelijkheid|avg|down|all|kern>');
     return 2;
+  }
+  // Tegen een bestaande omgeving is er geen stack en dus geen envbestand nodig.
+  if (command === 'ronde-inloggen' || (command === 'ronde' && process.env.E2E_BASE_URL)) {
+    const scrubLive = createScrubber(secretsOf({}));
+    try {
+      return command === 'ronde' ? await rondeTest(p, {}) : await rondeInloggen(p);
+    } catch (error) {
+      console.error(scrubLive(`Fout: ${error.message}`));
+      return 1;
+    }
   }
   const env = ensureEnv(p);
   const scrub = createScrubber(secretsOf(env));
@@ -357,6 +463,7 @@ async function main(command) {
     if (command === 'rook' || command === 'all') code = Math.max(code, await smoke(p, env));
     if (command === 'test' || command === 'all') code = Math.max(code, await test(p, env));
     if (command === 'browser' || command === 'all') code = Math.max(code, await browserTest(p, env));
+    if (command === 'ronde' || command === 'all') code = Math.max(code, await rondeTest(p, env));
     if (command === 'toegankelijkheid' || command === 'all') code = Math.max(code, await accessibilityTest(p, env));
     if (command === 'avg' || command === 'all') code = Math.max(code, await avgTest(p, env));
   } catch (error) {
