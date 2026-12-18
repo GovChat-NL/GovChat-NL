@@ -345,6 +345,12 @@ export async function listBeleidskompasCases() {
   }));
 }
 
+/** Deletes a case with everything under it. */
+export async function deleteCase(caseId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}`, { method: "DELETE" });
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+}
+
 /** Stars a case, or takes its star away. */
 export async function starCase(caseId, starred) {
   const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/star`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starred }) });

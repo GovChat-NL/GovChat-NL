@@ -3,7 +3,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { listBeleidskompasCases, starCase } from "../beleidskompas-api.js";
+import { deleteCase, listBeleidskompasCases, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -12,6 +12,8 @@ import { openStepInfo } from "../popups.js";
 const OPEN_WITHOUT_STAR = 5;
 
 const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
+
+const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
  *  `resumeConversation` opens a case in the workspace. */
@@ -56,7 +58,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   }
 
   /** One case as a row: on the left its name and when it was last worked
-   *  on, then its star in a column of its own, then its progress. `open` says whether
+   *  on, then its star and its delete button, then its progress. `open` says whether
    *  the progress shows. */
   function caseHTML(c, open) {
     return `
@@ -66,6 +68,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
           <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
         </div>
         <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
+        <button type="button" class="gc-bk-case-delete" data-delete aria-label="Casus verwijderen" data-tip="Casus verwijderen">${DELETE_ICON}</button>
         ${open ? `<div class="gc-bk-case-steps">${blocksHTML(c)}</div>` : ""}
       </div>`;
   }
@@ -116,7 +119,14 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     try {
       const star = e.target.closest("[data-star]");
       const block = e.target.closest("[data-substep-id]");
-      if (star) {
+      if (e.target.closest("[data-delete]")) {
+        if (!confirm("Casus verwijderen? Dit kan niet ongedaan worden gemaakt.")) return;
+        await deleteCase(conversationId);
+        cases = cases.filter((c) => c.conversationId !== conversationId);
+        opened.delete(conversationId);
+        if (conversationId === state.conversationId) store.startNewSession();
+        drawCases();
+      } else if (star) {
         const starred = star.dataset.star === "true";
         await starCase(conversationId, starred);
         cases.find((c) => c.conversationId === conversationId).starred = starred;

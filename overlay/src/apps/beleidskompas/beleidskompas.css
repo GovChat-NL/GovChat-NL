@@ -211,20 +211,19 @@
   overflow: auto;
 }
 
-/* The room at the bottom keeps the last case clear of the button that floats there. */
 #gc-bk-cases {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding-bottom: 84px;
+  padding-bottom: 14px;
 }
 
-/* The head and every case share three columns: the case on the left, then
-   the star, then the steps. */
+/* The head and every case share four columns: the case on the left, then
+   the star, the delete button, then the steps. */
 .gc-bk-overview-head,
 .gc-bk-case {
   display: grid;
-  grid-template-columns: minmax(200px, 24%) 44px minmax(0, 1fr);
+  grid-template-columns: minmax(200px, 24%) 44px 44px minmax(0, 1fr);
   column-gap: 16px;
   align-items: center;
 }
@@ -235,12 +234,10 @@
   color: #000;
 }
 
-/* The button for a new case floats at the bottom of the overview, in the middle. */
+/* The button for a new case stands at the top of the overview, above the head. */
 #gc-bk-new-case {
-  position: absolute;
-  bottom: 22px;
-  left: 50%;
-  z-index: 5;
+  align-self: flex-start;
+  margin-bottom: 14px;
   padding: 10px 20px;
   font-size: 13px;
   font-weight: 600;
@@ -248,8 +245,6 @@
   background: #15803d;
   border: none;
   border-radius: 999px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
-  transform: translateX(-50%);
   cursor: pointer;
 }
 
@@ -320,7 +315,8 @@
   padding: 7px 8px;
 }
 
-.gc-bk-case:not(.is-open) .gc-bk-case-star {
+.gc-bk-case:not(.is-open) .gc-bk-case-star,
+.gc-bk-case:not(.is-open) .gc-bk-case-delete {
   margin: -7px 0;
 }
 
@@ -381,11 +377,33 @@
   fill: currentColor;
 }
 
+/* The delete button is built like the star: a column of its own, full row height.
+   It shows while the pointer is on the case, and turns red under the pointer. */
+.gc-bk-case .gc-bk-case-delete {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
+  color: #aeaeb2;
+  opacity: 0;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.gc-bk-case:hover .gc-bk-case-delete,
+.gc-bk-case-delete:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case .gc-bk-case-delete:hover {
+  color: #dc2626;
+  transform: scale(1.2);
+}
+
 /* The steps stand next to each other, each as wide as the others, in the
    head (their names) and under every open case (a block per substep). */
 .gc-bk-case-steps {
   display: grid;
-  grid-column: 3;
+  grid-column: 4;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 48px;

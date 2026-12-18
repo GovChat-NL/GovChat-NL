@@ -130,6 +130,12 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET starred = $2 WHERE id = $1", [id, Boolean(starred)]);
   }
 
+  /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
+  async function deleteCase({ caseId, userId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("DELETE FROM cases WHERE id = $1", [id]);
+  }
+
   /** The state of a case: the case row, the newest case text, the newest
    *  report per substep and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
@@ -197,7 +203,7 @@ function createCaseRepository(query) {
     return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, deleteCase, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

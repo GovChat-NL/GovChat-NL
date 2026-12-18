@@ -15,7 +15,7 @@ function fakeRepository(answers = {}) {
     if (answer instanceof Error) throw answer;
     return typeof answer === "function" ? answer(args) : answer;
   };
-  return { calls, listCases: make("listCases"), getState: make("getState"), ensureCase: make("ensureCase"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), setStarred: make("setStarred"), addReport: make("addReport"), addTurn: make("addTurn") };
+  return { calls, listCases: make("listCases"), getState: make("getState"), ensureCase: make("ensureCase"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), setStarred: make("setStarred"), deleteCase: make("deleteCase"), addReport: make("addReport"), addTurn: make("addTurn") };
 }
 
 const TOKEN = "store-secret";
@@ -63,6 +63,15 @@ test("the page stars its own case and takes the star away", async () => {
 
   const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null });
   assert.equal((await loggedOut.setMyStar({ headers: {}, params: { id: "conv-1" }, body: { starred: true } })).status, 401);
+});
+
+test("the page deletes its own case, and a logged-out call is refused", async () => {
+  const repository = fakeRepository({ deleteCase: undefined });
+  const handlers = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => ({ id: "user-a" }) });
+  assert.deepEqual(await handlers.deleteMyCase({ headers: {}, params: { id: "conv-1" } }), { status: 200, body: { ok: true } });
+  assert.deepEqual(repository.calls.map((c) => c.args), [{ caseId: "conv-1", userId: "user-a" }]);
+  const loggedOut = createBeleidskompasHandlers({ repository, internalToken: TOKEN, resolveUser: () => null });
+  assert.equal((await loggedOut.deleteMyCase({ headers: {}, params: { id: "conv-1" } })).status, 401);
 });
 
 test("the page renames its own case, and an empty name is refused", async () => {

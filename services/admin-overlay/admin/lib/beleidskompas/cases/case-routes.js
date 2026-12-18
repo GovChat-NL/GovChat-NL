@@ -105,6 +105,12 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return { starred };
       }),
 
+    deleteMyCase: (req) =>
+      handleMine(req, async (userId) => {
+        await repository.deleteCase({ caseId: p(req).id, userId });
+        return { ok: true };
+      }),
+
     // A document the user adds in a chat goes to the document repository
     // (`getDocuments`), which indexes it like a document of the library.
     addMyDocument: (req) =>
@@ -181,6 +187,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.get("/api/beleidskompas/my/cases/:id", route(handlers.myCase));
   app.put("/api/beleidskompas/my/cases/:id/title", route(handlers.setMyTitle));
   app.put("/api/beleidskompas/my/cases/:id/star", route(handlers.setMyStar));
+  app.delete("/api/beleidskompas/my/cases/:id", route(handlers.deleteMyCase));
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));
