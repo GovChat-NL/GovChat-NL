@@ -210,6 +210,8 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .substep-id { color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .substep-docs > summary { display: inline-flex; list-style: none; }
 .substep-docs > summary::-webkit-details-marker { display: none; }
+.search-level { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.search-level input { width: 80px; accent-color: var(--muted); }
 
 /* ── Feedback ─────────────────────────────────────── */
 .filter-bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }

@@ -40,6 +40,16 @@ const CITING_INSTRUCTION = [
   'Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.',
 ].join(' ');
 
+// Which statements of a substep carry a reference, by the search level the
+// admin set for it. The agent writes the same text at every level. Level 2
+// is how the agent works without a level: it adds nothing.
+const SEARCH_LEVELS = {
+  1: 'Noem in je tekst de bronnen waarop deze deelstap steunt.',
+  3: 'Zet een verwijzing bij elke conclusie, elk oordeel en elk kernfeit van deze deelstap. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+  4: 'Zet een verwijzing bij elke uitspraak die uit de documenten komt: elk feit, elke regel, elk cijfer en elke definitie. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+  5: 'Zet achter elke zin van deze deelstap een verwijzing naar elke passage die de zin steunt: zoveel verwijzingen als nodig zijn om de hele zin te dekken. Zoek met "Zoeken in documenten" tot elke zin gedekt is. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+};
+
 /** True when the assignment asks for a report: the word "uitwerken". */
 function asksForReport(assignmentText) {
   return /^uitwerk/i.test(String(assignmentText || '').trim());
@@ -50,7 +60,7 @@ function asksForReport(assignmentText) {
 function buildSystemPrompt({ template, step, substeps, rules }) {
   const values = {
     role: step.role,
-    substeps: substeps.map((substep) => `Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`).join('\n\n'),
+    substeps: substeps.map((substep) => [`Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`, SEARCH_LEVELS[substep.search_level]].filter(Boolean).join('\n')).join('\n\n'),
     rules: rules.map((rule) => '- ' + rule).join('\n'),
     substep_format: substeps.map((substep) => substep.format).join('\n\n'),
   };
@@ -298,6 +308,7 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
 
 module.exports = {
   CITING_INSTRUCTION,
+  SEARCH_LEVELS,
   asksForReport,
   buildSystemPrompt,
   buildUserPrompt,
