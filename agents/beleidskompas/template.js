@@ -2,7 +2,7 @@
 
 /**
  * The default Beleidskompas template in the admin's flow shape, built from
- * steps/*.js, without prompts: those are in the database (migration 0011
+ * steps/*.js, without prompts: those are in the database (migration 0013
  * of the admin). generate-workflow.js writes it to
  * services/admin-overlay/admin/lib/beleidskompas/default-template.json, the
  * template the admin starts with. The workflows read the template the admin

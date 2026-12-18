@@ -29,7 +29,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
   const client = await pool.connect();
   try { await applyMigrations((sql, params) => client.query(sql, params)); } finally { client.release(); }
-  // Migration 0011 puts a seed template live, its prompts in their own table; the tests below start from an empty database.
+  // Migration 0013 puts a seed template live, its prompts in their own table; the tests below start from an empty database.
   const { rows: [seeded] } = await pool.query("SELECT v.snapshot->'steps'->0->'substeps'->0 AS substep, (SELECT count(*) FROM prompts WHERE version_id = v.id)::int AS prompts FROM live JOIN template_versions v ON v.id = live.version_id");
   assert.ok(seeded.prompts > 0 && Number.isInteger(seeded.substep.prompt_id) && !("prompt" in seeded.substep));
   await pool.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");

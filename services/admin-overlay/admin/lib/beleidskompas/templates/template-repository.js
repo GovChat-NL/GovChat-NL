@@ -4,7 +4,7 @@ const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
-// The prompts of a version are rows in prompts (migration 0011); its snapshot keeps `<field>_id`.
+// The prompts of a version are rows in prompts (migration 0013); its snapshot keeps `<field>_id`.
 const promptFields = (flow) => [
   ...["rules", "report_prompt", "conversation_prompt", "orchestrator_prompt"].map((field) => [flow, field]),
   ...(flow.steps || []).flatMap((step) => [[step, "prompt"], ...(step.substeps || []).flatMap((sub) => [[sub, "prompt"], [sub, "answer_format"]])]),

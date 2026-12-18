@@ -25,7 +25,7 @@ In de workflows staan geen prompts. Bij elk bericht haalt de orchestrator het te
 
 De orchestrator geeft elke agent van een stap zijn deel van het template mee. Zo werken ze binnen één bericht met dezelfde versie.
 
-De bestanden in `steps/` zijn alleen het begin. De prompts staan in de database van de beheeromgeving, in een eigen tabel; een nieuwe database krijgt ze uit migratie `0011-prompts.sql`.
+De bestanden in `steps/` zijn alleen het begin. De prompts staan in de database van de beheeromgeving, in een eigen tabel; een nieuwe database krijgt ze uit migratie `0013-prompts.sql`.
 
 Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
 
