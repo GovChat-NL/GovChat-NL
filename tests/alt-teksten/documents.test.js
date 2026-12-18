@@ -34,12 +34,14 @@ test('Word: approved texts and decorative marks are written back, and nothing el
     { part: items[0].part, index: items[0].index, alt: 'Een wethouder knipt het lint door; "Kanaalbrug" & fietsers.', decorative: false },
     { part: items[1].part, index: items[1].index, alt: '', decorative: true },
     { part: items[2].part, index: items[2].index, alt: 'Lijn wordt toch informatief', decorative: false },
+    { part: items[3].part, index: items[3].index, alt: 'Kosten $& en $1 per fietser', decorative: false },
   ]);
   const again = docx.read(out).items;
   assert.equal(again[0].alt, 'Een wethouder knipt het lint door; "Kanaalbrug" & fietsers.');
   assert.deepEqual([again[1].alt, again[1].decorative], ['', true]);
   assert.deepEqual([again[2].alt, again[2].decorative], ['Lijn wordt toch informatief', false]);
-  assert.deepEqual(again.slice(3).map(item => item.alt), items.slice(3).map(item => item.alt), 'pictures that were not in the update stay as they were');
+  assert.equal(again[3].alt, 'Kosten $& en $1 per fietser', 'a dollar sign in the text is taken literally');
+  assert.deepEqual(again.slice(4).map(item => item.alt), items.slice(4).map(item => item.alt), 'pictures that were not in the update stay as they were');
   const [first, second] = docPr(out);
   assert.match(first, /descr="Een wethouder knipt het lint door; &quot;Kanaalbrug&quot; &amp; fietsers\."/, 'escaped as XML');
   assert.match(second, new RegExp(`uri="\\{${docx.DECORATIVE_URI.slice(1, -1)}\\}"[\\s\\S]*<adec:decorative\\b[^>]*val="1"`), 'the Word mark that screen readers and the accessibility checker know');

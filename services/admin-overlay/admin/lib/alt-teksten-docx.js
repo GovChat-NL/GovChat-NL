@@ -133,12 +133,14 @@ const media = (files, name) => (name && files[name] ? Buffer.from(files[name]) :
 const escapeAttribute = value => String(value).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]).replace(/\r?\n/g, '&#10;');
 function setAttribute(attributes, name, value) {
   const pattern = new RegExp(`(\\s)${name}\\s*=\\s*(?:"[^"]*"|'[^']*')`);
-  const replacement = `$1${name}="${escapeAttribute(value)}"`;
+  // A function, so that "$&" or "$1" in the text of a user is never read as a replacement pattern.
+  const replacement = (match, space) => `${space}${name}="${escapeAttribute(value)}"`;
   return pattern.test(attributes) ? attributes.replace(pattern, replacement) : `${attributes.replace(/\s*$/, '')} ${name}="${escapeAttribute(value)}"`;
 }
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // Remove Word's decorative extension from the children of a docPr, and an extLst left empty.
 function withoutDecorative(inner) {
-  const pattern = new RegExp(`<(\\w+:)?ext\\b[^>]*uri="${DECORATIVE_URI.replace(/[{}]/g, '\\$&')}"[^>]*>[\\s\\S]*?</(\\w+:)?ext>`, 'g');
+  const pattern = new RegExp(`<(\\w+:)?ext\\b[^>]*uri="${escapeRegExp(DECORATIVE_URI)}"[^>]*>[\\s\\S]*?</(\\w+:)?ext>`, 'g');
   return inner.replace(pattern, '').replace(/<(\w+:)?extLst\b[^>]*>\s*<\/(\w+:)?extLst>/g, '');
 }
 const DECORATIVE_EXT = `<a:ext xmlns:a="${DRAWING_NS}" uri="${DECORATIVE_URI}"><adec:decorative xmlns:adec="${DECORATIVE_NS}" val="1"/></a:ext>`;
