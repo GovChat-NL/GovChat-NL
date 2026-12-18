@@ -40,3 +40,13 @@ const PROGRESS_LEVELS = [
 export function progressLevel(progress) {
   return progress === "" ? null : PROGRESS_LEVELS.find((level) => Number(progress) >= level.from);
 }
+
+/** The block of a substep in the list of cases. `report` is its newest report
+ *  (`{ progress, behind }`) or nothing; returns `{ look, text }`. */
+export function substepStatus(report) {
+  if (!report) return { look: "", text: "Niet gestart" };
+  if (report.behind) return { look: "is-unclear", text: "Nieuwe informatie nog niet verwerkt" };
+  const level = progressLevel(report.progress ?? "");
+  if (!level) return { look: "is-yes", text: "Uitgewerkt" };
+  return { look: level.id === "excellent" ? "is-yes" : "is-unclear", text: level.label };
+}

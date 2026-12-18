@@ -184,134 +184,314 @@
   color: inherit;
 }
 
-/* --- Overview of the four steps ----------------------------------------- */
+/* --- Overview of the cases ------------------------------------------------ */
 
+/* The step names and the starred cases stay in view; the other cases scroll under them.
+   The starred cases take at most half the height, so the others keep room. */
 .gc-bk-overview {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 14px 24px 0;
+  background: #fff;
+}
+
+/* A case is 8px wider than its text on both sides, for its highlight. */
+.gc-bk-cases {
+  flex-shrink: 0;
+  margin: 0 -8px;
+  padding: 0 8px;
+}
+
+#gc-bk-favorites {
+  flex-shrink: 1;
+  max-height: 50%;
+  overflow: auto;
+}
+
+#gc-bk-cases {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 20px;
-  background: #f3f7fb;
+  padding-bottom: 14px;
 }
 
-.gc-bk-overview-intro h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
-}
-
-.gc-bk-overview-intro p {
-  margin: 0 0 16px;
-  font-size: 12px;
-  color: #4b5563;
-}
-
-.gc-bk-overview-cards {
+/* The head and every case share four columns: the case on the left, then
+   the star, the delete button, then the steps. */
+.gc-bk-overview-head,
+.gc-bk-case {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 12px;
+  grid-template-columns: minmax(200px, 24%) 44px 44px minmax(0, 1fr);
+  column-gap: 16px;
+  align-items: center;
 }
 
-.gc-bk-overview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 14px;
-  text-align: left;
-  background: #fff;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
+.gc-bk-overview-head > span {
+  font-size: 16px;
+  font-weight: 600;
+  color: #000;
+}
+
+/* The button for a new case stands at the top of the overview, above the head. */
+#gc-bk-new-case {
+  align-self: flex-start;
+  margin-bottom: 14px;
+  padding: 10px 20px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff;
+  background: #15803d;
+  border: none;
+  border-radius: 999px;
   cursor: pointer;
 }
 
-.gc-bk-overview-card:hover {
-  border-color: #bfd4ff;
-  background: #f8fbff;
+#gc-bk-new-case:hover {
+  background: #166534;
 }
 
-.gc-bk-overview-card.is-active {
-  border-color: #2563eb;
+/* The starred cases and the others each have a heading; a line stands between the two. */
+#gc-bk-favorites:not(:empty) {
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e5e5ea;
 }
 
-.gc-bk-overview-card.is-done {
-  border-color: #86efac;
+#gc-bk-favorites:not(:empty) + #gc-bk-cases h4 {
+  margin-top: 26px;
 }
 
-.gc-bk-overview-nr {
+.gc-bk-cases h4 {
+  margin: 14px 0 4px;
   font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #6b7280;
+  font-weight: 600;
+  color: #86868b;
 }
 
-.gc-bk-overview-title {
-  font-size: 14px;
-  font-weight: 700;
-  color: #0f172a;
+/* A case is a row. On the left its name and, under that, when it was last
+   worked on; then its star; then its blocks. */
+.gc-bk-case {
+  margin: 0 -8px;
+  padding: 11px 8px;
+  border-radius: 8px;
+  cursor: pointer;
 }
 
-.gc-bk-overview-short {
+.gc-bk-case-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.gc-bk-case:hover {
+  background: #f5f5f7;
+}
+
+.gc-bk-case button {
+  padding: 0;
+  font: inherit;
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.gc-bk-case .gc-bk-case-title {
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #1d1d1f;
+}
+
+.gc-bk-case.is-active .gc-bk-case-title {
+  font-weight: 700;
+}
+
+/* A closed case stands back: its name is smaller and grey. */
+.gc-bk-case:not(.is-open) {
+  padding: 7px 8px;
+}
+
+.gc-bk-case:not(.is-open) .gc-bk-case-star,
+.gc-bk-case:not(.is-open) .gc-bk-case-delete {
+  margin: -7px 0;
+}
+
+.gc-bk-case:not(.is-open) .gc-bk-case-title {
   font-size: 12px;
-  line-height: 1.45;
-  color: #4b5563;
+  font-weight: 400;
+  color: #86868b;
 }
 
-.gc-bk-overview-status {
-  align-self: flex-start;
-  margin-top: 6px;
-  padding: 2px 8px;
+.gc-bk-case-date,
+.gc-bk-cases-note,
+.gc-bk-overview-head .gc-bk-case-steps {
   font-size: 11px;
-  font-weight: 700;
-  color: #4b5563;
-  background: #f3f4f6;
-  border-radius: 999px;
+  color: #86868b;
 }
 
-.gc-bk-overview-status.is-active {
-  color: #92400e;
-  background: #fef3c7;
+.gc-bk-cases-note {
+  margin: 0;
+  padding: 10px 0;
 }
 
-.gc-bk-overview-status.is-done {
-  color: #166534;
-  background: #dcfce7;
+/* The star fills its column over the full height of the row, so a click
+   near it lands on it. */
+.gc-bk-case .gc-bk-case-star {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
+  color: #aeaeb2;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+/* The star answers the pointer, so it is clear that a click does something. */
+.gc-bk-case .gc-bk-case-star:hover {
+  color: #ff9f0a;
+  transform: scale(1.3);
+}
+
+/* The star of a case without one shows while the pointer is on the case. */
+.gc-bk-case-star svg {
+  fill: none;
+}
+
+.gc-bk-case-star[aria-pressed="false"] {
+  opacity: 0;
+}
+
+.gc-bk-case:hover .gc-bk-case-star,
+.gc-bk-case-star:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case-star[aria-pressed="true"] {
+  color: #ff9f0a;
+}
+
+.gc-bk-case-star[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+/* The delete button is built like the star: a column of its own, full row height.
+   It shows while the pointer is on the case, and turns red under the pointer. */
+.gc-bk-case .gc-bk-case-delete {
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  margin: -11px 0;
+  color: #aeaeb2;
+  opacity: 0;
+  transition: transform 0.12s ease, color 0.12s ease;
+}
+
+.gc-bk-case:hover .gc-bk-case-delete,
+.gc-bk-case-delete:focus-visible {
+  opacity: 1;
+}
+
+.gc-bk-case .gc-bk-case-delete:hover {
+  color: #dc2626;
+  transform: scale(1.2);
+}
+
+/* The steps stand next to each other, each as wide as the others, in the
+   head (their names) and under every open case (a block per substep). */
+.gc-bk-case-steps {
+  display: grid;
+  grid-column: 4;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 48px;
+}
+
+
+/* The name of a step stands in the middle of its column, on a soft tint.
+   It is a button: a click opens the explanation of the step. */
+.gc-bk-overview-head .gc-bk-case-steps button {
+  overflow: hidden;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+  color: #1e3a8a;
+  background: #eff6ff;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-bk-overview-head .gc-bk-case-steps button:hover {
+  background: #dbeafe;
+}
+
+.gc-bk-case-steps > div {
+  display: flex;
+  gap: 3px;
+}
+
+.gc-bk-case .gc-bk-case-block {
+  flex: 1;
+  height: 9px;
+  background: #ececf0;
+  border-radius: 5px;
+  transition: transform 0.12s ease;
+}
+
+.gc-bk-case .gc-bk-case-block.is-yes {
+  background: #34c759;
+}
+
+.gc-bk-case .gc-bk-case-block.is-unclear {
+  background: #ffcc00;
+}
+
+/* The block under the pointer grows. */
+.gc-bk-case-block:hover,
+.gc-bk-case-block:focus-visible {
+  outline: none;
+  transform: scale(1.06, 1.9);
 }
 
 .dark .gc-bk-overview {
   background: #0b1220;
 }
 
-.dark .gc-bk-overview-intro p,
-.dark .gc-bk-overview-short {
-  color: #9ca3af;
+.dark #gc-bk-favorites {
+  border-bottom-color: #1f2937;
 }
 
-.dark .gc-bk-overview-card {
+.dark .gc-bk-case:hover {
   background: #111827;
-  border-color: #374151;
 }
 
-.dark .gc-bk-overview-card:hover {
-  border-color: #1d4ed8;
+.dark .gc-bk-overview-head > span,
+.dark .gc-bk-case .gc-bk-case-title {
+  color: #f5f5f7;
+}
+
+.dark .gc-bk-overview-head .gc-bk-case-steps button {
+  color: #bfdbfe;
   background: #1f2937;
 }
 
-.dark .gc-bk-overview-title {
-  color: #f9fafb;
-}
-
-.dark .gc-bk-overview-status {
-  color: #d1d5db;
+.dark .gc-bk-overview-head .gc-bk-case-steps button:hover {
   background: #374151;
 }
 
-.dark .gc-bk-overview-status.is-active {
-  color: #fde68a;
-  background: rgba(146, 64, 14, 0.4);
+.dark .gc-bk-case:not(.is-open) .gc-bk-case-title {
+  color: #9ca3af;
 }
 
-.dark .gc-bk-overview-status.is-done {
-  color: #bbf7d0;
-  background: rgba(22, 101, 52, 0.4);
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
+  background: #1f2937;
 }
 
 /* --- Cards --------------------------------------------------------------- */
@@ -1348,59 +1528,6 @@
   color: #b91c1c;
 }
 
-.gc-bk-recent-cases {
-  flex-shrink: 0;
-  padding-top: 8px;
-  border-top: 1px solid #e5e7eb;
-}
-
-.gc-bk-recent-cases h4 {
-  margin: 0 0 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: #6b7280;
-}
-
-.gc-bk-recent-cases-list {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  max-height: 150px;
-  overflow: auto;
-}
-
-.gc-bk-recent-case-link {
-  padding: 4px 6px;
-  font-size: 11px;
-  line-height: 1.35;
-  text-align: left;
-  color: #4b5563;
-  background: transparent;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gc-bk-recent-case-link:hover {
-  color: #111827;
-  background: #f3f4f6;
-}
-
-.gc-bk-recent-case-link.is-active {
-  font-weight: 600;
-  color: #1e3a8a;
-  background: #eff6ff;
-}
-
-.gc-bk-recent-cases-empty {
-  font-size: 11px;
-  color: #6b7280;
-}
-
 /* --- Sources ------------------------------------------------------------- */
 
 .gc-bk-citations {
@@ -2147,13 +2274,11 @@
   color: #4ade80;
 }
 
-.dark .gc-bk-step-link,
-.dark .gc-bk-recent-case-link {
+.dark .gc-bk-step-link {
   color: #9ca3af;
 }
 
-.dark .gc-bk-step-link:hover,
-.dark .gc-bk-recent-case-link:hover {
+.dark .gc-bk-step-link:hover {
   color: #93c5fd;
   background: transparent;
 }
@@ -2168,15 +2293,6 @@
 
 .dark .gc-bk-step-link.is-substep.is-done {
   color: #4ade80;
-}
-
-.dark .gc-bk-recent-cases {
-  border-top-color: #374151;
-}
-
-.dark .gc-bk-recent-case-link.is-active {
-  color: #bfdbfe;
-  background: #1f2937;
 }
 
 .dark .gc-bk-citation-btn,
