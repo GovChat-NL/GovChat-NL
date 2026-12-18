@@ -6,7 +6,7 @@ import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
 import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
-import { startAppTour } from "../../shared/tour.js?v=20261218-1";
+import { startAppTour } from "../../shared/tour.js?v=20261218-2";
 
 // The Vertaler follows the Versimpelaar: one workspace, a sidebar with your
 // own history, server-side jobs that survive closing the page. Texts and
