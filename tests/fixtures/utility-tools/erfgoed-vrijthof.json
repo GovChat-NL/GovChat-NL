@@ -1,0 +1,597 @@
+{
+ "rce_inspire_points": {
+  "type": "FeatureCollection",
+  "timeStamp": "2026-12-18T20:08:31Z",
+  "links": [],
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "ci_citation": "https://monumentenregister.cultureelerfgoed.nl/monumenten/506741",
+     "designation": "https://data.cultureelerfgoed.nl/term/id/rn/2/fc966a68-8863-4970-a83e-110f96006c21",
+     "designationscheme": "https://data.cultureelerfgoed.nl/term/id/rn/2/b6103f26-22c6-4f0f-b480-0bd44d77c424",
+     "language": "nld",
+     "legalfoundationdate": "1997-02-06",
+     "localid": "13013.00",
+     "namespace": "nlps-rijksmonumenten",
+     "percentageunderdesignation": "100",
+     "script": "Latn",
+     "siteprotectionclassification": "http://inspire.ec.europa.eu/codelist/ProtectionClassificationValue/cultural",
+     "text": null,
+     "versionid": "2021-11-30T15:36:47Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      5.688339,
+      50.848358
+     ]
+    },
+    "id": "b7d7813a-1348-593b-9b02-aaa5cb1c0836"
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "ci_citation": "https://monumentenregister.cultureelerfgoed.nl/monumenten/27700",
+     "designation": "https://data.cultureelerfgoed.nl/term/id/rn/2/fc966a68-8863-4970-a83e-110f96006c21",
+     "designationscheme": "https://data.cultureelerfgoed.nl/term/id/rn/2/b6103f26-22c6-4f0f-b480-0bd44d77c424",
+     "language": "nld",
+     "legalfoundationdate": "1966-06-30",
+     "localid": "17061.00",
+     "namespace": "nlps-rijksmonumenten",
+     "percentageunderdesignation": "100",
+     "script": "Latn",
+     "siteprotectionclassification": "http://inspire.ec.europa.eu/codelist/ProtectionClassificationValue/cultural",
+     "text": null,
+     "versionid": "2021-11-30T15:36:47Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      5.688751,
+      50.848348
+     ]
+    },
+    "id": "2d6ab5c8-5b4d-52e0-aa14-a18586926a30"
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "ci_citation": "https://monumentenregister.cultureelerfgoed.nl/monumenten/27470",
+     "designation": "https://data.cultureelerfgoed.nl/term/id/rn/2/fc966a68-8863-4970-a83e-110f96006c21",
+     "designationscheme": "https://data.cultureelerfgoed.nl/term/id/rn/2/b6103f26-22c6-4f0f-b480-0bd44d77c424",
+     "language": "nld",
+     "legalfoundationdate": "1966-06-30",
+     "localid": "25048.00",
+     "namespace": "nlps-rijksmonumenten",
+     "percentageunderdesignation": "100",
+     "script": "Latn",
+     "siteprotectionclassification": "http://inspire.ec.europa.eu/codelist/ProtectionClassificationValue/cultural",
+     "text": null,
+     "versionid": "2025-02-24T13:59:06Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      5.68876,
+      50.848122
+     ]
+    },
+    "id": "f61f8164-b7a5-57d4-a004-0f2537da3b13"
+   },
+   {
+    "type": "Feature",
+    "properties": {
+     "ci_citation": "https://monumentenregister.cultureelerfgoed.nl/monumenten/506725",
+     "designation": "https://data.cultureelerfgoed.nl/term/id/rn/2/fc966a68-8863-4970-a83e-110f96006c21",
+     "designationscheme": "https://data.cultureelerfgoed.nl/term/id/rn/2/b6103f26-22c6-4f0f-b480-0bd44d77c424",
+     "language": "nld",
+     "legalfoundationdate": "1997-02-06",
+     "localid": "34406.00",
+     "namespace": "nlps-rijksmonumenten",
+     "percentageunderdesignation": "100",
+     "script": "Latn",
+     "siteprotectionclassification": "http://inspire.ec.europa.eu/codelist/ProtectionClassificationValue/cultural",
+     "text": "Vml. Kantongerecht",
+     "versionid": "2021-11-30T15:36:47Z"
+    },
+    "geometry": {
+     "type": "Point",
+     "coordinates": [
+      5.688495,
+      50.848358
+     ]
+    },
+    "id": "e4462918-19de-543b-be35-db1c62bb4c12"
+   }
+  ],
+  "numberReturned": 4
+ },
+ "rce_inspire_polygons": {
+  "type": "FeatureCollection",
+  "timeStamp": "2026-12-18T20:08:32Z",
+  "links": [],
+  "features": [
+   {
+    "type": "Feature",
+    "properties": {
+     "ci_citation": "https://kennis.cultureelerfgoed.nl/index.php/Gezicht/1606",
+     "designation": "https://data.cultureelerfgoed.nl/term/id/rn/2/fd968529-bf70-4afa-8564-7c6c2fcfcc54",
+     "designationscheme": "https://data.cultureelerfgoed.nl/term/id/rn/2/18787a16-b6d2-45f6-8402-1a5234863670",
+     "language": "nld",
+     "legalfoundationdate": "1982-10-27",
+     "localid": "10134466.00",
+     "namespace": "nlps-stadsendorpsgezichten",
+     "percentageunderdesignation": "100",
+     "script": "Latn",
+     "siteprotectionclassification": "http://inspire.ec.europa.eu/codelist/ProtectionClassificationValue/cultural",
+     "text": "Maastricht",
+     "versionid": "2026-09-02T11:38:46Z"
+    },
+    "geometry": {
+     "type": "MultiPolygon",
+     "coordinates": [
+      [
+       [
+        [
+         5.70216,
+         50.847284
+        ],
+        [
+         5.702242,
+         50.847427
+        ],
+        [
+         5.701931,
+         50.848051
+        ],
+        [
+         5.701763,
+         50.848356
+        ],
+        [
+         5.701588,
+         50.848594
+        ],
+        [
+         5.701535,
+         50.848687
+        ],
+        [
+         5.701221,
+         50.849271
+        ],
+        [
+         5.705203,
+         50.849403
+        ],
+        [
+         5.704917,
+         50.849997
+        ],
+        [
+         5.700789,
+         50.849866
+        ],
+        [
+         5.699839,
+         50.850881
+        ],
+        [
+         5.698843,
+         50.850909
+        ],
+        [
+         5.697904,
+         50.851025
+        ],
+        [
+         5.697822,
+         50.851902
+        ],
+        [
+         5.697791,
+         50.852391
+        ],
+        [
+         5.697781,
+         50.853445
+        ],
+        [
+         5.697885,
+         50.85406
+        ],
+        [
+         5.698001,
+         50.854638
+        ],
+        [
+         5.69818,
+         50.855118
+        ],
+        [
+         5.698595,
+         50.856181
+        ],
+        [
+         5.697895,
+         50.856265
+        ],
+        [
+         5.694942,
+         50.85673
+        ],
+        [
+         5.694588,
+         50.856441
+        ],
+        [
+         5.693902,
+         50.856126
+        ],
+        [
+         5.693456,
+         50.856
+        ],
+        [
+         5.693119,
+         50.856001
+        ],
+        [
+         5.692703,
+         50.856031
+        ],
+        [
+         5.692167,
+         50.856055
+        ],
+        [
+         5.69201,
+         50.856062
+        ],
+        [
+         5.691939,
+         50.856172
+        ],
+        [
+         5.691999,
+         50.856846
+        ],
+        [
+         5.69006,
+         50.856877
+        ],
+        [
+         5.690014,
+         50.855156
+        ],
+        [
+         5.689278,
+         50.855222
+        ],
+        [
+         5.689123,
+         50.854539
+        ],
+        [
+         5.687778,
+         50.854628
+        ],
+        [
+         5.687656,
+         50.853881
+        ],
+        [
+         5.687563,
+         50.853881
+        ],
+        [
+         5.687204,
+         50.853917
+        ],
+        [
+         5.68673,
+         50.854033
+        ],
+        [
+         5.686266,
+         50.854139
+        ],
+        [
+         5.685666,
+         50.85433
+        ],
+        [
+         5.683859,
+         50.853118
+        ],
+        [
+         5.67979,
+         50.850393
+        ],
+        [
+         5.679178,
+         50.849922
+        ],
+        [
+         5.67914,
+         50.849813
+        ],
+        [
+         5.679158,
+         50.849709
+        ],
+        [
+         5.679278,
+         50.849409
+        ],
+        [
+         5.679754,
+         50.848358
+        ],
+        [
+         5.680505,
+         50.847404
+        ],
+        [
+         5.681329,
+         50.847622
+        ],
+        [
+         5.68163,
+         50.847214
+        ],
+        [
+         5.6827,
+         50.847431
+        ],
+        [
+         5.682831,
+         50.847209
+        ],
+        [
+         5.683415,
+         50.847324
+        ],
+        [
+         5.684382,
+         50.845986
+        ],
+        [
+         5.683756,
+         50.845809
+        ],
+        [
+         5.683965,
+         50.845414
+        ],
+        [
+         5.683556,
+         50.845304
+        ],
+        [
+         5.683308,
+         50.845247
+        ],
+        [
+         5.683014,
+         50.845127
+        ],
+        [
+         5.683075,
+         50.844929
+        ],
+        [
+         5.683694,
+         50.843883
+        ],
+        [
+         5.684076,
+         50.843135
+        ],
+        [
+         5.684704,
+         50.843224
+        ],
+        [
+         5.684897,
+         50.843286
+        ],
+        [
+         5.684984,
+         50.843334
+        ],
+        [
+         5.685048,
+         50.843387
+        ],
+        [
+         5.685136,
+         50.843574
+        ],
+        [
+         5.685195,
+         50.843631
+        ],
+        [
+         5.685246,
+         50.843654
+        ],
+        [
+         5.686257,
+         50.843415
+        ],
+        [
+         5.686985,
+         50.843332
+        ],
+        [
+         5.68796,
+         50.843313
+        ],
+        [
+         5.689158,
+         50.84332
+        ],
+        [
+         5.689312,
+         50.8432
+        ],
+        [
+         5.690067,
+         50.843203
+        ],
+        [
+         5.690285,
+         50.843099
+        ],
+        [
+         5.69043,
+         50.842925
+        ],
+        [
+         5.690551,
+         50.842924
+        ],
+        [
+         5.690895,
+         50.84301
+        ],
+        [
+         5.691345,
+         50.842126
+        ],
+        [
+         5.693157,
+         50.842531
+        ],
+        [
+         5.693731,
+         50.842645
+        ],
+        [
+         5.694306,
+         50.842724
+        ],
+        [
+         5.694866,
+         50.842758
+        ],
+        [
+         5.695359,
+         50.842762
+        ],
+        [
+         5.695887,
+         50.842732
+        ],
+        [
+         5.696323,
+         50.842673
+        ],
+        [
+         5.697197,
+         50.842532
+        ],
+        [
+         5.69823,
+         50.842299
+        ],
+        [
+         5.70156,
+         50.841515
+        ],
+        [
+         5.701518,
+         50.841857
+        ],
+        [
+         5.701382,
+         50.842552
+        ],
+        [
+         5.701187,
+         50.843018
+        ],
+        [
+         5.701005,
+         50.843421
+        ],
+        [
+         5.700713,
+         50.843967
+        ],
+        [
+         5.700399,
+         50.844552
+        ],
+        [
+         5.699767,
+         50.845491
+        ],
+        [
+         5.699495,
+         50.845857
+        ],
+        [
+         5.699182,
+         50.846217
+        ],
+        [
+         5.698905,
+         50.846578
+        ],
+        [
+         5.698772,
+         50.846852
+        ],
+        [
+         5.699103,
+         50.846882
+        ],
+        [
+         5.699505,
+         50.84691
+        ],
+        [
+         5.700181,
+         50.846925
+        ],
+        [
+         5.700931,
+         50.846898
+        ],
+        [
+         5.701305,
+         50.846873
+        ],
+        [
+         5.701951,
+         50.84677
+        ],
+        [
+         5.702022,
+         50.846902
+        ],
+        [
+         5.702066,
+         50.847032
+        ],
+        [
+         5.702085,
+         50.847151
+        ],
+        [
+         5.70216,
+         50.847284
+        ]
+       ]
+      ]
+     ]
+    },
+    "id": "7b5d9442-0582-590d-a0df-4532cdd19224"
+   }
+  ],
+  "numberReturned": 1
+ }
+}

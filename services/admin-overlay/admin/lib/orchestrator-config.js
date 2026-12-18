@@ -3,9 +3,9 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const crypto = require("node:crypto");
-const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "overheidsorganisaties", "algoritmeregister", "rdw"]);
+const TOOL_NAMES = Object.freeze(["calculator", "nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted", "overheidsorganisaties", "algoritmeregister", "rdw"]);
 // Nieuwe functionaliteiten staan na installatie uit (CONTRIBUTING.md, eis 4); aanzetten is een bewuste keuze.
-const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "overheidsorganisaties", "algoritmeregister", "rdw"]);
+const TOOLS_DEFAULT_OFF = Object.freeze(["wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted", "overheidsorganisaties", "algoritmeregister", "rdw"]);
 const OMGEVINGSLOKET_MAX_RESULTS = Object.freeze({ min: 5, max: 50, default: 15 });
 
 // Omgevingsloket: omgevingsvariabelen geven de standaard, het beheerpaneel wint. De API-sleutel staat hier
@@ -88,6 +88,7 @@ function cbsStatlineEnvironment(env) {
 }
 const { FEATURE_DEFAULTS } = require("./manual-features");
 const { validateBekendmakingen, bekendmakingenDefaults } = require("./utility-bekendmakingen");
+const { validateKoppelingen, koppelingenEnvironment, mergeKoppelingen } = require("./koppelingen-config");
 function validateFeatures(input = {}) {
   object(input, "Features");
   const result = { ...FEATURE_DEFAULTS };
@@ -168,6 +169,8 @@ function environmentDefaults(env = process.env) {
     documents: validateDocumentLimits(Object.fromEntries(Object.entries(DOCUMENT_LIMITS).map(([key, spec]) =>
       [key, env[spec.env] === undefined || env[spec.env] === "" ? spec.default : Number(env[spec.env])]))),
     bekendmakingen: bekendmakingenDefaults(env),
+    // Externe koppelingen (Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed, TED); het beheerpaneel wint.
+    koppelingen: koppelingenEnvironment(env),
   };
 }
 
@@ -180,7 +183,8 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
     omgevingsloket: validateOmgevingsloket(stored.omgevingsloket === undefined ? {} : stored.omgevingsloket, defaults.omgevingsloket),
     // Ontbrekende velden erven de omgevingsstandaard; een opgeslagen waarde uit het beheerpaneel wint.
     bekendmakingen: validateBekendmakingen(stored.bekendmakingen === undefined ? {} : stored.bekendmakingen, defaults.bekendmakingen),
-    cbs_statline: validateCbsStatline(stored.cbs_statline === undefined ? {} : stored.cbs_statline, defaults.cbs_statline) };
+    cbs_statline: validateCbsStatline(stored.cbs_statline === undefined ? {} : stored.cbs_statline, defaults.cbs_statline),
+    koppelingen: validateKoppelingen(stored.koppelingen === undefined ? {} : stored.koppelingen, defaults.koppelingen) };
   for (const [key, minimum] of [["image_data_url_max_chars", 50000], ["image_max_resolution_px", 512]]) {
     if (stored[key] !== undefined) result[key] = Math.max(minimum, parseInt(String(stored[key]), 10) || defaults[key]);
   }
@@ -203,7 +207,7 @@ function normalizeConfig(stored = {}, defaults = environmentDefaults()) {
 
 function mergeConfig(input, current, defaults = environmentDefaults()) {
   object(input, "Config");
-  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen", "omgevingsloket", "cbs_statline"];
+  const allowed = ["tools", "features", "default_timezone", "image_data_url_max_chars", "image_max_resolution_px", "documents", "max_steps", "wetten_index", "bekendmakingen", "omgevingsloket", "cbs_statline", "koppelingen"];
   for (const key of Object.keys(input)) if (!allowed.includes(key)) throw new Error(`Unknown config field: ${key}`);
   const base = normalizeConfig(current, defaults);
   if (input.tools !== undefined) object(input.tools, "Tools");
@@ -217,7 +221,8 @@ function mergeConfig(input, current, defaults = environmentDefaults()) {
     documents: { ...base.documents, ...(input.documents || {}) },
     omgevingsloket: { ...base.omgevingsloket, ...(input.omgevingsloket || {}) },
     bekendmakingen: { ...base.bekendmakingen, ...(input.bekendmakingen || {}) },
-    cbs_statline: { ...base.cbs_statline, ...(input.cbs_statline || {}) } }, defaults);
+    cbs_statline: { ...base.cbs_statline, ...(input.cbs_statline || {}) },
+    koppelingen: mergeKoppelingen(base.koppelingen, input.koppelingen === undefined ? {} : input.koppelingen) }, defaults);
 }
 
 function atomicWriteJSON(directory, filename, value) {

@@ -57,7 +57,7 @@
       "naam": "Assistent en modellen",
       "groep": "Assistent",
       "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md"],
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md"],
       "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
@@ -97,7 +97,25 @@
         "DOCUMENT_FIGURES_ENABLED",
         "DOCUMENT_FIGURES_MODEL",
         "DOCUMENT_FIGURES_MAX_PAGES",
-        "DOCUMENT_FIGURES_TIMEOUT_MS"
+        "DOCUMENT_FIGURES_TIMEOUT_MS",
+        "N8N_ORCHESTRATOR_ENABLE_RECHTSPRAAK",
+        "RECHTSPRAAK_MAX_RESULTS",
+        "RECHTSPRAAK_DEFAULT_MONTHS",
+        "RECHTSPRAAK_MAX_TEXT_CHARS",
+        "N8N_ORCHESTRATOR_ENABLE_KVK",
+        "KVK_MAX_RESULTS",
+        "N8N_ORCHESTRATOR_ENABLE_RUIMTELIJKE_PLANNEN",
+        "RUIMTELIJKE_PLANNEN_MAX_RESULTS",
+        "RUIMTELIJKE_PLANNEN_ADDRESS_LOOKUP",
+        "N8N_ORCHESTRATOR_ENABLE_KNMI",
+        "KNMI_DEFAULT_STATION",
+        "KNMI_MAX_YEARS",
+        "N8N_ORCHESTRATOR_ENABLE_ERFGOED",
+        "ERFGOED_MAX_RESULTS",
+        "ERFGOED_ADDRESS_LOOKUP",
+        "N8N_ORCHESTRATOR_ENABLE_TED",
+        "TED_MAX_RESULTS",
+        "TED_DEFAULT_COUNTRY"
       ],
       "alleenEnv": [
         {
@@ -115,6 +133,10 @@
         {
           "variabelen": ["N8N_MANUAL_TOOL_DESCRIPTION", "N8N_TOPDESK_TOOL_DESCRIPTION"],
           "reden": "Een toolbeschrijving is deel van de prompt van de assistent en wordt bij het laden van de workflows ingebakken. Na een wijziging maak je n8n opnieuw aan."
+        },
+        {
+          "variabelen": ["KVK_API_KEY", "RUIMTELIJKE_PLANNEN_API_KEY", "KNMI_API_KEY", "RECHTSPRAAK_API_BASE_URL", "KVK_OPEN_DATA_BASE_URL", "KVK_API_BASE_URL", "RUIMTELIJKE_PLANNEN_API_BASE_URL", "KNMI_EDR_BASE_URL", "KNMI_EDR_COLLECTION", "ERFGOED_API_BASE_URL", "TED_API_BASE_URL", "KOPPELINGEN_GEOCODER_URL"],
+          "reden": "Sleutels en bronadressen van de externe koppelingen zijn geheim of omgevingsspecifiek. Het paneel toont alleen of een sleutel is ingesteld en kan de verbinding testen."
         }
       ],
       "terug": "Override verwijderen (modelkeuze en masterprompt), Naamoverride verwijderen (naam)",
