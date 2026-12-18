@@ -129,6 +129,23 @@ function applyLandingEnv(config, env = {}) {
   return { ...config, landing };
 }
 
+// The start page is on by default. A list without "landing" (an older
+// defaults folder, or a file saved in the Apps editor before the start page
+// existed) gets the start page of the defaults, or else this built-in one,
+// with GOVCHAT_START_* on top. A start page an administrator saved, also a
+// switched-off one, always has "landing" and is never touched.
+const BUILTIN_LANDING = { enabled: true, title: "Waarmee kan ik je helpen?", subtitle: "", apps: ["versimpelaar", "beleidskompas", "transcriptie", "vertaler"] };
+
+function withDefaultLanding(config, defaults, env = {}) {
+  if (!config || typeof config !== "object" || config.landing !== undefined) return config;
+  const candidates = landingCandidates(config);
+  const source = defaults?.landing && typeof defaults.landing === "object" && !Array.isArray(defaults.landing) ? defaults.landing : BUILTIN_LANDING;
+  let tiles = (Array.isArray(source.apps) ? source.apps : []).filter((id) => candidates.includes(id));
+  if (tiles.length === 0) tiles = candidates.filter((id) => id !== "chat");
+  if (tiles.length === 0) tiles = candidates;
+  return normalizeLanding(applyLandingEnv({ ...config, landing: { ...source, apps: tiles } }, env));
+}
+
 // Called after the Apps editor saved `stored`. Remembers which apps existed
 // at that moment, so that only apps from a later release count as new.
 function markAppsCustomized({ dataDir, defaultsFile, stored }) {
@@ -142,8 +159,9 @@ function clearAppsCustomized({ dataDir }) {
 }
 
 // Returns "defaults" (stored file replaced by the defaults), "kept" (the
-// administrator's file is unchanged), "merged" (new default apps appended) or
-// "missing" (no defaults file).
+// administrator's file is unchanged), "merged" (new default apps appended),
+// "landing" (only the default start page added) or "missing" (no defaults
+// file).
 function syncAppsDefaults({ dataDir, defaultsFile, env = {} }) {
   if (!fs.existsSync(defaultsFile)) return "missing";
   const target = path.join(dataDir, APPS_FILE);
@@ -151,7 +169,8 @@ function syncAppsDefaults({ dataDir, defaultsFile, env = {} }) {
   const stored = marker ? readJSON(target) : null;
   const defaults = readJSON(defaultsFile);
   if (!marker || !stored || !Array.isArray(stored.apps)) {
-    const withEnv = defaults ? applyLandingEnv(defaults, env) : null;
+    const withEnv = !defaults ? null
+      : defaults.landing === undefined ? withDefaultLanding(defaults, defaults, env) : applyLandingEnv(defaults, env);
     if (withEnv && withEnv !== defaults) writeJSON(target, withEnv);
     else fs.copyFileSync(defaultsFile, target);
     return "defaults";
@@ -161,9 +180,13 @@ function syncAppsDefaults({ dataDir, defaultsFile, env = {} }) {
   const added = (Array.isArray(defaults?.apps) ? defaults.apps : []).filter(
     (app) => app && typeof app.id === "string" && app.id && !known.has(app.id),
   );
-  if (added.length === 0) return "kept";
+  if (added.length === 0) {
+    if (stored.landing !== undefined) return "kept";
+    writeJSON(target, withDefaultLanding(stored, defaults, env));
+    return "landing";
+  }
 
-  const next = { ...stored, apps: [...stored.apps, ...added] };
+  const next = withDefaultLanding({ ...stored, apps: [...stored.apps, ...added] }, defaults, env);
   const defaultLanding = Array.isArray(defaults?.landing?.apps) ? defaults.landing.apps : [];
   if (stored.landing && Array.isArray(stored.landing.apps)) {
     const onLanding = added.map((app) => app.id).filter((id) => defaultLanding.includes(id));
@@ -177,4 +200,4 @@ function syncAppsDefaults({ dataDir, defaultsFile, env = {} }) {
   return "merged";
 }
 
-module.exports = { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding, applyLandingEnv, landingCandidates, APPS_FILE, MARKER_FILE };
+module.exports = { syncAppsDefaults, markAppsCustomized, clearAppsCustomized, normalizeLanding, applyLandingEnv, withDefaultLanding, landingCandidates, APPS_FILE, MARKER_FILE };
