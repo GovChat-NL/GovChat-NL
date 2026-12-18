@@ -45,6 +45,21 @@ Meld in de PR welke tests al faalden op `dev` vóór je wijziging. Zet nooit een
 - Vraagt je wijziging een handeling bij het bijwerken van een server (een `.env`-waarde vullen, data omzetten), lever dan een migratiescript in [`migraties/`](migraties/README.md) in plaats van een stappenlijst. `UPGRADE.md` beschrijft wat er verandert, niet wat je moet typen. Zie [docs/migraties.md](docs/migraties.md).
 - Geen tijdelijke werkdocumenten (merge-notities, statusverslagen van één PR) in `docs/`. Die horen in de PR-beschrijving.
 
+## Een PR is pas klaar als alles mee is
+
+Een wijziging is pas af als alles wat erover gaat klopt. Loop bij elke PR deze lijst na en neem hem af in de PR-beschrijving (het [sjabloon](.github/pull_request_template.md) heeft de lijst). Is een punt niet van toepassing, zeg dan waarom.
+
+- **`docs/`**: het document over het onderwerp, en documenten die het noemen (bijwerken, monitoring, containers, problemen oplossen). Zoek met `grep` op de namen die je wijzigt.
+- **`README.md`**, **`UPGRADE.md`** en zo nodig een migratie in `migraties/`.
+- **`.env.example`** en **`env-regels.json`** voor elke nieuwe of gewijzigde variabele.
+- **Beheerdershandleiding**: de helpteksten en instellingen in GovChat Admin (`docs/beheerpaneel-instellingen.json`) en de beheerpagina's op de website.
+- **Gebruikershandleiding** in de app (`docs/manual-content.json`, met `scripts/build-manual-content.py`) als gebruikers iets merken, met nieuwe schermafbeeldingen.
+- **Website** ([GovChat-NL.github.io](https://github.com/GovChat-NL/GovChat-NL.github.io)): een eigen PR. Zoek de pagina's op met `npm run paginakaart -- --bestanden <gewijzigde bestanden>` in die repository, en merge hem na deze PR.
+- **Roadmap en changelog**: sluit het issue met `Closes #…`; de roadmap volgt het GitHub Project en `CHANGELOG.md` komt uit `make changelog` bij de release.
+- **Gegenereerde bestanden**: Helm-chart (`scripts/helm-chart.py`), workflows en andere generators opnieuw gedraaid.
+
+Een PR is pas klaar om te mergen als deze lijst af is, alle checks groen zijn en hij zonder conflicten op `dev` past.
+
 ## Beveiliging en privacy
 
 - **Nooit** echte geheimen, tokens, wachtwoorden, persoonsgegevens, echte gesprekken of interne documenten committen, ook niet in tests, fixtures of eval-cases. Gebruik verzonnen voorbeelden en `.env.example` met lege waarden.
