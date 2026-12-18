@@ -58,6 +58,8 @@ Start daarna zoals altijd met `docker compose up -d`, of in één keer zonder `.
 
 Zonder de juiste `LIBRECHAT_CONFIG_PATH` toont LibreChat de orkestrator, die in de kern niet draait. Je krijgt dan een foutmelding bij elke vraag.
 
+Wil je de kern alleen even zien, zonder `.env`, taalmodel of sleutels? Gebruik dan `make demo`; zie [Demo zonder sleutels](demo.md).
+
 ## Iets aanzetten of uitzetten
 
 1. Pas `COMPOSE_PROFILES` aan in `.env`.
