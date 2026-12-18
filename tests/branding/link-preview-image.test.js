@@ -17,6 +17,19 @@ const { spawnSync } = require('node:child_process');
 const imageServer = '/app/api/server/index.js';
 const inImage = fs.existsSync(imageServer) && fs.existsSync('/app/client/dist/index.html');
 
+// @librechat/api starts its file logger once per process, in the working directory of
+// the first import, and keeps writing there asynchronously. Give it a directory that
+// lives as long as the process; a per-test fixture is removed while the logger still
+// writes, which surfaces as an ENOENT after the test has ended.
+let loggerRoot = null;
+function loggerDirectory() {
+  if (!loggerRoot) {
+    loggerRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-preview-logs-'));
+    process.once('exit', () => fs.rmSync(loggerRoot, { recursive: true, force: true }));
+  }
+  return loggerRoot;
+}
+
 for (const mode of ['govchat', 'custom', 'librechat']) {
   test(`pinned image startup and crawler HTTP responses: ${mode}`, { skip: !inImage }, async t => {
     const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-preview-image-'));
@@ -70,11 +83,11 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     if (source.includes('createDeploymentThemeShell(')) {
       // v0.8.9+: the handler serves a deployment theme shell from @librechat/api.
       // The package initializes its file logger on first import; keep that real
-      // dependency, but confine its files to this disposable fixture.
+      // dependency, but confine its files to a directory that outlives every test.
       const previousCwd = process.cwd();
       let nativeTheme;
       try {
-        process.chdir(dist);
+        process.chdir(loggerDirectory());
         nativeTheme = imageRequire('@librechat/api');
       } finally {
         process.chdir(previousCwd);
