@@ -25,7 +25,7 @@ const readingOrder = (a, b) => a.page - b.page || (Math.abs(a.rects[0][1] - b.re
 const isPdf = bytes => bytes.subarray(0, 5).toString('latin1') === '%PDF-';
 const coded = code => Object.assign(new Error(code), { code });
 
-function createAnonimiserenService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)), onFailure = () => '' }) {
+function createAnonimiserenService({ dataDir, settings, env = process.env, fetchImpl = fetch, now = Date.now, sleep = ms => new Promise(r => setTimeout(r, ms)), onFailure = () => '', onFinish = () => {} }) {
   // Deployment values: environment only, never in the admin panel or the repository.
   const serviceUrl = String(env.ANONIMISEREN_SERVICE_URL || 'http://govchat-anonimiseren:8000').replace(/\/+$/, '');
   const serviceToken = String(env.ANONIMISEREN_SERVICE_TOKEN || '').trim();
@@ -284,6 +284,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
       }
       record.findings.sort(readingOrder);
       record.status = 'ready'; delete record.progress; record.updatedAt = now(); persist();
+      try { onFinish({ app: 'anonimiseren', ok: true, durationMs: now() - record.createdAt, user: record.owner }); } catch { /* tellen mag de taak nooit breken */ }
     } catch (e) {
       if (records.includes(record) && record.status === 'running') {
         record.status = 'failed'; record.updatedAt = now();
@@ -292,6 +293,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
         const reference = onFailure({ part: 'anonimiseren', code: record.error.code });
         if (reference) record.error.reference = reference;
         persist();
+        try { onFinish({ app: 'anonimiseren', ok: false, durationMs: now() - record.createdAt, user: record.owner }); } catch { /* tellen mag de taak nooit breken */ }
       }
     } finally { controllers.delete(id); }
   }

@@ -2,7 +2,7 @@
 // Beheerpagina Inzicht → Gebruik en de API erachter (alleen met beheerderssessie).
 const { toCsv } = require('./usage-insights');
 
-const KEYS = Object.freeze(['usageEnabled', 'minGroup', 'usageMonths']);
+const KEYS = Object.freeze(['usageEnabled', 'minGroup', 'usageMonths', 'slowFactor', 'targetUsers', 'monthlyBudget']);
 const MESSAGES = Object.freeze({
   NOT_CONFIGURED: 'Inzicht is nog niet gekoppeld aan de gesprekkendatabase. Zie de uitleg op deze pagina.',
   UNAVAILABLE: 'De gesprekkendatabase is nu niet bereikbaar. Probeer het later opnieuw.',
@@ -18,7 +18,7 @@ function sameOrigin(req) {
   return allowed && (!site || ['same-origin', 'none'].includes(site));
 }
 
-function registerUsageInsightsRoutes(app, { insights, settings, configured, costsConfigured, requireAdmin, isAuthenticated, sendView }) {
+function registerUsageInsightsRoutes(app, { insights, quality = null, appUsage = null, settings, configured, costsConfigured, requireAdmin, isAuthenticated, sendView }) {
   const api = '/api/admin/insights/usage';
   app.get('/gebruik', requireAdmin, (req, res) => sendView(res, 'gebruik.html', {}));
   app.use(api, (req, res, next) => {
@@ -38,6 +38,20 @@ function registerUsageInsightsRoutes(app, { insights, settings, configured, cost
   app.get(api, async (req, res) => {
     try { res.json({ ok: true, ...(await insights.overview({ fresh: req.query.fresh === '1' })) }); }
     catch (error) { failed(res, error); }
+  });
+  // Kwaliteit: responstijd per model, uploads, adoptie, kosten per gebruiker en budget.
+  app.get(`${api}/kwaliteit`, async (req, res) => {
+    if (!quality) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
+    try { res.json({ ok: true, ...(await quality.overview({ fresh: req.query.fresh === '1' })) }); }
+    catch (error) { failed(res, error); }
+  });
+  // Apps buiten de chat: tellingen van het beheerpaneel zelf, ook zonder gesprekkendatabase.
+  app.get(`${api}/apps`, (req, res) => {
+    if (!appUsage) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
+    const values = settings.values();
+    if (!values.usageEnabled) return failed(res, Object.assign(new Error('uit'), { code: 'DISABLED' }));
+    const days = [7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 30;
+    res.json({ ok: true, ...appUsage.summary({ days, minGroup: values.minGroup }) });
   });
   app.get(`${api}/export.csv`, async (req, res) => {
     const month = req.query.month === undefined ? '' : String(req.query.month);

@@ -1,3 +1,16 @@
+# Meer inzicht in gebruik: apps, responstijd, uploads en budget (december 2026)
+
+**Inzicht → Gebruik** toont nu ook het gebruik van de apps buiten de chat
+(Vertaler, Versimpelaar, Anonimiseren, Transcriptie, Office-documenten), de
+responstijd per model met een waarschuwing als een model trager wordt, uploads
+per week en soort, adoptie, kosten per actieve gebruiker en een maandbudget
+(`GOVCHAT_USAGE_TARGET_USERS`, `GOVCHAT_USAGE_MONTHLY_BUDGET`,
+`GOVCHAT_USAGE_SLOW_FACTOR`). De tellingen van de apps beginnen bij deze versie.
+Voor de uploads krijgt het leesaccount van Inzicht leesrecht op de collectie
+`files`; dat doet de migratie `20261219-inzicht-uploads`. Budget, trage modellen
+en apps met veel mislukte taken geven ook een signaal op de pagina Signalering.
+Zie [docs/inzicht-gebruik.md](docs/inzicht-gebruik.md).
+
 # Pagina Signalering in GovChat Admin (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Toegang en controle → Signalering** met

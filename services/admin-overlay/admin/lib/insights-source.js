@@ -8,7 +8,8 @@
 // 20261217-inzicht-leesaccount maakt er een aan. Zie docs/inzicht-waardering.md.
 const { MongoClient } = require('mongodb');
 
-const COLLECTIONS = Object.freeze(['messages', 'conversations']);
+// files: alleen tijdstip, grootte, soort en gebruikers-id voor de telling van uploads.
+const COLLECTIONS = Object.freeze(['messages', 'conversations', 'files']);
 
 function createInsightsSource({ env = process.env, connect = uri => MongoClient.connect(uri, {
   readPreference: 'secondaryPreferred', maxPoolSize: 2, serverSelectionTimeoutMS: 4000, appName: 'govchat-inzicht',

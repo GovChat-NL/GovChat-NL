@@ -602,6 +602,15 @@
     "GOVCHAT_USAGE_INSIGHTS_MONTHS": {
       "soort": "getal"
     },
+    "GOVCHAT_USAGE_SLOW_FACTOR": {
+      "soort": "getal"
+    },
+    "GOVCHAT_USAGE_TARGET_USERS": {
+      "soort": "getal"
+    },
+    "GOVCHAT_USAGE_MONTHLY_BUDGET": {
+      "soort": "getal"
+    },
     "GOVCHAT_USAGE_LITELLM_KEY": {
       "soort": "geheim"
     },

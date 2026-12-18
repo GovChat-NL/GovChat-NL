@@ -25,6 +25,9 @@ const SCHEMA = Object.freeze([
   { key: 'weeks', env: 'GOVCHAT_FEEDBACK_INSIGHTS_WEEKS', fallback: 12, parse: integer(4, 52), type: 'number', min: 4, max: 52, label: 'Aantal weken in het overzicht', hint: 'Hoe ver het overzicht terugkijkt.' },
   { key: 'usageEnabled', env: 'GOVCHAT_USAGE_INSIGHTS_ENABLED', fallback: true, parse: boolean, type: 'boolean', label: 'Overzicht van gebruik en kosten tonen', hint: 'Actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, en tokens en geschatte kosten per model, per maand. Zonder gespreksinhoud.' },
   { key: 'usageMonths', env: 'GOVCHAT_USAGE_INSIGHTS_MONTHS', fallback: 12, parse: integer(1, 36), type: 'number', min: 1, max: 36, label: 'Aantal maanden in het overzicht', hint: 'Hoe ver het overzicht van gebruik terugkijkt.' },
+  { key: 'slowFactor', env: 'GOVCHAT_USAGE_SLOW_FACTOR', fallback: 150, parse: integer(110, 1000), type: 'number', min: 110, max: 1000, label: 'Waarschuwen als een model trager wordt (procent)', hint: 'Een waarschuwing als de mediane responstijd van een model deze week zoveel procent is van die in de vier weken ervoor. 150 betekent anderhalf keer zo traag.' },
+  { key: 'targetUsers', env: 'GOVCHAT_USAGE_TARGET_USERS', fallback: 0, parse: integer(0, 1000000), type: 'number', min: 0, max: 1000000, label: 'Aantal medewerkers met toegang', hint: 'Voor het percentage adoptie: actieve gebruikers deze maand ten opzichte van dit aantal. 0 toont geen percentage.' },
+  { key: 'monthlyBudget', env: 'GOVCHAT_USAGE_MONTHLY_BUDGET', fallback: 0, parse: integer(0, 10000000), type: 'number', min: 0, max: 10000000, label: 'Maandbudget voor de taalmodellen (dollar)', hint: 'Toont hoeveel van het budget op is en de verwachting voor de hele maand, en geeft een signaal op de pagina Signalering als het budget wordt overschreden. Werkt alleen met de kostensleutel van LiteLLM. 0 zet dit uit.' },
 ].map(Object.freeze));
 const BY_KEY = new Map(SCHEMA.map(row => [row.key, row]));
 

@@ -4,7 +4,8 @@
 # terug: ja
 #
 # Het account govchat_inzicht krijgt een eigen rol die alleen de collecties
-# messages en conversations van LibreChat mag lezen (find). Het adres met het
+# messages en conversations van LibreChat mag lezen (find), en files voor de
+# telling van uploads (zie ook 20261219-inzicht-uploads). Het adres met het
 # nieuwe wachtwoord komt als GOVCHAT_INSIGHTS_MONGO_URI in .env; het wachtwoord
 # wordt niet getoond. Staat die variabele al in .env (ook leeg met een eigen
 # keuze, zoals uitgezet), dan doet de migratie niets.
@@ -41,6 +42,7 @@ const db = db.getSiblingDB("LibreChat");
 const privileges = [
   { resource: { db: "LibreChat", collection: "messages" }, actions: ["find"] },
   { resource: { db: "LibreChat", collection: "conversations" }, actions: ["find"] },
+  { resource: { db: "LibreChat", collection: "files" }, actions: ["find"] },
 ];
 if (db.getRole("govchatInzicht")) db.updateRole("govchatInzicht", { privileges, roles: [] });
 else db.createRole({ role: "govchatInzicht", privileges, roles: [] });
