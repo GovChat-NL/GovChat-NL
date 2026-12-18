@@ -401,6 +401,8 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES" "op" ":-" "default" "60")) | quote }}
 - name: GOVCHAT_PRIVACY_DIR
   value: {{ "/app/govchat-privacy" | quote }}
+- name: GOVCHAT_ARCHIEF_DIR
+  value: {{ "/app/govchat-archief" | quote }}
 - name: GOVCHAT_UPLOADS_DIR
   value: {{ "/app/uploads" | quote }}
 {{- end }}
@@ -431,6 +433,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /app/govchat-privacy
   subPath: privacy
+- name: gedeeld
+  mountPath: /app/govchat-archief
+  subPath: archief
 {{- end }}
 
 {{- define "govchat.tmpVolumes.retention" -}}
@@ -1761,6 +1766,26 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ "/publish" | quote }}
 - name: GOVCHAT_PRIVACY_DIR
   value: {{ "/privacy" | quote }}
+- name: GOVCHAT_ARCHIEF_DIR
+  value: {{ "/archief" | quote }}
+- name: GOVCHAT_CHAT_RETENTION_HOURS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_CHAT_RETENTION_HOURS" "op" ":-" "default" "720")) | quote }}
+- name: GOVCHAT_UPLOAD_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_UPLOAD_RETENTION_DAYS" "op" ":-" "default" "30")) | quote }}
+- name: GOVCHAT_PROMPT_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_PROMPT_RETENTION_DAYS" "op" ":-" "default" "730")) | quote }}
+- name: GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS" "op" ":-" "default" "30")) | quote }}
+- name: GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES" "op" ":-" "default" "60")) | quote }}
+- name: GOVCHAT_ARCHIEF_ARCHIEFVORMER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ARCHIEF_ARCHIEFVORMER" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ARCHIEF_SELECTIELIJST
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ARCHIEF_SELECTIELIJST" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_ARCHIEF_CATEGORIE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_ARCHIEF_CATEGORIE" "op" ":-" "default" "")) | quote }}
 - name: APP_TITLE
   value: {{ (include "govchat.var" (dict "root" $ "name" "APP_TITLE" "op" ":-" "default" "GovChat-NL")) | quote }}
 - name: APP_DESCRIPTION
@@ -2492,6 +2517,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /privacy
   subPath: privacy
+- name: gedeeld
+  mountPath: /archief
+  subPath: archief
 - name: bestanden
   mountPath: /app/defaults
   subPath: overlay/defaults

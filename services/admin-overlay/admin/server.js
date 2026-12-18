@@ -44,6 +44,9 @@ const { createLiveUserCheck } = require("./lib/live-user");
 const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { createPrivacyQueue } = require("./lib/privacy-queue");
 const { registerPrivacyRoutes } = require("./lib/privacy-routes");
+const { createArchiefSettings } = require("./lib/archief-settings");
+const { createVernietigingLog } = require("./lib/archief-vernietiging");
+const { registerArchiefRoutes } = require("./lib/archief-routes");
 const { createPrivacySources } = require("./lib/privacy-sources");
 const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
 const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
@@ -530,7 +533,10 @@ transcriptieService.start();
 // locally verified refresh cookie (valid for days, also after logging out).
 // Every request needs a LibreChat access token that LibreChat itself accepts
 // (short-lived; LibreChat also refuses deleted or banned accounts).
-registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL });
+// Archief en bewaartermijnen (docs/archief.md): ook nodig voor het archiefpakket van Transcriptie.
+const archiefSettings = createArchiefSettings({ dataDir: DATA_DIR, archiveDir: process.env.GOVCHAT_ARCHIEF_DIR || "" });
+archiefSettings.publish();
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL, archiveSettings: () => archiefSettings.archive() });
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
 }
@@ -3394,6 +3400,27 @@ registerPrivacyRoutes(app, {
   sessionOf: req => sessionCode(req.cookies?.session),
   actorOf: req => currentAdmin(req)?.name || "",
   mayUse: req => canEdit(currentAdmin(req)?.roles || [], "beheer"),
+});
+registerArchiefRoutes(app, {
+  settings: archiefSettings,
+  log: createVernietigingLog({ dir: process.env.GOVCHAT_ARCHIEF_DIR || "" }),
+  isAuthenticated,
+  requireAdminPage: requireAuth,
+  sendView,
+  requireUser: requireLiveLibreChatUser,
+  // Het gesprek komt van LibreChat met het token van de medewerker: LibreChat bepaalt of het van hem of haar is.
+  fetchLibreChat: (req, endpoint) => {
+    const cookie = strategyCookie(req);
+    return fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
+      headers: { accept: "application/json", authorization: String(req.headers.authorization || ""), ...(cookie ? { cookie } : {}), "x-requested-with": "govchat-overlay-admin" },
+      redirect: "error", signal: AbortSignal.timeout(15000),
+    });
+  },
+  audit: (entry, req) => adminAudit.record({ method: "GET", route: "/archief", status: 200, session: sessionCode(req.cookies?.session), actor: currentAdmin(req)?.name || "", ip: req.ip, ...entry }),
+  interval: () => {
+    const value = Number(process.env.GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES || 60);
+    return Number.isSafeInteger(value) && value > 0 ? value : 60;
+  },
 });
 registerMetricsRoutes(app, { metrics, isAuthenticated });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });

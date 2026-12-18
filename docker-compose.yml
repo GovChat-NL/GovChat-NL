@@ -241,6 +241,8 @@ services:
       - ./scripts/govchat-user-data.js:/app/govchat-overlay/govchat-user-data.js:ro
       # Wachtrij voor AVG-verzoeken uit het beheerpaneel (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/govchat-privacy
+      # Bewaartermijnen uit het beheerpaneel en de verantwoording van vernietiging (docs/archief.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/app/govchat-archief
     environment:
       NODE_ENV: production
       # The standalone worker uses process-local caches; CI disables LibreChat's
@@ -259,6 +261,7 @@ services:
       GOVCHAT_GENERATED_IMAGES_DIR: /app/client/public/images
       GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES: ${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
       GOVCHAT_PRIVACY_DIR: /app/govchat-privacy
+      GOVCHAT_ARCHIEF_DIR: /app/govchat-archief
       GOVCHAT_UPLOADS_DIR: /app/uploads
     networks:
       - librechat-net
@@ -274,14 +277,15 @@ services:
     restart: "no"
     command: >
       sh -lc "
-        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results &&
-        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy &&
+        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results /app/archief/vernietiging &&
+        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy /app/archief &&
         chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs &&
-        chmod -R u+rwX,go-rwx /app/privacy
+        chmod -R u+rwX,go-rwx /app/privacy /app/archief
       "
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/app/n8n-logs
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/privacy
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/app/archief
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/images
     networks:
@@ -1389,6 +1393,17 @@ services:
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
       - GOVCHAT_PRIVACY_DIR=/privacy
+      # Archief en bewaartermijnen (docs/archief.md): .env is de standaard, het beheerpaneel gaat voor.
+      - GOVCHAT_ARCHIEF_DIR=/archief
+      - GOVCHAT_CHAT_RETENTION_HOURS=${GOVCHAT_CHAT_RETENTION_HOURS:-720}
+      - GOVCHAT_UPLOAD_RETENTION_DAYS=${GOVCHAT_UPLOAD_RETENTION_DAYS:-30}
+      - GOVCHAT_PROMPT_RETENTION_DAYS=${GOVCHAT_PROMPT_RETENTION_DAYS:-730}
+      - GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS=${GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS:-30}
+      - GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES=${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
+      - GOVCHAT_ARCHIEF_ARCHIEFVORMER=${GOVCHAT_ARCHIEF_ARCHIEFVORMER:-}
+      - GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID=${GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID:-}
+      - GOVCHAT_ARCHIEF_SELECTIELIJST=${GOVCHAT_ARCHIEF_SELECTIELIJST:-}
+      - GOVCHAT_ARCHIEF_CATEGORIE=${GOVCHAT_ARCHIEF_CATEGORIE:-}
       - APP_TITLE=${APP_TITLE:-GovChat-NL}
       # Shared links: env defaults for the settings in the dashboard (admin wins).
       - APP_DESCRIPTION=${APP_DESCRIPTION:-}
@@ -1718,6 +1733,8 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/document-ocr
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
+      # Gedeeld met govchat-retention: bewaartermijnen en verantwoording van vernietiging (docs/archief.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/archief
       - ./overlay/defaults:/app/defaults:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).
