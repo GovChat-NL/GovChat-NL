@@ -248,10 +248,21 @@ function watchAccountMenu() {
 
 // ── The tour itself ──────────────────────────────────────────────────────────
 
+// A part that is still on the page but cannot be seen, such as the list of conversations while the
+// sidebar is folded in: LibreChat keeps it, transparent and marked aria-hidden, next to the narrow bar.
+function concealed(node) {
+  if (node.closest('[aria-hidden="true"], [inert]')) return true;
+  for (let current = node; current && current !== document.documentElement; current = current.parentElement) {
+    if (window.getComputedStyle(current).opacity === '0') return true;
+  }
+  return false;
+}
+
 function inView(node) {
   if (!node || !node.isConnected || node.hidden) return false;
   const style = window.getComputedStyle(node);
   if (style.display === 'none' || style.visibility === 'hidden') return false;
+  if (concealed(node)) return false;
   const rect = node.getBoundingClientRect();
   return rect.width > 0 && rect.height > 0 && rect.right > 0 && rect.bottom > 0 && rect.left < window.innerWidth && rect.top < window.innerHeight;
 }

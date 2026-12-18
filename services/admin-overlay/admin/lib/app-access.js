@@ -232,6 +232,16 @@ function membershipFromToken(token, claims) {
   return { ids, overage };
 }
 
+// The two cookies that tell LibreChat which kind of bearer token it gets.
+// After an OpenID login with OPENID_REUSE_TOKENS=true the token comes from
+// the identity provider, and without token_provider=openid LibreChat checks
+// it as its own token and refuses it. Never the session or refresh token.
+function strategyCookie(req) {
+  const header = typeof req.get === "function" ? req.get("cookie") : req.headers?.cookie;
+  return String(header || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value =>
+    /^token_provider=[A-Za-z0-9_-]{1,100}$/.test(value) || /^openid_user_id=[A-Za-z0-9_.-]{1,2048}$/.test(value)).join("; ");
+}
+
 // Lets LibreChat decide whether the bearer token is valid, belongs to an
 // existing account and is not banned. Only the two cookies that tell
 // LibreChat which kind of token it is are passed along, never the session.
@@ -240,8 +250,7 @@ function createTokenVerifier({ baseUrl, fetchImpl = fetch, ttl = 60000, now = Da
   return async function verify(req) {
     const authorization = String(req.get("authorization") || "").trim();
     if (!/^Bearer [A-Za-z0-9._~+/=-]{20,8192}$/.test(authorization)) return null;
-    const cookie = String(req.get("cookie") || "").slice(0, 8192).split(";").map(value => value.trim()).filter(value =>
-      /^token_provider=[A-Za-z0-9_-]{1,100}$/.test(value) || /^openid_user_id=[A-Za-z0-9_.-]{1,2048}$/.test(value)).join("; ");
+    const cookie = strategyCookie(req);
     const key = crypto.createHash("sha256").update(`${authorization}\n${cookie}`).digest("hex");
     const hit = cache.get(key);
     if (hit && hit.expires > now()) return hit.user;
@@ -298,4 +307,4 @@ function createAppAccess({ store, verify }) {
 }
 
 module.exports = { ALWAYS_OPEN, APP_API_PATHS, DEFAULT_CLAIMS, FILENAME, AccessConfigError, createAppAccess, createAppAccessStore, createTokenVerifier,
-  membershipFromToken, validateSettings };
+  membershipFromToken, strategyCookie, validateSettings };

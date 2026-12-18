@@ -184,6 +184,24 @@ async function main() {
     assert.deepEqual(errors, []);
     await context.close();
 
+    // Sidebar folded in (LibreChat v0.8.8): the list of conversations stays on the page, transparent and
+    // aria-hidden, next to the narrow bar. The step points at the conversations button in the bar instead.
+    const folded = HTML.replace(/<aside>[\s\S]*?<\/aside>/, `<aside style="width:52px;padding:0;overflow:hidden;flex-direction:row;gap:0">
+  <div style="display:flex;flex-direction:column;gap:8px;padding:8px;flex-shrink:0"><a class="button" data-testid="new-chat-button" href="/c/new" aria-label="Nieuwe chat">+</a>
+    <button data-testid="nav-panel-conversations" aria-label="Gesprekken" aria-pressed="true">G</button><button data-testid="nav-user" id="nav-user" aria-label="Accountinstellingen">TG</button></div>
+  <div aria-hidden="true" style="opacity:0;pointer-events:none;width:248px;flex-shrink:0"><div role="region" aria-label="Chatgeschiedenis"><button data-testid="chat-filter-menu">Filter</button></div></div></aside>`);
+    ({ context, page, errors } = await open({ config: config('on-request', false), html: folded }));
+    await page.evaluate(() => window.dispatchEvent(new CustomEvent('govchat:tour-start')));
+    await page.locator('#gc-tour-dialog').waitFor();
+    while ((await title(page)) !== 'Eerdere gesprekken') await next(page);
+    await page.locator('.gc-tour-spot').evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+    const button = await page.locator('[data-testid="nav-panel-conversations"]').boundingBox();
+    const spot = await page.locator('.gc-tour-spot').boundingBox();
+    assert.ok(Math.abs(spot.x + 6 - button.x) < 1 && Math.abs(spot.y + 6 - button.y) < 1 && Math.abs(spot.width - 12 - button.width) < 1, JSON.stringify({ spot, button }));
+    await shot(page, '7-zijbalk-ingeklapt.png');
+    assert.deepEqual(errors, []);
+    await context.close();
+
     // Another browser or device: the server knows this user had the tour, so it does not start.
     ({ context, page, errors } = await open({ config: config('first-use'), server }));
     assert.equal(await page.evaluate(() => window.__starts), false);

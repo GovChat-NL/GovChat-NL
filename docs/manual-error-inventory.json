@@ -9558,7 +9558,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/app-access.js",
-      "sha256": "63a16f47c298b5b5b514ce69e0e6b5e0522846cf24109e27b93e5c037f4f3cf3",
+      "sha256": "9ed6b0227c3d40f3049a09895cde9eb4782ff8abe0b6997a23536d3ab719b066",
       "entries": [
         {
           "code": "${name}: ${error.message}",
@@ -9571,7 +9571,7 @@
         {
           "code": "APP_CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 280,
+          "line": 289,
           "article": "err-app_config_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9581,7 +9581,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 283,
+          "line": 292,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9591,7 +9591,7 @@
         {
           "code": "APP_ACCESS_DENIED",
           "message": "",
-          "line": 285,
+          "line": 294,
           "article": "err-app_access_denied",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9601,7 +9601,7 @@
         {
           "code": "APP_CONFIG_UNAVAILABLE",
           "message": "",
-          "line": 290,
+          "line": 299,
           "article": "err-app_config_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -9611,7 +9611,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 294,
+          "line": 303,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15922,7 +15922,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "f5c0df4a2638593206785f8b5391e7055e27b03b11623918b3b43694a25ecef8",
+      "sha256": "6fd50a90fb60e3720b6c5a542eb425461d7ef1b0fa8759cafbaa18222b6b4c94",
       "entries": [
         {
           "code": "REFUSED",
@@ -16035,7 +16035,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2373,
+          "line": 2377,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16045,7 +16045,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2737,
+          "line": 2741,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -16055,7 +16055,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 3085,
+          "line": 3089,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
