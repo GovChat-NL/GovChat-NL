@@ -23,7 +23,7 @@ Elk antwoord bevat een link naar wetten.overheid.nl, de datum vanaf wanneer deze
 ## Grenzen
 
 - **Geen juridisch advies.** De assistent citeert en legt uit, maar beoordeelt niet of iets in een concreet geval mag. De handleiding en de toolbeschrijving zeggen dat ook.
-- **Alleen het Basiswettenbestand.** Gemeentelijke en provinciale verordeningen, rechtspraak, beleidsregels en wetsvoorstellen zitten er niet in.
+- **Alleen het Basiswettenbestand.** Rechtspraak en wetsvoorstellen zitten er niet in. Verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen zoekt de assistent met een aparte tool op; zie [lokale regelgeving opzoeken](lokale-regelgeving.md).
 - **Vertraging bij wijzigingen.** Rond 1 januari en 1 juli wijzigen veel regelingen. De geconsolideerde tekst kan dan enkele dagen achterlopen. Gebruikers controleren de tekst daarom via de link.
 - **Lange artikelen** worden na 12.000 tekens afgekapt; het antwoord meldt dat met `truncated`.
 

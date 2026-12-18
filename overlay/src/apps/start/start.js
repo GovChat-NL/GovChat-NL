@@ -5,7 +5,7 @@
 
 import { escapeHTML, escapeAttr } from "../../shared/html.js";
 import { appIconHTML } from "./app-icons.js?v=20261217-1";
-import { ASSISTANT_TOOLS, availableTools, toolIconHTML } from "./assistant-tools.js?v=20261217-1";
+import { ASSISTANT_TOOLS, availableTools, toolIconHTML } from "./assistant-tools.js?v=20261218-1";
 import { loadTourFeatures } from "../../shared/tour-features.js?v=20261217-1";
 import { WHATS_NEW, parseTourConfig, parseProgress, whatsNewAvailable, whatsNewId } from "../../shared/tour-content.js?v=20261218-1";
 import { initializeTour, scheduleTourAuto } from "../../shared/tour.js?v=20261218-1";

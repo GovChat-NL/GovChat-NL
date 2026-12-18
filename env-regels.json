@@ -1339,6 +1339,15 @@
     "N8N_BEKENDMAKINGEN_CACHE_SECONDS": {
       "soort": "getal"
     },
+    "N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING": {
+      "soort": "janee"
+    },
+    "N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS": {
+      "soort": "tekst"
+    },
+    "N8N_LOKALE_REGELGEVING_DEFAULT_OWN": {
+      "soort": "janee"
+    },
     "N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET": {
       "soort": "janee"
     },

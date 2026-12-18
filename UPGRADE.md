@@ -1,3 +1,16 @@
+# Lokale en provinciale regelgeving opzoeken (december 2026)
+
+De assistent heeft een nieuw hulpmiddel dat de geldende tekst opzoekt van
+verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en
+waterschappen, uit de Centrale Voorziening Decentrale Regelgeving van KOOP
+(lokaleregelgeving.overheid.nl). Het staat na de update uit. Een beheerder zet
+het aan onder **Assistent en modellen** of met
+`N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING`, en vult daar de eigen organisatie
+in (`N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS`). Het hulpmiddel gebruikt
+dezelfde openbare adressen als de wettentool. Na de update het beheerpaneel
+opnieuw bouwen en de workflows opnieuw importeren. Zie
+[docs/lokale-regelgeving.md](docs/lokale-regelgeving.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude

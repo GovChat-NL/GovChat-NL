@@ -102,6 +102,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     // Ook de bekendmakingentool staat standaard uit; het scenario bekendmakingen-tool zet hem aan
     // en bevraagt de openbare zoekdienst van KOOP (repository.overheid.nl).
     N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: 'true',
+    // Ook de tool voor lokale regelgeving staat standaard uit; het scenario lokale-regelgeving-tool zet hem aan
+    // en bevraagt de openbare CVDR-zoekdienst van KOOP (zoekservice.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING: 'true',
   };
 }
 

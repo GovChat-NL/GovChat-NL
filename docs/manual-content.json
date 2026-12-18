@@ -511,7 +511,7 @@
       {
         "id": "tools-wetten",
         "title": "Geldende wetten en regelingen opzoeken",
-        "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold. Weet je niet in welke wet iets staat? Stel dan gewoon je vraag, bijvoorbeeld binnen welke termijn iemand bezwaar kan maken. Als je organisatie de wettenindex heeft aangezet, zoekt de assistent eerst welke artikelen erover gaan en haalt hij daarna de geldende tekst van die artikelen op. Zonder wettenindex vraagt hij je zo nodig om de naam van de wet.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><p>Binnen welke termijn moet iemand bezwaar maken tegen een besluit, en waar staat dat?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Gemeentelijke en provinciale verordeningen, rechtspraak en wetsvoorstellen zitten niet in deze bron. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
+        "content": "<p>Vraag de assistent wat een wet, besluit of regeling zegt, of naar een bepaald artikel. De assistent zoekt de geldende tekst op in het Basiswettenbestand van de overheid, dezelfde bron als wetten.overheid.nl. Je krijgt de letterlijke tekst met de titel, het artikelnummer, een link naar wetten.overheid.nl en de datum waarop die tekst geldt. Je kunt de officiële afkorting gebruiken, zoals Woo of Awb, of de volledige titel. Je kunt ook vragen welke artikelen van een wet over een onderwerp gaan, of om de tekst die op een eerdere datum gold. Weet je niet in welke wet iets staat? Stel dan gewoon je vraag, bijvoorbeeld binnen welke termijn iemand bezwaar kan maken. Als je organisatie de wettenindex heeft aangezet, zoekt de assistent eerst welke artikelen erover gaan en haalt hij daarna de geldende tekst van die artikelen op. Zonder wettenindex vraagt hij je zo nodig om de naam van de wet.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt artikel 5.1 van de Woo? Geef de letterlijke tekst met link.</p><p>Welke artikelen van de Omgevingswet gaan over participatie?</p><p>Binnen welke termijn moet iemand bezwaar maken tegen een besluit, en waar staat dat?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: in december worden veel regelingen gewijzigd en de bijgewerkte tekst staat soms pas later in de wettenbank. Rechtspraak en wetsvoorstellen zitten niet in deze bron. Voor verordeningen en beleidsregels van gemeenten, provincies en waterschappen is er een apart hulpmiddel, als je organisatie dat heeft aangezet. Alleen de naam van de wet, het artikelnummer of je zoekwoord gaat naar de zoekdienst van de overheid, niet je gesprek.</p>",
         "requires": [
           "wetten"
         ],
@@ -523,6 +523,26 @@
           "wettenbank",
           "wetsartikel",
           "basiswettenbestand"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-lokale-regelgeving",
+        "title": "Lokale en provinciale regelgeving opzoeken",
+        "content": "<p>Vraag de assistent wat een verordening, beleidsregel of mandaatbesluit van een gemeente, provincie of waterschap zegt. De assistent zoekt de geldende tekst op in de centrale verzameling van decentrale regelgeving van de overheid, dezelfde bron als lokaleregelgeving.overheid.nl. Je krijgt de letterlijke tekst van het artikel met de titel van de regeling, de organisatie, een link naar lokaleregelgeving.overheid.nl en de datum vanaf wanneer die tekst geldt. Zeg je “onze” of “bij ons”, dan zoekt de assistent in de regelgeving van je eigen organisatie, als de beheerder die heeft ingesteld. Je kunt ook een andere gemeente, provincie of een waterschap noemen, of vragen om de tekst die op een eerdere datum gold.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Wat zegt onze subsidieverordening over voorschotten? Geef de letterlijke tekst met link.</p><p>Wat staat er in de afvalstoffenverordening van Maastricht over het aanbieden van grofvuil?</p><p>Welke regelingen heeft Waterschap Limburg over keurvergunningen?</p><h3>Waar je op let</h3><p>De assistent geeft geen juridisch advies. Hij citeert de tekst en kan die uitleggen, maar beoordeelt niet of iets in jouw situatie mag. Raadpleeg daarvoor een jurist. Controleer de tekst altijd via de link: een wijziging staat soms pas na enkele dagen in de verzameling. Landelijke wetten staan niet in deze bron; daarvoor is het hulpmiddel voor wetten. Omgevingsplannen en de omgevingsverordening zoek je beter op in het Omgevingsloket. Alleen de woorden uit de titel, je zoekwoord, de naam van de organisatie en het artikelnummer gaan naar de zoekdienst van de overheid, niet je gesprek.</p>",
+        "requires": [
+          "lokale_regelgeving"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "lokale-regelgeving",
+          "cvdr",
+          "verordening",
+          "beleidsregel",
+          "lokaleregelgeving"
         ],
         "codes": [],
         "messages": []
