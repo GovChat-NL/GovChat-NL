@@ -8920,7 +8920,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/alt-teksten-docx.js",
-      "sha256": "c483c2d5862261d6898bf233dce9f1fa646c9ab44a0dcf2d61231d491707f92c",
+      "sha256": "5275096881181b86dcb0af3102bdf59c104d599d783e095ede729d5238ea4d6e",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
