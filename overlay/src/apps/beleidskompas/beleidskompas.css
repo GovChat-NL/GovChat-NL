@@ -186,11 +186,8 @@
 
 /* --- Overview of the cases ------------------------------------------------ */
 
-/* A plain list: per case its name and, under it, its progress. The names
-   of the steps and the starred cases stay in view; the other cases scroll
-   under them. The starred cases take at most half of the
-   height and scroll among themselves beyond that, so the other cases
-   always keep room. */
+/* The step names and the starred cases stay in view; the other cases scroll under them.
+   The starred cases take at most half the height, so the others keep room. */
 .gc-bk-overview {
   position: relative;
   display: flex;

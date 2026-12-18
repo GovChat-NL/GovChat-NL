@@ -1,10 +1,5 @@
 // The overview of the user's cases, and the switch between the overview
-// and the workspace. A case is a row: its name on the left and, next to
-// it, how far its substeps are; a closed case shows only its name, and so does a case in
-// which nothing is worked out yet. The starred cases stand first and stay
-// in view; the others scroll under them, the one that was worked on last
-// first. The list is read from the store every time the overview
-// opens.
+// and the workspace.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
@@ -75,18 +70,25 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       </div>`;
   }
 
-  async function renderCases() {
+  // The cases as last fetched from the server.
+  let cases = [];
+
+  function drawCases() {
+    // The starred cases and the first few of the others are open when there is progress to show;
+    // the user opens any other case with a click.
+    const starred = cases.filter((c) => c.starred);
+    const others = cases.filter((c) => !c.starred);
+    const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId);
+    favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
+    casesEl.innerHTML = cases.length
+      ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
+      : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
+  }
+
+  async function loadCases() {
     try {
-      const cases = await listBeleidskompasCases();
-      // The starred cases and the first few of the others are open when there is progress to show;
-      // the user opens any other case with a click.
-      const starred = cases.filter((c) => c.starred);
-      const others = cases.filter((c) => !c.starred);
-      const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId);
-      favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
-      casesEl.innerHTML = cases.length
-        ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
-        : '<p class="gc-bk-cases-note">Nog geen casussen. Begin met Nieuwe casus.</p>';
+      cases = await listBeleidskompasCases();
+      drawCases();
     } catch (err) {
       favoritesEl.innerHTML = "";
       casesEl.innerHTML = '<p class="gc-bk-cases-note">Kon casuslijst niet laden.</p>';
@@ -99,7 +101,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     workspaceEl.hidden = isOverview;
     viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
-    if (isOverview) renderCases();
+    if (isOverview) loadCases();
   }
 
   viewToggleBtn.addEventListener("click", () => setView(overviewEl.hidden ? "overview" : "workspace"));
@@ -107,8 +109,6 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     store.startNewSession();
     setView("workspace");
   });
-  // In a row: the star keeps the case at the top and a block opens the case on that substep.
-  // Any other click shows the progress of a closed row, and opens the case of an open row where it was left.
   overviewEl.addEventListener("click", async (e) => {
     const row = e.target.closest("[data-conversation-id]");
     const conversationId = row?.getAttribute("data-conversation-id");
@@ -117,11 +117,13 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       const star = e.target.closest("[data-star]");
       const block = e.target.closest("[data-substep-id]");
       if (star) {
-        await starCase(conversationId, star.dataset.star === "true");
-        await renderCases();
+        const starred = star.dataset.star === "true";
+        await starCase(conversationId, starred);
+        cases.find((c) => c.conversationId === conversationId).starred = starred;
+        drawCases();
       } else if (!row.classList.contains("is-open")) {
         opened.add(conversationId);
-        await renderCases();
+        drawCases();
       } else {
         if (conversationId !== state.conversationId) await resumeConversation(conversationId);
         if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));

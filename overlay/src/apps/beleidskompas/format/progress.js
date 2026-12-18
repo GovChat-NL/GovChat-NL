@@ -41,11 +41,8 @@ export function progressLevel(progress) {
   return progress === "" ? null : PROGRESS_LEVELS.find((level) => Number(progress) >= level.from);
 }
 
-/** How far a substep is, for its block in the list of cases. `report` is
- *  what the store says about the newest report of the substep
- *  (`{ progress, behind }`), or nothing when there is none. Returns the
- *  `look` (green "is-yes", yellow "is-unclear", or "" for grey) and the
- *  `text` that says it in words. */
+/** The block of a substep in the list of cases. `report` is its newest report
+ *  (`{ progress, behind }`) or nothing; returns `{ look, text }`. */
 export function substepStatus(report) {
   if (!report) return { look: "", text: "Niet gestart" };
   if (report.behind) return { look: "is-unclear", text: "Nieuwe informatie nog niet verwerkt" };
