@@ -147,12 +147,20 @@ test('the turn for the chat says in its text what the instrument score returned'
   const agentNode = stepAgent.nodes.find((n) => n.type === '@n8n/n8n-nodes-langchain.agent');
 
   // What the score returns for a case without an answer about steering.
+  // Twelve instruments with the same score and points. The first two have
+  // the same name.
+  const scored = (instrument, category) => ({ instrument, category, score: 86, points: { steering: 94, role: 100, intervention_reasons: 90, legal_basis: 60, stakeholders: 60 } });
+  const instruments = [
+    scored('Projectbesluit', 'Omgevingswet'),
+    scored('Projectbesluit', 'Grond & Vastgoed'),
+    ...Array.from({ length: 10 }, (_, index) => scored(`Instrument ${index + 3}`, 'Financieel')),
+  ];
+  const points = '(sturing 94, rol 100, reden voor overheidsinterventie 90, wettelijke basis 60, belanghebbenden 60)';
   const returned = {
-    instrument_count: 55,
     answers: { intervention_reasons: ['marktfalen', 'publiek_goed_dienst'], role: 'stimuleren', stakeholders: [] },
     assumed_answers: { steering: 'neutraal' },
     weights: { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 },
-    instruments: [{ instrument: 'Financiering', score: 86, points: { steering: 94, role: 100, intervention_reasons: 90, legal_basis: 60, stakeholders: 60 } }],
+    instruments,
   };
   const agentReply = { intermediateSteps: [{ action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: JSON.stringify(returned) }] };
 
@@ -166,8 +174,11 @@ test('the turn for the chat says in its text what the instrument score returned'
     'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
     'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',
     'Zo zwaar telt elk antwoord mee in de score: sturing 30%, rol 24%, reden voor overheidsinterventie 22%, wettelijke basis 14%, belanghebbenden 10%.',
-    'De instrumenten met hun score, en tussen haakjes de punten per antwoord:',
-    '1. Financiering 86 (sturing 94, rol 100, reden voor overheidsinterventie 90, wettelijke basis 60, belanghebbenden 60)',
+    'De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:',
+    `1. Projectbesluit (Omgevingswet) 86 ${points}`,
+    `2. Projectbesluit (Grond & Vastgoed) 86 ${points}`,
+    ...Array.from({ length: 8 }, (_, index) => `${index + 3}. Instrument ${index + 3} 86 ${points}`),
+    'De gebruiker kan in de chat ook de andere 2 instrumenten met hun score zien.',
   ]);
 });
 

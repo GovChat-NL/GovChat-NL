@@ -208,7 +208,9 @@ function checkAnswers(answers) {
  *   not given is left out, or is an empty list.
  * - `assumedAnswers` are the answers the scoring assumed for the answers
  *   that were not given. That is the answer about steering, or none.
- * - `instruments` has for each instrument `{ instrument_id, instrument, category, score, points }`.
+ * - `instruments` has for each instrument `{ rank, instrument_id, instrument, category, score, points }`.
+ *   `rank` is the place of the instrument in the order, and the best fit
+ *   has 1. Instruments with the same score keep the order of `profiles`.
  *   `score` is from 0 to 100. `points` has the points for each of the five
  *   answers, which say why the instrument fits or does not.
  */
@@ -217,7 +219,10 @@ function scoreInstruments(profiles, answers = {}) {
 
   const assumedAnswers = checkedAnswers.steering ? {} : { steering: STEERING_WITHOUT_ANSWER };
   const usedAnswers = { ...checkedAnswers, ...assumedAnswers };
-  const instruments = profiles.map((profile) => scoreInstrument(profile, usedAnswers)).sort((a, b) => b.score - a.score);
+  const instruments = profiles
+    .map((profile) => scoreInstrument(profile, usedAnswers))
+    .sort((a, b) => b.score - a.score)
+    .map((instrument, index) => ({ rank: index + 1, ...instrument }));
 
   return { answers: checkedAnswers, assumedAnswers, instruments };
 }

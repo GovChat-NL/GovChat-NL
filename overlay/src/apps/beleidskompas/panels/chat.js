@@ -9,7 +9,7 @@ import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
-import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores } from "../format/instrument-scores.js";
+import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, showInstrumentsOnClick } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
@@ -84,7 +84,7 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               : m.notice && caseHint
               ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help data-tip="${escapeAttr(`${caseHint} Klik voor meer uitleg.`)}">casus</button>`)
               : scores
-              ? instrumentScoresHTML(scores)
+              ? `<div data-scores-for="${idx}">${instrumentScoresHTML(scores, m.instrumentsShown)}</div>`
               : formatRichText(m.text)
           }</div>
           ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
@@ -440,6 +440,15 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   chatLogEl.addEventListener("click", (e) => {
     // The word "casus" in a start message opens the manual.
     if (e.target.closest("[data-open-help]")) return openHelp();
+    const instrumentsShown = showInstrumentsOnClick(e.target);
+    if (instrumentsShown) {
+      // The message keeps how many instruments its card shows, so the card
+      // shows as many when the chat is drawn again. store.updateMessage
+      // would draw the chat again now and scroll away from the card.
+      const scoresCard = e.target.closest("[data-scores-for]");
+      state.messages[Number(scoresCard.getAttribute("data-scores-for"))].instrumentsShown = instrumentsShown;
+      return;
+    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
