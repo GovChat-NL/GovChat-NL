@@ -244,7 +244,11 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
-      - name: make demo, vraag stellen, herstarten en wissen
+      - name: Playwright en Chromium
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: make demo, vraag stellen, in de browser kijken, herstarten en wissen
         env:
           DEMO_MAP: ${{ runner.temp }}/govchat-demo
         run: node tests/e2e/demo.js
@@ -257,6 +261,13 @@ jobs:
           else
             echo "Demo: geen rapport; de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
           fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-rapport-demo
+          path: ${{ runner.temp }}/govchat-demo-rapport
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Demo opruimen
         if: always()
         env:

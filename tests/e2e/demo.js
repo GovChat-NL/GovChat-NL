@@ -65,6 +65,53 @@ function containers() {
   }));
 }
 
+/**
+ * Kijkt zoals een bezoeker: inloggen via het formulier en het gesprek in de browser openen.
+ * Alleen als Playwright is geïnstalleerd (npm ci --prefix tests/e2e); anders overgeslagen.
+ * De schermafbeeldingen tonen alleen verzonnen gegevens.
+ */
+async function browserCheck({ password, conversationId, outDir, check }) {
+  let playwright;
+  try {
+    playwright = require('playwright');
+  } catch {
+    console.log('Playwright ontbreekt; de browsercontrole wordt overgeslagen.');
+    return;
+  }
+  const shots = path.join(outDir, 'schermafbeeldingen');
+  fs.mkdirSync(shots, { recursive: true });
+  const browser = await playwright.chromium.launch();
+  try {
+    for (const view of [{ name: 'laptop', viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
+      { name: 'telefoon', ...playwright.devices['iPhone 13'] }]) {
+      const context = await browser.newContext({ ...view, baseURL: BASE_URL });
+      const page = await context.newPage();
+      try {
+        await page.goto('/login', { waitUntil: 'domcontentloaded' });
+        await page.locator('input[name="email"], #email').first().fill('demo@example.test');
+        await page.locator('input[name="password"], #password').first().fill(password);
+        await page.screenshot({ path: path.join(shots, `1-inloggen-${view.name}.png`) });
+        await page.locator('button[type="submit"]').first().click();
+        await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 30000 });
+        await page.goto(`/c/${conversationId}`, { waitUntil: 'domcontentloaded' });
+        await page.getByText('Samenvatting van het memo').first().waitFor({ state: 'visible', timeout: 60000 });
+        await page.waitForTimeout(1000);
+        const footer = await page.getByText('Niet voor productie').first().isVisible().catch(() => false);
+        await page.screenshot({ path: path.join(shots, `2-gesprek-${view.name}.png`) });
+        check(`browser (${view.name}): inloggen en het gesprek zien`, true);
+        check(`browser (${view.name}): de melding "niet voor productie" is zichtbaar`, footer);
+      } catch (error) {
+        await page.screenshot({ path: path.join(shots, `mislukt-${view.name}.png`) }).catch(() => {});
+        check(`browser (${view.name}): inloggen en het gesprek zien`, false, error.message.split('\n')[0]);
+      } finally {
+        await context.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+}
+
 async function main() {
   const map = demoMap();
   const env = { DEMO_MAP: map };
@@ -103,6 +150,9 @@ async function main() {
       check('antwoord compleet, zonder fout', result.completed && result.errors.length === 0, result.errors.join('; '));
       check('antwoord is het voorbeeldantwoord voor samenvatten', /Samenvatting van het memo/.test(result.text), result.text.slice(0, 120));
       check('antwoord zegt dat het een demo is', /Er draait geen echt taalmodel/.test(result.text));
+      if (conversationId) {
+        await browserCheck({ password: secrets.DEV_SEED_ADMIN_PASSWORD, conversationId, outDir: `${map}-rapport`, check });
+      }
     } catch (error) {
       check('vraag gesteld aan de demo', false, scrub(error.message));
     }
