@@ -1,0 +1,43 @@
+{
+  "id": "rechtspraak-tool",
+  "beschrijving": "De Rechtspraaktool leest live een uitspraak van de Raad van State uit de open data van de Rechtspraak en de link met ECLI komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Vat ECLI:NL:RVS:1999:AA3607 kort samen.",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_rechtspraak_tool",
+                "arguments": {
+                  "request": "{\"action\": \"uitspraak\", \"ecli\": \"ECLI:NL:RVS:1999:AA3607\"}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "De uitspraak staat op {{tool.uitspraak.url}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_rechtspraak_tool"
+        ],
+        "forbid": [
+          "govchat_wetten_tool"
+        ],
+        "answer_contains": [
+          "https://deeplink.rechtspraak.nl/uitspraak?id=ECLI"
+        ],
+        "stub": {
+          "tool_result_pattern": "deeplink\\.rechtspraak\\.nl/uitspraak\\?id=ECLI%3ANL%3ARVS%3A1999%3AAA3607"
+        },
+        "model": {
+          "answer_pattern": "ECLI:NL:RVS:1999:AA3607|rechtspraak"
+        }
+      }
+    }
+  ]
+}

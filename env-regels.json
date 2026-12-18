@@ -1381,6 +1381,96 @@
     "OMGEVINGSLOKET_GEOCODER_URL": {
       "soort": "url"
     },
+    "N8N_ORCHESTRATOR_ENABLE_RECHTSPRAAK": {
+      "soort": "janee"
+    },
+    "RECHTSPRAAK_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "RECHTSPRAAK_DEFAULT_MONTHS": {
+      "soort": "getal"
+    },
+    "RECHTSPRAAK_MAX_TEXT_CHARS": {
+      "soort": "getal"
+    },
+    "RECHTSPRAAK_API_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_KVK": {
+      "soort": "janee"
+    },
+    "KVK_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "KVK_API_KEY": {
+      "soort": "geheim"
+    },
+    "KVK_OPEN_DATA_BASE_URL": {
+      "soort": "url"
+    },
+    "KVK_API_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_RUIMTELIJKE_PLANNEN": {
+      "soort": "janee"
+    },
+    "RUIMTELIJKE_PLANNEN_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "RUIMTELIJKE_PLANNEN_ADDRESS_LOOKUP": {
+      "soort": "janee"
+    },
+    "RUIMTELIJKE_PLANNEN_API_KEY": {
+      "soort": "geheim"
+    },
+    "RUIMTELIJKE_PLANNEN_API_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_KNMI": {
+      "soort": "janee"
+    },
+    "KNMI_DEFAULT_STATION": {
+      "soort": "tekst"
+    },
+    "KNMI_MAX_YEARS": {
+      "soort": "getal"
+    },
+    "KNMI_API_KEY": {
+      "soort": "geheim"
+    },
+    "KNMI_EDR_BASE_URL": {
+      "soort": "url"
+    },
+    "KNMI_EDR_COLLECTION": {
+      "soort": "tekst"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_ERFGOED": {
+      "soort": "janee"
+    },
+    "ERFGOED_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "ERFGOED_ADDRESS_LOOKUP": {
+      "soort": "janee"
+    },
+    "ERFGOED_API_BASE_URL": {
+      "soort": "url"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_TED": {
+      "soort": "janee"
+    },
+    "TED_MAX_RESULTS": {
+      "soort": "getal"
+    },
+    "TED_DEFAULT_COUNTRY": {
+      "soort": "tekst"
+    },
+    "TED_API_BASE_URL": {
+      "soort": "url"
+    },
+    "KOPPELINGEN_GEOCODER_URL": {
+      "soort": "url"
+    },
     "N8N_ORCHESTRATOR_DEFAULT_TIMEZONE": {
       "soort": "tekst"
     },
