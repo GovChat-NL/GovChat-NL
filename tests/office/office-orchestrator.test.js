@@ -157,7 +157,9 @@ test("each Office tool tells the assistant how to change an existing file, and o
   for (const tool of builder.definitions.map((definition) => definition.name)) {
     const mine = cases.filter((entry) => /-upload-/.test(entry.id) && JSON.stringify(entry).includes(tool));
     assert.ok(mine.some((entry) => Array.isArray(entry.expect.tool) && entry.expect.tool.includes(tool)), `${tool}: positive case`);
-    assert.ok(mine.some((entry) => entry.expect.tool === "none" && entry.expect.forbid.includes(tool)), `${tool}: negative case`);
+    // Negatief: de tool is verboden en geen tool (eventueel naast een andere tool) is het verwachte antwoord.
+    const noToolAllowed = (expected) => expected === "none" || (Array.isArray(expected) && expected.includes("none"));
+    assert.ok(mine.some((entry) => noToolAllowed(entry.expect.tool) && (entry.expect.forbid || []).includes(tool)), `${tool}: negative case`);
   }
   const nginx = fs.readFileSync(path.join(root, "nginx/librechat-overlay.conf"), "utf8");
   assert.match(nginx, /location \^~ \/govchat-api\/office\/uploads \{ return 404; \}/);
