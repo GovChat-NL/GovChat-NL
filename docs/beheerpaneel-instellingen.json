@@ -394,9 +394,9 @@
       "naam": "Waardering",
       "groep": "Inzicht",
       "wat": "Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en per model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen, zonder gespreksinhoud.",
-      "documenten": ["docs/inzicht-waardering.md"],
+      "documenten": ["docs/inzicht-waardering.md", "docs/feedbacksuggesties.md"],
       "bestanden": ["private/insights-settings.json"],
-      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_INSIGHTS_ENABLED", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS"],
+      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_INSIGHTS_ENABLED", "GOVCHAT_INSIGHTS_MIN_GROUP", "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS", "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED", "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX"],
       "alleenEnv": [
         {
           "variabelen": ["GOVCHAT_INSIGHTS_MONGO_URI"],

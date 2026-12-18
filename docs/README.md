@@ -146,6 +146,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Referentiecodes bij foutmeldingen](referentiecodes.md) | Een fout terugvinden met de code die een gebruiker bij een melding noemt |
 | [Waardering van antwoorden](inzicht-waardering.md) | Zien of gebruikers de antwoorden beter of slechter waarderen, zonder gespreksinhoud |
+| [Feedback voorstellen](feedbacksuggesties.md) | De chat een kant-en-klare feedback laten voorstellen als een antwoord niet goed ging |
 | [Gebruik en kosten per maand](inzicht-gebruik.md) | Actieve gebruikers, gesprekken, gebruik per app en hulpmiddel en kosten per model, met CSV-export |
 
 ## Ik wil bijdragen of iets bouwen

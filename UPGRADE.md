@@ -1,3 +1,13 @@
+# Feedback voorstellen in de chat (december 2026)
+
+De chat kan een kant-en-klare feedback voorstellen als uit het gesprek blijkt
+dat een antwoord niet goed ging: de gebruiker verbetert de assistent, stelt
+dezelfde vraag opnieuw of reageert geïrriteerd. De gebruiker verzendt de
+voorgestelde duim omlaag met toelichting met één klik; zonder klik wordt er
+niets verzonden of bewaard. De functie staat standaard uit. Je zet hem aan
+onderaan **Inzicht → Waardering** of met `GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED`.
+Zie [docs/feedbacksuggesties.md](docs/feedbacksuggesties.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude

@@ -230,14 +230,14 @@ async function smoke(p, env) {
   return code;
 }
 
-/** Laat het nepmodel een Word-document maken, voor de bestandskaart in de browsertest. */
-async function officeConversation(env) {
-  const scenario = loadScenarios().find((item) => item.id === 'word-document')
-    || JSON.parse(fs.readFileSync(path.join(__dirname, 'scenarios', 'word-document.json'), 'utf8'));
+/** Speelt een scenario met het nepmodel af en geeft het gesprek terug, voor de browsertest. */
+async function scenarioConversation(env, id, failure) {
+  const scenario = loadScenarios().find((item) => item.id === id)
+    || JSON.parse(fs.readFileSync(path.join(__dirname, 'scenarios', `${id}.json`), 'utf8'));
   const client = createClient({ baseUrl: stack.BASE_URL });
   await client.login(env.DEV_SEED_ADMIN_EMAIL, env.DEV_SEED_ADMIN_PASSWORD);
   const result = await runScenario(scenario, client, 'stub');
-  if (!result.ok) throw new Error('het nepmodel kon geen Word-document laten maken (zie scenario word-document)');
+  if (!result.ok) throw new Error(`${failure} (zie scenario ${id})`);
   return result.conversationId;
 }
 
@@ -246,16 +246,21 @@ async function browserTest(p, env) {
     console.log('Browsertest overgeslagen: die draait alleen met het nepmodel.');
     return 0;
   }
-  let conversation = null;
+  let conversation = null, feedbackConversation = null;
   const checks = [];
   try {
-    conversation = await officeConversation(env);
+    conversation = await scenarioConversation(env, 'word-document', 'het nepmodel kon geen Word-document laten maken');
   } catch (error) {
     checks.push({ check: 'Word-document laten maken voor de bestandskaart', ok: false, detail: error.message });
   }
+  try {
+    feedbackConversation = await scenarioConversation(env, 'feedbacksuggestie', 'het gesprek voor de feedbacksuggestie mislukte');
+  } catch (error) {
+    checks.push({ check: 'gesprek met een correctie voor de feedbacksuggestie', ok: false, detail: error.message });
+  }
   checks.push(...await runBrowser({
     baseUrl: stack.BASE_URL, email: env.DEV_SEED_ADMIN_EMAIL, password: env.DEV_SEED_ADMIN_PASSWORD,
-    outputDir: p.outputDir, officeConversation: conversation,
+    outputDir: p.outputDir, officeConversation: conversation, feedbackConversation,
   }));
   return checksReport(p, env, 'browser', `Browsertest (LibreChat ${stack.librechatVersion()})`, checks);
 }

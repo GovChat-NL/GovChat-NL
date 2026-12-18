@@ -3,7 +3,8 @@
  * Browsertest op de draaiende teststack, met Playwright en Chromium: wat een
  * gebruiker na het inloggen ziet. Controleert het inloggen via het formulier,
  * het startscherm, de rondleiding vanuit het accountmenu en de bestandskaart
- * van een Word-document dat de assistent (het nepmodel) heeft gemaakt.
+ * van een Word-document dat de assistent (het nepmodel) heeft gemaakt, en de
+ * voorgestelde feedback onder een antwoord dat de gebruiker verbeterde.
  * Elke stap levert een schermafbeelding op in de rapportmap.
  */
 const fs = require('node:fs');
@@ -20,7 +21,7 @@ function loadPlaywright() {
   }
 }
 
-async function runBrowser({ baseUrl, email, password, outputDir, officeConversation }) {
+async function runBrowser({ baseUrl, email, password, outputDir, officeConversation, feedbackConversation }) {
   const { chromium } = loadPlaywright();
   const shots = path.join(outputDir, 'browser');
   fs.mkdirSync(shots, { recursive: true, mode: 0o700 });
@@ -137,6 +138,34 @@ async function runBrowser({ baseUrl, email, password, outputDir, officeConversat
           await page.waitForTimeout(1500);
           await shot('voorbeeld');
           return `${bytes.length} bytes`;
+        });
+      }
+
+      if (feedbackConversation) {
+        await step('feedbacksuggestie verschijnt en wordt pas na een klik verzonden', async () => {
+          const sent = [];
+          const watch = (request) => { if (request.method() === 'PUT' && /\/api\/messages\/[^/]+\/[^/]+\/feedback$/.test(new URL(request.url()).pathname)) sent.push(request); };
+          page.on('request', watch);
+          try {
+            await page.goto(`/c/${feedbackConversation}`, { waitUntil: 'domcontentloaded' });
+            const card = page.locator('section[data-gc-feedback-suggestion]');
+            await card.waitFor({ state: 'visible', timeout: 60000 });
+            await card.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(2000);
+            await shot('feedbacksuggestie');
+            if (sent.length) throw new Error('er is feedback verzonden zonder klik');
+            const messageId = await card.getAttribute('data-gc-feedback-suggestion');
+            const answer = page.waitForResponse((response) => response.request().method() === 'PUT' && response.url().includes(`/${messageId}/feedback`), { timeout: 30000 });
+            await card.getByRole('button', { name: 'Feedback verzenden' }).click();
+            const response = await answer;
+            if (response.status() !== 200) throw new Error(`verzenden gaf ${response.status()}`);
+            const stored = await response.json();
+            if (stored?.feedback?.rating !== 'thumbsDown' || !stored.feedback.text) throw new Error('LibreChat bewaarde geen duim omlaag met toelichting');
+            await card.getByText('Bedankt, je feedback is verzonden.').waitFor({ timeout: 10000 });
+            await shot('feedbacksuggestie-verzonden');
+            if (sent.length !== 1) throw new Error(`${sent.length} verzoeken in plaats van één`);
+            return `${stored.feedback.tag}`;
+          } finally { page.off('request', watch); }
         });
       }
     }
