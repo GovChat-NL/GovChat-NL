@@ -9,8 +9,8 @@
 -- Prerequisite: run db/migrations/0001-init.sql first.
 --
 -- Safe to run more than once: it does nothing if the template already exists.
--- The example is not made live: the admin service puts the SiS 4.0 template
--- live when it starts and nothing is live yet.
+-- The example is not made live: migration 0013 puts the SiS 4.0 template
+-- live when nothing is live yet.
 
 DO $seed$
 DECLARE

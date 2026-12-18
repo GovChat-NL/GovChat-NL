@@ -28,6 +28,7 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     const applied = await applyMigrations(query);
     assert.ok(applied.includes("0001-init.sql"));
     assert.deepEqual(await applyMigrations(query), [], "a second run has nothing left to apply");
+    await client.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");
 
     const repository = createCaseRepository(query);
 

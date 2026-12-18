@@ -2,19 +2,14 @@
 
 /**
  * The default Beleidskompas template in the admin's flow shape, built from
- * steps/*.js and prompts/**. generate-workflow.js writes it to
+ * steps/*.js, without prompts: those are in the database (migration 0013
+ * of the admin). generate-workflow.js writes it to
  * services/admin-overlay/admin/lib/beleidskompas/default-template.json, the
  * template the admin starts with. The workflows read the template the admin
  * published, never this one.
  */
 
-const {
-  REPORT_PROMPT_TEMPLATE,
-  CONVERSATION_PROMPT_TEMPLATE,
-  ORCHESTRATOR_PROMPT_TEMPLATE,
-  COMMON_RULES,
-  DISCLAIMER,
-} = require('./shared');
+const { DISCLAIMER } = require('./shared');
 const { STEP: step1 } = require('./steps/step1');
 const { STEP: step2 } = require('./steps/step2');
 const { STEP: step3 } = require('./steps/step3');
@@ -35,14 +30,8 @@ function templateStep(step) {
     nr: step.nr,
     title: step.title,
     description: DESCRIPTIONS[step.id] || '',
-    prompt: step.role,
     doc_tags: [],
-    substeps: step.substeps.map((substep) => ({
-      id: substep.id,
-      title: substep.title,
-      prompt: substep.instruction,
-      answer_format: substep.format,
-    })),
+    substeps: step.substeps.map((substep) => ({ id: substep.id, title: substep.title })),
   };
 }
 
@@ -54,10 +43,6 @@ const DEFAULT_TEMPLATE = {
   // this address.
   specialist_contact: 'kennisteam@provincie.example',
   report_disclaimer: DISCLAIMER,
-  rules: COMMON_RULES.join('\n'),
-  report_prompt: REPORT_PROMPT_TEMPLATE,
-  conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
-  orchestrator_prompt: ORCHESTRATOR_PROMPT_TEMPLATE,
   sources: [
     'SiS 4.0 Strategisch kader',
     'SiS 4.0 Uitvoeringskader',
