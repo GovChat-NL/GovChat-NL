@@ -7,9 +7,9 @@ Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchest
 | `orchestrator.js` | De code rond de orchestrator |
 | `step-agent.js` | De code rond de agent van een stap |
 | `shared.js` | Wat de workflows delen |
-| `steps/` en `prompts/` | De stappen en teksten waarmee de beheeromgeving begint |
+| `steps/` | De stappen waarmee de beheeromgeving begint |
 | `tools/` | De tools die een agent kan hebben: per tool de naam, de beschrijving en wat hij verstuurt |
-| `template.js` | Maakt van die stappen en teksten het template voor de beheeromgeving |
+| `template.js` | Maakt van die stappen het template voor de beheeromgeving |
 | `generate-workflow.js` | Maakt de workflows uit de bestanden hierboven |
 | `tests/` | De tests |
 
@@ -25,7 +25,7 @@ In de workflows staan geen prompts. Bij elk bericht haalt de orchestrator het te
 
 De orchestrator geeft elke agent van een stap zijn deel van het template mee. Zo werken ze binnen één bericht met dezelfde versie.
 
-De bestanden in `steps/` en `prompts/` zijn alleen het begin: het template dat de beheeromgeving heeft zolang er niets is aangepast.
+De bestanden in `steps/` zijn alleen het begin. De prompts staan in de database van de beheeromgeving, in een eigen tabel; een nieuwe database krijgt ze uit migratie `0011-prompts.sql`.
 
 Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
 
@@ -60,7 +60,7 @@ Een document hoort bij één chat: een andere chat, ook van dezelfde gebruiker, 
 
 ## Het antwoordformaat van een deelstap
 
-Een deelstap heeft een instructie voor het model en een antwoordformaat in markdown. In de beheeromgeving zijn dat twee velden. In `prompts/<stap>/` is het één bestand, met het antwoordformaat na "Antwoord in deze vorm:".
+Een deelstap heeft een instructie voor het model en een antwoordformaat in markdown. In de beheeromgeving zijn dat twee velden.
 
 De pagina leest dat formaat:
 

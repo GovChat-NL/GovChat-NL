@@ -16,7 +16,8 @@ const {
   finishAnswer,
 } = require('../orchestrator');
 const { STEPS } = require('../generate-workflow');
-const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
+const { stepFromTemplate } = require('../template');
+const { TEMPLATE: DEFAULT_TEMPLATE } = require('./template-fixture');
 
 // A failure text as the page gets it, with the line it knows a failure by.
 const asFailure = (code) => `${MESSAGES[code]}\n\n${FAILURE_MARKER}${code}`;

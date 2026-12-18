@@ -55,10 +55,9 @@ test("empty contact text of the kennisteam means the default one, so the assista
   assert.equal(normalizeBeleidskompasFlow({ specialist_contact: " team@provincie.nl\n043 123 45 67 " }).specialist_contact, "team@provincie.nl\n043 123 45 67");
 });
 
-test("an empty prompt-like field means the seed text; the steps are the saved ones, in their order", () => {
+test("the seed has no prompts, so an empty prompt stays empty; the steps are the saved ones, in their order", () => {
   const seed = normalizeBeleidskompasFlow({});
-  assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));
-  assert.ok(seed.steps[0].substeps[0].answer_format.startsWith("###"));
+  assert.deepEqual([seed.rules, seed.report_prompt, seed.steps[0].prompt, seed.steps[0].substeps[0].answer_format], ["", "", "", ""]);
   const firstId = seed.steps[0].substeps[0].id;
   const flow = normalizeBeleidskompasFlow({
     rules: " ",

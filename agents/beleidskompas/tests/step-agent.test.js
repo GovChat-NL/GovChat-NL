@@ -3,10 +3,11 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { DISCLAIMER, COMMON_RULES, REPORT_PROMPT_TEMPLATE, CONVERSATION_PROMPT_TEMPLATE } = require('../shared');
+const { DISCLAIMER } = require('../shared');
 const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
-const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
+const { stepFromTemplate } = require('../template');
+const { TEMPLATE: DEFAULT_TEMPLATE } = require('./template-fixture');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
   DEFAULT_TEMPLATE.steps.flatMap((step) => stepFromTemplate(DEFAULT_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
@@ -19,9 +20,9 @@ const [step1, step2] = STEPS;
 function templateFor(step, template = DEFAULT_TEMPLATE) {
   return JSON.stringify({
     model: 'een-model',
-    rules: COMMON_RULES.join('\n'),
-    report_prompt: REPORT_PROMPT_TEMPLATE,
-    conversation_prompt: CONVERSATION_PROMPT_TEMPLATE,
+    rules: template.rules,
+    report_prompt: template.report_prompt,
+    conversation_prompt: template.conversation_prompt,
     report_disclaimer: DISCLAIMER,
     step: stepFromTemplate(template, step.id),
   });
@@ -41,7 +42,7 @@ test('the assignment for a report holds only the asked substep, with its answer 
   const a = buildAssignment({ input });
 
   assert.deepEqual([a.mode, a.valid, a.step_id, a.substep_id, a.substep_title, a.model], ['report', true, 'stap1', idOf('1.2'), 'Overheidsinterventie', 'een-model']);
-  assert.ok(a.system_prompt.startsWith(step1.role));
+  assert.ok(a.system_prompt.startsWith(DEFAULT_TEMPLATE.steps[0].prompt));
   assert.ok(a.system_prompt.includes('Deelstap 1.2: Overheidsinterventie'));
   assert.ok(!a.system_prompt.includes('Deelstap 1.1:'));
   assert.ok(!/\{\{\w+\}\}/.test(a.system_prompt), 'every placeholder is filled');

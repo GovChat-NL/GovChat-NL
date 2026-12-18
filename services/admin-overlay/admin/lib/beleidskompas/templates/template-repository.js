@@ -4,8 +4,25 @@ const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 
-const versionView = (v) => ({
-  id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
+// The prompts of a version are rows in prompts (migration 0011); its snapshot keeps `<field>_id`.
+const promptFields = (flow) => [
+  ...["rules", "report_prompt", "conversation_prompt", "orchestrator_prompt"].map((field) => [flow, field]),
+  ...(flow.steps || []).flatMap((step) => [[step, "prompt"], ...(step.substeps || []).flatMap((sub) => [[sub, "prompt"], [sub, "answer_format"]])]),
+];
+
+/** The snapshot with its prompt texts back in place; `texts` maps prompt id to text. */
+function withPrompts(snapshot, texts) {
+  const flow = structuredClone(snapshot);
+  for (const [node, field] of promptFields(flow)) {
+    if (!(`${field}_id` in node)) continue;
+    node[field] = texts[node[`${field}_id`]] ?? "";
+    delete node[`${field}_id`];
+  }
+  return flow;
+}
+
+const versionView = (v, texts) => ({
+  id: String(v.id), version: v.version, note: v.note, snapshot: withPrompts(v.snapshot, texts),
   published_at: new Date(v.created_at).toISOString(), published_by: v.created_by,
 });
 
@@ -29,7 +46,14 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(400, "Een gekozen document bestaat niet meer");
       throw err;
     }
-    return versionView(rows[0]);
+    const snapshot = structuredClone(flow);
+    const fields = promptFields(snapshot).filter(([node, field]) => typeof node[field] === "string");
+    const texts = [...new Set(fields.map(([node, field]) => node[field]))];
+    const { rows: prompts } = await db.query("INSERT INTO prompts (version_id, text) SELECT $1, unnest($2::text[]) RETURNING id, text", [rows[0].id, texts]);
+    const idOf = new Map(prompts.map((p) => [p.text, p.id]));
+    fields.forEach(([node, field]) => { node[`${field}_id`] = idOf.get(node[field]); delete node[field]; });
+    await db.query("UPDATE template_versions SET snapshot = $2::jsonb WHERE id = $1", [rows[0].id, JSON.stringify(snapshot)]);
+    return versionView({ ...rows[0], snapshot: flow }, {});
   }
 
   /** Stores a template with its first version and returns the id of the
@@ -52,11 +76,12 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       COALESCE((SELECT jsonb_agg(t ORDER BY t.id) FROM templates t), '[]') AS templates,
       COALESCE((SELECT jsonb_agg(v ORDER BY v.template_id, v.version DESC) FROM template_versions v), '[]') AS versions,
       (SELECT row_to_json(l) FROM live l WHERE key = 'live') AS live,
-      (SELECT data FROM settings WHERE key = 'settings') AS settings`);
+      (SELECT data FROM settings WHERE key = 'settings') AS settings,
+      COALESCE((SELECT jsonb_object_agg(id, text) FROM prompts), '{}') AS prompts`);
     const templates = row.templates.map((t) => ({
       id: String(t.id), name: t.name,
       live_version_id: row.live?.template_id === t.id ? String(row.live.version_id) : null,
-      versions: row.versions.filter((v) => v.template_id === t.id).map((v) => ({ ...versionView(v), is_live: row.live?.version_id === v.id })),
+      versions: row.versions.filter((v) => v.template_id === t.id).map((v) => ({ ...versionView(v, row.prompts), is_live: row.live?.version_id === v.id })),
     }));
     const liveTemplate = templates.find((t) => t.live_version_id);
     return {
@@ -108,17 +133,22 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return inTransaction(pool, async (db) => {
       // Serialize deployments, including the first deployment when live has no row yet.
       await db.query("LOCK TABLE live IN EXCLUSIVE MODE");
-      const { rows } = await db.query("SELECT snapshot FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
+      const { rows } = await db.query(
+        `SELECT snapshot, (SELECT COALESCE(jsonb_object_agg(id, text), '{}') FROM prompts WHERE version_id = v.id) AS prompts
+         FROM template_versions v WHERE id = $1 AND template_id = $2`,
+        [requireId(versionId), requireId(templateId)],
+      );
       if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
-      if (!rows[0].snapshot.steps?.length) throw new HttpError(409, "Deze versie heeft geen stappen en kan niet live gaan");
-      if (rows[0].snapshot.steps.some((step) => !step.substeps?.length)) throw new HttpError(409, "Deze versie heeft een stap zonder deelstappen en kan niet live gaan");
+      const snapshot = withPrompts(rows[0].snapshot, rows[0].prompts);
+      if (!snapshot.steps?.length) throw new HttpError(409, "Deze versie heeft geen stappen en kan niet live gaan");
+      if (snapshot.steps.some((step) => !step.substeps?.length)) throw new HttpError(409, "Deze versie heeft een stap zonder deelstappen en kan niet live gaan");
       // The step agent works from a substep's instructions; save already fills an empty title.
-      if (rows[0].snapshot.steps.some((step) => step.substeps.some((sub) => !String(sub.prompt || "").trim()))) throw new HttpError(409, "Er zijn deelstappen zonder instructies; deze versie kan niet live gaan");
+      if (snapshot.steps.some((step) => step.substeps.some((sub) => !String(sub.prompt || "").trim()))) throw new HttpError(409, "Er zijn deelstappen zonder instructies; deze versie kan niet live gaan");
       const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
       if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
-      await publish(rows[0].snapshot, String(versionId));
-      return rows[0].snapshot;
+      await publish(snapshot, String(versionId));
+      return snapshot;
     });
   }
 
@@ -131,6 +161,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       const { rows } = await db.query("SELECT 1 FROM live WHERE template_id = $1", [id]);
       if (rows[0]) throw new HttpError(409, "Een live template kan niet worden verwijderd; zet eerst een ander template live");
       await db.query("DELETE FROM version_documents WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
+      await db.query("DELETE FROM prompts WHERE version_id IN (SELECT id FROM template_versions WHERE template_id = $1)", [id]);
       await db.query("DELETE FROM template_versions WHERE template_id = $1", [id]);
       await db.query("DELETE FROM templates WHERE id = $1", [id]);
     });
