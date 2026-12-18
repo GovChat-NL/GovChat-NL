@@ -1048,3 +1048,13 @@ def test_detect_text_reads_a_long_message_in_pieces(client):
     pieces = list(service._chunks(text))
     assert "".join(piece for _, piece in pieces) == text
     assert all(len(piece) <= service.CHUNK for _, piece in pieces)
+
+
+@pytest.mark.parametrize("text", [" " * 20_000, "0" * 20_000, "+" * 20_000, "\t" * 20_000, "bsn" + " " * 20_000, "kenteken" + " " * 20_000, "a@" * 10_000])
+def test_detection_stays_fast_on_long_runs(text):
+    """Long runs of one character once made some patterns quadratically slow."""
+    import time
+    detect.warm()
+    started = time.monotonic()
+    detect.detect(text)
+    assert time.monotonic() - started < 3
