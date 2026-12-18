@@ -174,7 +174,8 @@ function validateCases(cases, toolNames) {
       }
       if (expect.max_steps !== undefined && !(Number.isInteger(expect.max_steps) && expect.max_steps >= 2 && expect.max_steps <= 30)) errors.push(`${where}: expect.max_steps moet een geheel getal van 2 tot 30 zijn`);
     } else if (expect.tool === undefined) errors.push(`${where}: expect.tool ontbreekt ("none" of lijst met tools) of gebruik expect.chain`);
-    const listed = [...(Array.isArray(expect.tool) ? expect.tool : []), ...(isChain ? chainTools(expect.chain) : []), ...(expect.forbid || [])];
+    // "none" in een lijst betekent: geen tool is ook goed (bijvoorbeeld eerst een vraag terugstellen).
+    const listed = [...(Array.isArray(expect.tool) ? expect.tool.filter((t) => t !== 'none') : []), ...(isChain ? chainTools(expect.chain) : []), ...(expect.forbid || [])];
     for (const name of listed) if (!toolNames.includes(name)) errors.push(`${where}: onbekende tool ${name}`);
     if (!isChain && expect.tool !== 'none' && !(Array.isArray(expect.tool) && expect.tool.length)) errors.push(`${where}: expect.tool moet "none" of een niet-lege lijst zijn`);
     if (c.agent && !AGENTS[c.agent]) errors.push(`${where}: onbekende agent ${c.agent}`);
@@ -230,13 +231,14 @@ function scoreRouting(testCase, calledTools) {
   if (expect.tool === 'none') {
     return calledTools.length ? { pass: false, reason: `geen tool verwacht, wel: ${calledTools.join(', ')}` } : { pass: true, reason: 'geen tool, zoals verwacht' };
   }
+  if (!calledTools.length && expect.tool.includes('none')) return { pass: true, reason: 'geen tool, toegestaan' };
   const hit = calledTools.find((t) => expect.tool.includes(t));
   if (hit) return { pass: true, reason: `${hit} aangeroepen` };
   return { pass: false, reason: calledTools.length ? `verwacht ${expect.tool.join(' of ')}, kreeg ${calledTools.join(', ')}` : `verwacht ${expect.tool.join(' of ')}, kreeg geen tool` };
 }
 
 function coverage(cases, toolNames) {
-  const positive = new Set(cases.flatMap((c) => [...(Array.isArray(c.expect?.tool) ? c.expect.tool : []), ...chainTools(c.expect?.chain)]));
+  const positive = new Set(cases.flatMap((c) => [...(Array.isArray(c.expect?.tool) ? c.expect.tool.filter((t) => t !== 'none') : []), ...chainTools(c.expect?.chain)]));
   return toolNames.filter((t) => !positive.has(t));
 }
 

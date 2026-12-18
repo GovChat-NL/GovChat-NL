@@ -52,7 +52,7 @@ Voeg een object toe aan [`cases.json`](cases.json):
 }
 ```
 
-- `expect.tool` is een lijst (één van deze tools moet aangeroepen worden) of `"none"` (geen tool, bijvoorbeeld eerst een vraag terugstellen).
+- `expect.tool` is een lijst (één van deze tools moet aangeroepen worden) of `"none"` (geen tool, bijvoorbeeld eerst een vraag terugstellen). Zet `"none"` in de lijst als geen tool ook goed is, bijvoorbeeld `["none", "govchat_calculator_tool"]` wanneer zelf optellen en de rekenmachine allebei kunnen. Gebruik dat alleen als beide antwoorden echt goed zijn, niet om een zakkende case groen te krijgen.
 - Een **ketencase** controleert een hele beurt met meerdere tools. Gebruik dan `expect.chain` in plaats van `expect.tool`, en geef in `tool_results` per tool het resultaat dat het model terugkrijgt:
 
   ```json
@@ -68,10 +68,20 @@ Voeg een object toe aan [`cases.json`](cases.json):
   }
   ```
 
-  De tools uit `chain` moeten in deze volgorde voorkomen, elk in een latere ronde dan de vorige; andere aanroepen ertussen mogen, tenzij ze in `forbid` staan. Een stap mag een lijst met alternatieven zijn. Een lijst in `tool_results` geeft per aanroep van die tool het volgende resultaat; het laatste herhaalt zich. Een tool zonder resultaat geeft een foutmelding terug. De case slaagt alleen als het model binnen het stappenmaximum (`expect.max_steps`, standaard 12) een eindantwoord geeft. Met `--judge` wordt dat eindantwoord tegen `rubric` beoordeeld.
+  De tools uit `chain` moeten in deze volgorde voorkomen, elk in een latere ronde dan de vorige; andere aanroepen ertussen mogen, tenzij ze in `forbid` staan. Een stap mag een lijst met alternatieven zijn. Een lijst in `tool_results` geeft per aanroep van die tool het volgende resultaat; het laatste herhaalt zich. Een tool zonder resultaat geeft een foutmelding terug. De case slaagt alleen als het model binnen het stappenmaximum (`expect.max_steps`, standaard 12) een eindantwoord geeft. Met `--judge` wordt dat eindantwoord tegen `rubric` beoordeeld; de beoordelaar krijgt dan ook de nagespeelde toolresultaten te zien, zodat hij cijfers kan controleren.
 - Voeg bij iedere nieuwe of gewijzigde tool minstens één positieve en één negatieve case toe. `--static` meldt tools zonder positieve case.
 - Gebruik uitsluitend verzonnen voorbeelden. **Nooit** echte gesprekken, namen, e-mailadressen of interne documenten: de cases zijn publiek en gaan naar een externe provider.
 - Een private organisatieprompt test je lokaal met `EVAL_PROMPT_FILE`; commit die prompt niet.
+
+## Toolbeschrijvingen aanscherpen
+
+Lessen uit het bijstellen van de toolkeuze in december 2026 (model gpt-6-luna zonder redeneren, 23 tools):
+
+- Meet met `--repeat 5` voordat je een versie kiest. Met 2 herhalingen is een verschil van een paar cases vaak toeval.
+- Noem in een uitsluiting geen concrete onderwerpen of programma's. "Niet voor uitleg zoals hoe een vergunningprocedure verloopt" of "niet voor Word" trok het model juist naar die tool bij vragen over dat onderwerp. Beschrijf het soort vraag ("algemene uitleg zonder vraag naar een wettekst").
+- Laat twee tools die op elkaar lijken naar elkaar verwijzen met hun toolnaam, zoals PDOK (waar ligt een adres) en het Omgevingsloket (welke plannen gelden op een adres).
+- Een algemene regel in de systeemprompt helpt meer dan dezelfde zin in elke beschrijving. De toolkeuzeregel staat vooraan in `[TOOLS COMBINEREN]`, zie [tools combineren](../../../docs/orchestrator-tools-combineren.md).
+- De cases met prefix `sim-` zijn gesimuleerde vragen van medewerkers rond deze verwisselingen.
 
 ## In CI
 
