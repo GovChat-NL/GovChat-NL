@@ -722,6 +722,15 @@
     "ANONIMISEREN_ORCHESTRATOR_HINT": {
       "soort": "tekst"
     },
+    "ANONIMISEREN_CHAT_MASK_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_CHAT_MASK_DEFAULT_ON": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_CHAT_MASK_ALWAYS_ON": {
+      "soort": "janee"
+    },
     "ANONIMISEREN_DETECT_KINDS": {
       "soort": "tekst"
     },
