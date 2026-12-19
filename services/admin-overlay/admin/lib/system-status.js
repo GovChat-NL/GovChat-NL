@@ -108,16 +108,20 @@ function summarize(items) {
   const unknown = items.filter(item => item.state === 'onbekend').length;
   if (down) return { state: 'storing', text: down === 1 ? 'Eén onderdeel is niet bereikbaar' : `${down} onderdelen zijn niet bereikbaar` };
   if (unknown) return { state: 'onbekend', text: 'Niet elk onderdeel kon worden gecontroleerd' };
+  // Uitgeweken: alles werkt, maar het gevraagde model had de afgelopen 24 uur een storing of limiet.
+  if (items.some(item => item.state === 'uitgeweken')) return { state: 'uitgeweken', text: 'Alle onderdelen zijn bereikbaar; het uitwijkmodel is de afgelopen 24 uur gebruikt' };
   return { state: 'ok', text: 'Alle onderdelen zijn bereikbaar' };
 }
 
-function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS, version = readVersion } = {}) {
+function createSystemStatus({ env = process.env, dataDir = '', fetchImpl = fetch, now = () => Date.now(), cacheMs = CACHE_MS, version = readVersion, extraItems = () => [] } = {}) {
   let cached = null, running = null;
   async function run() {
     const items = await Promise.all(components(env).map(component => probe(component, fetchImpl, now)));
     items.push(storageCheck(dataDir));
     const backup = backupCheck(dataDir, now());
     if (backup) items.push(backup);
+    // Aanvullende regels, zoals het uitwijkmodel (lib/model-fallbacks.js). Een fout daarin raakt de rest niet.
+    try { for (const item of extraItems() || []) if (item) items.push(item); } catch { /* regel overslaan */ }
     const info = version();
     return {
       checkedAt: new Date(now()).toISOString(), summary: summarize(items), components: items,

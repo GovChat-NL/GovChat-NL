@@ -1,3 +1,16 @@
+# Uitwijkmodel voor als een model niet reageert (december 2026)
+
+LiteLLM kan nu uitwijken naar een ander model als een model niet reageert of
+een limiet bereikt. Standaard staat dat uit; zonder instelling verandert er
+niets. Je kiest het uitwijkmodel per model in **GovChat Admin → Assistent en
+modellen → Uitwijkmodel** of met `LITELLM_FALLBACKS`. LiteLLM laadt daarvoor de
+callback `litellm/govchat_uitwijkmodel.py` en deelt een map met het
+beheerpaneel (`${GOVCHAT_DATA_ROOT}/overlay/uitwijkmodel`); Compose maakt die
+map vanzelf aan. Gebruik je een eigen `LITELLM_CONFIG_PATH`, neem dan de regel
+met `callbacks` uit `litellm/config.yaml` over. De statuspagina toont wanneer
+er is uitgeweken. Lees eerst de afweging voor privacy en contracten in
+[docs/uitwijkmodel.md](docs/uitwijkmodel.md).
+
 # Persoonsgegevens verbergen in de chat (december 2026)
 
 De chat kan namen, adressen en nummers in een bericht vervangen door

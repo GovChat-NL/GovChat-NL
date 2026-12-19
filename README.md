@@ -53,6 +53,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Functie | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
+| Uitwijkmodel | Reageert een model niet of zit het aan zijn limiet, dan gebruikt LiteLLM een vooraf gekozen ander model, zodat de chat en de apps blijven werken (standaard uit, instelbaar via `LITELLM_FALLBACKS` en GovChat Admin) | [uitwijkmodel](docs/uitwijkmodel.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |

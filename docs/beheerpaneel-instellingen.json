@@ -56,9 +56,9 @@
       "pagina": "orchestrator-editor",
       "naam": "Assistent en modellen",
       "groep": "Assistent",
-      "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md"],
-      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json"],
+      "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, het uitwijkmodel voor als een model niet reageert of een limiet bereikt, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md", "docs/uitwijkmodel.md"],
+      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json", "private/model-fallbacks.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
         "GOVCHAT_MODEL_CHOICE_ENABLED",
@@ -112,7 +112,9 @@
         "ERFGOED_ADDRESS_LOOKUP",
         "N8N_ORCHESTRATOR_ENABLE_TED",
         "TED_MAX_RESULTS",
-        "TED_DEFAULT_COUNTRY"
+        "TED_DEFAULT_COUNTRY",
+        "LITELLM_FALLBACKS",
+        "LITELLM_FALLBACK_RETRIES"
       ],
       "alleenEnv": [
         {
