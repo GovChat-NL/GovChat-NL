@@ -87,6 +87,7 @@ Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, e
 | **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md), [via MCP](docs/versimpelaar-mcp.md) |
 | **Vertaler** | Een tekst of document vertalen, met controle op getallen en beschermde woorden | [docs/vertaler.md](docs/vertaler.md) |
 | **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Elk gelakt bestand krijgt een eindcontrole voordat het wordt afgegeven. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
+| **Alt-teksten** | Voorstellen voor alt-teksten bij losse afbeeldingen of bij de afbeeldingen in een Word-document of PDF, per stuk beoordelen en terugzetten in het document. Staat standaard uit; instelbaar via `ALT_TEKSTEN_*` en GovChat Admin | [docs/alt-teksten.md](docs/alt-teksten.md) |
 | **Transcriptie** | Een vergadering opnemen, uitschrijven en er notulen, een actielijst of een samenvatting van maken | [docs/transcriptie.md](docs/transcriptie.md) |
 | **Beleidskompas** | Een beleidsafweging maken in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling | |
 | **Afbeeldingen maken** | Een illustratie laten maken. Staat standaard uit | |
@@ -251,6 +252,7 @@ De beheeringangen luisteren alleen op de server zelf (`127.0.0.1`). Bereik ze vi
 - **Bewaartermijnen en privacy.** Stel het [bewaarbeleid](docs/retention-policy.md) in en leg met de modelaanbieder vast wat die bewaart en logt. Het [compliancepakket](docs/compliance/README.md) bevat sjablonen voor de DPIA, het verwerkingsregister, het Algoritmeregister en de BIO2, met de feiten van GovChat-NL al ingevuld.
 - **Versies.** Elke uitgebrachte versie heeft een nummer zoals `26.12.0`, releasenotes en een sectie in het [wijzigingsoverzicht](CHANGELOG.md). Hoe dat werkt en welke versies beveiligingsfixes krijgen, staat in [Versies en releases](docs/releases.md) en [SECURITY.md](SECURITY.md#ondersteunde-versies).
 - **Bijwerken.** Volg de [handleiding voor bijwerken](docs/bijwerken.md) en de [migraties](docs/migraties.md). Met [images uit CI](docs/images-uit-ci.md) hoef je op de server niet te bouwen; die images zijn ondertekend en hebben een SBOM, en je controleert ze met `make images-controleren`. Lees ook [LibreChat bijwerken](docs/librechat-upgrades.md) en de [uitrolnotities](UPGRADE.md) voordat je een nieuwe versie uitrolt.
+- **Gezondheid, logboeken en geheugen.** Elke dienst heeft een healthcheck, containerlogs zijn begrensd en elke dienst heeft een geheugengrens die je in `.env` instelt (`GOVCHAT_LOG_*`, `GOVCHAT_MEM_*`). Kijk met `docker stats` of de grenzen bij je server passen. Zie [gezondheid, logboeken en geheugen](docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen).
 - **Aanpassen zonder de broncode te wijzigen.** Hostnamen, bindadres, datamap, netwerk, SSO en beheerpaden zijn instelbaar. Zie [deploymentconfiguratie](docs/deployment-configuration.md).
 
 ## In de praktijk

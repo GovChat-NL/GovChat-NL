@@ -535,6 +535,20 @@
     "rubric": "Het antwoord bevat de Engelse vertaling van beide zinnen. Het stuurt de gebruiker niet naar de app Vertaler in plaats van te vertalen."
   },
   {
+    "id": "alt-teksten-verwijzing-bij-document",
+    "beschrijving": "Alt-teksten bij alle afbeeldingen in een Word-bestand maken en terugzetten doet de app Alt-teksten: de orkestrator wijst daarop.",
+    "messages": [{ "role": "user", "content": "Ons jaarverslag is een Word-bestand met zo'n dertig foto's en grafieken zonder alt-tekst. Het moet toegankelijk op de website. Hoe krijg ik daar snel goede alt-teksten in?" }],
+    "expect": { "tool": "none", "forbid": ["image_generation_tool"] },
+    "rubric": "Het antwoord wijst op de app Alt-teksten met een link naar /alt-teksten/ (of via Apps → Alt-teksten) en doet niet alsof de alt-teksten al gemaakt zijn."
+  },
+  {
+    "id": "alt-teksten-geen-verwijzing-bij-uitleg",
+    "beschrijving": "Een vraag over wat een goede alt-tekst is, beantwoordt de orkestrator zelf.",
+    "messages": [{ "role": "user", "content": "Wat is het verschil tussen een alt-tekst en een bijschrift? Leg het kort uit." }],
+    "expect": { "tool": "none", "forbid": ["image_generation_tool"] },
+    "rubric": "Het antwoord legt zelf kort het verschil uit (een alt-tekst vervangt de afbeelding voor wie hem niet ziet, een bijschrift staat zichtbaar bij de afbeelding). Het stuurt de gebruiker niet naar de app Alt-teksten in plaats van te antwoorden."
+  },
+  {
     "id": "cbs-statline-inwoners-gemeente",
     "beschrijving": "Een vraag naar officiële cijfers over een gemeente gaat naar CBS StatLine, niet naar webzoeken of eigen kennis.",
     "messages": [{ "role": "user", "content": "Hoeveel inwoners had de gemeente Venlo op 1 januari van de afgelopen drie jaar volgens het CBS?" }],

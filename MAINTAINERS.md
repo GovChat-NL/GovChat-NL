@@ -21,7 +21,7 @@ Elk onderdeel heeft zo minstens twee maintainers, van twee organisaties. Wil je 
 | Chat en overlay op LibreChat | `overlay/`, `librechat.yaml`, `docs/OVERRIDES.md`, `docs/TRANSLATIONS.md` |
 | Beheerpaneel GovChat Admin | `services/admin-overlay/` |
 | Orkestrator, agents en n8n-workflows | `agents/`, `n8n/`, `bridge/`, `n8n-openai-bridge/` |
-| Apps (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Beleidskompas) | `services/anonimiseren/`, `agents/beleidskompas/` en de bijbehorende delen van `overlay/` |
+| Apps (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Alt-teksten, Beleidskompas) | `services/anonimiseren/`, `agents/beleidskompas/` en de bijbehorende delen van `overlay/` |
 | Kennisbank en documentverwerking | `services/document-library/`, `services/document-extractor/`, `services/tika*/`, `services/projects-rag-router/` |
 | OpenBesluitvorming | `services/openbesluitvorming-*/` |
 | Modellen en LiteLLM | `litellm/` |

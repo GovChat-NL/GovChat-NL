@@ -8,6 +8,7 @@ const CATALOG = Object.freeze([
   { id: "transcript", key: "transcript", category: "action", name: "Opnamen transcriberen", passageId: "apps-transcript", appId: "transcriptie" },
   { id: "translator", key: "translator", category: "action", name: "Teksten vertalen", passageId: "apps-vertaler", appId: "vertaler" },
   { id: "anonymizer", key: "anonymizer", category: "action", name: "Documenten anonimiseren voor de Woo", passageId: "apps-anonimiseren", appId: "anonimiseren" },
+  { id: "alt_texts", key: "altTexts", category: "action", name: "Alt-teksten bij afbeeldingen schrijven", passageId: "apps-alt-teksten", appId: "alt-teksten" },
   { id: "time", key: "time", category: "action", name: "Tijd en tijdzones berekenen", passageId: "tools-tijd", nodeId: "ToolTime" },
   { id: "chart", key: "chart", category: "action", name: "Grafieken en kerncijfers maken", passageId: "tools-grafieken", nodeId: "ToolChart" },
   { id: "diagram", key: "diagram", category: "action", name: "Procesdiagrammen en beslisbomen maken", passageId: "tools-procesdiagrammen", nodeId: "ToolDiagram" },

@@ -142,7 +142,9 @@ make migraties FASE=na-start
 
 ## Stap 7: controleer
 
-Loop als gebruiker en als beheerder na:
+Kijk eerst of alle diensten gezond zijn: `docker compose … ps` toont bij elke dienst die blijft draaien `healthy`. Een dienst die op `starting` blijft staan of `unhealthy` wordt, bekijk je met `docker compose … logs <service>`. Zie [gezondheid, logboeken en geheugen](deployment-configuration.md#gezondheid-logboeken-en-geheugen).
+
+Loop daarna als gebruiker en als beheerder na:
 
 1. Aanmelden werkt, met SSO als je dat gebruikt.
 2. Een gewone vraag in de chat krijgt antwoord.
@@ -173,4 +175,6 @@ Alleen de code terugzetten is niet altijd genoeg: een nieuwere versie kan gegeve
 | De assistent geeft bij elke vraag een fout | Draait `govchat-overlay-admin`? De assistent haalt daar zijn instellingen op. Start met het profiel `admin-overlay`. |
 | Een hulpmiddel ontbreekt of doet het oude | Zijn de workflows geladen (stap 6)? Kijk in de log van `n8n-bootstrap`. |
 | Een container blijft herstarten | `docker compose … logs <service>`; vaak een lege of ongeldige waarde in `.env`. |
+| Een container blijft herstarten met `OOMKilled` | De dienst raakt zijn geheugengrens. Verhoog `GOVCHAT_MEM_<DIENST>` in `.env` en draai `docker compose … up -d`. Zie [geheugengrenzen](deployment-configuration.md#geheugengrenzen). |
+| `up` stopt met *dependency failed to start* of *is unhealthy* | Een dienst waar een andere op wacht, werd niet gezond. Bekijk de log van die dienst en `docker inspect --format '{{json .State.Health}}' <container>`. |
 | Een instelling uit `.env` lijkt niet te werken | Een opgeslagen waarde in GovChat Admin gaat voor. |
