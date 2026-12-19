@@ -115,7 +115,7 @@ De pagina `/transcriptie/` heeft een Content-Security-Policy (alleen eigen scrip
 | `DELETE /sessions/:id/documents/:doc` | Stuk en de bewaarde tekst verwijderen |
 | `POST /sessions/:id/outputs/:kind` | Uitwerking maken (`notulen`, `actielijst`, `vraag`, `vertaal_<bron>_<taal>`, …) |
 | `PUT /sessions/:id/shares` | Delen instellen (alleen de eigenaar) |
-| `GET /sessions/:id/export?format=` | `docx`, `md`, `txt`, `srt` of `vtt` |
+| `GET /sessions/:id/export?format=` | `docx`, `md`, `txt`, `srt`, `vtt` of `archief` (ZIP met Word, Markdown, JSON en MDTO-metagegevens, zie [archief](archief.md)) |
 | `DELETE /sessions/:id` | Sessie en audio verwijderen |
 
 De beheerder stelt standaardsjablonen, standaardtaal en bewaartermijn in op `/transcriptie-editor` (`GET/PUT /api/admin/transcriptie/settings`).
@@ -261,6 +261,6 @@ Deze tekst is een bouwsteen voor de DPIA. De functionaris gegevensbescherming en
 - **Juistheid:** transcript en uitwerkingen zijn AI-concepten en de UI zegt dat ook. Sprekertoewijzing is een schatting.
 - **Open punten voor de DPIA:**
   - privacymelding of toestemmingsstap bij de start;
-  - bewaartermijn afstemmen op de archiefwet (vastgestelde notulen horen in het DMS, niet in deze app);
+  - bewaartermijn afstemmen op de Archiefwet: vastgestelde notulen horen in het DMS, niet in deze app. De export **Voor het archief** maakt daarvoor een pakket met MDTO-metagegevens; zie [Archief en bewaartermijnen](archief.md) en [GovChat-NL en de Archiefwet](compliance/archiefwet.md). Leg de waardering vast met de archivaris;
   - logging-bewaartermijn van `audit.log`;
   - opname van externe deelnemers.

@@ -10,7 +10,7 @@ const { MAX_BYTES_CEILING } = require('./transcriptie-documents');
 // Versimpelaar. Resolving the LibreChat user costs a request to LibreChat,
 // and the page polls while a meeting is transcribed, so a successful
 // resolution is cached for 60 seconds per credential.
-function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile, publicBaseUrl, requireAdmin }) {
+function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile, publicBaseUrl, requireAdmin, archiveSettings = () => ({}) }) {
   const router = express.Router();
   // These routes are registered before the app-wide cookie parser, and the
   // login check reads the refresh-token cookie.
@@ -116,7 +116,7 @@ function registerTranscriptieRoutes(app, { service, resolveUser, resolveProfile,
     let source;
     try { source = service.fullForExport(user(req), req.params.id); }
     catch (e) { if (e.status !== 404 || !service.canRead(user(req), req.params.id)) throw e; source = service.getShared(user(req), req.params.id, { action: 'export' }).view; }
-    const out = await exportSession(source, String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0', aiLabel: service.adminSettings().aiLabel });
+    const out = await exportSession(source, String(req.query.format || 'docx'), { include, timestamps: req.query.timestamps !== '0', aiLabel: service.adminSettings().aiLabel, archive: archiveSettings() });
     if (!out) throw new ApiError(400, 'INVALID_FORMAT', 'Onbekend exportformaat');
     res.set('Content-Type', out.type);
     res.set('Content-Disposition', `attachment; filename="${out.filename.replace(/[^\x20-\x7e]/g, '_')}"; filename*=UTF-8''${encodeURIComponent(out.filename)}`);
