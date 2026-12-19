@@ -331,7 +331,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
   assert.equal((await invoke("", "", "time")).value.error.code, "AUTH_NOT_CONFIGURED");
   assert.equal((await invoke("secret", "bad", "time")).statusCode, 401);
   assert.equal((await invoke("secret", "secret", "calculator")).statusCode, 404);
-  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"]) {
+  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "overheidsorganisaties", "algoritmeregister", "rdw"]) {
     current = mergeConfig({ tools: { [tool]: false } }, config);
     const result = await invoke("secret", "secret", tool);
     assert.equal(result.statusCode, 403);

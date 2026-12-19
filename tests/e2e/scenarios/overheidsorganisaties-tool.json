@@ -1,0 +1,22 @@
+{
+  "id": "overheidsorganisaties-tool",
+  "beschrijving": "De tool voor overheidsorganisaties zoekt live in het Register van Overheidsorganisaties en de adressen en de registerlink komen terug bij het model.",
+  "turns": [
+    {
+      "user": "Hoe bereik ik de RDW?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_overheidsorganisaties_tool", "arguments": { "request": "{\"action\":\"search\",\"query\":\"RDW\"}" } }] },
+          { "text": "De gegevens van de RDW staan op {{tool.results.link}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_overheidsorganisaties_tool"],
+        "forbid": ["govchat_pdok_tool", "govchat_rdw_tool"],
+        "answer_contains": ["https://organisaties.overheid.nl/"],
+        "stub": { "tool_result_pattern": "Postbus" },
+        "model": { "answer_pattern": "organisaties\\.overheid\\.nl" }
+      }
+    }
+  ]
+}

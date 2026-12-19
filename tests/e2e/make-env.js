@@ -112,6 +112,12 @@ function buildEnv({ dataRoot, upstream = {} }) {
     N8N_ORCHESTRATOR_ENABLE_KNMI: 'true',
     N8N_ORCHESTRATOR_ENABLE_ERFGOED: 'true',
     N8N_ORCHESTRATOR_ENABLE_TED: 'true',
+    // De registertools staan standaard uit; de scenario's overheidsorganisaties-tool, algoritmeregister-tool
+    // en rdw-tool zetten ze aan en bevragen de openbare bronnen (zoekservice.overheid.nl, api.pdok.nl,
+    // algoritmes.overheid.nl en opendata.rdw.nl).
+    N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES: 'true',
+    N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER: 'true',
+    N8N_ORCHESTRATOR_ENABLE_RDW: 'true',
   };
 }
 

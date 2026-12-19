@@ -13,21 +13,27 @@ function text(value, label, maximum = 200) {
 }
 
 // An instance holds at most maxEntries bounded responses; errors are never cached.
-// A request that fails at the network level is tried once more.
+// A request that fails at the network level is tried once more. With body the request is a
+// read-only JSON POST (a search API that takes its filters as JSON); the body is part of the cache key.
 function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 10000, maxBytes = 2 * 1024 * 1024, maxEntries = 64, retryDelayMs = 250 } = {}) {
   const cache = new Map();
-  async function get(url, { ttl, allowed, format = "json" }) {
+  async function get(url, { ttl, allowed, format = "json", body }) {
     if (!allowed(new URL(url))) throw new ToolError("SOURCE_URL_REJECTED", "Source URL is not allowed", 502);
-    const cached = cache.get(url);
+    const payload = body === undefined ? undefined : JSON.stringify(body);
+    const key = payload === undefined ? url : `${url}\n${payload}`;
+    const cached = cache.get(key);
     if (cached && now() - cached.at < ttl) return { ...cached.result, cache: { hit: true, ttl_seconds: ttl / 1000 } };
-    cache.delete(url);
+    cache.delete(key);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
       let current = url;
       let response;
       for (let redirects = 0; redirects <= 3; redirects++) {
-        const options = { signal: controller.signal, redirect: "manual", headers: { Accept: format === "json" ? "application/json" : "application/rss+xml, application/xml, text/xml" } };
+        const headers = { Accept: format === "json" ? "application/json" : "application/rss+xml, application/xml, text/xml" };
+        const options = { signal: controller.signal, redirect: "manual", headers };
+        // A POST is never followed to another address: the search body belongs to this one URL.
+        if (payload !== undefined) Object.assign(options, { method: "POST", body: payload, headers: { ...headers, "Content-Type": "application/json" } });
         try { response = await fetchImpl(current, options); }
         catch (error) {
           // A GET is safe to repeat: one retry after a dropped connection (reset,
@@ -38,6 +44,7 @@ function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now
           response = await fetchImpl(current, options);
         }
         if ([301, 302, 303, 307, 308].includes(response.status)) {
+          if (payload !== undefined) { await response.body?.cancel(); throw new ToolError("SOURCE_REDIRECT_REJECTED", "Source redirected a search request", 502); }
           const location = response.headers.get("location");
           await response.body?.cancel();
           if (!location || redirects === 3) throw new ToolError("SOURCE_REDIRECT_REJECTED", "Invalid source redirect", 502);
@@ -76,7 +83,7 @@ function createSourceClient({ fetchImpl = globalThis.fetch, now = () => Date.now
       catch { throw new ToolError("SOURCE_INVALID_RESPONSE", "Source returned invalid JSON", 502); }
       const result = { data, source: current, fetched_at: new Date(now()).toISOString(), cache: { hit: false, ttl_seconds: ttl / 1000 } };
       while (cache.size >= maxEntries) cache.delete(cache.keys().next().value);
-      cache.set(url, { at: now(), result });
+      cache.set(key, { at: now(), result });
       return result;
     } catch (error) {
       if (error instanceof ToolError) throw error;
