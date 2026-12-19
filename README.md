@@ -118,6 +118,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Kennisbronnen**: [voorgestelde openbare bronnen voor de crawler](docs/overheidscrawler-bronnen.md), zoals het Algoritmekader.
 - **Bewaartermijnen en AVG**: [bewaarbeleid](docs/retention-policy.md) en [AVG-verzoeken](docs/avg-verzoeken.md): alle gegevens van één medewerker exporteren of verwijderen.
+- **Archiefwet**: [archief en bewaartermijnen](docs/archief.md): gesprekken en transcripties als pakket met MDTO-metagegevens naar het DMS, bewaartermijnen in het beheerpaneel (`GOVCHAT_CHAT_RETENTION_HOURS` en verder, en `GOVCHAT_ARCHIEF_*`) en een verantwoording van elke vernietiging. Voor de archivaris: [GovChat-NL en de Archiefwet](docs/compliance/archiefwet.md).
 - **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
 - **Kwaliteit volgen**: een [overzicht van de waardering](docs/inzicht-waardering.md) van antwoorden per week, model, app en hulpmiddel, zonder gespreksinhoud.
 - **Verantwoorden**: een [maandoverzicht van gebruik en kosten](docs/inzicht-gebruik.md) met actieve gebruikers, gesprekken, apps, hulpmiddelen en kosten per model, te downloaden als CSV.

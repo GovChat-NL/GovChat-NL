@@ -22,6 +22,7 @@ Wat erin zit:
 | pgvector | Vectoren van bijlagen in de chat (alleen met profiel `rag` of `admin`) | Dump terwijl de stack draait |
 | Uploads en afbeeldingen | Bestanden van gebruikers | Map ingepakt |
 | Beheerpaneel | Instellingen en gegevens van GovChat Admin en de apps | Map ingepakt |
+| Archief | Bewaartermijnen uit het beheerpaneel en de verantwoording van vernietiging ([archief](archief.md)) | Map ingepakt |
 | n8n-bestanden | De map van n8n | Map ingepakt |
 | Qdrant | Kennisbank en raadsinformatie | Map ingepakt; Qdrant ligt daarvoor enkele seconden stil |
 | OpenBesluitvorming en documentbibliotheek | Voortgang van de import en de bibliotheek, als die aan staan | Map ingepakt |
