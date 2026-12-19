@@ -115,6 +115,8 @@ helm upgrade --install govchat charts/govchat-nl -n govchat -f govchat-waarden.y
 kubectl -n govchat get pods -w
 ```
 
+LiteLLM wacht bij de start met een init-container tot zijn database `litellm-postgres` verbindingen aanneemt, zoals `depends_on: service_healthy` bij Compose. Zonder die stap stopt LiteLLM als de database nog opstart, en dan telt Kubernetes een herstart.
+
 Na de installatie laadt de job `n8n-bootstrap-<revisie>-<vingerafdruk>` de workflows in n8n. Dat duurt een paar minuten. Daarna herstart de job n8n, want n8n zet gepubliceerde workflows en hun webhooks pas bij een herstart aan. Bij Compose doet `make reload-workflows` hetzelfde. Volg het met `kubectl -n govchat logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers`.
 
 ### 5. Controleren

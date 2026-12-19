@@ -49,7 +49,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
-| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, met de feiten van GovChat-NL al ingevuld |
+| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, en een document over de Archiefwet, met de feiten van GovChat-NL al ingevuld |
 | [Instellingen per scherm](beheerpaneel-instellingen.json) | Per scherm van GovChat Admin de omgevingsvariabelen, het opslagbestand en hoe je teruggaat naar `.env`; de website leest dit bestand |
 
 ### De assistent
@@ -148,6 +148,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
 | [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
+| [Archief en bewaartermijnen](archief.md) | Gesprekken en transcripties als pakket met MDTO-metagegevens naar het DMS, bewaartermijnen instellen en de verantwoording van vernietiging |
 
 ### Inzicht en ondersteuning
 

@@ -1045,6 +1045,21 @@
     "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES": {
       "soort": "getal"
     },
+    "GOVCHAT_ARCHIEF_ARCHIEFVORMER": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_SELECTIELIJST": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_CATEGORIE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_KNOP": {
+      "soort": "janee"
+    },
     "N8N_EXECUTION_RETENTION_HOURS": {
       "soort": "getal"
     },

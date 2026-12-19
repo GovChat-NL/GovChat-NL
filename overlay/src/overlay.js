@@ -8,6 +8,7 @@ import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manua
 import "./launcher.js?v=20261209-header-controls";
 import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-3";
 import { initializeChatContinue } from "./shared/chat-continue.js?v=20261216-2";
+import { initializeArchiveExport } from "./shared/archive-export.js?v=20261218-1";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
 import "./shared/charts.js?v=20261215-1";
 import { initializeFilePreview } from "./shared/file-preview.js?v=20261215-1";
@@ -88,6 +89,7 @@ initializeFilePreview();
     if (forwardToStartPage()) return;
     deliverChatHandoff();
     void initializeChatContinue();
+    initializeArchiveExport();
     observeRouteChanges();
     refreshOverlayState();
   }

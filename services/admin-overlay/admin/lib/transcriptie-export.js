@@ -5,6 +5,7 @@
 
 const docx = require('docx');
 const { formatTime } = require('./transcriptie-prompts');
+const { buildArchivePackage } = require('./archief-mdto');
 
 function speakerName(session, seg) {
   if (!seg.speaker) return '';
@@ -169,7 +170,40 @@ const FORMATS = {
   srt: { type: 'application/x-subrip; charset=utf-8', ext: 'srt' },
   vtt: { type: 'text/vtt; charset=utf-8', ext: 'vtt' },
   docx: { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', ext: 'docx' },
+  // Pakket voor het DMS: Word en Markdown met MDTO-metagegevens (docs/archief.md).
+  archief: { type: 'application/zip', ext: 'zip' },
 };
+
+/** Gegevens van de sessie zonder audio, voor het archiefpakket. */
+function archiveData(session, include) {
+  return {
+    titel: session.title,
+    aangemaakt: session.createdAt,
+    duurMs: session.durationMs || 0,
+    sprekers: session.speakers || {},
+    uitwerkingen: selectedOutputs(session, include).map(({ kind, label, text }) => ({ soort: kind, label, tekst: text })),
+    transcriptie: (!include || include.includes('transcriptie'))
+      ? (session.segments || []).map(seg => ({ start: seg.start, eind: seg.end, spreker: speakerName(session, seg) || null, tekst: seg.text }))
+      : [],
+  };
+}
+
+async function toArchive(session, opts = {}) {
+  const outputs = selectedOutputs(session, opts.include).map(o => o.label);
+  const what = outputs.length ? `Transcriptie met ${outputs.join(', ').toLowerCase()}` : 'Transcriptie';
+  return buildArchivePackage({
+    id: String(session.id || 'transcriptie'),
+    naam: session.title || 'Transcriptie',
+    soort: 'transcriptie',
+    omschrijving: `${what} van een opname, gemaakt met de app Transcriptie. ${aiNote(opts.aiLabel)}`,
+    aangemaakt: session.createdAt,
+    gewijzigd: session.updatedAt || session.createdAt,
+  }, [
+    { ext: 'docx', data: await toDocx(session, opts) },
+    { ext: 'md', data: toMarkdown(session, opts) },
+    { ext: 'json', data: JSON.stringify(archiveData(session, opts.include), null, 2) },
+  ], opts.archive || {});
+}
 
 async function exportSession(session, format, opts = {}) {
   const f = FORMATS[format];
@@ -178,6 +212,7 @@ async function exportSession(session, format, opts = {}) {
   if (format === 'txt') body = Buffer.from(toText(session, opts), 'utf8');
   else if (format === 'md') body = Buffer.from(toMarkdown(session, opts), 'utf8');
   else if (format === 'srt' || format === 'vtt') body = Buffer.from(toSubtitles(session, format), 'utf8');
+  else if (format === 'archief') return toArchive(session, opts);
   else body = await toDocx(session, opts);
   return { body, type: f.type, filename: `${safeFilename(session.title)}.${f.ext}` };
 }

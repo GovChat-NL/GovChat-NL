@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const fs = require('fs/promises');
 const path = require('path');
 
@@ -19,7 +20,35 @@ function positiveInteger(value, fallback, name, logger = console) {
   return fallback;
 }
 
-function readRetentionConfig(env = process.env, logger = console) {
+// Bewaartermijnen die in het beheerpaneel zijn gekozen, gaan voor de omgevingsvariabelen
+// (docs/archief.md). Het paneel zet ze in <GOVCHAT_ARCHIEF_DIR>/instellingen.json.
+const OVERRIDE_ENV = Object.freeze({
+  chatsHours: 'GOVCHAT_CHAT_RETENTION_HOURS',
+  uploadsDays: 'GOVCHAT_UPLOAD_RETENTION_DAYS',
+  promptsDays: 'GOVCHAT_PROMPT_RETENTION_DAYS',
+  imagesDays: 'GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS',
+});
+
+async function readArchiveSettings(directory, logger = console) {
+  if (!directory) return null;
+  try {
+    const stored = JSON.parse(await fs.readFile(path.join(directory, 'instellingen.json'), 'utf8'));
+    if (!stored || stored.version !== 1) throw new Error('unknown version');
+    const overrides = {};
+    for (const [key, name] of Object.entries(OVERRIDE_ENV)) {
+      const value = stored.bewaartermijnen?.[key];
+      if (Number.isSafeInteger(value) && value > 0) overrides[name] = String(value);
+    }
+    const text = (value) => (typeof value === 'string' ? value.slice(0, 200) : '');
+    return { overrides, selectielijst: text(stored.selectielijst), categorie: text(stored.categorie) };
+  } catch (error) {
+    if (error.code !== 'ENOENT') logger.warn('[govchat-retention] Archive settings unreadable; using environment values');
+    return null;
+  }
+}
+
+function readRetentionConfig(env = process.env, logger = console, overrides = {}) {
+  env = { ...env, ...overrides };
   const chatsHours = positiveInteger(
     env.GOVCHAT_CHAT_RETENTION_HOURS,
     DEFAULTS.chats * 24,
@@ -294,14 +323,28 @@ async function purgeGeneratedImages({ directory, retentionDays, sweepIntervalMin
   return deleted;
 }
 
-async function runRetentionSweep({ db, mongoose, runAsSystem, appConfig, fileServices, processDeleteRequest, config, logger = console, now = new Date() }) {
+/**
+ * Onderdelen van de verantwoording van één ronde, in de volgorde waarin ze worden opgeruimd.
+ * Alleen aantallen, termijnen en grensdatums: geen inhoud, titels of gebruikers.
+ */
+function reportParts(config, now) {
+  return [
+    { soort: 'gesprekken', label: 'Gesprekken en berichten', termijn: `${config.chatsHours} uur`, grens: cutoffDate(now, config.chatsHours / 24, config.sweepIntervalMinutes).toISOString(), aantal: 0 },
+    { soort: 'uploads', label: 'Bestanden die gebruikers uploaden', termijn: `${config.uploadsDays} dagen`, grens: cutoffDate(now, config.uploadsDays, config.sweepIntervalMinutes).toISOString(), aantal: 0 },
+    { soort: 'prompts', label: 'Prompts in de promptbibliotheek', termijn: `${config.promptsDays} dagen`, grens: cutoffDate(now, config.promptsDays, config.sweepIntervalMinutes).toISOString(), aantal: 0 },
+    { soort: 'afbeeldingen', label: 'Afbeeldingen die GovChat heeft gemaakt', termijn: `${config.imagesDays} dagen`, grens: cutoffDate(now, config.imagesDays, config.sweepIntervalMinutes).toISOString(), aantal: 0 },
+  ];
+}
+
+async function runRetentionSweep({ db, mongoose, runAsSystem, appConfig, fileServices, processDeleteRequest, config, logger = console, now = new Date(), parts = reportParts(config, now) }) {
   const chatCutoff = cutoffDate(now, config.chatsHours / 24, config.sweepIntervalMinutes);
   const uploadCutoff = cutoffDate(now, config.uploadsDays, config.sweepIntervalMinutes);
   const promptCutoff = cutoffDate(now, config.promptsDays, config.sweepIntervalMinutes);
+  const count = (soort, value) => { const part = parts.find((item) => item.soort === soort); if (part) part.aantal += Number(value) || 0; };
 
   await runAsSystem(async () => {
-    await purgeConversations({ db, mongoose, appConfig, processDeleteRequest, cutoff: chatCutoff, logger });
-    await expireAndSweepFiles({
+    count('gesprekken', await purgeConversations({ db, mongoose, appConfig, processDeleteRequest, cutoff: chatCutoff, logger }));
+    count('uploads', await expireAndSweepFiles({
       mongoose,
       fileServices,
       runAsSystem,
@@ -309,17 +352,33 @@ async function runRetentionSweep({ db, mongoose, runAsSystem, appConfig, fileSer
       cutoff: uploadCutoff,
       now,
       logger,
-    });
-    await purgePromptGroups({ mongoose, db, cutoff: promptCutoff, logger });
+    }));
+    count('prompts', await purgePromptGroups({ mongoose, db, cutoff: promptCutoff, logger }));
   });
 
-  await purgeGeneratedImages({
+  count('afbeeldingen', await purgeGeneratedImages({
     directory: process.env.GOVCHAT_GENERATED_IMAGES_DIR || '/app/client/public/images',
     retentionDays: config.imagesDays,
     sweepIntervalMinutes: config.sweepIntervalMinutes,
     now,
     logger,
-  });
+  }));
+  return parts;
+}
+
+/** Eén regel per ronde in <map>/vernietiging/<jaar>-<maand>.jsonl (docs/archief.md). */
+async function recordDestruction({ directory, record, logger = console }) {
+  if (!directory) return false;
+  const folder = path.join(directory, 'vernietiging');
+  const month = record.gestart.slice(0, 7);
+  try {
+    await fs.mkdir(folder, { recursive: true });
+    await fs.appendFile(path.join(folder, `${month}.jsonl`), `${JSON.stringify(record)}\n`, { encoding: 'utf8', mode: 0o640 });
+    return true;
+  } catch (error) {
+    logger.error('[govchat-retention] Could not record the destruction report', error);
+    return false;
+  }
 }
 
 function makeDistributedLock(mongoose) {
@@ -345,8 +404,9 @@ function makeDistributedLock(mongoose) {
   };
 }
 
-function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loadAppConfig, logger = console }) {
-  const config = readRetentionConfig(process.env, logger);
+function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loadAppConfig, logger = console, env = process.env }) {
+  const archiveDir = String(env.GOVCHAT_ARCHIEF_DIR || '').trim();
+  let config = readRetentionConfig(env, logger);
   const fileServices = require('/app/api/server/services/Files/process');
   const processDeleteRequest = fileServices.processDeleteRequest;
   const lock = makeDistributedLock(mongoose);
@@ -358,10 +418,25 @@ function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loa
     running = true;
     inFlight = (async () => {
       let acquired = false;
+      let record = null;
       try {
         const now = new Date();
         acquired = await lock.acquire(now, 4 * 60 * 60 * 1000);
         if (!acquired) return;
+        const archive = await readArchiveSettings(archiveDir, logger);
+        config = readRetentionConfig(env, logger, archive?.overrides);
+        reschedule(config.sweepIntervalMinutes);
+        const parts = reportParts(config, now);
+        record = {
+          version: 1,
+          ronde: crypto.randomUUID(),
+          gestart: now.toISOString(),
+          afgerond: null,
+          resultaat: 'mislukt',
+          selectielijst: archive?.selectielijst || '',
+          categorie: archive?.categorie || '',
+          onderdelen: parts,
+        };
         const currentConfig = (await loadAppConfig?.({ baseOnly: true })) ?? appConfig;
         await runRetentionSweep({
           db,
@@ -373,11 +448,19 @@ function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loa
           config,
           logger,
           now,
+          parts,
         });
+        record.resultaat = 'geslaagd';
         logger.info('[govchat-retention] Sweep completed successfully');
       } catch (error) {
+        // Alleen het soort fout, geen inhoud: de melding kan uit een databasefout komen.
+        if (record) record.fout = String(error?.name || 'Error').slice(0, 60);
         logger.error('[govchat-retention] Sweep failed; it will be retried on the next interval', error);
       } finally {
+        if (record) {
+          record.afgerond = new Date().toISOString();
+          await recordDestruction({ directory: archiveDir, record, logger });
+        }
         if (acquired) {
           await lock.release().catch((error) => logger.error('[govchat-retention] Could not release sweep lock', error));
         }
@@ -398,11 +481,20 @@ function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loa
   };
 
   const initial = setTimeout(run, 30_000);
-  const interval = setInterval(run, config.sweepIntervalMinutes * 60 * 1000);
+  let interval = setInterval(run, config.sweepIntervalMinutes * 60 * 1000);
+  let intervalMinutes = config.sweepIntervalMinutes;
+  // Een kortere termijn uit het beheerpaneel kan een kortere ronde vragen.
+  function reschedule(minutes) {
+    if (minutes === intervalMinutes) return;
+    clearInterval(interval);
+    interval = setInterval(run, minutes * 60 * 1000);
+    interval.unref?.();
+    intervalMinutes = minutes;
+  }
   initial.unref?.();
   interval.unref?.();
   logger.info(
-    `[govchat-retention] Enabled: chats=${config.chatsHours}h, uploads=${config.uploadsDays}d, prompts=${config.promptsDays}d (age-based), generated-images=${config.imagesDays}d, sweep=${config.sweepIntervalMinutes}m`,
+    `[govchat-retention] Enabled: chats=${config.chatsHours}h, uploads=${config.uploadsDays}d, prompts=${config.promptsDays}d (age-based), generated-images=${config.imagesDays}d, sweep=${config.sweepIntervalMinutes}m${archiveDir ? ', destruction-report=on' : ''}`,
   );
   return stop;
 }
@@ -418,7 +510,10 @@ module.exports = {
   purgeConversations,
   promptActivityDate,
   purgeGeneratedImages,
+  readArchiveSettings,
   readRetentionConfig,
+  recordDestruction,
+  reportParts,
   runRetentionSweep,
   shouldExpirePromptGroup,
   startGovChatRetentionPolicy,
