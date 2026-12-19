@@ -2,6 +2,7 @@ const path = require('node:path');
 const { createRequire } = require('node:module');
 const { startGovChatRetentionPolicy } = require('./govchat-retention-policy');
 const { createUserDataProcessor } = require('./govchat-user-data');
+const { startHeartbeat } = require('./govchat-heartbeat');
 
 const DEFAULT_API_ROOT = '/app/api';
 
@@ -70,6 +71,7 @@ async function startRetentionWorker({
   loadRuntime = loadLibreChatRuntime,
   startPolicy = startGovChatRetentionPolicy,
   startRequests = startUserDataRequests,
+  startBeat = startHeartbeat,
   processRef = process,
 } = {}) {
   const initializedRuntime = runtime ?? loadRuntime();
@@ -98,10 +100,14 @@ async function startRetentionWorker({
     throw error;
   }
 
+  // Gezond zolang de verbinding met MongoDB open is (healthcheck in docker-compose.yml).
+  const stopBeat = startBeat({ isHealthy: () => mongoose.connection?.readyState === 1, logger });
+
   let stopping;
   const stop = () => {
     if (stopping) return stopping;
     stopping = (async () => {
+      stopBeat();
       processRef.removeListener('SIGTERM', onSigterm);
       processRef.removeListener('SIGINT', onSigint);
       try {

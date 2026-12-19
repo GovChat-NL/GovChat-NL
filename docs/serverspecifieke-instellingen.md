@@ -1,6 +1,6 @@
 # Serverspecifieke instellingen: één vaste plek
 
-Een server heeft instellingen die alleen voor die server gelden: geheimen, adressen, welke onderdelen aan staan, geheugenlimieten. Die horen niet in de gevolgde bestanden van de repository. Staan ze daar toch, dan raak je ze kwijt bij een update, of blokkeert een update omdat de werkmap niet schoon is. En als elke server de stack met een eigen lijst Compose-bestanden start, draait een `docker compose`-commando met de hand soms met een andere configuratie dan de stack zelf.
+Een server heeft instellingen die alleen voor die server gelden: geheimen, adressen, welke onderdelen aan staan, geheugengrenzen. Die horen niet in de gevolgde bestanden van de repository. Staan ze daar toch, dan raak je ze kwijt bij een update, of blokkeert een update omdat de werkmap niet schoon is. En als elke server de stack met een eigen lijst Compose-bestanden start, draait een `docker compose`-commando met de hand soms met een andere configuratie dan de stack zelf.
 
 Daarom geldt deze afspraak.
 
@@ -9,7 +9,7 @@ Daarom geldt deze afspraak.
 | Wat | Waar |
 |---|---|
 | Geheimen, adressen en alle instellingen die als variabele bestaan | `.env` (genegeerd door Git) |
-| Compose-instellingen die niet als variabele bestaan, zoals een geheugenlimiet of een extra volume | `docker-compose.local.yml` (genegeerd door Git) |
+| Compose-instellingen die niet als variabele bestaan, zoals een extra volume (geheugengrenzen staan in `.env` als `GOVCHAT_MEM_<DIENST>`) | `docker-compose.local.yml` (genegeerd door Git) |
 | Welke Compose-bestanden deze server gebruikt | `COMPOSE_FILE` in `.env` |
 
 Gevolgde bestanden (zoals `docker-compose.yml` of een script) pas je op een server nooit aan. Heb je iets nodig wat zo niet kan, maak dan een pull request.

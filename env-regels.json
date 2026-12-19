@@ -2,7 +2,7 @@
   "_uitleg": [
     "Regels voor de configuratiecheck (scripts/controleer-config.py, make controleer-config). Zie docs/deployment-configuration.md#configuratie-controleren.",
     "Elke variabele uit .env.example staat hier; tests/test_controleer_config.py controleert dat.",
-    "soort: tekst, geheim, url, getal, janee, email of json. Een lege waarde is altijd geldig (dan geldt de standaard), behalve als de variabele verplicht is.",
+    "soort: tekst, geheim, url, getal, janee, email, json of grootte (Docker-grootte zoals 512m of 2g). Een lege waarde is altijd geldig (dan geldt de standaard), behalve als de variabele verplicht is.",
     "verplicht: true, of een voorwaarde: \"VAR\" (VAR is ingevuld), \"VAR=waarde\", \"VAR!=waarde\" of \"profiel:a,b\" (een van deze Compose-profielen staat aan).",
     "niveau: fout (standaard; make up stopt) of waarschuwing. hint: wat de beheerder moet doen. min_lengte en hex (exacte lengte in hexadecimale tekens) gelden voor geheimen.",
     "samenhang: meldingen als alle voorwaarden in \"als\" gelden. Extra voorwaarden: \"VAR=\" (leeg), \"VAR^=begin\" en \"VAR!^=begin\"."
@@ -1061,10 +1061,97 @@
       "soort": "getal"
     },
     "N8N_LOG_MAX_SIZE": {
-      "soort": "tekst"
+      "soort": "grootte"
     },
     "N8N_LOG_MAX_FILES": {
       "soort": "getal"
+    },
+    "GOVCHAT_LOG_DRIVER": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_LOG_MAX_SIZE": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_LOG_MAX_FILES": {
+      "soort": "getal"
+    },
+    "GOVCHAT_MEM_LIBRECHAT": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_OPRUIMTAAK": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_PROXY": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_MONGODB": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_REDIS": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_MEILISEARCH": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_LITELLM_POSTGRES": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_LITELLM": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N_POSTGRES": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N_LOG_PRUNER": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N_RUNNERS": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N_BOOTSTRAP": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_N8N_BRIDGE": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_TIKA": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_QDRANT": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_OBV_TEST_RESTORE": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_OBV_STATISTICS": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_OBV_INGEST": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_WETTEN_INDEX": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_VECTOR_SYNC": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_PGVECTOR": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_RAG_API": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_ADMIN_PANEL": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_GOVCHAT_ADMIN": {
+      "soort": "grootte"
+    },
+    "GOVCHAT_MEM_PGADMIN": {
+      "soort": "grootte"
     },
     "N8N_ENABLE_IMAGE_TOOL": {
       "soort": "janee"

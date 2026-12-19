@@ -22,6 +22,7 @@ env:
   RUFF_VERSION: 0.16.9
   SHELLCHECK_PY_VERSION: 0.11.0.1
   REUSE_VERSION: 6.3.0
+  PYYAML_VERSION: 6.0.3
   PUBLICCODE_PARSER_VERSION: v5.4.3
 
 jobs:
@@ -103,6 +104,12 @@ jobs:
         run: |
           python scripts/check-instellingen.py --github
           python -m unittest tests.test_check_instellingen tests.test_uitrolrepository_voorbeeld -v
+
+      - name: Voorbeeldoverlay zet geen geheugengrens
+        # De regressiekopie laat bestanden met ".local." weg; daarom draait deze test hier.
+        run: |
+          pip install --quiet "PyYAML==${PYYAML_VERSION}"
+          python -m unittest tests.test_compose_gezondheid.VoorbeeldOverlayTest -v
 
       - name: Versie, wijzigingsoverzicht en vastgepinde images
         run: |

@@ -428,6 +428,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   mountPath: /app/govchat-overlay/govchat-user-data.js
   subPath: scripts/govchat-user-data.js
   readOnly: true
+- name: bestanden
+  mountPath: /app/govchat-overlay/govchat-heartbeat.js
+  subPath: scripts/govchat-heartbeat.js
+  readOnly: true
 - name: gedeeld
   mountPath: /app/govchat-privacy
   subPath: privacy
@@ -2749,6 +2753,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "overlay/src"
 - "scripts/bridge-manual-context-preload.js"
 - "scripts/bridge-project-context-preload.js"
+- "scripts/govchat-heartbeat.js"
 - "scripts/govchat-retention-policy.js"
 - "scripts/govchat-retention-worker.js"
 - "scripts/govchat-user-data.js"
