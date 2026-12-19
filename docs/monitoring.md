@@ -94,3 +94,7 @@ GovChat Admin levert geen traces. Gebruik je een OpenTelemetry Collector, lees d
 
 - De bridge tussen LibreChat en n8n en de Python-diensten (zoals de documentverwerking en Anonimiseren) leveren nog geen eigen metrics. Hun verzoeken via GovChat Admin tellen wel mee, en problemen zie je op de [statuspagina](statuspagina.md).
 - De tellers van GovChat Admin gelden per container. Draai je meerdere exemplaren, tel ze dan op in Prometheus.
+
+## Gezondheid van de containers
+
+Naast deze cijfers heeft elke dienst in `docker-compose.yml` een healthcheck van Docker. Je monitoring kan die status lezen met `docker inspect --format '{{.State.Health.Status}}' <container>` of via de Docker-API (bijvoorbeeld met cAdvisor of de Docker-integratie van Zabbix of Datadog). Zie [gezondheid, logboeken en geheugen](deployment-configuration.md#gezondheid-logboeken-en-geheugen) voor wat elke healthcheck controleert en hoe je geheugengrenzen en logboeken instelt.

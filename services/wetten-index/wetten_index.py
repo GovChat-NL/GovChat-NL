@@ -496,13 +496,57 @@ class Indexer:
         return summary
 
 
+# --- hartslag ---------------------------------------------------------
+# De healthcheck in docker-compose.yml roept `wetten_index.py check` aan. Die
+# slaagt als de lus in de laatste HEARTBEAT_MAX_AGE seconden nog leefde: bij
+# elke pauze tussen verzoeken en elke minuut tijdens het wachten op de
+# volgende ronde. Het bestand bevat alleen een tijdstip.
+HEARTBEAT_FILE = os.getenv('GOVCHAT_HEARTBEAT_FILE', '/tmp/govchat-heartbeat')
+HEARTBEAT_MAX_AGE = 1800
+
+
+def beat(now=None):
+    temporary = f'{HEARTBEAT_FILE}.tmp'
+    try:
+        # Exclusief en alleen voor de eigen gebruiker: geen symlink volgen.
+        if os.path.lexists(temporary):
+            os.unlink(temporary)
+        descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(descriptor, 'w', encoding='ascii') as handle:
+            handle.write(f'{int(now if now is not None else time.time())}\n')
+        os.replace(temporary, HEARTBEAT_FILE)
+    except OSError as error:
+        print(json.dumps({'event': 'wetten_index_heartbeat_failed', 'error': type(error).__name__}), flush=True)
+
+
+def heartbeat_fresh(now=None, max_age=HEARTBEAT_MAX_AGE):
+    try:
+        with open(HEARTBEAT_FILE, encoding='ascii') as handle:
+            last = int(handle.read().strip())
+    except (OSError, ValueError):
+        return False
+    return (now if now is not None else time.time()) - last <= max_age
+
+
+def sleep_with_heartbeat(seconds, sleep=time.sleep, step=60):
+    beat()
+    remaining = seconds
+    while remaining > 0:
+        sleep(min(step, remaining))
+        remaining -= step
+        beat()
+
+
 def main(argv):
     command = argv[1] if len(argv) > 1 else 'loop'
+    if command == 'check':
+        return 0 if heartbeat_fresh() else 1
     if command not in ('loop', 'once'):
-        print('Gebruik: wetten_index.py [loop|once]', file=sys.stderr)
+        print('Gebruik: wetten_index.py [loop|once|check]', file=sys.stderr)
         return 2
     interval = setting('WETTEN_INDEX_INTERVAL_HOURS', 24, 1, 24 * 14)
-    indexer = Indexer()
+    indexer = Indexer(sleep=sleep_with_heartbeat)
+    beat()
     while True:
         try:
             summary = indexer.sync()
@@ -512,7 +556,7 @@ def main(argv):
             failed = True
         if command == 'once':
             return 1 if failed else 0
-        time.sleep(interval * 3600)
+        sleep_with_heartbeat(interval * 3600)
 
 
 if __name__ == '__main__':
