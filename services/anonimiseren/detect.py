@@ -7,6 +7,7 @@ a person decides in the app what is actually redacted.
 """
 from __future__ import annotations
 
+import itertools
 import re
 import threading
 
@@ -35,9 +36,9 @@ _PHONE = re.compile(
     r"(?<![\w+])(?:0[1-9]\d{0,2}-\d{6,8}|(?:\+|00)31[ .-]?(?:\(0\)[ .-]?)?[1-9](?:[ .-]?\d){8}|\(0\d{1,3}\)[ .-]?\d(?:[ .-]?\d){5,6}|0[1-9]\d{0,2}[ -]\d{2,4}(?:[ ]\d{2,4}){1,3})(?!\d)"
 )
 # A citizen service number written with dots or spaces, when the text says what it is.
-_BSN = re.compile(r"(?:bsn|burgerservicenummer|sofinummer|sofi-nummer)(?:[- ]?nummer)?\s*(?:is|:)?\s*(\d(?:[ .]?\d){7,8})(?!\d)", re.IGNORECASE)
+_BSN = re.compile(r"(?:bsn|burgerservicenummer|sofinummer|sofi-nummer)(?:[- ]?nummer)?\s*(?:(?:is|:)\s*)?(\d(?:[ .]?\d){7,8})(?!\d)", re.IGNORECASE)
 # A licence plate without dashes, when the text says what it is.
-_PLATE_PLAIN = re.compile(r"kenteken\s*:?\s*([A-Za-z0-9]{6})(?![A-Za-z0-9-])", re.IGNORECASE)
+_PLATE_PLAIN = re.compile(r"kenteken\s*(?::\s*)?([A-Za-z0-9]{6})(?![A-Za-z0-9-])", re.IGNORECASE)
 _PLATE_SHAPE = re.compile(r"(?=.*\d)(?=.*[A-Za-z])[A-Za-z0-9]{6}")
 # A number that belongs to one person, when the text says what it is: a passport, a driving licence, a staff number.
 # "Documentnummer" alone is usually the number of a file, so it only counts next to the kind of identity document.
@@ -54,28 +55,25 @@ _NUMBER = re.compile(
 # "Dorpsstraat 14-II", "Kade 3 hs": the part of a house number that Deduce leaves out.
 _HOUSE_SUFFIX = re.compile(r"(?:-(?:[IVX]{1,4}|hs|bis|[A-Za-z]|\d{1,4})|[ ](?:hs|bis|[IVX]{2,4}))(?![\w-])")
 # "Waterschap Limburg", "Stichting Janssen", "Nota van Antwoord": what starts with such a word is an organisation or a document.
-_ORGANISATION = re.compile(r"(?:\w*schap|\w*programma|\w*bedrijf|stichting|vereniging|co[oö]peratie|ministerie|gemeente|nota)\s", re.IGNORECASE)
 _STARTS_WITH_PARTICLE = re.compile(r"(?:den|der|de|het|'t|’t)\s", re.IGNORECASE)
 _PARTICLE_BEFORE = re.compile(r"(?<![^\W\d_])(?:uit|op|in|aan|van|over|voor)\s+$", re.IGNORECASE)
-_NAME_MORE = re.compile(r"(?:\s+(?:Ben|Bin|Bint|Ibn|Ait|El|Al)\s+[A-ZÀ-Ý][^\W\d_]+)+|\s[A-Z]\.(?![^\W_])(?!\s*[A-Z]\.)")
 # "Dubois, Thomas", "Wit, M. de (Maarten)", "Linden, P.J. van der": family name first, as mail programs list people.
+# Where such a list entry may begin: the start of a line or after one of these characters (see _reversed).
+_REVERSED_MARK = re.compile("[;:\"'“‘<(\n]")
 _REVERSED = re.compile(
-    r"(?:^|(?<=[;:\"'“‘<(\n]))[ \t]*((?:[A-ZÀ-Ý][^\W\d_]+)(?:[- ][A-ZÀ-Ý][^\W\d_]+)?),[ ](?:([A-Z]\.(?:[ ]?[A-Z]\.){0,5})|([A-ZÀ-Ý][^\W\d_]+(?:-[A-ZÀ-Ý][^\W\d_]+)?))"
+    r"((?:[A-ZÀ-Ý][^\W\d_]+)(?:[- ][A-ZÀ-Ý][^\W\d_]+)?),[ ](?:([A-Z]\.(?:[ ]?[A-Z]\.){0,5})|([A-ZÀ-Ý][^\W\d_]+(?:-[A-ZÀ-Ý][^\W\d_]+)?))"
     r"((?:[ ](?:van|von|de|der|den|het|ter|ten|te|el|al|op|in|uit|aan|'t|’t|la|le|du)){1,3}(?![^\W\d_]))?([ ]?\([A-ZÀ-Ý][^\W\d_]+\))?",
-    re.MULTILINE,
 )
 # An address written around an "at" in brackets, and a mention of an account.
-_EMAIL_AT = re.compile(r"(?<![\w.+-])[\w.+-]+[ ]?[\[(](?:at|apenstaartje)[\])][ ]?[\w-]+(?:\.[\w-]+)+(?![\w-])", re.IGNORECASE)
+_AT_WORD = re.compile(r"[\[(](?:at|apenstaartje)[\])]", re.IGNORECASE)
 _MENTION = re.compile(r"(?<![\w.@/])@[A-Za-z][\w]*(?:\.[\w]+)*(?![\w@])")
 # "provincie Limburg" is not somebody called Limburg, "mevrouw Limburg" is.
 _ADDRESSED = re.compile(r"(?:heer|dhr\.?|meneer|mevrouw|mevr\.?|mw\.?|familie|fam\.?)\s+$", re.IGNORECASE)
 # "Provinciale Staten van Limburg", "wonende te Venlo": a place, not a family name.
 _PROVINCES = {"drenthe", "flevoland", "friesland", "fryslân", "gelderland", "groningen", "limburg", "noord-brabant", "brabant", "noord-holland", "overijssel", "utrecht", "zeeland", "zuid-holland", "nederland"}
-_PLACE_PHRASE = re.compile(r"^(?:te|in|uit|naar|bij)\s+\S+$|^van\s+(\S+)$")
 _NAME_PREFIX = re.compile(r"(?<![^\W\d_])(?:[OD]['’])$")
 _INITIALS_BEFORE = re.compile(r"(?<![^\W\d_])((?:[A-Z]\.[ ]?){1,6})\s*\($")
 _SENTENCE_END = re.compile(r"(?<=[^\W\d_A-Z]{2})[.!?]\s+[A-Z]")
-_LOWER_TAIL = re.compile(r"(?:\s+[a-z]+)+\s*$")
 _ABBREVIATIONS = {"BSN", "IBAN", "KVK", "BTW", "BIC", "VAN", "AAN", "CC", "BCC", "TEL", "NR", "BV", "NV", "VOF", "WOO", "AVG", "GS", "PS", "BW"}
 # Also "PJ." as OCR sometimes reads "P.J.".
 _INITIALS = re.compile(r"(?<![^\W\d_])(?:(?:[A-Z]\.[ ]?){1,6}|[A-Z]{2,3}\.[ ]?)$")
@@ -92,13 +90,191 @@ def _eleven(value: str) -> bool:
     return len(digits) == 9 and sum(int(d) * w for d, w in zip(digits, (9, 8, 7, 6, 5, 4, 3, 2, -1))) % 11 == 0 and digits != "000000000"
 
 
+# The helpers below do by hand what a regular expression did before. Text from a
+# document or a chat message is uncontrolled input, and these forms (a run of
+# spaces, a long word) made those expressions slow; a loop over the characters
+# takes time in proportion to the text.
+
+def _letter(ch: str) -> bool:
+    """[^\\W\\d_]: a letter."""
+    return ch.isalnum() and not ch.isdecimal()
+
+
+def _word_char(ch: str) -> bool:
+    """\\w"""
+    return ch.isalnum() or ch == "_"
+
+
+def _capital(ch: str) -> bool:
+    """[A-ZÀ-Ý]"""
+    return "A" <= ch <= "Z" or "\u00c0" <= ch <= "\u00dd"
+
+
 def _place_phrase(text: str, start: int, end: int) -> bool:
-    phrase = _PLACE_PHRASE.match(text[start:end])
-    if not phrase:
+    """"te Venlo", "in Maastricht", "van Limburg": a place, not a name."""
+    phrase = text[start:end]
+    if phrase.endswith("\n"):
+        phrase = phrase[:-1]
+    parts = phrase.split()
+    if len(parts) != 2 or phrase != phrase.strip():
         return False
-    if phrase.group(1) is None:
+    first, place = parts
+    if first in ("te", "in", "uit", "naar", "bij"):
         return True
-    return phrase.group(1).lower() in _PROVINCES
+    return first == "van" and place.lower() in _PROVINCES
+
+
+_ORGANISATION_ENDS = ("schap", "programma", "bedrijf")
+_ORGANISATION_WORDS = ("stichting", "vereniging", "cooperatie", "coöperatie", "ministerie", "gemeente", "nota")
+
+
+def _organisation(text: str, start: int, end: int) -> bool:
+    """"Waterschap Limburg", "Stichting Janssen", "Nota van Antwoord": an organisation or a document."""
+    at = start
+    while at < end and _word_char(text[at]):
+        at += 1
+    if at >= end or not text[at].isspace():
+        return False
+    word = text[start:at].lower()
+    return word in _ORGANISATION_WORDS or word.endswith(_ORGANISATION_ENDS)
+
+
+def _lower_tail(phrase: str) -> int | None:
+    """Where the words in small letters at the end of `phrase` begin
+    (with the space before them), or None when it does not end that way."""
+    at = len(phrase.rstrip())
+    found = None
+    while True:
+        word = at
+        while word > 0 and "a" <= phrase[word - 1] <= "z":
+            word -= 1
+        space = word
+        while space > 0 and phrase[space - 1].isspace():
+            space -= 1
+        if word == at or space == word:
+            return found
+        found = at = space
+
+
+_NAME_PARTICLES = ("Ben", "Bin", "Bint", "Ibn", "Ait", "El", "Al")
+
+
+def _name_more(text: str, at: int) -> int | None:
+    """End of what belongs to a name that ends at `at`: "Ait Ben Haddou" after
+    "Ait", or an initial after a given name ("Sanne V.")."""
+    end = None
+    while True:
+        space = at
+        while space < len(text) and text[space].isspace():
+            space += 1
+        if space == at:
+            break
+        particle = next((p for p in _NAME_PARTICLES if text.startswith(p, space) and space + len(p) < len(text) and text[space + len(p)].isspace()), None)
+        if particle is None:
+            break
+        name = space + len(particle)
+        while name < len(text) and text[name].isspace():
+            name += 1
+        if name >= len(text) or not _capital(text[name]):
+            break
+        stop = name + 1
+        while stop < len(text) and _letter(text[stop]):
+            stop += 1
+        if stop == name + 1:
+            break
+        end = at = stop
+    if end is not None:
+        return end
+    # " V." after a given name, unless more initials follow ("J. P. Jansen").
+    if at + 2 < len(text) and text[at].isspace() and "A" <= text[at + 1] <= "Z" and text[at + 2] == ".":
+        after = at + 3
+        if after < len(text) and text[after].isalnum():
+            return None
+        more = after
+        while more < len(text) and text[more].isspace():
+            more += 1
+        if more + 1 < len(text) and "A" <= text[more] <= "Z" and text[more + 1] == ".":
+            return None
+        return after
+    return None
+
+
+_EMAIL_LOCAL = frozenset(".+-")
+
+
+def _domain_end(text: str, at: int) -> int | None:
+    """End of a domain such as example.com starting at `at`, or None."""
+    def run(position):
+        while position < len(text) and (_word_char(text[position]) or text[position] == "-"):
+            position += 1
+        return position
+    end = run(at)
+    if end == at:
+        return None
+    parts = 0
+    while end + 1 < len(text) and text[end] == "." and run(end + 1) > end + 1:
+        end = run(end + 1)
+        parts += 1
+    return end if parts else None
+
+
+def _local_start(text: str, end: int, floor: int) -> int | None:
+    """Start of the part before the @ that ends at `end`, or None."""
+    start = end
+    while start > floor and (_word_char(text[start - 1]) or text[start - 1] in _EMAIL_LOCAL):
+        start -= 1
+    if start == end or (start > 0 and (_word_char(text[start - 1]) or text[start - 1] in _EMAIL_LOCAL)):
+        return None
+    return start
+
+
+def _emails(text: str):
+    """E-mail addresses: name@example.com."""
+    last = 0
+    at = text.find("@")
+    while at >= 0:
+        start = _local_start(text, at, last)
+        end = _domain_end(text, at + 1) if start is not None else None
+        if end is not None:
+            yield start, end
+            last = end
+        at = text.find("@", max(at + 1, last))
+
+
+def _emails_written_out(text: str):
+    """An address written around an "at" in brackets: name (at) example.com."""
+    last = 0
+    for word in _AT_WORD.finditer(text):
+        if word.start() < last:
+            continue
+        local_end = word.start() - 1 if word.start() > 0 and text[word.start() - 1] == " " else word.start()
+        start = _local_start(text, local_end, last)
+        if start is None and local_end != word.start():
+            start = _local_start(text, word.start(), last)
+            local_end = word.start()
+        domain = word.end() + 1 if text[word.end():word.end() + 1] == " " else word.end()
+        end = _domain_end(text, domain) if start is not None else None
+        if end is None and domain != word.end() and start is not None:
+            end = _domain_end(text, word.end())
+        if end is not None:
+            yield start, end
+            last = end
+
+
+def _reversed(text: str):
+    """"Dubois, Thomas" at the start of a line or after one of _REVERSED_AFTER."""
+    last = 0
+    starts = itertools.chain((0,), (mark.end() for mark in _REVERSED_MARK.finditer(text)))
+    for at in starts:
+        if at < last or at >= len(text):
+            continue
+        name = at
+        while name < len(text) and text[name] in " \t":
+            name += 1
+        match = _REVERSED.match(text, name)
+        if match:
+            yield match
+            last = match.end()
 
 
 def _title_cased(text: str) -> str | None:
@@ -118,7 +294,6 @@ def _title_cased(text: str) -> str | None:
 
     result = _CAPS_WORD.sub(lower, text)
     return result if changed else None
-_EMAIL = re.compile(r"(?<![\w.+-])[\w.+-]+@[\w-]+(?:\.[\w-]+)+(?![\w-])")
 
 _lock = threading.Lock()
 _deduce = None
@@ -166,10 +341,10 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             sentence = _SENTENCE_END.search(text[start:end])
             if sentence:
                 end = start + sentence.start()
-            tail = _LOWER_TAIL.search(text[start:end])
-            if tail and tail.start() > 0:
-                end = start + tail.start()
-            if _place_phrase(text, start, end) or _ORGANISATION.match(text, start, end):
+            tail = _lower_tail(text[start:end])
+            if tail:
+                end = start + tail
+            if _place_phrase(text, start, end) or _organisation(text, start, end):
                 continue
             if text[start:end].lower() in _PROVINCES and not title and not _ADDRESSED.search(text[:start]) and not _INITIALS.search(text[:start]):
                 continue
@@ -177,9 +352,9 @@ def _deduce_hits(text: str) -> list[tuple[int, int, str]]:
             before = _PARTICLE_BEFORE.search(text[:start]) if _STARTS_WITH_PARTICLE.match(text, start, end) else None
             if before:
                 start = before.start()
-            after = _NAME_MORE.match(text, end)
-            if after:
-                end = after.end()
+            after = _name_more(text, end)
+            if after is not None:
+                end = after
             # Deduce leaves out "O'" and initials that stand before a first name in brackets.
             prefix = _NAME_PREFIX.search(text[:start])
             if prefix:
@@ -222,11 +397,11 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
         if _iban_valid(value):
             hits.append((m.start(), m.start() + len(value), "iban"))
     hits += [(m.start(), m.end(), "iban") for m in _IBAN_LOOSE.finditer(text)]
-    hits += [(m.start(), m.end(), "email") for m in _EMAIL.finditer(text)]
-    hits += [(m.start(), m.end(), "email") for m in _EMAIL_AT.finditer(text)]
+    hits += [(start, end, "email") for start, end in _emails(text)]
+    hits += [(start, end, "email") for start, end in _emails_written_out(text)]
     hits += [(m.start(), m.end(), "naam") for m in _MENTION.finditer(text) if len(m.group()) > 3]
     names = {start for start, _, kind in hits if kind == "naam"} | {end for _, end, kind in hits if kind == "naam"}
-    for m in _REVERSED.finditer(text):
+    for m in _reversed(text):
         # A given name alone is only proof when it was recognised as a name itself.
         if m.group(2) or m.group(4) or m.group(5) or m.start(3) in names or m.end(3) in names:
             hits.append((m.start(1), m.end(), "naam"))
@@ -240,7 +415,34 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
 
 
 # pdfwork writes a word broken with a hyphen at the end of a line as a soft hyphen.
-_BREAK = re.compile(r"[ \t]*(?:(-?)[ \t]*\r?\n|(\u00ad))[ \t]*")
+_BREAK_CHAR = re.compile("[\n\u00ad]")
+
+
+def _breaks(text: str):
+    """Line breaks with the spaces around them: (start, end, hyphen, soft).
+    `hyphen` is "-" for a word broken with a hyphen before the break, `soft`
+    is True for a soft hyphen. By hand, because a regular expression with
+    spaces on both sides of an optional hyphen is slow on a long run of spaces."""
+    last = 0
+    for mark in _BREAK_CHAR.finditer(text):
+        at = mark.start()
+        if at < last:
+            continue
+        start, hyphen, soft = at, "", text[at] == "\u00ad"
+        if not soft and start > last and text[start - 1] == "\r":
+            start -= 1
+        while start > last and text[start - 1] in " \t":
+            start -= 1
+        if not soft and start > last and text[start - 1] == "-":
+            hyphen = "-"
+            start -= 1
+            while start > last and text[start - 1] in " \t":
+                start -= 1
+        end = at + 1
+        while end < len(text) and text[end] in " \t":
+            end += 1
+        yield start, end, hyphen, soft
+        last = end
 _LINE_END = re.compile(r"[\n\u00ad]")
 
 
@@ -250,18 +452,17 @@ def _joined(text: str, hyphens: bool) -> tuple[str, list[int]] | None:
     if "\n" not in text and "\u00ad" not in text:
         return None
     parts, places, at = [], [], 0
-    for match in _BREAK.finditer(text):
-        parts.append(text[at:match.start()])
-        places.extend(range(at, match.start()))
-        soft = match.group(2) is not None
-        hyphen = soft or bool(match.group(1))
-        if hyphens and hyphen and match.start() > 0 and text[match.start() - 1].isalpha() and text[match.end():match.end() + 1].islower():
+    for start, end, dash, soft in _breaks(text):
+        parts.append(text[at:start])
+        places.extend(range(at, start))
+        hyphen = soft or bool(dash)
+        if hyphens and hyphen and start > 0 and text[start - 1].isalpha() and text[end:end + 1].islower():
             pass
         else:
-            filler = "-" if soft else (match.group(1) or "") + " "
+            filler = "-" if soft else dash + " "
             parts.append(filler)
-            places.extend([match.start()] * len(filler))
-        at = match.end()
+            places.extend([start] * len(filler))
+        at = end
     parts.append(text[at:])
     places.extend(range(at, len(text)))
     return "".join(parts), places

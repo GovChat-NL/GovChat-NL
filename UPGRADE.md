@@ -11,6 +11,19 @@ met `callbacks` uit `litellm/config.yaml` over. De statuspagina toont wanneer
 er is uitgeweken. Lees eerst de afweging voor privacy en contracten in
 [docs/uitwijkmodel.md](docs/uitwijkmodel.md).
 
+# Persoonsgegevens verbergen in de chat (december 2026)
+
+De chat kan namen, adressen en nummers in een bericht vervangen door
+placeholders zoals `[PERSOON_1]` voordat het naar het taalmodel gaat; de
+gebruiker ziet zelf de echte waarden. De functie staat standaard uit en verandert
+na een update niets. De beheerder kiest in **GovChat Admin → Anonimiseren** of
+met `ANONIMISEREN_CHAT_MASK_ENABLED`, `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` en
+`ANONIMISEREN_CHAT_MASK_ALWAYS_ON` tussen uit, de gebruiker kiest, of altijd aan.
+Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
+niet aan te staan. De detectieservice heeft een nieuw endpoint
+`/detect-text`, dus werk die image ook bij. Zie
+[docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+
 # Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
 
 GovChat Admin heeft een nieuwe pagina **Archief en bewaartermijnen** onder

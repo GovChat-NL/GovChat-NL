@@ -69,6 +69,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
+| [Persoonsgegevens verbergen](persoonsgegevens-verbergen.md) | Namen en nummers als placeholder naar het taalmodel, met de echte waarden in beeld |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |

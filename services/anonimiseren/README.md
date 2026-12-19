@@ -17,6 +17,11 @@ en is alleen bereikbaar voor de beheercontainer. Uitleg voor beheerders staat in
 | Gelakte PDF opbouwen | [ReportLab](https://www.reportlab.com/opensource/), [pypdf](https://github.com/py-pdf/pypdf), [Pillow](https://python-pillow.org/) | BSD, BSD, MIT-CMU |
 | Eindcontrole op elk gelakt bestand (`audit.py`) | eigen code, met pypdfium2, pypdf, Pillow en Tesseract | zie hierboven |
 
+Voor de chat ([persoonsgegevens verbergen](../../docs/persoonsgegevens-verbergen.md))
+heeft de service ook `POST /detect-text`: JSON `{"text": "..."}` (hooguit 50.000
+tekens) en terug `{"hits": [{"start", "end", "kind"}]}`, met plaatsen in UTF-16-eenheden
+zoals de browser ze telt. Dezelfde regels als voor documenten; de tekst wordt in stukken van hooguit 4.000 tekens gelezen (zoals een pagina) en niet bewaard.
+
 Tests draaien zonder draaiende stack:
 
 ```sh
