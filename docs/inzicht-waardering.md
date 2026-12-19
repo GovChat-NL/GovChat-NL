@@ -44,6 +44,10 @@ De instellingen staan onderaan de pagina. Wat je daar opslaat, gaat voor de waar
 | `GOVCHAT_INSIGHTS_MIN_GROUP` | `5` | Minimale groepsgrootte (2 tot en met 100). |
 | `GOVCHAT_FEEDBACK_INSIGHTS_WEEKS` | `12` | Hoeveel weken het overzicht terugkijkt (4 tot en met 52). |
 
+## Meer feedback krijgen
+
+Met [feedback voorstellen](feedbacksuggesties.md) stelt de chat een duim omlaag met toelichting voor als uit het gesprek blijkt dat een antwoord niet goed ging. De gebruiker verzendt hem met één klik; de waardering telt hier gewoon mee. De instellingen daarvoor staan ook onderaan deze pagina.
+
 ## Grenzen
 
 - Een hulpmiddel telt alleen als LibreChat het in het antwoord heeft vastgelegd. Hulpmiddelen die n8n achter de orkestrator aanroept zonder dat LibreChat ze ziet, staan er niet bij.
