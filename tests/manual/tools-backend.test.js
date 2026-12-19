@@ -14,7 +14,7 @@ function temporary(t) { const root = fs.mkdtempSync(path.join(os.tmpdir(), "manu
 
 test("public vocabulary has intentional action/retrieval groups and attached sources; existing frontend accepts every card", async () => {
   const doc = compile();
-  assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "translator", "anonymizer", "time", "chart", "diagram"]);
+  assert.deepEqual(doc.tools.filter(tool => tool.category === "action").map(tool => tool.id), ["calculator", "image", "simplifier", "transcript", "translator", "anonymizer", "alt_texts", "time", "chart", "diagram"]);
   assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.id), ["nos", "l1", "openbesluitvorming", "topdesk", "document_library", "holidays", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted", "overheidsorganisaties", "algoritmeregister", "rdw"]);
   assert.deepEqual(doc.tools.filter(tool => tool.category === "retrieval").map(tool => tool.sourceName), ["NOS", "L1 Nieuws", "OpenBesluitvorming", "TOPdesk", "Centrale documentbibliotheek", "OpenHolidays API", "wetten.overheid.nl", "PDOK Locatieserver", "Officiële bekendmakingen", "Omgevingsloket (DSO)", "CBS StatLine", "Open data van de Rechtspraak", "KVK Handelsregister", "Ruimtelijke Plannen API (DSO)", "KNMI Data Platform", "Rijksdienst voor het Cultureel Erfgoed (PDOK)", "TED (EU)", "Register van Overheidsorganisaties", "Algoritmeregister", "RDW Open Data"]);
   const source = fs.readFileSync(path.resolve(__dirname, "../../overlay/src/shared/manual-tools.js"), "utf8");

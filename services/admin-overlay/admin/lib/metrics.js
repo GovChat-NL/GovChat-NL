@@ -18,7 +18,7 @@ const { maskRoute, partOf } = require('./error-references');
 
 const SETTINGS_FILE = 'metrics-settings.json';
 const BUCKETS = Object.freeze([0.05, 0.1, 0.25, 0.5, 1, 2.5, 5, 10, 30, 60, 120]);
-const PARTS = Object.freeze(['chat', 'vertaler', 'versimpelaar', 'anonimiseren', 'transcriptie', 'beleidskompas', 'start', 'beheer', 'overig']);
+const PARTS = Object.freeze(['chat', 'vertaler', 'versimpelaar', 'anonimiseren', 'alt-teksten', 'transcriptie', 'beleidskompas', 'start', 'beheer', 'overig']);
 const METHODS = Object.freeze(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 const SOURCES = Object.freeze(['server', 'browser', 'taak']);
 const CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
