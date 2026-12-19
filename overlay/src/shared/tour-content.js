@@ -158,6 +158,10 @@ export const APP_TOURS = {
 // tour-content-default.json. Haal items die ouder zijn dan een jaar weg.
 const INPUT_TARGETS = ['#prompt-textarea', 'textarea[data-testid="text-input"]'];
 export const WHATS_NEW = [
+  { id: 'lokale-regelgeving', requires: { tool: 'lokale_regelgeving' }, targets: INPUT_TARGETS, closest: 'form',
+    title: 'Lokale regelgeving opzoeken',
+    text: 'De assistent zoekt de geldende tekst op van verordeningen en beleidsregels van gemeenten, provincies en waterschappen, met een link naar lokaleregelgeving.overheid.nl. Controleer de tekst via de link; het antwoord is geen juridisch advies.',
+    prompt: 'Wat zegt onze subsidieverordening over voorschotten?' },
   { id: 'wetten', requires: { tool: 'wetten' }, targets: INPUT_TARGETS, closest: 'form',
     title: 'Wetten en regelingen opzoeken',
     text: 'De assistent zoekt de geldende tekst van Nederlandse wetten en regelingen op, met een link naar wetten.overheid.nl. Controleer de tekst via de link; het antwoord is geen juridisch advies.',

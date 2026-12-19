@@ -2,7 +2,7 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { createApi, errorMessage, extensions, validateFile } from "./api.js";
 import { SOURCE_LABEL, counts, dragRect, filterFindings, groupByPage, megabytes, nextOpen, sameTextFindings, statusChip } from "./review.js";
-import { startAppTour } from "../../shared/tour.js?v=20261218-1";
+import { startAppTour } from "../../shared/tour.js?v=20261218-2";
 
 // Anonimiseren follows the other GovChat apps: a sidebar with your own
 // documents and one workspace. The document, its text and your decisions

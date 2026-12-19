@@ -1,0 +1,22 @@
+{
+  "id": "lokale-regelgeving-tool",
+  "beschrijving": "De tool voor lokale regelgeving haalt de geldende tekst van een artikel uit een provinciale verordening op uit de CVDR en het resultaat komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Wat zegt artikel 18 van de Algemene Subsidieverordening van de provincie Limburg?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_lokale_regelgeving_tool", "arguments": { "request": "{\"action\":\"artikel\",\"regeling\":\"CVDR687720\",\"artikel\":\"18\",\"organisatie\":\"Limburg\",\"organisatietype\":\"provincie\"}" } }] },
+          { "text": "Artikel 18 van {{tool.regeling.titel}} staat op {{tool.regeling.link}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_lokale_regelgeving_tool"],
+        "forbid": ["govchat_wetten_tool"],
+        "answer_contains": ["https://lokaleregelgeving.overheid.nl/CVDR687720/"],
+        "stub": { "tool_result_pattern": "bevoorschotting" },
+        "model": { "answer_pattern": "lokaleregelgeving\\.overheid\\.nl" }
+      }
+    }
+  ]
+}

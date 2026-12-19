@@ -455,7 +455,7 @@ test("beheerpaneel, compose en env-voorbeeld dragen alle instellingen", () => {
   const html = fs.readFileSync(path.join(root, "services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   assert.match(html, /id="tool-cbs_statline" type="checkbox"/);
   for (const id of ["cbsDefaultRegion", "cbsSyncTime", "cbsMaxRows", "cbsLanguageEn", "cbsSemanticSearch", "cbsStatus", "cbsSyncNow"]) assert.ok(html.includes(`id="${id}"`), id);
-  assert.equal(html.match(/, 'cbs_statline'(, \.\.\.KOPPELINGEN)?\]\) \{/g).length, 2, "lezen en opslaan van de schakelaar");
+  assert.equal(html.match(/, 'cbs_statline'(?:, \.\.\.KOPPELINGEN)?(?:, '[a-z_]+')*\]\) \{/g).length, 2, "lezen en opslaan van de schakelaar");
   // Statusteksten gaan als tekst het scherm op, nooit als HTML.
   assert.doesNotMatch(html.split("function renderCbsStatus")[1].split("async function loadCbsStatus")[0], /innerHTML/);
   const compose = fs.readFileSync(path.join(root, "docker-compose.yml"), "utf8").split("  govchat-overlay-admin:")[1].split("  pgadmin:")[0];

@@ -261,11 +261,26 @@
         <div class="muted">Erfgoed: is een adres een rijksmonument of ligt het in een beschermd stads- of dorpsgezicht of werelderfgoed, uit de open data van de Rijksdienst voor het Cultureel Erfgoed via api.pdok.nl. Geen sleutel nodig. Staat standaard uit.</div>
         <label class="check tool"><input id="tool-ted" type="checkbox"> TED: Europese aanbestedingen zoeken</label>
         <div class="muted">TED: aankondigingen en gunningen boven de Europese drempels uit Tenders Electronic Daily van de EU (api.ted.europa.eu). Geen sleutel nodig; alleen zoekwoorden en filters gaan naar de bron. Staat standaard uit.</div>
+        <label class="check tool"><input id="tool-lokale_regelgeving" type="checkbox"> Lokale en provinciale regelgeving (lokaleregelgeving.overheid.nl)</label>
+        <div class="muted">Lokale regelgeving: de assistent zoekt verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen in de CVDR van KOOP en citeert de geldende tekst met link en datum. Alleen de titelwoorden, zoekwoorden, de naam van de organisatie en het artikelnummer gaan naar de openbare zoekdienst van de overheid, nooit het gesprek. Staat na installatie uit; zet hem aan na de toets in docs/lokale-regelgeving.md. Geen juridisch advies.</div>
       </div>
       <div class="group">
         <label for="orchestratorDefaultTimezone">Standaardtijdzone (IANA)</label>
         <input id="orchestratorDefaultTimezone" type="text" maxlength="100" placeholder="Europe/Amsterdam">
         <div class="muted">Wordt gebruikt voor de huidige datum, het standaardjaar en lokale tijdstippen. Feestdagen geven niet automatisch recht op verlof.</div>
+      </div>
+    </div>
+    <h2>Lokale regelgeving</h2>
+    <div class="muted">Deze instellingen gelden als de tool Lokale en provinciale regelgeving aan staat. Een waarde die je hier opslaat, gaat voor de omgevingsvariabele.</div>
+    <div class="row">
+      <div class="group">
+        <label for="lokaleRegelgevingOwnOrganisations">Eigen organisatie (één per regel, hooguit vijf)</label>
+        <textarea id="lokaleRegelgevingOwnOrganisations" rows="3" maxlength="1000" placeholder="provincie:Naam"></textarea>
+        <div class="muted">Schrijf de naam zoals op lokaleregelgeving.overheid.nl, zonder het woord gemeente of provincie, en zet het type ervoor: <code>gemeente:</code>, <code>provincie:</code> of <code>waterschap:</code>. Bijvoorbeeld <code>provincie:Limburg</code> of <code>waterschap:Waterschap Limburg</code>. Wordt gebruikt als een gebruiker “onze verordening” of “bij ons” zegt.</div>
+      </div>
+      <div class="group">
+        <label class="check"><input id="lokaleRegelgevingDefaultOwn" type="checkbox"> Zonder genoemde organisatie in de eigen regelgeving zoeken</label>
+        <div class="muted">Aan (standaard): noemt de gebruiker geen gemeente, provincie of waterschap, dan zoekt de assistent in de regelgeving van de eigen organisatie. Uit: dan zoekt hij in alle decentrale regelgeving. Werkt alleen als de eigen organisatie is ingevuld.</div>
       </div>
     </div>
     <h2>Officiële bekendmakingen</h2>
@@ -701,7 +716,7 @@ try {
 function render() {
   document.getElementById('orchestratorImageDataUrlMaxChars').value = Number(orchestratorData.image_data_url_max_chars || 450000);
   document.getElementById('orchestratorImageMaxResolutionPx').value = Number(orchestratorData.image_max_resolution_px || 1568);
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN]) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN, 'lokale_regelgeving']) {
     document.getElementById('tool-' + tool).checked = orchestratorData.tools?.[tool] === true;
   }
   document.getElementById('wetten-index').checked = orchestratorData.wetten_index === true;
@@ -728,6 +743,9 @@ function render() {
   document.getElementById('bekendmakingenOwnOrganisations').value = (publications.own_organisations || []).join('\n');
   document.getElementById('bekendmakingenExcludedTypes').value = (publications.excluded_types || []).join('\n');
   for (const [id, key, fallback] of PUBLICATION_NUMBERS) document.getElementById(id).value = publications[key] ?? fallback;
+  const local = orchestratorData.lokale_regelgeving || {};
+  document.getElementById('lokaleRegelgevingOwnOrganisations').value = (local.own_organisations || []).join('\n');
+  document.getElementById('lokaleRegelgevingDefaultOwn').checked = local.default_own !== false;
 }
 const PUBLICATION_NUMBERS = [['bekendmakingenDefaultMonths', 'default_months', 12], ['bekendmakingenMaxResults', 'max_results', 10],
   ['bekendmakingenMaxReadChars', 'max_read_chars', 20000], ['bekendmakingenCacheSeconds', 'cache_seconds', 300]];
@@ -739,7 +757,7 @@ function readForm() {
   orchestratorData.image_data_url_max_chars = Number(document.getElementById('orchestratorImageDataUrlMaxChars').value || 450000);
   orchestratorData.image_max_resolution_px = Number(document.getElementById('orchestratorImageMaxResolutionPx').value || 1568);
   orchestratorData.tools = {};
-  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN]) {
+  for (const tool of ['calculator', 'nos_news', 'l1_news', 'holidays', 'time', 'chart', 'diagram', 'wetten', 'pdok', 'bekendmakingen', 'omgevingsloket', 'cbs_statline', ...KOPPELINGEN, 'lokale_regelgeving']) {
     orchestratorData.tools[tool] = document.getElementById('tool-' + tool).checked;
   }
   orchestratorData.wetten_index = document.getElementById('wetten-index').checked;
@@ -781,6 +799,11 @@ function readForm() {
     if (!input.checkValidity() || !input.value.trim()) throw new Error('Vul geldige instellingen voor officiële bekendmakingen in');
     orchestratorData.bekendmakingen[key] = Number(input.value);
   }
+  const ownLocal = lines('lokaleRegelgevingOwnOrganisations');
+  if (ownLocal.length > 5) throw new Error('Vul voor lokale regelgeving hooguit vijf eigen organisaties in');
+  orchestratorData.lokale_regelgeving = {
+    own_organisations: ownLocal, default_own: document.getElementById('lokaleRegelgevingDefaultOwn').checked,
+  };
 }
 
 async function save() {

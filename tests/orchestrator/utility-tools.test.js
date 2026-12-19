@@ -331,7 +331,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
   assert.equal((await invoke("", "", "time")).value.error.code, "AUTH_NOT_CONFIGURED");
   assert.equal((await invoke("secret", "bad", "time")).statusCode, 401);
   assert.equal((await invoke("secret", "secret", "calculator")).statusCode, 404);
-  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline"]) {
+  for (const tool of ["nos_news", "l1_news", "holidays", "time", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "lokale_regelgeving"]) {
     current = mergeConfig({ tools: { [tool]: false } }, config);
     const result = await invoke("secret", "secret", tool);
     assert.equal(result.statusCode, 403);
@@ -348,7 +348,7 @@ test("authenticated handler rejects missing/bad token, disabled policy and calcu
 test("editor renders/persists all five booleans and timezone without losing image settings", async () => {
   const html = fs.readFileSync(path.join(__dirname, "../../services/admin-overlay/admin/views/orchestrator-editor.html"), "utf8");
   const elements = new Map();
-  for (const id of ["orchestratorMaxSteps", "displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "wetten-index", "ocrStatus", "figuresStatus", "ocrSave", "ocrReset", "bekendmakingenOwnOrganisations", "bekendmakingenExcludedTypes", "bekendmakingenDefaultMonths", "bekendmakingenMaxResults", "bekendmakingenMaxReadChars", "bekendmakingenCacheSeconds", ...["provider", "model", "max_pages", "timeout_ms", "figures_enabled", "figures_model", "figures_max_pages", "figures_timeout_ms"].flatMap(key => ["ocr-" + key, "ocr-" + key + "-source"]), ...Object.keys(config.tools).map((tool) => "tool-" + tool), "omgevingsloketDefaultAuthority", "omgevingsloketMaxResults", "omgevingsloketLegacyPlans", "omgevingsloketAddressLookup", "cbsDefaultRegion", "cbsSyncTime", "cbsMaxRows", "cbsLanguageEn", "cbsSemanticSearch"]) {
+  for (const id of ["orchestratorMaxSteps", "displayName", "nameSave", "nameReset", "nameStatus", "masterPrompt", "promptSave", "promptReset", "promptPreview", "promptStatus", "masterPromptPreview", "orchestrator-seed", "modelsStatus", "modelsEnabled", "modelsDefault", "modelsRows", "modelsSave", "modelsReset", "disabledStatus", "disabledIds", "disabledSave", "disabledReset", "orchestratorImageDataUrlMaxChars", "orchestratorImageMaxResolutionPx", "orchestratorDefaultTimezone", "documentMaxChars", "documentMaxBytes", "documentMaxCount", "documentTimeoutMs", "wetten-index", "ocrStatus", "figuresStatus", "ocrSave", "ocrReset", "bekendmakingenOwnOrganisations", "bekendmakingenExcludedTypes", "bekendmakingenDefaultMonths", "bekendmakingenMaxResults", "bekendmakingenMaxReadChars", "bekendmakingenCacheSeconds", ...["provider", "model", "max_pages", "timeout_ms", "figures_enabled", "figures_model", "figures_max_pages", "figures_timeout_ms"].flatMap(key => ["ocr-" + key, "ocr-" + key + "-source"]), ...Object.keys(config.tools).map((tool) => "tool-" + tool), "omgevingsloketDefaultAuthority", "omgevingsloketMaxResults", "omgevingsloketLegacyPlans", "omgevingsloketAddressLookup", "cbsDefaultRegion", "cbsSyncTime", "cbsMaxRows", "cbsLanguageEn", "cbsSemanticSearch", "lokaleRegelgevingOwnOrganisations", "lokaleRegelgevingDefaultOwn"]) {
     let value = "";
     elements.set(id, { get value() { return value; }, set value(next) { value = String(next); }, checked: false,
       checkValidity: () => Number.isSafeInteger(Number(value)) && Number(value) > 0,
@@ -387,4 +387,8 @@ test("editor renders/persists all five booleans and timezone without losing imag
   assert.equal(elements.get("cbsSemanticSearch").checked, true);
   assert.deepEqual(saved.cbs_statline, { default_region: "", sync_time: "03:00", max_rows: 200, languages: ["nl"], semantic_search: true });
   assert.equal(saved.tools.cbs_statline, false);
+  // Lokale regelgeving: zonder eigen organisatie standaard in de eigen regelgeving zoeken, zodra die is ingevuld.
+  assert.equal(elements.get("lokaleRegelgevingDefaultOwn").checked, true);
+  assert.deepEqual(saved.lokale_regelgeving, { own_organisations: [], default_own: true });
+  assert.equal(saved.tools.lokale_regelgeving, false);
 });
