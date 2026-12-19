@@ -16,4 +16,5 @@ livenessProbe:
 {{- end -}}
 {{- include "govchat.workload" (dict "root" . "key" "litellm" "name" "litellm" "kind" "Deployment"
       "ports" (list (dict "name" "http" "port" 4000))
-      "probes" (include "govchat.probes.litellm" .)) }}
+      "probes" (include "govchat.probes.litellm" .)
+      "wachtOpPostgres" (dict "key" "litellmPostgres" "host" "litellm-postgres" "user" "litellm" "db" "litellm")) }}
