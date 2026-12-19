@@ -13,6 +13,25 @@ De server heeft dan uitgaand verkeer nodig naar `zoekservice.overheid.nl` en
 [docs/algoritmeregister.md](docs/algoritmeregister.md) en
 [docs/rdw-voertuiggegevens.md](docs/rdw-voertuiggegevens.md).
 
+# Healthchecks, begrensde logboeken en geheugengrenzen (december 2026)
+
+Elke dienst die blijft draaien heeft nu een healthcheck, ook LibreChat, de
+proxy, Meilisearch, Tika, de RAG-API, beide beheerpanelen en pgAdmin. Diensten
+die op een andere wachten, starten pas als die gezond is; de proxy wacht
+bijvoorbeeld op een gezonde LibreChat. Alle containers gebruiken dezelfde
+logconfiguratie met een vaste grootte en een vast aantal bestanden
+(`GOVCHAT_LOG_DRIVER`, `GOVCHAT_LOG_MAX_SIZE`, `GOVCHAT_LOG_MAX_FILES`), zodat
+logs de schijf niet meer vullen. Elke dienst heeft een geheugengrens
+(`GOVCHAT_MEM_<DIENST>`, `0` = geen grens). De migratie
+`20261220-geheugengrenzen` kijkt vóór het starten hoeveel geheugen de draaiende
+diensten gebruiken, en zet een ruimere grens in `.env` voor een dienst die al
+dicht bij de nieuwe standaard zit, en neemt een geheugengrens uit een eigen
+`docker-compose.local.yml` over in `.env`, zodat Compose niet weigert te
+starten omdat twee grenzen verschillen. Docker maakt bij deze update alle containers
+opnieuw aan, omdat hun logconfiguratie verandert; dat geeft een korte
+onderbreking. Zie
+[docs/deployment-configuration.md](docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen).
+
 # Nieuwe app Alt-teksten (december 2026)
 
 Er is een app **Alt-teksten** bij gekomen. Medewerkers krijgen daarin per
