@@ -74,7 +74,7 @@ Medewerkers ondersteunen bij hun werk: informatie zoeken, teksten opstellen, sam
 
 ### 8. Juridisch en beleidsmatig kader
 
-AVG, Uitvoeringswet AVG, AI-verordening (zie [Algoritmeregister en AI-verordening](algoritmeregister.md)), Archiefwet, Wet open overheid (bij Anonimiseren), BIO2 (zie [BIO2-maatregelen](bio.md)). *[invullen: eigen beleid, zoals AI-beleid en informatiebeveiligingsbeleid]*
+AVG, Uitvoeringswet AVG, AI-verordening (zie [Algoritmeregister en AI-verordening](algoritmeregister.md)), Archiefwet (zie [GovChat-NL en de Archiefwet](archiefwet.md)), Wet open overheid (bij Anonimiseren), BIO2 (zie [BIO2-maatregelen](bio.md)). *[invullen: eigen beleid, zoals AI-beleid en informatiebeveiligingsbeleid]*
 
 ### 9. Bewaartermijnen
 
@@ -99,6 +99,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Foutregister met referentiecodes in GovChat Admin (tijdstip, onderdeel, route en status; geen gebruikersgegevens) | 14 dagen | `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS` |
 | Beveiligingskaart in GovChat Admin (alleen aantallen per dag per plaats of land; geen IP-adressen) | 90 dagen | `GOVCHAT_SECURITY_MAP_RETENTION_DAYS` |
 | Wijzigingslogboek van GovChat Admin | Tot 2 MB, daarna de nieuwste helft | Vast |
+| Verantwoording van vernietiging (per opruimronde aantallen, termijn en grensdatum; geen inhoud of gebruikers) | Tot de beheerder haar verwijdert; zie [Archiefwet](archiefwet.md) | Vast |
 | Verbruiksregistratie in LiteLLM | Geen automatische opruiming | *[invullen: eigen termijn]* |
 | Back-ups | Buiten GovChat-NL | *[invullen]* |
 

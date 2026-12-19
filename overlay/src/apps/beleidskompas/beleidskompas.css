@@ -254,6 +254,7 @@
   white-space: nowrap;
 }
 
+.gc-bk-head-actions { display: inline-flex; gap: 6px; align-items: center; }
 .gc-bk-head-btn {
   display: inline-flex;
   padding: 4px;
@@ -1335,3 +1336,6 @@
 
 /* De paginatitel is een h1 voor schermlezers, maar ziet eruit als de vette titel ernaast. */
 .gc-bk-page-title { margin: 0; font-size: inherit; font-weight: 700; line-height: inherit; }
+
+/* Melding na "Bewaren voor het archief" (zelfde uiterlijk als in de chat, overlay/src/launcher.css). */
+.gc-continue-notice { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); z-index: 150; max-width: min(480px, calc(100vw - 32px)); padding: 10px 14px; border-radius: 10px; background: rgb(33 33 33); color: #fff; font-size: 14px; box-shadow: 0 8px 30px rgb(0 0 0 / .3); }
