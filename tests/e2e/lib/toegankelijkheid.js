@@ -22,6 +22,7 @@ const USER_PAGES = [
   { id: 'versimpelaar', path: '/versimpelaar/', ready: '#title', help: '#help' },
   { id: 'vertaler', path: '/vertaler/', ready: '#title', help: '#help' },
   { id: 'anonimiseren', path: '/anonimiseren/', ready: '#title', help: '#help' },
+  { id: 'alt-teksten', path: '/alt-teksten/', ready: '#title', help: '#help' },
   { id: 'transcriptie', path: '/transcriptie/', ready: '#new-title', help: '#help-btn' },
   { id: 'beleidskompas', path: '/beleidskompas/', ready: '#gc-bk-title', help: '#gc-bk-help' },
 ];
@@ -29,7 +30,7 @@ const USER_PAGES = [
 // De schermen van het beheerpaneel (zie services/admin-overlay/admin/lib/admin-navigation.js).
 const ADMIN_PAGES = ['/dashboard', '/mijn-dashboard', '/maandrapport', '/status', '/apps-editor', '/app-access-editor', '/orchestrator-editor',
   '/help-editor', '/tour-editor', '/mededeling-editor', '/crawler-editor', '/beleidskompas-editor',
-  '/document-library', '/functionaliteiten', '/ingest-history', '/vector-sync', '/transcriptie-editor', '/vertaler-editor', '/anonimiseren-editor', '/office-editor', '/gebruik', '/waardering', '/foutmeldingen', '/beheerders', '/avg-verzoeken', '/archief', '/beveiliging', '/signalering', '/audit'];
+  '/document-library', '/functionaliteiten', '/ingest-history', '/vector-sync', '/transcriptie-editor', '/vertaler-editor', '/anonimiseren-editor', '/alt-teksten-editor', '/office-editor', '/gebruik', '/waardering', '/foutmeldingen', '/beheerders', '/avg-verzoeken', '/archief', '/beveiliging', '/signalering', '/audit'];
 
 const VARIANTS = [
   { id: 'licht', theme: 'light', viewport: { width: 1280, height: 800 } },

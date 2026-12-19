@@ -21,7 +21,7 @@ const SETTINGS_FILE = 'error-reference-settings.json';
 const REGISTER_FILE = 'error-references.jsonl';
 const PUBLISHED = 'error-reference.json';
 const MAX_ENTRIES = 20000;
-const PARTS = Object.freeze(['chat', 'vertaler', 'versimpelaar', 'anonimiseren', 'transcriptie', 'beleidskompas', 'start', 'beheer', 'overig']);
+const PARTS = Object.freeze(['chat', 'vertaler', 'versimpelaar', 'anonimiseren', 'alt-teksten', 'transcriptie', 'beleidskompas', 'start', 'beheer', 'overig']);
 const storage = new AsyncLocalStorage();
 
 function newReference() { return crypto.randomBytes(5).toString('hex'); }

@@ -25,6 +25,7 @@ const KNOWN_APPS = {
   versimpelaar: { title: /Versimpelaar/, ready: '#title' },
   vertaler: { title: /Vertaler/, ready: '#title' },
   anonimiseren: { title: /Anonimiseren/, ready: '#title' },
+  'alt-teksten': { title: /Alt-teksten/, ready: '#title' },
   transcriptie: { title: /Transcriptie/, ready: '#new-title' },
   beleidskompas: { title: /Beleidskompas/, ready: '#gc-bk-title' },
 };
@@ -322,7 +323,7 @@ async function runGebruikersronde({ chromium, baseUrl, login, storageState, outp
         // Op de app-pagina's en het startscherm is elke fout van de eigen server er een die de gebruiker raakt.
         // In de chat telt alleen een serverfout of een fout op een GovChat-adres.
         const inChat = /^\/c\//.test(new URL(page.url()).pathname);
-        if (!inChat || response.status() >= 500 || /^\/(?:govchat-|api\/(?:versimpelaar|vertaler|transcriptie|anonimiseren|beleidskompas))/.test(url.pathname)) {
+        if (!inChat || response.status() >= 500 || /^\/(?:govchat-|api\/(?:versimpelaar|vertaler|transcriptie|anonimiseren|alt-teksten|beleidskompas))/.test(url.pathname)) {
           failed.push(`${url.pathname} → ${response.status()}`);
         }
       });

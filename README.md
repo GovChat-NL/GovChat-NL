@@ -86,6 +86,7 @@ Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, e
 | **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md), [via MCP](docs/versimpelaar-mcp.md) |
 | **Vertaler** | Een tekst of document vertalen, met controle op getallen en beschermde woorden | [docs/vertaler.md](docs/vertaler.md) |
 | **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Elk gelakt bestand krijgt een eindcontrole voordat het wordt afgegeven. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
+| **Alt-teksten** | Voorstellen voor alt-teksten bij losse afbeeldingen of bij de afbeeldingen in een Word-document of PDF, per stuk beoordelen en terugzetten in het document. Staat standaard uit; instelbaar via `ALT_TEKSTEN_*` en GovChat Admin | [docs/alt-teksten.md](docs/alt-teksten.md) |
 | **Transcriptie** | Een vergadering opnemen, uitschrijven en er notulen, een actielijst of een samenvatting van maken | [docs/transcriptie.md](docs/transcriptie.md) |
 | **Beleidskompas** | Een beleidsafweging maken in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling | |
 | **Afbeeldingen maken** | Een illustratie laten maken. Staat standaard uit | |

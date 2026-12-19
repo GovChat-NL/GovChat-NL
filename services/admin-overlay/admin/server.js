@@ -66,6 +66,10 @@ const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { withoutUnavailableApps } = require("./lib/app-availability");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
 const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { createAltTekstenSettings } = require("./lib/alt-teksten-settings");
+const { withTile: withAltTekstenTile } = require("./lib/alt-teksten-core");
+const { createAltTekstenService } = require("./lib/alt-teksten-service");
+const { registerAltTekstenRoutes, registerAltTekstenAdminRoutes } = require("./lib/alt-teksten-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
@@ -466,16 +470,20 @@ registerVertalerRoutes(app, {
 // service. Off until an administrator enables it; settings saved in the admin
 // panel win over the environment and apply without a restart.
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Alt-teksten app (docs/alt-teksten.md): off until an administrator enables it,
+// like Anonimiseren; the admin panel wins over the environment.
+const altTekstenSettings = createAltTekstenSettings({ dataDir: DATA_DIR });
 // Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een ongeldige
 // omgevingswaarde stopt het starten, zoals bij de andere instellingen.
 const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
 try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
-// Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
+// Launcher tiles as users see them: the Anonimiseren and Alt-teksten tiles follow their app switch.
 function readLauncherApps() {
   const withAnonimiseren = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  const withAltTeksten = withAltTekstenTile(withAnonimiseren, altTekstenSettings.current().enabled === true);
   // Een app die met zijn schakelaar uit staat, antwoordt 404: bied hem dan ook
   // nergens aan (appkiezer, startscherm, menu "Verder in").
-  const apps = withoutUnavailableApps(withAnonimiseren, {
+  const apps = withoutUnavailableApps(withAltTeksten, {
     transcriptie: transcriptieService.config.enabled === true,
     versimpelaar: versimpelaarService.config.enabled === true,
     vertaler: vertalerSettings.current().enabled === true,
@@ -489,6 +497,12 @@ function readLauncherApps() {
 const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+const altTekstenService = createAltTekstenService({ dataDir: DATA_DIR, settings: altTekstenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
+registerAltTekstenRoutes(app, {
+  service: altTekstenService,
   requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
@@ -2844,8 +2858,9 @@ registerPromptRoutes(app, {
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   appHints: () => {
-    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current();
+    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current(), altTeksten = altTekstenSettings.current();
     return {
+      altTeksten: altTeksten.enabled === true && altTeksten.orchestratorHint === true,
       anonimiseren: anonimiseren.enabled === true && anonimiseren.orchestratorHint === true,
       vertaler: vertaler.enabled === true && vertaler.orchestratorHint === true,
     };
@@ -3364,6 +3379,8 @@ registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthentic
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
+registerAltTekstenAdminRoutes(app, { settings: altTekstenSettings, service: altTekstenService, requireAdmin: requireAuth, isAuthenticated, sendView,
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 // AVG-verzoeken: inzage en verwijdering van alle gegevens van één gebruiker.
 // Zie docs/avg-verzoeken.md; welke plekken meetellen staat in lib/privacy-sources.js.
 const imageJobsPrivacy = {
@@ -3388,6 +3405,7 @@ registerPrivacyRoutes(app, {
     versimpelaar: versimpelaarService,
     vertaler: vertalerService,
     anonimiseren: anonimiserenService,
+    altTeksten: altTekstenService,
     transcriptie: transcriptieService,
     office: officeStore,
     datasets: datasetStore,

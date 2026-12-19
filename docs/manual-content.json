@@ -186,6 +186,27 @@
         "messages": []
       },
       {
+        "id": "apps-alt-teksten",
+        "title": "Alt-teksten bij afbeeldingen schrijven",
+        "content": "<p>Met de app <strong>Alt-teksten</strong> schrijf je tekstalternatieven bij afbeeldingen, zodat ook mensen die een afbeelding niet zien weten wat erop staat. Je opent de app via het appmenu of via het adres <strong>/alt-teksten/</strong> van {{APP_NAME}}. De app doet per afbeelding een voorstel; jij beslist welke tekst erbij komt.</p><h3>Zo werk je</h3><ol><li>Kies bij <strong>Waar komen de afbeeldingen te staan?</strong> de plek: een webpagina, een nieuwsbericht, een rapport of document, of social media. Bij <strong>Waar gaat het over?</strong> kun je in een paar woorden zeggen waar het stuk over gaat; dan sluit het voorstel daar beter op aan.</li><li>Sleep losse afbeeldingen (PNG, JPG, GIF of WebP), een Word-document (.docx) of een PDF naar het vak, of klik op <strong>Kies bestanden</strong>.</li><li>Wacht tot de voorstellen klaar zijn. Je ziet per afbeelding een voorbeeld, de soort afbeelding en een voorstel voor de alt-tekst. Bij een grafiek, schema of kaart staat er ook een langere beschrijving bij.</li><li>Lees elk voorstel na en pas het aan waar nodig. Is een afbeelding alleen versiering, vink dan <strong>Decoratief</strong> aan: een schermlezer slaat hem dan over. Klik op <strong>Goedkeuren</strong>. Met <strong>Nieuw voorstel</strong> vraag je een andere tekst.</li><li>Download de teksten met <strong>Teksten downloaden</strong>, of zet ze met <strong>Download Word-document</strong> of <strong>Download PDF</strong> terug in je document. Dat kan pas als je alle voorstellen hebt goedgekeurd.</li></ol><h3>Word en PDF</h3><ul><li>In een Word-document zoekt de app de afbeeldingen, grafieken en vormen, ook in kop- en voetteksten. Een afbeelding die al een goede alt-tekst heeft, staat meteen op goedgekeurd; een zwakke tekst, zoals alleen een bestandsnaam, krijgt een nieuw voorstel. Bij het terugzetten verandert alleen de alt-tekst: de opmaak blijft zoals hij was.</li><li>Een PDF kan alleen alt-teksten krijgen als hij <strong>getagd</strong> is, zoals een PDF die je met de juiste exportinstelling uit Word maakt. Is de PDF niet getagd, dan krijg je wel de voorstellen, maar geen nieuwe PDF. Zet de teksten dan in het brondocument, bijvoorbeeld in Word, en maak de PDF opnieuw met de optie voor toegankelijkheid of tags aan.</li></ul><h3>Let op</h3><ul><li>Een voorstel is een voorstel. Controleer vooral namen, getallen en tekst in de afbeelding: het model kan zich vergissen.</li><li>Upload geen afbeeldingen met herkenbare personen of vertrouwelijke inhoud als de app een model buiten je eigen omgeving gebruikt. Staat er in de app een waarschuwing bovenaan, dan is dat zo.</li><li>Alleen jij ziet je bestanden. Ze worden na de bewaartermijn verwijderd; je kunt ze ook zelf verwijderen.</li></ul>",
+        "requires": [
+          "altTexts"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "alt-tekst",
+          "alttekst",
+          "tekstalternatief",
+          "toegankelijkheid",
+          "afbeeldingsbeschrijving",
+          "decoratief"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "tools-tijd",
         "title": "Tijd en tijdzones berekenen",
         "content": "<p>Vraag om de actuele tijd of een omzetting tussen tijdzones. Vermeld bron- en doelzone bij lokale tijden. Zomer- en wintertijd kunnen een tijd dubbelzinnig of ongeldig maken. Uren zijn verstreken tijd; kalenderdagen kunnen een andere duur hebben.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Zet 10.00 uur op 15 januari 2027 in Europe/Amsterdam om naar America/New_York. Vermeld beide datums en tijdzones.</p>",

@@ -12,6 +12,7 @@ const LOCAL_SOURCES = Object.freeze([
   { id: "versimpelaar", label: "Versimpelaar", description: "Opdrachten, vereenvoudigde teksten en geüploade documenten", module: "versimpelaar-service" },
   { id: "vertaler", label: "Vertaler", description: "Vertaalopdrachten, resultaten en geüploade documenten", module: "vertaler-service" },
   { id: "anonimiseren", label: "Anonimiseren", description: "Geüploade documenten, voorstellen en beslissingen", module: "anonimiseren-service" },
+  { id: "altTeksten", label: "Alt-teksten", description: "Geüploade afbeeldingen en documenten, voorstellen en goedgekeurde teksten", module: "alt-teksten-service" },
   { id: "transcriptie", label: "Transcriptie", description: "Opnames, transcripten, uitwerkingen, eigen instellingen en vermeldingen in andermans deellijst", module: "transcriptie-service" },
   { id: "office", label: "Office-documenten", description: "Word-, PowerPoint- en Excel-bestanden die de assistent maakte", module: "office-store" },
   { id: "datasets", label: "Datasets", description: "Tabellen met cijfers die de assistent tijdelijk bewaarde voor een grafiek of werkmap", module: "dataset-store" },
