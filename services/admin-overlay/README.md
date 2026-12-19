@@ -150,6 +150,24 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `ANONIMISEREN_RETENTION_DAYS` | Bewaartermijn van documenten in dagen | `14` |
 | `ANONIMISEREN_HISTORY_LIMIT` | Maximaal aantal bewaarde documenten per gebruiker | `25` |
 | `ANONIMISEREN_SERVICE_URL`, `ANONIMISEREN_SERVICE_TOKEN`, `ANONIMISEREN_LITELLM_URL`, `ANONIMISEREN_LITELLM_API_KEY` | Alleen via de omgeving; adres en gedeeld geheim van de detectieservice, en LiteLLM (leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY`) | |
+| `ALT_TEKSTEN_ENABLED` | Alt-teksten aan of uit (leeg = `false`) | `true` |
+| `ALT_TEKSTEN_ORCHESTRATOR_HINT` | De orkestrator verwijst in de chat naar de app (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_MODEL` | LiteLLM-alias van een model dat afbeeldingen kan bekijken (leeg = `govchat-default`) | `govchat-default` |
+| `ALT_TEKSTEN_EXTERNAL_MODEL` | Het model draait buiten de eigen omgeving; de app toont dan een waarschuwing (leeg = `true`) | `false` |
+| `ALT_TEKSTEN_INSTRUCTION` | Eigen schrijfwijzer voor het model (leeg = de ingebouwde regels) | |
+| `ALT_TEKSTEN_DEFAULT_CONTEXT` | Plek die vooraf gekozen staat: `website`, `nieuwsbericht`, `rapport` of `social` | `website` |
+| `ALT_TEKSTEN_MAX_ALT_CHARS` | Maximale lengte van een korte alt-tekst in tekens (50 tot 500) | `150` |
+| `ALT_TEKSTEN_DOCX_ENABLED` | Word-documenten (.docx) aannemen (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_PDF_ENABLED` | PDF-bestanden aannemen (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `26214400` |
+| `ALT_TEKSTEN_MAX_IMAGES` | Maximaal aantal afbeeldingen per upload | `100` |
+| `ALT_TEKSTEN_MAX_PAGES` | Maximaal aantal pagina's per PDF | `300` |
+| `ALT_TEKSTEN_CONCURRENCY` | Uploads tegelijk in verwerking, alle gebruikers samen | `2` |
+| `ALT_TEKSTEN_IMAGE_CONCURRENCY` | Afbeeldingen tegelijk naar het model per upload | `3` |
+| `ALT_TEKSTEN_TIMEOUT_MS` | Wachttijd per modelaanroep in milliseconden | `90000` |
+| `ALT_TEKSTEN_RETENTION_DAYS` | Bewaartermijn van uploads in dagen | `7` |
+| `ALT_TEKSTEN_HISTORY_LIMIT` | Maximaal aantal bewaarde uploads per gebruiker | `25` |
+| `ALT_TEKSTEN_LITELLM_URL`, `ALT_TEKSTEN_LITELLM_API_KEY` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY` | |
 
 De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
 

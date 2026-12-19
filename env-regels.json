@@ -800,6 +800,63 @@
     "ANONIMISEREN_LITELLM_API_KEY": {
       "soort": "geheim"
     },
+    "ALT_TEKSTEN_ENABLED": {
+      "soort": "janee"
+    },
+    "ALT_TEKSTEN_ORCHESTRATOR_HINT": {
+      "soort": "janee"
+    },
+    "ALT_TEKSTEN_MODEL": {
+      "soort": "tekst"
+    },
+    "ALT_TEKSTEN_EXTERNAL_MODEL": {
+      "soort": "janee"
+    },
+    "ALT_TEKSTEN_INSTRUCTION": {
+      "soort": "tekst"
+    },
+    "ALT_TEKSTEN_DEFAULT_CONTEXT": {
+      "soort": "tekst"
+    },
+    "ALT_TEKSTEN_MAX_ALT_CHARS": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_DOCX_ENABLED": {
+      "soort": "janee"
+    },
+    "ALT_TEKSTEN_PDF_ENABLED": {
+      "soort": "janee"
+    },
+    "ALT_TEKSTEN_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_MAX_IMAGES": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_MAX_PAGES": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_IMAGE_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_HISTORY_LIMIT": {
+      "soort": "getal"
+    },
+    "ALT_TEKSTEN_LITELLM_URL": {
+      "soort": "url"
+    },
+    "ALT_TEKSTEN_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
     "AZURE_OPENAI_REALTIME_API_BASE": {
       "soort": "url"
     },

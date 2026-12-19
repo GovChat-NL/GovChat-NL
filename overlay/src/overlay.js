@@ -37,7 +37,7 @@ initializeFilePreview();
   if (!launcherMount) initializeChatErrorReferences();
   // Schakelaar "Persoonsgegevens verbergen" boven het invoerveld; doet niets als de beheerder hem niet aanzet.
   if (!launcherMount) initializeChatMask();
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",

@@ -2515,6 +2515,57 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       key: LITELLM_API_KEY
       optional: false
 {{- end }}
+- name: ALT_TEKSTEN_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_MODEL" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_EXTERNAL_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_EXTERNAL_MODEL" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_INSTRUCTION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_INSTRUCTION" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_DEFAULT_CONTEXT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_DEFAULT_CONTEXT" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_MAX_ALT_CHARS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_MAX_ALT_CHARS" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_DOCX_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_DOCX_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_PDF_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_PDF_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_MAX_UPLOAD_BYTES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_MAX_UPLOAD_BYTES" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_MAX_IMAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_MAX_IMAGES" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_MAX_PAGES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_MAX_PAGES" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_CONCURRENCY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_CONCURRENCY" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_IMAGE_CONCURRENCY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_IMAGE_CONCURRENCY" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_TIMEOUT_MS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_HISTORY_LIMIT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_HISTORY_LIMIT" "op" ":-" "default" "")) | quote }}
+- name: ALT_TEKSTEN_LITELLM_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "ALT_TEKSTEN_LITELLM_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "LITELLM_URL" "op" ":-" "default" "http://litellm:4000")))) | quote }}
+{{- if has "ALT_TEKSTEN_LITELLM_API_KEY" ($.Values.secret.optionalKeys | default list) }}
+- name: ALT_TEKSTEN_LITELLM_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: ALT_TEKSTEN_LITELLM_API_KEY
+      optional: true
+{{- else }}
+- name: ALT_TEKSTEN_LITELLM_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: LITELLM_API_KEY
+      optional: false
+{{- end }}
 - name: DOCUMENT_OCR_PROVIDER
   value: {{ (include "govchat.var" (dict "root" $ "name" "DOCUMENT_OCR_PROVIDER" "op" ":-" "default" "")) | quote }}
 - name: DOCUMENT_OCR_MODEL
@@ -2598,6 +2649,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 
 {{- define "govchat.secretKeys" -}}
+- "ALT_TEKSTEN_LITELLM_API_KEY"
 - "ANONIMISEREN_LITELLM_API_KEY"
 - "ANONIMISEREN_SERVICE_TOKEN"
 - "API_PROXY_TOKEN"

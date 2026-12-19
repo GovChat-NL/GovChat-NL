@@ -27,7 +27,7 @@ De metrics van GovChat Admin:
 | `govchat_admin_resident_memory_bytes`, `govchat_admin_heap_used_bytes` | gauge | | Geheugengebruik |
 | `govchat_admin_event_loop_delay_seconds` | gauge | | Vertraging van de event loop; hoog betekent dat het beheerpaneel overbelast is |
 
-`part` is altijd een van deze vaste waarden: `chat`, `vertaler`, `versimpelaar`, `anonimiseren`, `transcriptie`, `beleidskompas`, `start`, `beheer` of `overig`.
+`part` is altijd een van deze vaste waarden: `chat`, `vertaler`, `versimpelaar`, `anonimiseren`, `alt-teksten`, `transcriptie`, `beleidskompas`, `start`, `beheer` of `overig`.
 
 ## Privacy
 

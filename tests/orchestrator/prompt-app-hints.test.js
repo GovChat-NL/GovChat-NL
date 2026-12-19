@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const { ANONIMISEREN_HINT, VERTALER_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
+const { ANONIMISEREN_HINT, VERTALER_HINT, ALT_TEKSTEN_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
 const { registerPromptRoutes } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt-routes');
 const { createPromptStore, DEFAULT_PROMPT, MAX_PROMPT_LENGTH } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt');
 const { createAnonimiserenSettings } = require('../../services/admin-overlay/admin/lib/anonimiseren-settings');
 const { createVertalerSettings } = require('../../services/admin-overlay/admin/lib/vertaler-settings');
+const { createAltTekstenSettings } = require('../../services/admin-overlay/admin/lib/alt-teksten-settings');
 
 test('the pointer names the app, its link and what the orchestrator must not do itself', () => {
   assert.match(ANONIMISEREN_HINT, /\[Anonimiseren\]\(\/anonimiseren\/\)/);
@@ -96,4 +97,23 @@ test('a pointer never pushes the prompt over the limit of the orchestrator workf
   const roomForOne = 'x'.repeat(MAX_PROMPT_LENGTH - VERTALER_HINT.length - 2);
   assert.equal(withAppHints(roomForOne, { anonimiseren: true, vertaler: true }), `${roomForOne}\n\n${VERTALER_HINT}`, 'what fits is still added');
   assert.ok(withAppHints('x'.repeat(MAX_PROMPT_LENGTH - 2000), { anonimiseren: true, vertaler: true }).length <= MAX_PROMPT_LENGTH);
+});
+
+test('the pointer to Alt-teksten is for documents and series of pictures; questions about alt texts stay in the chat', t => {
+  assert.match(ALT_TEKSTEN_HINT, /\[Alt-teksten\]\(\/alt-teksten\/\)/);
+  assert.match(ALT_TEKSTEN_HINT, /Apps → Alt-teksten/);
+  assert.match(ALT_TEKSTEN_HINT, /beantwoord je gewoon zelf/);
+  assert.ok(ALT_TEKSTEN_HINT.length < 1200);
+  assert.equal(withAppHints('Prompt.', { altTeksten: true }), `Prompt.\n\n${ALT_TEKSTEN_HINT}`);
+  assert.equal(withAppHints('Prompt.', { anonimiseren: true, vertaler: true, altTeksten: true }), `Prompt.\n\n${ANONIMISEREN_HINT}\n\n${VERTALER_HINT}\n\n${ALT_TEKSTEN_HINT}`);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'alt-teksten-hint-'));
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const hint = settings => { const current = settings.current(); return current.enabled === true && current.orchestratorHint === true; };
+  assert.equal(hint(createAltTekstenSettings({ dataDir: path.join(dataDir, 'a'), env: {} })), false, 'off by default, like the app itself');
+  const on = createAltTekstenSettings({ dataDir: path.join(dataDir, 'b'), env: { ALT_TEKSTEN_ENABLED: 'true' } });
+  assert.equal(hint(on), true);
+  on.save({ orchestratorHint: false });
+  assert.equal(hint(on), false, 'the admin panel wins over the environment');
+  const server = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/server.js'), 'utf8');
+  assert.match(server, /altTeksten: altTeksten\.enabled === true && altTeksten\.orchestratorHint === true/);
 });

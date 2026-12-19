@@ -151,7 +151,7 @@ test("usage: apps outside the chat work without the conversation database; quali
   assert.equal(apps.status, 200);
   const body = await apps.json();
   assert.equal(body.days.length, 7);
-  assert.deepEqual(body.apps.map((a) => a.key), ["vertaler", "versimpelaar", "anonimiseren", "transcriptie", "office"]);
+  assert.deepEqual(body.apps.map((a) => a.key), ["vertaler", "versimpelaar", "anonimiseren", "alt-teksten", "transcriptie", "office"]);
   const quality = await fetch(server.base + "/api/admin/insights/usage/kwaliteit", { headers: { cookie } });
   assert.equal(quality.status, 503);
   assert.equal((await quality.json()).error.code, "NOT_CONFIGURED");

@@ -14,7 +14,7 @@ const ONE_SHOT = new Set(['n8n-bootstrap', 'librechat-seed-admin']);
 const LOG_SERVICES = ['librechat', 'librechat-proxy', 'govchat-overlay-admin', 'govchat-retention', 'anonimiseren', 'n8n-openai-bridge'];
 const PERMISSION_ERROR = /PermissionError|EACCES|Permission denied|permission denied|\(13: /;
 // Pagina's en gepubliceerde bestanden die de browser bij het starten ophaalt.
-const PAGES = ['/start/', '/versimpelaar/', '/vertaler/', '/anonimiseren/', '/transcriptie/', '/beleidskompas/',
+const PAGES = ['/start/', '/versimpelaar/', '/vertaler/', '/anonimiseren/', '/alt-teksten/', '/transcriptie/', '/beleidskompas/',
   '/govchat-overlay/minimal.css', '/govchat-overlay/apps.json', '/govchat-overlay/manual-config.json'];
 
 /** Alle bestanden in overlay/src, als adres onder /govchat-overlay/src/. */
