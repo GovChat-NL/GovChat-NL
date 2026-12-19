@@ -65,7 +65,7 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { withoutUnavailableApps } = require("./lib/app-availability");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
-const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes, registerChatMaskRoutes, chatMaskPublic, CHAT_MASK_FILE } = require("./lib/anonimiseren-routes");
 const { createAltTekstenSettings } = require("./lib/alt-teksten-settings");
 const { withTile: withAltTekstenTile } = require("./lib/alt-teksten-core");
 const { createAltTekstenService } = require("./lib/alt-teksten-service");
@@ -499,6 +499,13 @@ function readLauncherApps() {
 }
 const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerAnonimiserenRoutes(app, {
+  service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Persoonsgegevens verbergen in de chat: eigen schakelaar, dezelfde herkenning.
+registerChatMaskRoutes(app, {
+  settings: anonimiserenSettings,
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
@@ -1425,10 +1432,18 @@ function publishAnnouncement() {
   catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
 }
 
+// Schakelaar "Persoonsgegevens verbergen" in de chat (docs/persoonsgegevens-verbergen.md).
+// Bevat alleen aan/uit en de standaardstand; zonder dit bestand toont de chat de schakelaar niet.
+function publishChatMask() {
+  try { atomicWriteJSON(PUBLISH_DIR, CHAT_MASK_FILE, chatMaskPublic(anonimiserenSettings.current())); }
+  catch (error) { console.error(`[chat-mask] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
   publishAnnouncement();
+  publishChatMask();
   const apps = readLauncherApps();
   if (apps) publishFile("apps.json", apps);
   const bkState = readBeleidskompasState();
@@ -3381,7 +3396,8 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
 registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
-  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
+  // The chat reads chat-mask.json for the switch "Persoonsgegevens verbergen".
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); publishChatMask(); } });
 registerAltTekstenAdminRoutes(app, { settings: altTekstenSettings, service: altTekstenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 // AVG-verzoeken: inzage en verwijdering van alle gegevens van één gebruiker.
