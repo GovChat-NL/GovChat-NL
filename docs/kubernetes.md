@@ -66,7 +66,7 @@ Deze sleutels zijn verplicht. Ontbreekt er een, dan start de pod niet en meldt K
 
 De andere geheimen zijn optioneel, net als bij Compose: zet ze als je de functie gebruikt. Bijvoorbeeld `OPENID_CLIENT_SECRET` en `OPENID_SESSION_SECRET` voor inloggen met Microsoft Entra ID, `AZURE_OPENAI_API_KEY` voor de modellen, `GOVCHAT_ADMIN_PASSWORD` voor het beheerpaneel en de interne tokens uit [interne-tokens.md](interne-tokens.md). Welke sleutels de chart leest, staat in `govchat.secretKeys` in `charts/govchat-nl/templates/_gegenereerd.tpl`.
 
-Een paar sleutels vallen bij Compose terug op een andere als je ze niet zet: `API_PROXY_TOKEN` op `CRAWLER_INTERNAL_TOKEN`, en `N8N_LITELLM_IMAGE_API_KEY`, `TRANSCRIPTIE_LITELLM_API_KEY`, `VERTALER_LITELLM_API_KEY` en `ANONIMISEREN_LITELLM_API_KEY` op `LITELLM_API_KEY`. De chart doet hetzelfde. Zet je zo'n sleutel wel apart in het Secret, noem hem dan onder `secret.optionalKeys`.
+Een paar sleutels vallen bij Compose terug op een andere als je ze niet zet: `API_PROXY_TOKEN` op `CRAWLER_INTERNAL_TOKEN`, en `N8N_LITELLM_IMAGE_API_KEY`, `TRANSCRIPTIE_LITELLM_API_KEY`, `VERTALER_LITELLM_API_KEY`, `ANONIMISEREN_LITELLM_API_KEY` en `ALT_TEKSTEN_LITELLM_API_KEY` op `LITELLM_API_KEY`. De chart doet hetzelfde. Zet je zo'n sleutel wel apart in het Secret, noem hem dan onder `secret.optionalKeys`.
 
 ### 3. Waarden
 

@@ -22,6 +22,7 @@ COPY --chmod=a+rX overlay/minimal.css /bestanden/overlay/minimal.css
 COPY --chmod=a+rX overlay/src /bestanden/overlay/src/
 COPY --chmod=a+rX scripts/bridge-manual-context-preload.js /bestanden/scripts/bridge-manual-context-preload.js
 COPY --chmod=a+rX scripts/bridge-project-context-preload.js /bestanden/scripts/bridge-project-context-preload.js
+COPY --chmod=a+rX scripts/govchat-heartbeat.js /bestanden/scripts/govchat-heartbeat.js
 COPY --chmod=a+rX scripts/govchat-retention-policy.js /bestanden/scripts/govchat-retention-policy.js
 COPY --chmod=a+rX scripts/govchat-retention-worker.js /bestanden/scripts/govchat-retention-worker.js
 COPY --chmod=a+rX scripts/govchat-user-data.js /bestanden/scripts/govchat-user-data.js

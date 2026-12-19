@@ -59,6 +59,14 @@
             "description": "Lak persoonsgegevens en andere Woo-weigergronden in een document en exporteer de gelakte PDF met inventarislijst",
             "url": "/anonimiseren/",
             "target": "navigate"
+        },
+        {
+            "id": "alt-teksten",
+            "name": "Alt-teksten",
+            "icon": "\ud83c\udff7\ufe0f",
+            "description": "Schrijf alt-teksten bij afbeeldingen, ook in Word en PDF",
+            "url": "/alt-teksten/",
+            "target": "navigate"
         }
     ]
 }

@@ -3,9 +3,10 @@
 #   COMPOSE_FILE=docker-compose.yml:docker-compose.override.yml:docker-compose.local.yml
 # Zet hier alleen wat per server verschilt en niet via een variabele in .env kan.
 # Geen geheimen: die staan in .env. Zie docs/serverspecifieke-instellingen.md.
+# Geheugengrenzen staan in .env (GOVCHAT_MEM_<DIENST>), niet hier: zie
+# docs/deployment-configuration.md#geheugengrenzen.
 services:
   n8n:
-    deploy:
-      resources:
-        limits:
-          memory: 4g
+    # Voorbeeld: een extra map van de server alleen-lezen in n8n.
+    volumes:
+      - /srv/govchat/extra:/extra:ro

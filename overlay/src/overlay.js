@@ -34,7 +34,7 @@ initializeFilePreview();
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
   // Referentiecode onder een foutmelding in de chat; niet op de eigen pagina's van de apps.
   if (!launcherMount) initializeChatErrorReferences();
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren"].includes(launcherMount);
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",
