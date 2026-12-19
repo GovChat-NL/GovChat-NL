@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Archief en bewaartermijnen - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label { font-size: .82rem; font-weight: 600; color: #334155; }
+  input[type="text"], input[type="number"], select { width: 100%; margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  .check { display: flex; gap: .5rem; align-items: center; }
+  .unit { display: flex; gap: .5rem; align-items: center; } .unit input { max-width: 10rem; } .unit span { margin-top: .3rem; font-size: .84rem; color: #475569; }
+  .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 0 1.25rem; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .notice.ok { background: #f0fdf4; color: #14532d; } .notice.fail { background: #fef2f2; color: #7f1d1d; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  .table-wrap { overflow-x: auto; margin-top: .75rem; }
+  table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .4rem 0; white-space: nowrap; }
+  td { padding: .5rem .75rem .5rem 0; border-top: 1px solid #e2e8f0; vertical-align: top; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .pill { display: inline-block; padding: .1rem .5rem; border-radius: 999px; font-size: .7rem; font-weight: 700; }
+  .pill.geslaagd { background: #dcfce7; color: #166534; } .pill.mislukt { background: #fee2e2; color: #991b1b; }
+  .download { display: flex; gap: .5rem; flex-wrap: wrap; align-items: end; margin-top: .75rem; }
+  .download label { display: flex; flex-direction: column; } .download select { width: auto; min-width: 9rem; }
+  .steps { margin: .5rem 0 0 1.1rem; font-size: .85rem; } .steps li { margin: .25rem 0; }
+  .rounds-head { margin-top: 1.25rem; } .verantwoording { margin-top: 1.5rem; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Archief en bewaartermijnen</h1><p>Hoe lang GovChat-NL gegevens bewaart, wat medewerkers naar het DMS brengen en wat er is vernietigd.</p></div></header>
+
+  <div class="card">
+    <p class="muted">GovChat-NL is een werkomgeving en geen archief. Gesprekken, uploads en gemaakte afbeeldingen worden na een vaste termijn automatisch verwijderd. Wat bewaard moet blijven, leggen medewerkers vast in het documentmanagementsysteem (DMS) van de organisatie, met de knop <strong>Bewaren voor het archief</strong> boven een gesprek of de export <strong>Voor het archief</strong> in Transcriptie. Elke opruimronde wordt hieronder verantwoord, zonder inhoud. Zie de documentatie over het archief en de Archiefwet.</p>
+    <p id="shared" class="notice" hidden></p>
+  </div>
+
+  <form id="form">
+    <section class="card">
+      <h2>Bewaartermijnen</h2>
+      <p class="muted">Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>). De opruimtaak neemt een nieuwe termijn over bij de volgende ronde. Een kortere termijn verwijdert bij die ronde alles wat ouder is; dat kan niet ongedaan worden gemaakt.</p>
+      <div class="row" id="bewaartermijnen"></div>
+    </section>
+    <section class="card">
+      <h2>Gegevens voor het archief</h2>
+      <p class="muted">Deze gegevens komen in de metagegevens (MDTO) van elk pakket voor het archief en in de verantwoording van vernietiging. Stel ze vast met de informatiebeheerder of archivaris.</p>
+      <div class="row" id="archief"></div>
+    </section>
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">Opslaan</button>
+      <button class="btn btn-secondary" id="reset" type="button">Alles terug naar de serverinstellingen</button>
+    </div>
+  </form>
+
+  <section class="card verantwoording">
+    <h2>Verantwoording van vernietiging</h2>
+    <p class="muted">Per opruimronde: wanneer, met welke bewaartermijn, tot en met welk moment is verwijderd en hoeveel per soort. Geen inhoud, titels of namen. Download de verantwoording regelmatig, bijvoorbeeld per jaar, en leg die vast in het DMS.</p>
+    <p id="last" class="notice" role="status"></p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Vernietiging per maand">
+      <table>
+        <thead><tr><th>Maand</th><th class="num">Rondes</th><th class="num">Mislukt</th><th class="num">Gesprekken</th><th class="num">Uploads</th><th class="num">Prompts</th><th class="num">Afbeeldingen</th></tr></thead>
+        <tbody id="months"></tbody>
+      </table>
+    </div>
+    <div class="download">
+      <label>Periode <select id="period"></select></label>
+      <button class="btn btn-secondary" type="button" id="csv">Downloaden als CSV</button>
+      <button class="btn btn-secondary" type="button" id="json">Downloaden als JSON</button>
+    </div>
+    <h3 class="rounds-head">Rondes met vernietiging <span class="muted" id="roundsMonth"></span></h3>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Rondes met vernietiging">
+      <table>
+        <thead><tr><th>Gestart</th><th>Resultaat</th><th>Verwijderd</th><th class="num">Totaal</th></tr></thead>
+        <tbody id="rounds"></tbody>
+      </table>
+    </div>
+    <div class="actions"><button class="btn btn-secondary" type="button" id="more" hidden></button></div>
+  </section>
+
+  <section class="card">
+    <h2>Niet in deze verantwoording</h2>
+    <ul class="steps">
+      <li>Uitvoeringen en logbestanden van n8n: die ruimt n8n zelf op, met de termijnen uit <code>.env</code>.</li>
+      <li>Verwijderingen op verzoek van een medewerker: die staan in het <a href="audit">wijzigingslogboek</a> (AVG-verzoeken).</li>
+      <li>Back-ups en momentopnamen: stel daarvoor een eigen bewaartermijn in.</li>
+    </ul>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/archief";
+  const SOURCES = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const SOORTEN = ["gesprekken", "uploads", "prompts", "afbeeldingen"];
+  const when = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short" });
+  const monthName = new Intl.DateTimeFormat("nl-NL", { month: "long", year: "numeric" });
+  let data = null;
+  const cleared = new Set();
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  function month(key) { const [y, m] = key.split("-").map(Number); return monthName.format(new Date(y, m - 1, 1)); }
+  function days(row, value) { return row.unit === "uur" && value >= 24 ? " (" + Math.round(value / 24 * 10) / 10 + " dagen)" : ""; }
+
+  function field(row) {
+    const id = "f-" + row.key, value = cleared.has(row.key) ? row.environmentValue : row.value;
+    const box = el("div", { className: "field" });
+    if (row.type !== "boolean") box.append(el("label", { htmlFor: id }, row.label));
+    if (row.type === "boolean") {
+      const label = el("label", { htmlFor: id, className: "check" });
+      label.append(el("input", { type: "checkbox", id, checked: value === true }), document.createTextNode(" " + row.label));
+      box.append(label);
+    } else if (row.type === "number") {
+      const wrap = el("div", { className: "unit" });
+      const input = el("input", { type: "number", id, value: String(value), min: row.min, max: row.max, step: 1, required: true });
+      const unit = el("span", {}, row.unit + days(row, value));
+      input.addEventListener("input", () => { unit.textContent = row.unit + days(row, Number(input.value)); });
+      wrap.append(input, unit); box.append(wrap);
+    } else {
+      box.append(el("input", { type: "text", id, value: value || "", maxLength: row.maxLength || 200 }));
+    }
+    if (row.hint) box.append(el("p", { className: "muted" }, row.hint));
+    const source = cleared.has(row.key) ? "environment" : row.source;
+    const meta = el("p", { className: "meta" });
+    meta.append(el("span", { className: "badge " + source }, cleared.has(row.key) ? "Wordt de serverwaarde na opslaan" : SOURCES[source]), el("span", { className: "muted" }, row.env));
+    if (row.source === "admin" && !cleared.has(row.key)) {
+      const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+      back.setAttribute("aria-label", row.label + ": serverwaarde gebruiken");
+      back.addEventListener("click", () => { cleared.add(row.key); render(); });
+      meta.append(back);
+    }
+    box.append(meta);
+    return box;
+  }
+  function read(row) { if (row.type === "boolean") return $("f-" + row.key).checked; const v = $("f-" + row.key).value; return row.type === "number" ? Number(v) : v.trim(); }
+
+  function renderStatus() {
+    const s = data.status, shared = $("shared"), last = $("last");
+    shared.hidden = s.gedeeld;
+    if (!s.gedeeld) shared.textContent = "De gedeelde map met de opruimtaak (GOVCHAT_ARCHIEF_DIR) is niet ingesteld. Termijnen uit dit paneel worden dan niet toegepast en er wordt geen verantwoording bijgehouden.";
+    if (!s.laatsteRonde) { last.className = "notice"; last.textContent = "Er is nog geen opruimronde verantwoord. De eerste ronde start kort nadat de opruimtaak (govchat-retention) is gestart."; return; }
+    const r = s.laatsteRonde;
+    last.className = "notice " + (r.resultaat === "geslaagd" && !s.achter ? "ok" : "fail");
+    last.textContent = "Laatste opruimronde: " + when.format(new Date(r.gestart)) + ", " + r.resultaat + (r.totaal ? ", " + r.totaal + " verwijderd" : ", niets te verwijderen") + "." +
+      (s.achter ? " Dat is langer geleden dan verwacht (elke " + s.intervalMinuten + " minuten): controleer of de opruimtaak draait." : "") +
+      (r.resultaat !== "geslaagd" ? " Bekijk het logboek van govchat-retention; de ronde wordt opnieuw geprobeerd." : "");
+  }
+  function renderMonths() {
+    const body = $("months"), select = $("period");
+    body.textContent = ""; select.textContent = "";
+    if (!data.maanden.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 7, className: "muted" }, "Nog geen opruimrondes.")); body.append(tr); }
+    const years = new Set();
+    for (const m of data.maanden) {
+      years.add(m.maand.slice(0, 4));
+      const tr = el("tr");
+      const name = el("td"); const link = el("button", { type: "button", className: "link" }, month(m.maand)); link.addEventListener("click", () => loadRounds(m.maand)); name.append(link);
+      tr.append(name, el("td", { className: "num" }, String(m.rondes)), el("td", { className: "num" }, String(m.mislukt)));
+      for (const soort of SOORTEN) tr.append(el("td", { className: "num" }, String(m.aantallen[soort] || 0)));
+      body.append(tr);
+    }
+    for (const y of years) select.append(el("option", { value: y }, "Heel " + y));
+    for (const m of data.maanden) select.append(el("option", { value: m.maand }, month(m.maand)));
+    $("csv").disabled = $("json").disabled = !data.maanden.length;
+  }
+  async function loadRounds(maand, showAll) {
+    const body = $("rounds"); body.textContent = "";
+    $("roundsMonth").textContent = maand ? "(" + month(maand) + ")" : "";
+    try {
+      const r = await fetch(API + "/vernietiging" + (maand ? "?maand=" + maand : ""), { credentials: "same-origin", cache: "no-store" });
+      const result = await r.json();
+      if (!r.ok) throw new Error(result.error || "Lezen mislukt");
+      if (!result.rondes.length) { const tr = el("tr"); tr.append(el("td", { colSpan: 4, className: "muted" }, "Geen rondes waarin iets is verwijderd.")); body.append(tr); return; }
+      const shown = showAll ? result.rondes : result.rondes.slice(0, 15);
+      for (const ronde of shown) {
+        const tr = el("tr");
+        const status = el("td"); status.append(el("span", { className: "pill " + ronde.resultaat }, ronde.resultaat)); if (ronde.fout) status.append(el("span", { className: "muted" }, " " + ronde.fout));
+        const parts = ronde.onderdelen.filter(p => p.aantal > 0).map(p => p.label + ": " + p.aantal + " (termijn " + p.termijn + ")").join("; ");
+        tr.append(el("td", {}, when.format(new Date(ronde.gestart))), status, el("td", {}, parts || "—"), el("td", { className: "num" }, String(ronde.totaal)));
+        body.append(tr);
+      }
+      $("more").hidden = showAll || result.rondes.length <= shown.length;
+      $("more").textContent = "Alle " + result.rondes.length + " rondes tonen";
+      $("more").onclick = () => loadRounds(maand, true);
+    } catch (error) { toast(error.message, false); }
+  }
+  function render() {
+    for (const group of ["bewaartermijnen", "archief"]) {
+      const host = $(group); host.textContent = "";
+      for (const row of data.settings.filter(r => r.group === group)) host.append(field(row));
+    }
+    renderStatus(); renderMonths();
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) throw new Error(result && result.error || "Opslaan is mislukt");
+    return result;
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    const overrides = {};
+    for (const row of data.settings) {
+      const value = read(row);
+      if (cleared.has(row.key)) { overrides[row.key] = null; continue; }
+      if (value !== row.value) overrides[row.key] = value;
+    }
+    const shorter = data.settings.filter(r => r.type === "number" && overrides[r.key] != null && overrides[r.key] < r.value);
+    if (shorter.length && !window.confirm("Je maakt een bewaartermijn korter (" + shorter.map(r => r.label.toLowerCase()).join(", ") + "). Bij de volgende opruimronde wordt alles verwijderd wat ouder is. Doorgaan?")) return;
+    try { data = await call("PUT", { overrides }); cleared.clear(); render(); toast("Opgeslagen. De opruimtaak gebruikt de nieuwe waarden bij de volgende ronde.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De hier opgeslagen waarden wissen en de serverinstellingen gebruiken?")) return;
+    try { data = await call("DELETE"); cleared.clear(); render(); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  for (const format of ["csv", "json"]) $(format).addEventListener("click", () => {
+    window.location.href = API + "/vernietiging/download?periode=" + encodeURIComponent($("period").value) + "&format=" + format;
+  });
+  call("GET").then(result => { data = result; render(); loadRounds(data.maanden[0] && data.maanden[0].maand); }).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

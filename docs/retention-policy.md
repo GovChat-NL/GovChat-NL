@@ -14,7 +14,9 @@ GovChat-NL verwijdert gegevens automatisch na een ingestelde termijn. Dat gebeur
 | Uitvoeringen in n8n | 718 uur (29 dagen en 22 uur), plus de opruimrondes van n8n | `N8N_EXECUTION_RETENTION_HOURS`, `N8N_EXECUTION_HARD_DELETE_BUFFER_HOURS`, `N8N_EXECUTION_HARD_DELETE_INTERVAL_MINUTES`, `N8N_EXECUTION_SOFT_DELETE_INTERVAL_MINUTES` | Uitvoeringen in PostgreSQL: alleen mislukte uitvoeringen worden bewaard, geslaagde en handmatige niet. n8n markeert ze eerst als verwijderd en wist ze daarna definitief. De marge van twee uur dekt de standaardrondes van 60 minuten (markeren) en 15 minuten (definitief wissen). |
 | Logbestanden van n8n | 30 dagen | `N8N_LOG_RETENTION_DAYS` | n8n schrijft alleen foutmeldingen naar het gedeelde logvolume. De aparte container `n8n-log-pruner` roteert elk uur en verwijdert geroteerde logbestanden die ouder zijn dan deze instelling. |
 
-Hoe vaak de opruimtaak draait, stel je in met `GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES`. De waarde is nooit groter dan de helft van de kortste bewaartermijn. De grenzen liggen één opruimronde eerder, zodat een gezonde, draaiende installatie gegevens verwijdert vóór ze de maximale leeftijd bereiken.
+De vier termijnen van de opruimtaak (gesprekken, uploads, prompts en gemaakte afbeeldingen) kun je ook instellen in GovChat Admin, onder **Archief en bewaartermijnen**. Wat je daar opslaat, gaat voor `.env` en geldt vanaf de volgende opruimronde. Op die pagina staat ook de verantwoording van elke opruimronde: wat er is vernietigd, in aantallen en zonder inhoud. Zie [Archief en bewaartermijnen](archief.md).
+
+Hoe vaak de opruimtaak draait, stel je in met `GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES`. De waarde is nooit groter dan de helft van de kortste bewaartermijn; maak je in het beheerpaneel een termijn korter, dan past de opruimtaak dat bij de volgende ronde aan. De grenzen liggen één opruimronde eerder, zodat een gezonde, draaiende installatie gegevens verwijdert vóór ze de maximale leeftijd bereiken.
 
 Valt de opruimtaak uit, dan start hij los van de webomgeving opnieuw en gaat het opruimen verder zodra hij weer verbinding heeft. Tijdens een storing, bij onbereikbare opslag, bij een mislukte start of bij herhaalde verwijderfouten kan de termijn dus worden overschreden; zulke fouten staan in het logboek en worden opnieuw geprobeerd. Beschouw het beleid daarom pas als een harde verwijdergarantie nadat je het op de eigen installatie hebt bewaakt, inclusief de opslag en de back-ups.
 
@@ -42,6 +44,10 @@ De inhoud van geslaagde workflows wordt dus niet als uitvoering bewaard. Mislukt
 - Docker-volumes, momentopnamen en back-ups van databases, momentopnamen van het bestandssysteem en wat een leverancier van zijn kant bewaart, vallen buiten deze opruimtaak. Stel daarvoor apart een bewaartermijn in. Iets dat uit de draaiende toepassing is verwijderd, staat nog in een eerder gemaakte back-up.
 - Prompts die extern in Langfuse staan, worden niet door GovChat verwijderd. De eigenaar past daar een eigen bewaartermijn toe.
 - De installatie heeft meer opslag: een eigen PostgreSQL-database van LiteLLM (`DATABASE_URL` is ingesteld), PostgreSQL van n8n, Redis, Meilisearch, Qdrant en pgvector. Dit beleid schakelt de registratie van verzoeken en verbruik in LiteLLM **niet** uit en ruimt die niet op. Zolang niet is nagegaan of die database inhoud van vragen en antwoorden bevat en er geen beleid op is toegepast, kun je niet stellen dat na 30 dagen alle kopieën van een gesprek weg zijn. Ook sessies en cache in Redis, zoek- en vectorindexen, logboeken bij leveranciers en back-ups vragen een eigen controle en bewaartermijn.
+
+## Bewaren wat moet blijven
+
+GovChat-NL is geen archief. Wat bewaard moet blijven, legt de medewerker vast in het DMS met **Bewaren voor het archief** boven een gesprek of de export **Voor het archief** in Transcriptie. Zie [Archief en bewaartermijnen](archief.md) en, voor de archivaris, [GovChat-NL en de Archiefwet](compliance/archiefwet.md).
 
 ## Verzoeken van één medewerker
 

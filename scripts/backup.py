@@ -77,6 +77,7 @@ FILES = (
     Files("afbeeldingen", "librechat", "/app/client/public/images", "afbeeldingen en avatars"),
     Files("beheerpaneel", "govchat-overlay-admin", "/data", "instellingen en gegevens van het beheerpaneel"),
     Files("beheerpaneel-publicatie", "govchat-overlay-admin", "/publish", "gepubliceerde instellingen van het beheerpaneel"),
+    Files("archief", "govchat-overlay-admin", "/archief", "bewaartermijnen en verantwoording van vernietiging (docs/archief.md)"),
     Files("n8n-bestanden", "n8n", "/home/node/.n8n", "instellingen en bestanden van n8n"),
     Files("qdrant", "qdrant", "/qdrant/storage", "kennisbank en raadsinformatie (Qdrant)", stop=True),
     Files("openbesluitvorming-status", "openbesluitvorming-ingest", "/state", "voortgang van de OpenBesluitvorming-import"),

@@ -13,6 +13,22 @@ De server heeft dan uitgaand verkeer nodig naar `zoekservice.overheid.nl` en
 [docs/algoritmeregister.md](docs/algoritmeregister.md) en
 [docs/rdw-voertuiggegevens.md](docs/rdw-voertuiggegevens.md).
 
+# Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Archief en bewaartermijnen** onder
+Toegang en controle. Daar stel je de bewaartermijnen van gesprekken, uploads,
+prompts en gemaakte afbeeldingen in (het paneel gaat nu voor `.env`), en de
+gegevens voor de metagegevens van het archief: archiefvormer, selectielijst en
+categorie (`GOVCHAT_ARCHIEF_*`). Medewerkers kunnen een gesprek, een
+Beleidskompas-casus of een transcriptie downloaden als pakket voor het DMS, met
+metagegevens volgens MDTO. De opruimtaak `govchat-retention` schrijft na elke
+ronde een regel met aantallen, termijn en grensdatum in
+`${GOVCHAT_DATA_ROOT}/archief/vernietiging/`, zonder inhoud; die verantwoording
+download je op dezelfde pagina. `librechat-permissions` maakt de nieuwe map
+aan; er is niets in te vullen. `make backup` neemt de map mee. Zie
+[docs/archief.md](docs/archief.md) en
+[docs/compliance/archiefwet.md](docs/compliance/archiefwet.md).
+
 # Healthchecks, begrensde logboeken en geheugengrenzen (december 2026)
 
 Elke dienst die blijft draaien heeft nu een healthcheck, ook LibreChat, de
