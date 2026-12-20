@@ -24,7 +24,7 @@ from urllib.parse import urlparse
 REPO_ROOT = Path(__file__).resolve().parent.parent
 RULES_FILE = REPO_ROOT / "env-regels.json"
 EXAMPLE_FILE = REPO_ROOT / ".env.example"
-SOORTEN = {"tekst", "geheim", "url", "getal", "janee", "email", "json"}
+SOORTEN = {"tekst", "geheim", "url", "getal", "janee", "email", "json", "grootte"}
 JA = {"true", "1", "yes", "ja", "on"}
 NEE = {"false", "0", "no", "nee", "off"}
 VOORBEELD = re.compile(r"change[_-]?me", re.IGNORECASE)
@@ -98,6 +98,9 @@ def format_problem(kind: str, value: str, rule: dict) -> str | None:
     elif kind == "email":
         if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value):
             return "is geen e-mailadres"
+    elif kind == "grootte":
+        if not re.fullmatch(r"\d+[bkmgBKMG]?", value):
+            return "is geen grootte; verwacht bijvoorbeeld 512m of 2g (0 = geen grens)"
     elif kind == "json":
         try:
             json.loads(value)

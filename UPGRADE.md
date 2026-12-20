@@ -1,3 +1,89 @@
+# Uitwijkmodel voor als een model niet reageert (december 2026)
+
+LiteLLM kan nu uitwijken naar een ander model als een model niet reageert of
+een limiet bereikt. Standaard staat dat uit; zonder instelling verandert er
+niets. Je kiest het uitwijkmodel per model in **GovChat Admin → Assistent en
+modellen → Uitwijkmodel** of met `LITELLM_FALLBACKS`. LiteLLM laadt daarvoor de
+callback `litellm/govchat_uitwijkmodel.py` en deelt een map met het
+beheerpaneel (`${GOVCHAT_DATA_ROOT}/overlay/uitwijkmodel`); Compose maakt die
+map vanzelf aan. Gebruik je een eigen `LITELLM_CONFIG_PATH`, neem dan de regel
+met `callbacks` uit `litellm/config.yaml` over. De statuspagina toont wanneer
+er is uitgeweken. Lees eerst de afweging voor privacy en contracten in
+[docs/uitwijkmodel.md](docs/uitwijkmodel.md).
+
+# Persoonsgegevens verbergen in de chat (december 2026)
+
+De chat kan namen, adressen en nummers in een bericht vervangen door
+placeholders zoals `[PERSOON_1]` voordat het naar het taalmodel gaat; de
+gebruiker ziet zelf de echte waarden. De functie staat standaard uit en verandert
+na een update niets. De beheerder kiest in **GovChat Admin → Anonimiseren** of
+met `ANONIMISEREN_CHAT_MASK_ENABLED`, `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` en
+`ANONIMISEREN_CHAT_MASK_ALWAYS_ON` tussen uit, de gebruiker kiest, of altijd aan.
+Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
+niet aan te staan. De detectieservice heeft een nieuw endpoint
+`/detect-text`, dus werk die image ook bij. Zie
+[docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+
+# Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Archief en bewaartermijnen** onder
+Toegang en controle. Daar stel je de bewaartermijnen van gesprekken, uploads,
+prompts en gemaakte afbeeldingen in (het paneel gaat nu voor `.env`), en de
+gegevens voor de metagegevens van het archief: archiefvormer, selectielijst en
+categorie (`GOVCHAT_ARCHIEF_*`). Medewerkers kunnen een gesprek, een
+Beleidskompas-casus of een transcriptie downloaden als pakket voor het DMS, met
+metagegevens volgens MDTO. De opruimtaak `govchat-retention` schrijft na elke
+ronde een regel met aantallen, termijn en grensdatum in
+`${GOVCHAT_DATA_ROOT}/archief/vernietiging/`, zonder inhoud; die verantwoording
+download je op dezelfde pagina. `librechat-permissions` maakt de nieuwe map
+aan; er is niets in te vullen. `make backup` neemt de map mee. Zie
+[docs/archief.md](docs/archief.md) en
+[docs/compliance/archiefwet.md](docs/compliance/archiefwet.md).
+
+# Healthchecks, begrensde logboeken en geheugengrenzen (december 2026)
+
+Elke dienst die blijft draaien heeft nu een healthcheck, ook LibreChat, de
+proxy, Meilisearch, Tika, de RAG-API, beide beheerpanelen en pgAdmin. Diensten
+die op een andere wachten, starten pas als die gezond is; de proxy wacht
+bijvoorbeeld op een gezonde LibreChat. Alle containers gebruiken dezelfde
+logconfiguratie met een vaste grootte en een vast aantal bestanden
+(`GOVCHAT_LOG_DRIVER`, `GOVCHAT_LOG_MAX_SIZE`, `GOVCHAT_LOG_MAX_FILES`), zodat
+logs de schijf niet meer vullen. Elke dienst heeft een geheugengrens
+(`GOVCHAT_MEM_<DIENST>`, `0` = geen grens). De migratie
+`20261220-geheugengrenzen` kijkt vóór het starten hoeveel geheugen de draaiende
+diensten gebruiken, en zet een ruimere grens in `.env` voor een dienst die al
+dicht bij de nieuwe standaard zit, en neemt een geheugengrens uit een eigen
+`docker-compose.local.yml` over in `.env`, zodat Compose niet weigert te
+starten omdat twee grenzen verschillen. Docker maakt bij deze update alle containers
+opnieuw aan, omdat hun logconfiguratie verandert; dat geeft een korte
+onderbreking. Zie
+[docs/deployment-configuration.md](docs/deployment-configuration.md#gezondheid-logboeken-en-geheugen).
+
+# Nieuwe app Alt-teksten (december 2026)
+
+Er is een app **Alt-teksten** bij gekomen. Medewerkers krijgen daarin per
+afbeelding een voorstel voor een alt-tekst, ook voor de afbeeldingen in een
+Word-document of PDF, en zetten de goedgekeurde teksten terug in het document.
+De app staat uit. Er is niets om te doen: je zet hem aan in GovChat Admin →
+Alt-teksten of met `ALT_TEKSTEN_ENABLED=true`, met een model in LiteLLM dat
+afbeeldingen kan lezen (`ALT_TEKSTEN_MODEL`). De proxy krijgt de nieuwe pagina
+`/alt-teksten/` via de bestaande migratie `20261218-proxyconfig-vernieuwen`.
+Zie [docs/alt-teksten.md](docs/alt-teksten.md).
+
+# Zes nieuwe externe koppelingen voor de assistent (december 2026)
+
+De assistent kan nu ook uitspraken van de Rechtspraak, bedrijfsgegevens uit het
+KVK Handelsregister, bestemmingsplannen uit de Ruimtelijke Plannen API, weer- en
+klimaatgegevens van het KNMI, rijksmonumenten en beschermde gezichten (RCE via
+PDOK) en Europese aanbestedingen uit TED opzoeken. Alle zes staan standaard uit;
+een beheerder zet ze aan in **Assistent en modellen** of met
+`N8N_ORCHESTRATOR_ENABLE_<BRON>`. Op dezelfde pagina staat een nieuwe kaart
+**Externe koppelingen** met instellingen per bron en een knop om de verbinding te
+testen. Ruimtelijke plannen en KNMI werken alleen met een eigen gratis sleutel in
+`.env`; KVK zoekt op naam alleen met een eigen betaalde sleutel. Er is niets om te
+doen zolang je ze niet aanzet. Zet je ze aan, sta dan uitgaand verkeer naar de
+bron toe. Zie [docs/externe-koppelingen.md](docs/externe-koppelingen.md).
+
 # Proxy krijgt nieuwe pagina's na een update (december 2026)
 
 Na een update kon de proxy (`librechat-proxy`) nog met zijn oude

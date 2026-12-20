@@ -73,15 +73,8 @@ services:
         max-size: 10m
         max-file: "3"
 
-  # Existing full Tika image has bash. TCP liveness, not parser readiness/isolation.
-  # Do not change its image, networks, JVM options or budget behind other consumers.
-  tika:
-    healthcheck:
-      test: [CMD-SHELL, "bash -c '</dev/tcp/127.0.0.1/9998'"]
-      interval: 30s
-      timeout: 5s
-      retries: 5
-      start_period: 30s
+  # Tika krijgt zijn healthcheck uit docker-compose.yml. Wijzig hier niet zijn
+  # image, netwerken, JVM-opties of geheugen: andere diensten gebruiken hem ook.
 
   govchat-overlay-admin:
     environment:

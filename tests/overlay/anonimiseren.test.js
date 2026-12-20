@@ -60,7 +60,7 @@ test('launcher and proxy know the page, and the policy allows no remote content'
   const upload = nginx.slice(nginx.indexOf('location = /govchat-api/anonimiseren/documents {'));
   assert.match(upload.slice(0, upload.indexOf('\n  }')), /client_max_body_size 52m;/);
   assert.match(read('overlay/src/launcher.js'), /versimpelaar\|transcriptie\|vertaler\|anonimiseren/);
-  assert.match(read('overlay/src/overlay.js'), /"vertaler", "anonimiseren"\]/);
+  assert.match(read('overlay/src/overlay.js'), /"vertaler", "anonimiseren"[\],]/);
   assert.match(read('tests/anonimiseren/ux-demo-server.cjs'), new RegExp(policy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the demo serves the page under the same policy');
 });
 
@@ -85,7 +85,7 @@ test('the detection service has no way out and keeps nothing', () => {
 test('every setting is documented with its environment variable', () => {
   const settings = read('services/admin-overlay/admin/lib/anonimiseren-settings.js');
   const names = [...new Set([...settings.matchAll(/env: '(ANONIMISEREN_[A-Z_]+)'/g)].map(match => match[1]))];
-  assert.equal(names.length, 21);
+  assert.equal(names.length, 24);
   names.push('ANONIMISEREN_SERVICE_URL', 'ANONIMISEREN_SERVICE_TOKEN', 'ANONIMISEREN_LITELLM_URL', 'ANONIMISEREN_LITELLM_API_KEY');
   const example = read('.env.example'), compose = read('docker-compose.yml'), docs = read('docs/anonimiseren.md');
   const guide = read('services/admin-overlay/README.md');

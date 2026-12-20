@@ -5,7 +5,7 @@ import { attachTooltip, chatHeader, headerActionHost, styleHeaderAction } from '
 export function placeButton(button) {
   if (!button) return;
   const header = chatHeader();
-  const page = window.location.pathname.match(/^\/(versimpelaar|transcriptie|vertaler|anonimiseren)\/$/);
+  const page = window.location.pathname.match(/^\/(versimpelaar|transcriptie|vertaler|anonimiseren|alt-teksten)\/$/);
   const explicitMount = page ? document.querySelector(`[data-govchat-launcher-mount="${page[1]}"]`) : null;
   const host = explicitMount || headerActionHost() || document.body;
   if (button.parentElement !== host) host.append(button);

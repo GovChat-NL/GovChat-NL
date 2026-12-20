@@ -32,6 +32,7 @@ const rateLimit = require("express-rate-limit");
 const { createUtilityHandler, safeTokenEqual } = require("./lib/utility-tools");
 const { createOmgevingsloketService } = require("./lib/utility-omgevingsloket");
 const { createCbsStatlineService } = require("./lib/cbs-statline-service");
+const { createKoppelingServices, KOPPELING_TOOLS } = require("./lib/koppelingen-services");
 const { createOfficeStore } = require("./lib/office-store");
 const { registerOfficeParsers, registerOfficeRoutes } = require("./lib/office-routes");
 const { createDatasetStore } = require("./lib/dataset-store");
@@ -44,6 +45,9 @@ const { createLiveUserCheck } = require("./lib/live-user");
 const { createAdminAudit, sessionCode } = require("./lib/admin-audit");
 const { createPrivacyQueue } = require("./lib/privacy-queue");
 const { registerPrivacyRoutes } = require("./lib/privacy-routes");
+const { createArchiefSettings } = require("./lib/archief-settings");
+const { createVernietigingLog } = require("./lib/archief-vernietiging");
+const { registerArchiefRoutes } = require("./lib/archief-routes");
 const { createPrivacySources } = require("./lib/privacy-sources");
 const { createAdminAccounts, canEdit, canView, pageArea, roleLabels, writeArea } = require("./lib/admin-accounts");
 const { createOidcClient, oidcSettings } = require("./lib/admin-oidc");
@@ -61,9 +65,14 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { withoutUnavailableApps } = require("./lib/app-availability");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
-const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes, registerChatMaskRoutes, chatMaskPublic, CHAT_MASK_FILE } = require("./lib/anonimiseren-routes");
+const { createAltTekstenSettings } = require("./lib/alt-teksten-settings");
+const { withTile: withAltTekstenTile } = require("./lib/alt-teksten-core");
+const { createAltTekstenService } = require("./lib/alt-teksten-service");
+const { registerAltTekstenRoutes, registerAltTekstenAdminRoutes } = require("./lib/alt-teksten-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
+const { createModelFallbackSettings, registerModelFallbackRoutes } = require("./lib/model-fallbacks");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
@@ -106,6 +115,9 @@ const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
 
 const app = express();
 app.disable("x-powered-by");
+// Healthcheck van Docker (docker-compose.yml): vóór alle middleware, zodat hij
+// niet in de metrics, het logboek of de rolcontrole terechtkomt. Niet via de proxy.
+app.get("/healthz", (req, res) => res.type("text/plain").send("ok\n"));
 // Het echte adres van de bezoeker: alleen overnemen van de proxy's die in
 // GOVCHAT_ADMIN_TRUSTED_PROXIES staan (docs/beveiliging.md). Leeg: niemand.
 const TRUSTED_PROXIES = trustProxySetting(process.env);
@@ -462,16 +474,24 @@ registerVertalerRoutes(app, {
 // service. Off until an administrator enables it; settings saved in the admin
 // panel win over the environment and apply without a restart.
 const anonimiserenSettings = createAnonimiserenSettings({ dataDir: DATA_DIR });
+// Alt-teksten app (docs/alt-teksten.md): off until an administrator enables it,
+// like Anonimiseren; the admin panel wins over the environment.
+const altTekstenSettings = createAltTekstenSettings({ dataDir: DATA_DIR });
 // Tekstherkenning in documentuploads (docs/tekstherkenning.md). Een ongeldige
 // omgevingswaarde stopt het starten, zoals bij de andere instellingen.
 const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
 try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
-// Launcher tiles as users see them: the Anonimiseren tile follows its app switch.
+// Uitwijkmodel in LiteLLM (docs/uitwijkmodel.md). Het paneel publiceert zijn keuze
+// voor de callback in de LiteLLM-container en leest terug wanneer er is uitgeweken.
+const modelFallbackSettings = createModelFallbackSettings({ dataDir: DATA_DIR, configDir: process.env.GOVCHAT_UITWIJKMODEL_DIR || null });
+try { modelFallbackSettings.init(); } catch (error) { console.error(`[uitwijkmodel] ${error.message}`); }
+// Launcher tiles as users see them: the Anonimiseren and Alt-teksten tiles follow their app switch.
 function readLauncherApps() {
   const withAnonimiseren = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
+  const withAltTeksten = withAltTekstenTile(withAnonimiseren, altTekstenSettings.current().enabled === true);
   // Een app die met zijn schakelaar uit staat, antwoordt 404: bied hem dan ook
   // nergens aan (appkiezer, startscherm, menu "Verder in").
-  const apps = withoutUnavailableApps(withAnonimiseren, {
+  const apps = withoutUnavailableApps(withAltTeksten, {
     transcriptie: transcriptieService.config.enabled === true,
     versimpelaar: versimpelaarService.config.enabled === true,
     vertaler: vertalerSettings.current().enabled === true,
@@ -485,6 +505,19 @@ function readLauncherApps() {
 const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerAnonimiserenRoutes(app, {
   service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Persoonsgegevens verbergen in de chat: eigen schakelaar, dezelfde herkenning.
+registerChatMaskRoutes(app, {
+  settings: anonimiserenSettings,
+  service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+const altTekstenService = createAltTekstenService({ dataDir: DATA_DIR, settings: altTekstenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
+registerAltTekstenRoutes(app, {
+  service: altTekstenService,
   requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
 });
@@ -530,7 +563,10 @@ transcriptieService.start();
 // locally verified refresh cookie (valid for days, also after logging out).
 // Every request needs a LibreChat access token that LibreChat itself accepts
 // (short-lived; LibreChat also refuses deleted or banned accounts).
-registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL });
+// Archief en bewaartermijnen (docs/archief.md): ook nodig voor het archiefpakket van Transcriptie.
+const archiefSettings = createArchiefSettings({ dataDir: DATA_DIR, archiveDir: process.env.GOVCHAT_ARCHIEF_DIR || "" });
+archiefSettings.publish();
+registerTranscriptieRoutes(app, { service: transcriptieService, resolveUser: resolveLibreChatUserByBearer, resolveProfile: resolveLibreChatUserByBearer, publicBaseUrl: PUBLIC_BASE_URL, archiveSettings: () => archiefSettings.archive() });
 for (const signal of ["SIGTERM", "SIGINT"]) {
   process.once(signal, () => { transcriptieService.stop().finally(() => process.exit(0)); });
 }
@@ -1401,10 +1437,18 @@ function publishAnnouncement() {
   catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
 }
 
+// Schakelaar "Persoonsgegevens verbergen" in de chat (docs/persoonsgegevens-verbergen.md).
+// Bevat alleen aan/uit en de standaardstand; zonder dit bestand toont de chat de schakelaar niet.
+function publishChatMask() {
+  try { atomicWriteJSON(PUBLISH_DIR, CHAT_MASK_FILE, chatMaskPublic(anonimiserenSettings.current())); }
+  catch (error) { console.error(`[chat-mask] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
   publishAnnouncement();
+  publishChatMask();
   const apps = readLauncherApps();
   if (apps) publishFile("apps.json", apps);
   const bkState = readBeleidskompasState();
@@ -2837,8 +2881,9 @@ registerPromptRoutes(app, {
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   appHints: () => {
-    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current();
+    const anonimiseren = anonimiserenSettings.current(), vertaler = vertalerSettings.current(), altTeksten = altTekstenSettings.current();
     return {
+      altTeksten: altTeksten.enabled === true && altTeksten.orchestratorHint === true,
       anonimiseren: anonimiseren.enabled === true && anonimiseren.orchestratorHint === true,
       vertaler: vertaler.enabled === true && vertaler.orchestratorHint === true,
     };
@@ -3354,8 +3399,13 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
   // De tegel volgt de schakelaar "Vertaler is beschikbaar" meteen.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
+registerModelFallbackRoutes(app, { settings: modelFallbackSettings, isAuthenticated,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }) });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
+  // The chat reads chat-mask.json for the switch "Persoonsgegevens verbergen".
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); publishChatMask(); } });
+registerAltTekstenAdminRoutes(app, { settings: altTekstenSettings, service: altTekstenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 // AVG-verzoeken: inzage en verwijdering van alle gegevens van één gebruiker.
 // Zie docs/avg-verzoeken.md; welke plekken meetellen staat in lib/privacy-sources.js.
@@ -3381,6 +3431,7 @@ registerPrivacyRoutes(app, {
     versimpelaar: versimpelaarService,
     vertaler: vertalerService,
     anonimiseren: anonimiserenService,
+    altTeksten: altTekstenService,
     transcriptie: transcriptieService,
     office: officeStore,
     datasets: datasetStore,
@@ -3395,8 +3446,29 @@ registerPrivacyRoutes(app, {
   actorOf: req => currentAdmin(req)?.name || "",
   mayUse: req => canEdit(currentAdmin(req)?.roles || [], "beheer"),
 });
+registerArchiefRoutes(app, {
+  settings: archiefSettings,
+  log: createVernietigingLog({ dir: process.env.GOVCHAT_ARCHIEF_DIR || "" }),
+  isAuthenticated,
+  requireAdminPage: requireAuth,
+  sendView,
+  requireUser: requireLiveLibreChatUser,
+  // Het gesprek komt van LibreChat met het token van de medewerker: LibreChat bepaalt of het van hem of haar is.
+  fetchLibreChat: (req, endpoint) => {
+    const cookie = strategyCookie(req);
+    return fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
+      headers: { accept: "application/json", authorization: String(req.headers.authorization || ""), ...(cookie ? { cookie } : {}), "x-requested-with": "govchat-overlay-admin" },
+      redirect: "error", signal: AbortSignal.timeout(15000),
+    });
+  },
+  audit: (entry, req) => adminAudit.record({ method: "GET", route: "/archief", status: 200, session: sessionCode(req.cookies?.session), actor: currentAdmin(req)?.name || "", ip: req.ip, ...entry }),
+  interval: () => {
+    const value = Number(process.env.GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES || 60);
+    return Number.isSafeInteger(value) && value > 0 ? value : 60;
+  },
+});
 registerMetricsRoutes(app, { metrics, isAuthenticated });
-registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion, extraItems: () => [modelFallbackSettings.statusItem()] }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
 const insightsSource = createInsightsSource();
@@ -3919,12 +3991,29 @@ app.post("/api/orchestrator/cbs-statline/sync", requireAuth, (req, res) => {
   return res.status(202).json({ ok: true, status: cbsStatline.status() });
 });
 
+// Externe koppelingen (Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed, TED). Sleutels komen alleen uit
+// de omgeving; de beheerroutes tonen alleen of er een sleutel is en of de verbinding werkt.
+const koppelingen = createKoppelingServices();
+app.get("/api/orchestrator/koppelingen/status", requireAuth, (req, res) => {
+  res.set("Cache-Control", "no-store");
+  res.json({ ok: true, status: Object.fromEntries(KOPPELING_TOOLS.map((name) => [name, koppelingen[name].status()])) });
+});
+app.post("/api/orchestrator/koppelingen/:bron/test", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const name = req.params.bron;
+  if (!KOPPELING_TOOLS.includes(name)) return res.status(404).json({ ok: false, error: "Onbekende koppeling" });
+  // requireAuth weigert schrijfacties vanaf een andere site, dus die kan geen verzoek aan de bron laten doen.
+  const check = await koppelingen[name].test();
+  return res.json({ ok: true, check, status: koppelingen[name].status() });
+});
+
 app.post("/api/orchestrator/tools/:tool", createUtilityHandler({
   readConfig: readOrchestratorConfig,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
   omgevingsloket,
   cbsStatline,
+  koppelingen,
 }));
 
 app.post("/api/orchestrator/config", requireAuth, (req, res) => {

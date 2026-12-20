@@ -253,7 +253,7 @@ test('rooktest: containertoestand, rechtenfouten en overlaybestanden', async () 
   const server = http.createServer((req, res) => {
     res.statusCode = req.url === '/govchat-overlay/src/overlay.js' ? 403 : 200;
     // Vaste antwoorden, geen tekst uit het verzoek terug in de pagina.
-    const apps = ['start', 'versimpelaar', 'vertaler', 'transcriptie', 'beleidskompas'];
+    const apps = ['start', 'versimpelaar', 'vertaler', 'alt-teksten', 'transcriptie', 'beleidskompas'];
     const app = apps.find((name) => req.url === `/${name}/`);
     if (req.url === '/anonimiseren/') res.end('<div id="root"></div><script type="module" src="/assets/index-abc.js"></script>');
     else if (app) res.end(`<link rel="stylesheet" href="/govchat-overlay/src/apps/${app}/x.css">`);

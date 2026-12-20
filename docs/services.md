@@ -29,6 +29,8 @@ De demo (`make demo`) start de kern plus één extra container, `govchat-demo-mo
 | `librechat-permissions` | Eenmalige voorbereiding van de rechten op gegevensmappen. |
 | `librechat-seed-admin` | Hulpprogramma voor de eerste beheerder in een lokale testomgeving; alleen actief wanneer de ontwikkelinstelling is ingeschakeld. |
 
+Elke container die blijft draaien heeft een healthcheck, een begrensd containerlogboek en een geheugengrens; zie [gezondheid, logboeken en geheugen](deployment-configuration.md#gezondheid-logboeken-en-geheugen).
+
 ## Optionele profielen
 
 | Profiel | Extra container(s) | Gebruik |

@@ -70,7 +70,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het 
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
 - **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
-- **Anonimiseren** — Aan/uit, verwijzing vanuit de orkestrator, soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
+- **Anonimiseren** — Aan/uit, verwijzing vanuit de orkestrator, de schakelaar *Persoonsgegevens verbergen* in de chat (uit, door de gebruiker te kiezen of altijd aan; [docs/persoonsgegevens-verbergen.md](../../docs/persoonsgegevens-verbergen.md)), soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
 - **Gebruik** — Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en per hulpmiddel, en de tokens en geschatte kosten per model uit LiteLLM. Te downloaden als CSV. Alleen totalen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest de gesprekkendatabase met hetzelfde leesaccount als Waardering, en de kosten met een eigen leessleutel voor LiteLLM (`GOVCHAT_USAGE_LITELLM_KEY`, alleen via de omgeving). Gaat vóór `GOVCHAT_USAGE_INSIGHTS_ENABLED`, `GOVCHAT_USAGE_INSIGHTS_MONTHS` en `GOVCHAT_INSIGHTS_MIN_GROUP`. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md)
 - **Waardering** — Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en uitgesplitst naar model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest LibreChat's database met een account dat alleen mag lezen (`GOVCHAT_INSIGHTS_MONGO_URI`, alleen via de omgeving). Gaat vóór `GOVCHAT_FEEDBACK_INSIGHTS_ENABLED`, `GOVCHAT_INSIGHTS_MIN_GROUP` en `GOVCHAT_FEEDBACK_INSIGHTS_WEEKS`. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md)
 - **Foutmeldingen** — Zoek een fout op met de referentiecode die een gebruiker bij een melding noemt, bekijk de laatste fouten, en kies of gebruikers de code zien en hoe lang het foutregister bewaard blijft. Gaat vóór `GOVCHAT_ERROR_REFERENCE_ENABLED` en `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS`. Het register (`overlay/data/private/error-references.jsonl`) bevat geen gespreksinhoud, namen of adressen. Zie [docs/referentiecodes.md](../../docs/referentiecodes.md)
@@ -127,6 +127,9 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
 | `ANONIMISEREN_ENABLED` | Anonimiseren aan of uit (leeg = `false`) | `true` |
 | `ANONIMISEREN_ORCHESTRATOR_HINT` | De orkestrator verwijst in de chat naar de app (leeg = `true`) | `true` |
+| `ANONIMISEREN_CHAT_MASK_ENABLED` | Schakelaar *Persoonsgegevens verbergen* in de chat aanbieden (leeg = `false`); zie [docs/persoonsgegevens-verbergen.md](../../docs/persoonsgegevens-verbergen.md) | `true` |
+| `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` | De schakelaar staat bij gebruikers standaard aan (leeg = `true`) | `false` |
+| `ANONIMISEREN_CHAT_MASK_ALWAYS_ON` | Altijd aan: gebruikers kunnen de schakelaar niet uitzetten (leeg = `false`) | `true` |
 | `ANONIMISEREN_DETECT_KINDS` | Soorten gegevens waarvoor de app voorstellen doet | `naam,adres,telefoon,email,bsn,iban` |
 | `ANONIMISEREN_KEEP_TERMS` | JSON-lijst met namen en woorden die standaard leesbaar blijven | `["Gedeputeerde Staten"]` |
 | `ANONIMISEREN_OCR_ENABLED` | Tekstherkenning op scans en afbeeldingen (leeg = `true`) | `true` |
@@ -147,6 +150,24 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `ANONIMISEREN_RETENTION_DAYS` | Bewaartermijn van documenten in dagen | `14` |
 | `ANONIMISEREN_HISTORY_LIMIT` | Maximaal aantal bewaarde documenten per gebruiker | `25` |
 | `ANONIMISEREN_SERVICE_URL`, `ANONIMISEREN_SERVICE_TOKEN`, `ANONIMISEREN_LITELLM_URL`, `ANONIMISEREN_LITELLM_API_KEY` | Alleen via de omgeving; adres en gedeeld geheim van de detectieservice, en LiteLLM (leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY`) | |
+| `ALT_TEKSTEN_ENABLED` | Alt-teksten aan of uit (leeg = `false`) | `true` |
+| `ALT_TEKSTEN_ORCHESTRATOR_HINT` | De orkestrator verwijst in de chat naar de app (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_MODEL` | LiteLLM-alias van een model dat afbeeldingen kan bekijken (leeg = `govchat-default`) | `govchat-default` |
+| `ALT_TEKSTEN_EXTERNAL_MODEL` | Het model draait buiten de eigen omgeving; de app toont dan een waarschuwing (leeg = `true`) | `false` |
+| `ALT_TEKSTEN_INSTRUCTION` | Eigen schrijfwijzer voor het model (leeg = de ingebouwde regels) | |
+| `ALT_TEKSTEN_DEFAULT_CONTEXT` | Plek die vooraf gekozen staat: `website`, `nieuwsbericht`, `rapport` of `social` | `website` |
+| `ALT_TEKSTEN_MAX_ALT_CHARS` | Maximale lengte van een korte alt-tekst in tekens (50 tot 500) | `150` |
+| `ALT_TEKSTEN_DOCX_ENABLED` | Word-documenten (.docx) aannemen (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_PDF_ENABLED` | PDF-bestanden aannemen (leeg = `true`) | `true` |
+| `ALT_TEKSTEN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `26214400` |
+| `ALT_TEKSTEN_MAX_IMAGES` | Maximaal aantal afbeeldingen per upload | `100` |
+| `ALT_TEKSTEN_MAX_PAGES` | Maximaal aantal pagina's per PDF | `300` |
+| `ALT_TEKSTEN_CONCURRENCY` | Uploads tegelijk in verwerking, alle gebruikers samen | `2` |
+| `ALT_TEKSTEN_IMAGE_CONCURRENCY` | Afbeeldingen tegelijk naar het model per upload | `3` |
+| `ALT_TEKSTEN_TIMEOUT_MS` | Wachttijd per modelaanroep in milliseconden | `90000` |
+| `ALT_TEKSTEN_RETENTION_DAYS` | Bewaartermijn van uploads in dagen | `7` |
+| `ALT_TEKSTEN_HISTORY_LIMIT` | Maximaal aantal bewaarde uploads per gebruiker | `25` |
+| `ALT_TEKSTEN_LITELLM_URL`, `ALT_TEKSTEN_LITELLM_API_KEY` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY` | |
 
 De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
 

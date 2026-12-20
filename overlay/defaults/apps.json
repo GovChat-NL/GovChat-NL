@@ -97,6 +97,14 @@
       "description": "Lak persoonsgegevens in een document voor de Woo",
       "url": "/anonimiseren/",
       "target": "navigate"
+    },
+    {
+      "id": "alt-teksten",
+      "name": "Alt-teksten",
+      "icon": "🏷️",
+      "description": "Schrijf alt-teksten bij afbeeldingen",
+      "url": "/alt-teksten/",
+      "target": "navigate"
     }
   ]
 }

@@ -129,10 +129,10 @@ app.kubernetes.io/component: {{ .name }}
     - -ec
     - |
       cd /gedeeld
-      mkdir -p uploads/temp images logs/n8n overlay/publish overlay/data overlay/document-ocr overlay/geoip n8n-data privacy/requests privacy/results
-      chown -R 1000:1000 uploads images logs/n8n n8n-data privacy
+      mkdir -p uploads/temp images logs/n8n overlay/publish overlay/data overlay/document-ocr overlay/uitwijkmodel/instellingen overlay/uitwijkmodel/gebruik overlay/geoip n8n-data privacy/requests privacy/results archief/vernietiging
+      chown -R 1000:1000 uploads images logs/n8n n8n-data privacy archief
       chmod -R u+rwX,g+rwX uploads images logs/n8n
-      chmod -R u+rwX,go-rwx privacy
+      chmod -R u+rwX,go-rwx privacy archief
   securityContext:
     runAsUser: 0
     runAsNonRoot: false
@@ -146,6 +146,34 @@ app.kubernetes.io/component: {{ .name }}
 {{- end }}
 {{- end -}}
 
+{{- /*
+Init-container: wacht tot een Postgres-database verbindingen aanneemt. Zonder deze stap
+stopt bijvoorbeeld LiteLLM bij de eerste start als zijn database nog opstart, en telt
+Kubernetes dat als herstart. Gebruikt het image van de database zelf (pg_isready).
+*/ -}}
+{{- define "govchat.initWachtOpPostgres" -}}
+{{- $wacht := .wacht -}}
+- name: wacht-op-{{ $wacht.host }}
+  image: {{ include "govchat.image" (dict "root" .root "key" $wacht.key) }}
+  imagePullPolicy: IfNotPresent
+  command:
+    - sh
+    - -ec
+    - |
+      until pg_isready -q -h {{ $wacht.host }} -p 5432 -U {{ $wacht.user }} -d {{ $wacht.db }}; do
+        echo "Wacht op {{ $wacht.host }}..."
+        sleep 2
+      done
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    allowPrivilegeEscalation: false
+    readOnlyRootFilesystem: true
+    capabilities: {drop: [ALL]}
+  resources: {{- toYaml .root.Values.initContainers.resources | nindent 4 }}
+{{- end -}}
+
 {{- define "govchat.gedeeldClaim" -}}
 {{- .Values.persistence.gedeeld.existingClaim | default "govchat-gedeeld" -}}
 {{- end -}}
@@ -154,7 +182,8 @@ app.kubernetes.io/component: {{ .name }}
 Een onderdeel als Deployment of StatefulSet, met Service.
 Parameters: root, key (in values), name (Kubernetes-naam = servicenaam in Compose),
 kind, ports (lijst van {name, port}), probes (YAML-tekst), extraEnv (YAML-tekst),
-dataPath (StatefulSet: waar het eigen volume komt), strategy.
+dataPath (StatefulSet: waar het eigen volume komt), strategy,
+wachtOpPostgres (dict met key, host, user, db: eerst wachten tot die database antwoordt).
 */ -}}
 {{- define "govchat.workload" -}}
 {{- $root := .root -}}
@@ -204,8 +233,11 @@ spec:
         {{- end }}
         fsGroupChangePolicy: OnRootMismatch
         seccompProfile: {type: RuntimeDefault}
-      {{- if or $usesBestanden $usesGedeeld }}
+      {{- if or $usesBestanden $usesGedeeld .wachtOpPostgres }}
       initContainers:
+        {{- with .wachtOpPostgres }}
+        {{- include "govchat.initWachtOpPostgres" (dict "root" $root "wacht" .) | nindent 8 }}
+        {{- end }}
         {{- if $usesGedeeld }}
         {{- include "govchat.initRechten" $root | nindent 8 }}
         {{- end }}
