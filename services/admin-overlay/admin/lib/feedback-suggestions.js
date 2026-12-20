@@ -15,11 +15,14 @@ function publicFeedbackSuggestions(values) {
 }
 
 function createFeedbackSuggestionPublisher({ settings, publishDir }) {
+  // Wordt elke minuut aangeroepen; schrijft alleen als er iets is veranderd.
   function write(value) {
+    const content = `${JSON.stringify(value, null, 2)}\n`;
+    try { if (fs.readFileSync(path.join(publishDir, PUBLISHED), 'utf8') === content) return; } catch { /* bestaat nog niet */ }
     fs.mkdirSync(publishDir, { recursive: true });
     const temporary = path.join(publishDir, `.${PUBLISHED}-${crypto.randomUUID()}.tmp`);
     try {
-      fs.writeFileSync(temporary, `${JSON.stringify(value, null, 2)}\n`, { encoding: 'utf8', mode: 0o644, flag: 'wx' });
+      fs.writeFileSync(temporary, content, { encoding: 'utf8', mode: 0o644, flag: 'wx' });
       fs.renameSync(temporary, path.join(publishDir, PUBLISHED));
     } finally { fs.rmSync(temporary, { force: true }); }
   }

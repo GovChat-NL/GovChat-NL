@@ -51,7 +51,7 @@ test('ordinary follow-ups give no signal', () => {
 
 test('a plain "nee" answers a question of the assistant and is no correction', () => {
   assert.equal(api.classifyFollowUp('Nee, dank je.', 'Wat is de termijn?', 'De termijn is acht weken. Wil je ook weten hoe je bezwaar maakt?'), null);
-  assert.equal(api.classifyFollowUp('Nee, dank je.', 'Wat is de termijn?', 'De termijn is acht weken.'), 'correction');
+  assert.equal(api.classifyFollowUp('Nee, de termijn voor beroep.', 'Wat is de termijn?', 'De termijn is acht weken.'), 'correction');
 });
 
 test('an answer that admits it does not know gets a suggestion of its own', () => {
@@ -99,4 +99,15 @@ test('what is sent after a click matches the feedback schema of LibreChat', () =
   assert.deepEqual(plain(api.feedbackBody('not_matched', '  Begreep me niet.  ')), { feedback: { rating: 'thumbsDown', tag: 'not_matched', text: 'Begreep me niet.' } });
   assert.deepEqual(plain(api.feedbackBody('iets', '')), { feedback: { rating: 'thumbsDown', tag: 'other' } });
   assert.equal(api.feedbackBody('other', 'x'.repeat(5000)).feedback.text.length, 1024);
+});
+
+test('a polite "nee, dank je" closes the conversation and is no correction', () => {
+  for (const reply of ["Nee, dank je.", "Nee hoor, dat is alles", "Nee bedankt!", "Nee, dat hoeft niet"]) {
+    assert.equal(api.classifyFollowUp(reply, "Wat is de termijn voor bezwaar?", "De termijn is zes weken."), null, reply);
+  }
+  assert.equal(api.classifyFollowUp("Nee, ik zocht de termijn voor beroep", "Wat is de termijn?", "De termijn is zes weken."), "correction");
+});
+
+test('a question followed by a short closing sentence still counts as a question of the assistant', () => {
+  assert.equal(api.classifyFollowUp("Nee", "Maak een samenvatting", "Hier is de samenvatting. Wil je dat ik hem korter maak? Laat het maar weten."), null);
 });

@@ -35,8 +35,13 @@ export function normalize(text) {
     .trim();
 }
 
-// Een "nee" aan het begin is alleen een correctie als de assistent niets vroeg.
+// Een "nee" aan het begin is alleen een correctie als de assistent niets vroeg en de
+// gebruiker niet gewoon beleefd afsluit ("nee, dank je", "nee hoor, dat is alles").
 const LEADING_NO = /^(nee|neen|nope|no)\b/;
+const POLITE_NO = /^(nee|neen|nope|no)[,.! ]*(hoor[,.! ]*)?(dank|bedankt|thanks|thank you|prima|top|dat is (alles|goed|prima|duidelijk|genoeg)|dat hoeft niet|hoeft niet|laat maar|verder niets|verder geen)/;
+// De assistent stelde een vraag als er aan het eind van het antwoord een vraagteken staat,
+// ook als er nog een korte zin achter komt ("Wil je dat ik …? Laat het maar weten.").
+const ASKED_WINDOW = 200;
 const CORRECTION = [
   /\b(dat|dit|het) (bedoel|vroeg) ik (niet|helemaal niet|juist niet)\b/,
   /^(nee,? )?(ik bedoel(de)?|wat ik bedoel(de)?)\b/,
@@ -96,9 +101,9 @@ export function messageText(message) {
 export function classifyFollowUp(followUp, previousQuestion, answer) {
   const text = normalize(followUp);
   if (!text) return null;
-  const assistantAsked = /\?\s*$/.test(normalize(answer));
+  const assistantAsked = normalize(answer).slice(-ASKED_WINDOW).includes("?");
   if (CORRECTION.some(rule => rule.test(text))) return "correction";
-  if (!assistantAsked && LEADING_NO.test(text)) return "correction";
+  if (!assistantAsked && LEADING_NO.test(text) && !POLITE_NO.test(text)) return "correction";
   if (REPEAT_MARKER.test(text)) return "repeat";
   if (previousQuestion && similarity(previousQuestion, followUp) >= 0.6) return "repeat";
   if (FRUSTRATION.some(rule => rule.test(text))) return "frustration";

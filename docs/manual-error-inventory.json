@@ -12098,7 +12098,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/feedback-suggestions.js",
-      "sha256": "cee60dce03318e1fe4e0a6947ba9229cd60bad0b5459d4b134ee272c8349d63f",
+      "sha256": "3bc8b2928cb49e047f99c181b51739617d856bfcb3458945c44f2175506f4ee7",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
