@@ -1013,3 +1013,52 @@ def test_a_redacted_page_of_plain_text_is_stored_in_sixteen_greys_and_reads_the_
     hit = next(hit for hit in post(client, "/analyze", mixed.getvalue()).json()["findings"] if hit["kind"] == "naam")
     kept = PdfReader(io.BytesIO(post(client, "/redact", mixed.getvalue(), {"redactions": [{"page": 0, "rects": hit["rects"], "label": "5.1.2.e"}]}).content)).pages[0]
     assert next(iter(kept["/Resources"]["/XObject"].values())).get_object()["/BitsPerComponent"] == 8
+
+
+def test_detect_text_for_the_chat(client):
+    """Persoonsgegevens verbergen in de chat: dezelfde regels op een losse tekst,
+    met plaatsen zoals JavaScript ze telt (UTF-16)."""
+    text = "🙂 Schrijf een brief aan de heer J. Jansen, Dorpsstraat 1, bereikbaar op jjansen@example.com."
+    response = client.post("/detect-text", json={"text": text})
+    assert response.status_code == 200
+    hits = response.json()["hits"]
+    # De emoji telt in JavaScript als twee eenheden; zonder emoji is dat niet anders dan de gewone plek.
+    utf16 = text.encode("utf-16-le")
+    found = {hit["kind"]: utf16[hit["start"] * 2:hit["end"] * 2].decode("utf-16-le") for hit in hits}
+    assert found["email"] == "jjansen@example.com"
+    assert "Jansen" in found["naam"]
+    assert client.post("/detect-text", json={"text": 5}).status_code == 400
+    assert client.post("/detect-text", content=b"geen json", headers={"content-type": "application/json"}).status_code == 400
+    too_long = client.post("/detect-text", json={"text": "a" * (service.MAX_TEXT + 1)})
+    assert too_long.status_code == 413 and too_long.json() == {"code": "TEXT_TOO_LONG"}
+    assert service._utf16("a🙂b", 2) == 3
+
+
+def test_detect_text_reads_a_long_message_in_pieces(client):
+    """Long runs of one character cost time per piece, not for the whole message."""
+    import time
+    line = "Bel de heer J. Jansen via jjansen@example.com.\n"
+    text = line * 200 + "+" * 30_000
+    started = time.monotonic()
+    response = client.post("/detect-text", json={"text": text})
+    assert response.status_code == 200
+    assert time.monotonic() - started < 15
+    emails = [hit for hit in response.json()["hits"] if hit["kind"] == "email"]
+    assert len(emails) == 200 and all(text[hit["start"]:hit["end"]] == "jjansen@example.com" for hit in emails)
+    pieces = list(service._chunks(text))
+    assert "".join(piece for _, piece in pieces) == text
+    assert all(len(piece) <= service.CHUNK for _, piece in pieces)
+
+
+@pytest.mark.parametrize("text", [" " * 50_000, "0" * 50_000, "+" * 50_000, "\t" * 50_000, "bsn" + " " * 50_000, "kenteken" + " " * 50_000, "a@" * 25_000])
+def test_detection_stays_fast_on_long_runs(text, monkeypatch):
+    """Long runs of one character once made some of our own patterns quadratically slow.
+
+    Deduce is left out here: its tokenizer slows down on one very long run by itself, and that is why /detect-text
+    reads a message in pieces of a few thousand characters. This test is about the patterns in detect.py.
+    """
+    import time
+    monkeypatch.setattr(detect, "_deduce_hits", lambda text: [])
+    started = time.monotonic()
+    detect.detect(text)
+    assert time.monotonic() - started < 5

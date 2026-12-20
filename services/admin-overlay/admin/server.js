@@ -65,13 +65,14 @@ const { createAnonimiserenSettings } = require("./lib/anonimiseren-settings");
 const { withTile: withAnonimiserenTile } = require("./lib/anonimiseren-core");
 const { withoutUnavailableApps } = require("./lib/app-availability");
 const { createAnonimiserenService } = require("./lib/anonimiseren-service");
-const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes } = require("./lib/anonimiseren-routes");
+const { registerAnonimiserenRoutes, registerAnonimiserenAdminRoutes, registerChatMaskRoutes, chatMaskPublic, CHAT_MASK_FILE } = require("./lib/anonimiseren-routes");
 const { createAltTekstenSettings } = require("./lib/alt-teksten-settings");
 const { withTile: withAltTekstenTile } = require("./lib/alt-teksten-core");
 const { createAltTekstenService } = require("./lib/alt-teksten-service");
 const { registerAltTekstenRoutes, registerAltTekstenAdminRoutes } = require("./lib/alt-teksten-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
+const { createModelFallbackSettings, registerModelFallbackRoutes } = require("./lib/model-fallbacks");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { createFeedbackSuggestionPublisher } = require("./lib/feedback-suggestions");
@@ -481,6 +482,10 @@ const altTekstenSettings = createAltTekstenSettings({ dataDir: DATA_DIR });
 // omgevingswaarde stopt het starten, zoals bij de andere instellingen.
 const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
 try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
+// Uitwijkmodel in LiteLLM (docs/uitwijkmodel.md). Het paneel publiceert zijn keuze
+// voor de callback in de LiteLLM-container en leest terug wanneer er is uitgeweken.
+const modelFallbackSettings = createModelFallbackSettings({ dataDir: DATA_DIR, configDir: process.env.GOVCHAT_UITWIJKMODEL_DIR || null });
+try { modelFallbackSettings.init(); } catch (error) { console.error(`[uitwijkmodel] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren and Alt-teksten tiles follow their app switch.
 function readLauncherApps() {
   const withAnonimiseren = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
@@ -500,6 +505,13 @@ function readLauncherApps() {
 }
 const anonimiserenService = createAnonimiserenService({ dataDir: DATA_DIR, settings: anonimiserenSettings, onFailure: errorReferences.recordTaskFailure, onFinish: appUsage.record });
 registerAnonimiserenRoutes(app, {
+  service: anonimiserenService,
+  requireUser: requireLiveLibreChatUser,
+  publicBaseUrl: PUBLIC_BASE_URL,
+});
+// Persoonsgegevens verbergen in de chat: eigen schakelaar, dezelfde herkenning.
+registerChatMaskRoutes(app, {
+  settings: anonimiserenSettings,
   service: anonimiserenService,
   requireUser: requireLiveLibreChatUser,
   publicBaseUrl: PUBLIC_BASE_URL,
@@ -1426,10 +1438,18 @@ function publishAnnouncement() {
   catch (error) { console.error(`[announcement] Publicatie mislukt: ${error.message}`); }
 }
 
+// Schakelaar "Persoonsgegevens verbergen" in de chat (docs/persoonsgegevens-verbergen.md).
+// Bevat alleen aan/uit en de standaardstand; zonder dit bestand toont de chat de schakelaar niet.
+function publishChatMask() {
+  try { atomicWriteJSON(PUBLISH_DIR, CHAT_MASK_FILE, chatMaskPublic(anonimiserenSettings.current())); }
+  catch (error) { console.error(`[chat-mask] Publicatie mislukt: ${error.message}`); }
+}
+
 function publishAll() {
   // This shared policy must always be complete and replaced atomically, never copied raw.
   publishOrchestratorConfig();
   publishAnnouncement();
+  publishChatMask();
   const apps = readLauncherApps();
   if (apps) publishFile("apps.json", apps);
   const bkState = readBeleidskompasState();
@@ -3380,9 +3400,12 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
   // De tegel volgt de schakelaar "Vertaler is beschikbaar" meteen.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
+registerModelFallbackRoutes(app, { settings: modelFallbackSettings, isAuthenticated,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }) });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
-  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
+  // The chat reads chat-mask.json for the switch "Persoonsgegevens verbergen".
+  onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); publishChatMask(); } });
 registerAltTekstenAdminRoutes(app, { settings: altTekstenSettings, service: altTekstenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 // AVG-verzoeken: inzage en verwijdering van alle gegevens van één gebruiker.
@@ -3446,7 +3469,7 @@ registerArchiefRoutes(app, {
   },
 });
 registerMetricsRoutes(app, { metrics, isAuthenticated });
-registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion, extraItems: () => [modelFallbackSettings.statusItem()] }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
 const insightsSource = createInsightsSource();

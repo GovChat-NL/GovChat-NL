@@ -600,8 +600,23 @@ services:
       UI_USERNAME: ${LITELLM_UI_USERNAME}
       UI_PASSWORD: ${LITELLM_UI_PASSWORD}
       LITELLM_LOG: ${LITELLM_LOG_LEVEL:-WARNING}
+      # Uitwijkmodel (docs/uitwijkmodel.md). Leeg = nooit uitwijken. Een keuze in
+      # GovChat Admin gaat voor; het paneel schrijft die naar de gedeelde map.
+      LITELLM_FALLBACKS: ${LITELLM_FALLBACKS:-}
+      LITELLM_FALLBACK_RETRIES: ${LITELLM_FALLBACK_RETRIES:-}
+      GOVCHAT_UITWIJKMODEL_DIR: /govchat-uitwijkmodel
+      # Voor het voorbeeldmodel govchat-uitwijk in litellm/config.yaml (standaard uitgecommentarieerd).
+      LITELLM_UITWIJK_MODEL: ${LITELLM_UITWIJK_MODEL:-}
+      LITELLM_UITWIJK_API_BASE: ${LITELLM_UITWIJK_API_BASE:-}
+      LITELLM_UITWIJK_API_VERSION: ${LITELLM_UITWIJK_API_VERSION:-}
+      LITELLM_UITWIJK_API_KEY: ${LITELLM_UITWIJK_API_KEY:-}
     volumes:
       - ${LITELLM_CONFIG_PATH:-./litellm/config.yaml}:/app/config.yaml:ro
+      # Callback voor het uitwijkmodel; config.yaml laadt hem via litellm_settings.callbacks.
+      - ./litellm/govchat_uitwijkmodel.py:/app/govchat_uitwijkmodel.py:ro
+      # Keuze uit het paneel (alleen lezen) en wanneer er is uitgeweken (schrijven).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel/instellingen:/govchat-uitwijkmodel/instellingen:ro
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel/gebruik:/govchat-uitwijkmodel/gebruik
     command:
       - "--port"
       - "4000"
@@ -1837,6 +1852,9 @@ services:
       # is the opt-in overlay docker-compose.anonimiseren.yml. See docs/anonimiseren.md.
       - ANONIMISEREN_ENABLED=${ANONIMISEREN_ENABLED:-}
       - ANONIMISEREN_ORCHESTRATOR_HINT=${ANONIMISEREN_ORCHESTRATOR_HINT:-}
+      - ANONIMISEREN_CHAT_MASK_ENABLED=${ANONIMISEREN_CHAT_MASK_ENABLED:-}
+      - ANONIMISEREN_CHAT_MASK_DEFAULT_ON=${ANONIMISEREN_CHAT_MASK_DEFAULT_ON:-}
+      - ANONIMISEREN_CHAT_MASK_ALWAYS_ON=${ANONIMISEREN_CHAT_MASK_ALWAYS_ON:-}
       - ANONIMISEREN_DETECT_KINDS=${ANONIMISEREN_DETECT_KINDS:-}
       - ANONIMISEREN_KEEP_TERMS=${ANONIMISEREN_KEEP_TERMS:-}
       - ANONIMISEREN_OCR_ENABLED=${ANONIMISEREN_OCR_ENABLED:-}
@@ -1895,6 +1913,11 @@ services:
       - DOCUMENT_FIGURES_TIMEOUT_MS=${DOCUMENT_FIGURES_TIMEOUT_MS:-}
       - N8N_ORCHESTRATOR_VISION_MODEL=${N8N_ORCHESTRATOR_VISION_MODEL:-gpt-5.4}
       - DOCUMENT_OCR_CONFIG_DIR=/document-ocr
+      # Uitwijkmodel in LiteLLM (docs/uitwijkmodel.md). Een keuze in GovChat Admin gaat
+      # voor; het paneel schrijft die naar /uitwijkmodel/instellingen voor LiteLLM.
+      - LITELLM_FALLBACKS=${LITELLM_FALLBACKS:-}
+      - LITELLM_FALLBACK_RETRIES=${LITELLM_FALLBACK_RETRIES:-}
+      - GOVCHAT_UITWIJKMODEL_DIR=/uitwijkmodel
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
       # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
@@ -1907,6 +1930,8 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       # Alleen de OCR-keuze uit het paneel; de uitleesdienst leest deze map alleen.
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/document-ocr
+      # Keuze voor het uitwijkmodel (naar LiteLLM) en het gebruik ervan (van LiteLLM).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel:/uitwijkmodel
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
       # Gedeeld met govchat-retention: bewaartermijnen en verantwoording van vernietiging (docs/archief.md).

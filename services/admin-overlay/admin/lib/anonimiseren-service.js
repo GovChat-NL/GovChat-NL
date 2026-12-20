@@ -18,6 +18,10 @@ const PAGE_WIDTH = 1200;
 const PAGE_CHUNK = 6000;
 // Pages per OCR call: small, so progress moves and a call stays well inside the time limit.
 const OCR_BATCH = 2;
+// Persoonsgegevens verbergen in de chat: een bericht, geen document. De chat wacht
+// op het antwoord voordat het bericht vertrekt, dus de wachttijd is kort.
+const CHAT_TEXT_MAX = 50_000;
+const CHAT_TIMEOUT_MS = 10_000;
 // Codes of the detection service that may be shown to the user as they are.
 const SERVICE_CODES = { UNSUPPORTED_FORMAT: 415, ENCRYPTED_DOCUMENT: 422, UNREADABLE_DOCUMENT: 422, EMPTY_DOCUMENT: 422, TOO_MANY_PAGES: 413, PAGE_TOO_LARGE: 413, UPLOAD_TOO_LARGE: 413, TOO_MANY_MATCHES: 413, INVALID_PATTERN: 400, CONVERTER_MISSING: 501, CONVERSION_FAILED: 422 };
 // Reading order: page, then line (top to bottom), then left to right.
@@ -540,6 +544,31 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     const record = ready(user, id);
     return { csv: core.justification(record), filename: downloadName(record, ' (verantwoording).csv') };
   }
+  // Persoonsgegevens verbergen in de chat (docs/persoonsgegevens-verbergen.md):
+  // dezelfde herkenning, soorten gegevens en lijst met leesbare namen, op een
+  // losse tekst. Werkt ook als de app zelf uit staat. De tekst wordt niet
+  // bewaard en komt in geen enkele logregel; terug gaan alleen plaatsen en soorten.
+  async function detectText(text) {
+    if (typeof text !== 'string') error(400, 'INVALID_INPUT', 'Tekst ontbreekt');
+    if (text.length > CHAT_TEXT_MAX) error(413, 'TEXT_TOO_LONG', 'De tekst is te lang');
+    if (!text.trim()) return [];
+    const c = config();
+    let response;
+    try {
+      response = await fetchImpl(`${serviceUrl}/detect-text`, {
+        method: 'POST', redirect: 'error', body: JSON.stringify({ text }),
+        headers: { 'Content-Type': 'application/json', ...(serviceToken ? { Authorization: `Bearer ${serviceToken}` } : {}) },
+        signal: AbortSignal.timeout(Math.min(c.timeoutMs, CHAT_TIMEOUT_MS)),
+      });
+    } catch { error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice is niet bereikbaar'); }
+    if (!response.ok) error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice is niet bereikbaar');
+    const body = await response.json().catch(() => null);
+    if (!Array.isArray(body?.hits)) error(503, 'SERVICE_UNAVAILABLE', 'De detectieservice gaf geen bruikbaar antwoord');
+    return body.hits
+      .filter(hit => hit && Number.isInteger(hit.start) && Number.isInteger(hit.end) && hit.start >= 0 && hit.start < hit.end && hit.end <= text.length
+        && c.detectKinds.includes(hit.kind) && !core.kept(text.slice(hit.start, hit.end), c.keepTerms))
+      .map(({ start, end, kind }) => ({ start, end, kind }));
+  }
   // What the detection service reports about itself: reachable, and whether OCR is installed there.
   async function serviceHealth() {
     try {
@@ -560,7 +589,7 @@ function createAnonimiserenService({ dataDir, settings, env = process.env, fetch
     };
   }
   return {
-    config, publicConfig, enabled, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, finalCheck, inventory, justification,
+    config, publicConfig, enabled, detectText, upload, remove, retry, decide, addManual, addSearch, removeFinding, pageImage, exportPdf, reviewCopy, finalCheck, inventory, justification,
     documents: user => list(user).map(summary),
     // AVG-verzoeken (docs/avg-verzoeken.md): alles van één gebruiker tellen, exporteren of verwijderen.
     privacyCount: user => records.filter(r => r.owner === owner(user)).length,
