@@ -1,3 +1,18 @@
+# Afgesloten routes ook dicht bij een andere schrijfwijze (december 2026)
+
+De proxy sloot interne routes zoals `/govchat-api/internal/` en
+`/govchat-api/config/` af op de exacte schrijfwijze, terwijl GovChat Admin een
+pad met hoofdletters (`/govchat-api/Config/...`) als hetzelfde pad behandelde.
+Zo'n verzoek kwam daardoor toch bij het beheerpaneel aan. De interne routes
+vroegen daar nog steeds hun token, maar de configuratie-API was zo zonder
+aanmelding te lezen en een uitgezette functionaliteit bleef voor ingelogde
+gebruikers bereikbaar. GovChat Admin behandelt paden nu hoofdlettergevoelig en
+de proxy weigert de afgesloten routes in elke schrijfwijze. Je hoeft niets te
+doen: bouw het beheerpaneel opnieuw zoals bij elke update; de proxy wordt door
+de bestaande migratie vernieuwd. Roep je het beheerpaneel met eigen scripts aan,
+gebruik dan de paden in kleine letters zoals ze in de documentatie staan. Zie
+[docs/nginx-security.md](docs/nginx-security.md).
+
 # Uitwijkmodel voor als een model niet reageert (december 2026)
 
 LiteLLM kan nu uitwijken naar een ander model als een model niet reageert of
