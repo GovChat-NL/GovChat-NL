@@ -3,5 +3,6 @@
   "luna": "http://n8n:5678/webhook/orchestrator?model=luna",
   "terra": "http://n8n:5678/webhook/orchestrator?model=terra",
   "sol": "http://n8n:5678/webhook/orchestrator?model=sol",
+  "auto": "http://n8n:5678/webhook/orchestrator?model=auto",
   "govchat-beleidskompas": "http://n8n:5678/webhook/beleidskompas-hoofdagent"
 }

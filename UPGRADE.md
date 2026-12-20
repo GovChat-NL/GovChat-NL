@@ -1,3 +1,16 @@
+# Auto in de modelkiezer (december 2026)
+
+De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het
+lichtste model dat past, met vaste regels op de lengte van de vraag, bijlagen en
+signaalwoorden. Auto staat standaard uit; zonder instelling verandert er niets.
+Je zet het aan in **GovChat Admin → Assistent en modellen → Auto** of met
+`GOVCHAT_MODEL_AUTO_ENABLED`. Er is niets in te vullen op de server. Na de
+update het beheerpaneel opnieuw bouwen, de workflows opnieuw importeren (de
+orkestrator is gewijzigd) en de bridge en LibreChat opnieuw aanmaken, zodat ze
+de route en het model `auto` kennen. Gebruik je een eigen `librechat.yaml`, dan
+hoef je daar niets aan te doen: GovChat voegt de keuze zelf toe als Auto aan
+staat. Zie [docs/orchestrator-model-choice.md](docs/orchestrator-model-choice.md#auto-per-vraag-het-passende-model).
+
 # Uitwijkmodel voor als een model niet reageert (december 2026)
 
 LiteLLM kan nu uitwijken naar een ander model als een model niet reageert of

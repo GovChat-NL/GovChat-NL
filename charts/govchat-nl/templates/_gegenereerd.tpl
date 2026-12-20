@@ -2208,6 +2208,16 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_SOL_DESCRIPTION" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_MODEL_SOL_VISIBLE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_SOL_VISIBLE" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_MODEL_AUTO_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_AUTO_ENABLED" "op" ":-" "default" "false")) | quote }}
+- name: GOVCHAT_MODEL_AUTO_DEFAULT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_AUTO_DEFAULT" "op" ":-" "default" "false")) | quote }}
+- name: GOVCHAT_MODEL_AUTO_MODELS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_AUTO_MODELS" "op" ":-" "default" "luna,terra,sol")) | quote }}
+- name: GOVCHAT_MODEL_AUTO_LABEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_AUTO_LABEL" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_MODEL_AUTO_DESCRIPTION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_MODEL_AUTO_DESCRIPTION" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_STT_DEFAULT_LANGUAGE
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_STT_DEFAULT_LANGUAGE" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_TOUR_MODE

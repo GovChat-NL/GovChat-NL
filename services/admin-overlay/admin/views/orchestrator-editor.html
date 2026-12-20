@@ -69,6 +69,39 @@
       <button id="modelsReset" class="btn btn-secondary" onclick="changeModels('DELETE')" disabled>Override verwijderen</button>
     </div>
   </div>
+  <div class="card" id="auto-model">
+    <h2>Auto: per vraag het passende model</h2>
+    <p class="muted">Met Auto hoeft een gebruiker niet te weten welk model bij een vraag past. GovChat kiest per vraag: het lichtste model voor korte,
+      eenvoudige vragen, een zwaarder model voor schrijfwerk, lange teksten, bijlagen en analyses. Binnen een gesprek schaalt Auto alleen op, nooit terug.
+      De keuze volgt vaste regels op kenmerken van het gesprek (lengte, bijlagen, aantal vragen, signaalwoorden); de tekst zelf wordt daarvoor niet bewaard of doorgestuurd.
+      Handmatig kiezen blijft mogelijk. Auto werkt alleen als de modelkiezer hierboven aan staat.
+      Voorrang: beheerdersoverride → omgevingsvariabelen (GOVCHAT_MODEL_AUTO_*) → uit. Opslaan werkt vanaf het volgende verzoek; herlaad de chatpagina.</p>
+    <p id="autoStatus" class="source-line" role="status">Auto laden…</p>
+    <div class="row">
+      <div class="group">
+        <label class="check"><input id="autoEnabled" type="checkbox" onchange="setAutoBusy(autoBusy)" disabled> Keuze Auto tonen in de modelkiezer</label>
+        <label class="check"><input id="autoDefault" type="checkbox" disabled> Auto is de standaardkeuze voor nieuwe gesprekken</label>
+      </div>
+      <div class="group">
+        <strong id="autoModelsLabel">Modellen waaruit Auto mag kiezen</strong>
+        <div role="group" aria-labelledby="autoModelsLabel">
+          <label class="check"><input id="autoModel-luna" type="checkbox" disabled> <span id="autoModelName-luna">Luna</span> (licht)</label>
+          <label class="check"><input id="autoModel-terra" type="checkbox" disabled> <span id="autoModelName-terra">Terra</span> (midden)</label>
+          <label class="check"><input id="autoModel-sol" type="checkbox" disabled> <span id="autoModelName-sol">Sol</span> (zwaar)</label>
+        </div>
+        <div class="muted">Een model dat hierboven verborgen is, kiest Auto nooit.</div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="group"><label for="autoLabel">Naam in kiezer</label><input id="autoLabel" type="text" maxlength="40" disabled></div>
+      <div class="group"><label for="autoDescription">Omschrijving</label><input id="autoDescription" type="text" maxlength="200" disabled></div>
+    </div>
+    <p id="autoUsage" class="muted" role="status"></p>
+    <div class="actions">
+      <button id="autoSave" class="btn btn-primary" onclick="changeAuto('POST')" disabled>Auto opslaan</button>
+      <button id="autoReset" class="btn btn-secondary" onclick="changeAuto('DELETE')" disabled>Override verwijderen</button>
+    </div>
+  </div>
   <div class="card">
     <h2>Workflows die uit blijven</h2>
     <p class="muted">Workflows die op deze server bewust uit staan, bijvoorbeeld omdat de dienst erachter hier niet draait.
@@ -660,6 +693,73 @@ async function changeModels(method) {
   } catch (error) { toast(error.message, 'error'); }
   finally { setModelsBusy(false); }
 }
+let autoConfig;
+let autoBusy = false;
+const AUTO_INPUTS = ['autoEnabled', 'autoDefault', 'autoLabel', 'autoDescription', 'autoSave'].concat(MODEL_SLOTS.map(slot => 'autoModel-' + slot));
+function setAutoBusy(busy) {
+  autoBusy = busy;
+  for (const id of AUTO_INPUTS.concat('autoReset')) { const el = document.getElementById(id); if (el) el.disabled = id === 'autoReset' ? busy : busy || !autoConfig; }
+  if (!busy && autoConfig) document.getElementById('autoDefault').disabled = !document.getElementById('autoEnabled').checked;
+}
+function renderAuto(config) {
+  autoConfig = config;
+  document.getElementById('autoEnabled').checked = config.enabled;
+  document.getElementById('autoDefault').checked = config.default;
+  document.getElementById('autoLabel').value = config.label;
+  document.getElementById('autoDescription').value = config.description;
+  for (const slot of MODEL_SLOTS) {
+    document.getElementById('autoModel-' + slot).checked = config.models.includes(slot);
+    if (modelsConfig) document.getElementById('autoModelName-' + slot).textContent = modelsConfig.models[slot].label;
+  }
+  const sources = { admin: 'opgeslagen beheerdersoverride', environment: 'omgevingsvariabelen / GovChat-standaard' };
+  document.getElementById('autoStatus').textContent = 'Actieve bron: ' + sources[config.source] + (config.enabled ? '' : '. Auto staat uit.');
+  const usage = config.usage || { total: 0, slots: {} };
+  const name = slot => (modelsConfig ? modelsConfig.models[slot].label : slot);
+  document.getElementById('autoUsage').textContent = usage.total
+    ? 'Afgelopen ' + usage.days + ' dagen koos Auto ' + usage.total + ' keer: ' +
+      MODEL_SLOTS.map(slot => name(slot) + ' ' + (usage.slots[slot] || 0) + ' keer (' + Math.round((usage.slots[slot] || 0) / usage.total * 100) + '%)').join(', ') + '. Alleen aantallen; geen vragen of gebruikers.'
+    : 'Auto heeft de afgelopen 30 dagen nog geen model gekozen.';
+}
+function readAuto() {
+  return {
+    enabled: document.getElementById('autoEnabled').checked,
+    default: document.getElementById('autoEnabled').checked && document.getElementById('autoDefault').checked,
+    label: document.getElementById('autoLabel').value.trim(),
+    description: document.getElementById('autoDescription').value.trim(),
+    models: MODEL_SLOTS.filter(slot => document.getElementById('autoModel-' + slot).checked),
+  };
+}
+async function autoRequest(method, body) {
+  const response = await fetch('api/orchestrator/models/auto', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || 'Verzoek voor Auto mislukt');
+  if (!Array.isArray(data.models) || !['admin', 'environment'].includes(data.source)) throw new Error('Ongeldige instellingen van Auto');
+  return data;
+}
+async function loadAuto() {
+  setAutoBusy(true);
+  try { renderAuto(await autoRequest('GET')); }
+  catch (error) { const el = document.getElementById('autoStatus'); if (el) el.textContent = error.message; }
+  finally { setAutoBusy(false); }
+}
+async function changeAuto(method) {
+  if (autoBusy) return;
+  if (method === 'DELETE' && !confirm('Override van Auto verwijderen en omgeving/GovChat-standaard gebruiken?')) return;
+  let body;
+  if (method === 'POST') {
+    body = readAuto();
+    if (!body.models.length) return toast('Kies minstens één model waaruit Auto mag kiezen', 'error');
+  }
+  setAutoBusy(true);
+  try {
+    renderAuto(await autoRequest(method, body));
+    toast(method === 'POST' ? 'Auto opgeslagen; herlaad de chatpagina' : 'Override van Auto verwijderd', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setAutoBusy(false); }
+}
 let promptConfig;
 let promptBusy = false;
 function setPromptBusy(busy) {
@@ -1158,7 +1258,7 @@ function toast(msg, type) {
 
 render();
 loadName();
-loadModels();
+loadModels().then(loadAuto);
 async function disabledRequest(method, body) {
   const response = await fetch('api/n8n/disabled-workflows', {
     method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },

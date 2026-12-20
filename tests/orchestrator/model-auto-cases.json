@@ -1,0 +1,29 @@
+{
+  "_uitleg": "Verzonnen vragen voor de keuze Auto. Elke case is een gesprek (laatste bericht is de vraag) met het niveau dat de regels moeten kiezen: 0 licht, 1 midden, 2 zwaar. Gebruikt door tests/orchestrator/model-auto.test.js.",
+  "cases": [
+    { "naam": "begroeting", "niveau": 0, "berichten": [{ "role": "user", "content": "Goedemorgen!" }] },
+    { "naam": "korte feitenvraag", "niveau": 0, "berichten": [{ "role": "user", "content": "Wat is de hoofdstad van Limburg?" }] },
+    { "naam": "datum", "niveau": 0, "berichten": [{ "role": "user", "content": "Welke dag is het over drie weken?" }] },
+    { "naam": "wetsartikel opzoeken", "niveau": 0, "berichten": [{ "role": "user", "content": "Wat zegt artikel 4:13 van de Awb?" }] },
+    { "naam": "nieuws", "niveau": 0, "berichten": [{ "role": "user", "content": "Is er vandaag nieuws over de A2?" }] },
+    { "naam": "korte vervolgvraag", "niveau": 0, "berichten": [
+      { "role": "user", "content": "Hoeveel inwoners heeft Voorbeeldstad?" },
+      { "role": "assistant", "content": "Volgens het CBS ongeveer 40.000." },
+      { "role": "user", "content": "En tien jaar geleden?" }] },
+    { "naam": "brief schrijven", "niveau": 1, "berichten": [{ "role": "user", "content": "Schrijf een brief aan een inwoner over een gerepareerde lantaarnpaal." }] },
+    { "naam": "samenvatten", "niveau": 1, "berichten": [{ "role": "user", "content": "Vat samen wat er in dit stuk over fietsparkeren staat." }] },
+    { "naam": "vertalen", "niveau": 1, "berichten": [{ "role": "user", "content": "Vertaal deze alinea naar het Engels." }] },
+    { "naam": "afbeelding erbij", "niveau": 1, "berichten": [{ "role": "user", "content": [{ "type": "text", "text": "Wat staat hierop?" }, { "type": "image_url", "image_url": { "url": "data:image/png;base64,AAAA" } }] }] },
+    { "naam": "schrijven blijft midden bij een korte vervolgvraag", "niveau": 1, "berichten": [
+      { "role": "user", "content": "Maak een notitie voor het teamoverleg over de planning." },
+      { "role": "assistant", "content": "Hier is de notitie." },
+      { "role": "user", "content": "Korter graag." }] },
+    { "naam": "analyse", "niveau": 2, "berichten": [{ "role": "user", "content": "Analyseer de voor- en nadelen van betaald parkeren in het centrum." }] },
+    { "naam": "vergelijking van beleidsopties", "niveau": 2, "berichten": [{ "role": "user", "content": "Vergelijk deze drie beleidsopties en onderbouw welke het beste past." }] },
+    { "naam": "juridische toets", "niveau": 2, "berichten": [{ "role": "user", "content": "Is deze werkwijze juridisch houdbaar? Redeneer stap voor stap." }] },
+    { "naam": "geen terugschalen na een analyse", "niveau": 2, "berichten": [
+      { "role": "user", "content": "Maak een risicoanalyse van dit project." },
+      { "role": "assistant", "content": "Dit zijn de risico's." },
+      { "role": "user", "content": "Dank je. En wat is de planning?" }] }
+  ]
+}
