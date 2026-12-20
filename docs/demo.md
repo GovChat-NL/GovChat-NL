@@ -75,7 +75,7 @@ Deze instellingen gelden alleen voor de demo. Je geeft ze mee op de opdrachtrege
 | Variabele | Standaard | Betekenis |
 | --- | --- | --- |
 | `DEMO_POORT` | `3080` | De poort van de chat op je laptop |
-| `DEMO_MAP` | `~/.cache/govchat-demo` | Waar de geheimen en gegevens van de demo staan |
+| `DEMO_MAP` | `~/.cache/govchat-demo` | Waar de geheimen en gegevens van de demo staan. Een volledig pad naar een nieuwe of lege map: `make demo-wissen` verwijdert de hele map, en weigert dat bij een map die de demo niet zelf heeft gemaakt |
 | `DEMO_MODEL_URL` | leeg | Een eigen model met een OpenAI-compatibele koppeling in plaats van het nepmodel (zie hieronder) |
 | `DEMO_MODEL_NAAM` | leeg | De naam van dat model; verplicht als `DEMO_MODEL_URL` is gezet |
 | `DEMO_MODEL_SLEUTEL` | leeg | Een sleutel voor dat model, als het er een vraagt |

@@ -32,7 +32,21 @@ GEGEVENS="$MAP/data"
 DEMO_EMAIL='demo@example.test'
 WACHTTIJD_SECONDEN="${DEMO_WACHTTIJD:-900}"
 
+MERK="$MAP/.govchat-demo"
+
 fout() { echo "Fout: $*" >&2; exit 1; }
+
+# De map is van de demo als het merkbestand of de geheimen er staan. `wissen`
+# verwijdert de hele map; zonder deze controle zou een verkeerde DEMO_MAP
+# (bijvoorbeeld je thuismap) andere bestanden weggooien.
+is_demomap() { [ -f "$MERK" ] || [ -f "$GEHEIMEN" ]; }
+
+controleer_map() {
+  case "$MAP" in /*) ;; *) fout "DEMO_MAP moet een volledig pad zijn (nu: $MAP)." ;; esac
+  if [ -e "$MAP" ] && ! is_demomap && [ -n "$(ls -A "$MAP" 2>/dev/null)" ]; then
+    fout "De map $MAP bestaat al en is niet van de demo. Kies met DEMO_MAP een lege of nieuwe map."
+  fi
+}
 
 willekeurig() {
   # Alleen kleine letters en cijfers, zodat de waarde overal veilig is.
@@ -157,8 +171,10 @@ wacht_op_demo() {
 start() {
   controleer_docker
   controleer_andere_stack
+  controleer_map
   mkdir -p "$MAP"
   chmod 700 "$MAP"
+  : > "$MERK"
   maak_geheimen
   schrijf_instellingen
   echo "Images ophalen (de eerste keer een paar minuten)..."
@@ -193,6 +209,7 @@ stop() {
 
 wissen() {
   if [ ! -d "$MAP" ]; then echo "Er is geen demo gevonden in $MAP."; return; fi
+  is_demomap || fout "De map $MAP is niet door de demo gemaakt; er is niets verwijderd."
   if [ -f "$GEHEIMEN" ]; then
     schrijf_instellingen
     compose down -v --remove-orphans

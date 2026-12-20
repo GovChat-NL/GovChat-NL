@@ -115,6 +115,24 @@ class DemoScriptTests(unittest.TestCase):
         self.assertIn("Er draait al een GovChat-installatie", result.stderr)
         self.assertFalse((self.map / "geheimen.env").exists(), "geen geheimen gemaakt")
 
+    def test_wist_en_vult_alleen_een_map_van_de_demo(self):
+        # Een verkeerde DEMO_MAP (bijvoorbeeld de thuismap) mag nooit worden leeggemaakt.
+        self.map.mkdir()
+        eigen = self.map / "belangrijk.txt"
+        eigen.write_text("niet van de demo")
+        started = self.demo("start")
+        self.assertNotEqual(started.returncode, 0)
+        self.assertIn("niet van de demo", started.stderr)
+        self.assertFalse((self.map / "geheimen.env").exists())
+        wiped = self.demo("wissen")
+        self.assertNotEqual(wiped.returncode, 0)
+        self.assertIn("niets verwijderd", wiped.stderr)
+        self.assertEqual(eigen.read_text(), "niet van de demo")
+        self.assertNotIn(" run ", self.log.read_text() if self.log.exists() else "")
+        relatief = self.demo("start", DEMO_MAP="demo-hier")
+        self.assertNotEqual(relatief.returncode, 0)
+        self.assertIn("volledig pad", relatief.stderr)
+
     def test_weigert_een_te_oude_docker_compose(self):
         self.docker('#!/usr/bin/env bash\n[ "$*" = "compose version --short" ] && echo "v2.17.3"\nexit 0\n')
         result = self.demo("start")
