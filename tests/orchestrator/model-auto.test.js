@@ -90,7 +90,9 @@ test("store: panel wins over the environment, reset, public file without the all
   assert.deepEqual(JSON.parse(fs.readFileSync(store.publicFilename, "utf8")), { version: 1, enabled: true, default: false, label: "Auto", description: auto.DEFAULTS.description });
   const saved = store.save({ enabled: true, default: true, label: "Slim", description: "Kiest zelf.", models: ["sol", "luna"] });
   assert.deepEqual([saved.source, saved.default, saved.models], ["admin", true, ["luna", "sol"]]);
-  assert.equal(fs.statSync(store.filename).mode & 0o777, 0o600);
+  const fd = fs.openSync(store.filename, "r");
+  t.after(() => fs.closeSync(fd));
+  assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
   assert.equal(JSON.parse(fs.readFileSync(store.publicFilename, "utf8")).label, "Slim");
   assert.doesNotMatch(fs.readFileSync(store.publicFilename, "utf8"), /models|luna|sol/);
   store.save({ ...auto.DEFAULTS, models: ["luna"] });
