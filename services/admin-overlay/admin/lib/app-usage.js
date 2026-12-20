@@ -16,7 +16,7 @@ const crypto = require('node:crypto');
 
 const FILENAME = 'app-usage.json';
 const APPS = Object.freeze({
-  vertaler: 'Vertaler', versimpelaar: 'Versimpelaar', anonimiseren: 'Anonimiseren', transcriptie: 'Transcriptie', office: 'Office-documenten',
+  vertaler: 'Vertaler', versimpelaar: 'Versimpelaar', anonimiseren: 'Anonimiseren', 'alt-teksten': 'Alt-teksten', transcriptie: 'Transcriptie', office: 'Office-documenten',
 });
 // Grenzen van de duurklassen in seconden; de laatste klasse is "langer".
 const BUCKETS = Object.freeze([1, 2, 5, 10, 20, 30, 60, 120, 300, 600, 1800]);

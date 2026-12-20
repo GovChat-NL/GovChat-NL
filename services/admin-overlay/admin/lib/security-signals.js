@@ -9,7 +9,7 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const FILTER_CODES = Object.freeze(['CONTENT_FILTERED', 'MODEL_REFUSED']);
 const PART_LABELS = Object.freeze({
-  chat: 'Chat', vertaler: 'Vertaler', versimpelaar: 'Versimpelaar', anonimiseren: 'Anonimiseren', transcriptie: 'Transcriptie',
+  chat: 'Chat', vertaler: 'Vertaler', versimpelaar: 'Versimpelaar', anonimiseren: 'Anonimiseren', 'alt-teksten': 'Alt-teksten', transcriptie: 'Transcriptie',
   beleidskompas: 'Beleidskompas', start: 'Startscherm', beheer: 'Beheerpaneel', overig: 'Overig',
 });
 

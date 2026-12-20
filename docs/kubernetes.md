@@ -66,7 +66,7 @@ Deze sleutels zijn verplicht. Ontbreekt er een, dan start de pod niet en meldt K
 
 De andere geheimen zijn optioneel, net als bij Compose: zet ze als je de functie gebruikt. Bijvoorbeeld `OPENID_CLIENT_SECRET` en `OPENID_SESSION_SECRET` voor inloggen met Microsoft Entra ID, `AZURE_OPENAI_API_KEY` voor de modellen, `GOVCHAT_ADMIN_PASSWORD` voor het beheerpaneel en de interne tokens uit [interne-tokens.md](interne-tokens.md). Welke sleutels de chart leest, staat in `govchat.secretKeys` in `charts/govchat-nl/templates/_gegenereerd.tpl`.
 
-Een paar sleutels vallen bij Compose terug op een andere als je ze niet zet: `API_PROXY_TOKEN` op `CRAWLER_INTERNAL_TOKEN`, en `N8N_LITELLM_IMAGE_API_KEY`, `TRANSCRIPTIE_LITELLM_API_KEY`, `VERTALER_LITELLM_API_KEY` en `ANONIMISEREN_LITELLM_API_KEY` op `LITELLM_API_KEY`. De chart doet hetzelfde. Zet je zo'n sleutel wel apart in het Secret, noem hem dan onder `secret.optionalKeys`.
+Een paar sleutels vallen bij Compose terug op een andere als je ze niet zet: `API_PROXY_TOKEN` op `CRAWLER_INTERNAL_TOKEN`, en `N8N_LITELLM_IMAGE_API_KEY`, `TRANSCRIPTIE_LITELLM_API_KEY`, `VERTALER_LITELLM_API_KEY`, `ANONIMISEREN_LITELLM_API_KEY` en `ALT_TEKSTEN_LITELLM_API_KEY` op `LITELLM_API_KEY`. De chart doet hetzelfde. Zet je zo'n sleutel wel apart in het Secret, noem hem dan onder `secret.optionalKeys`.
 
 ### 3. Waarden
 
@@ -114,6 +114,8 @@ Vanuit een checkout van de repository, op de versie die je wilt uitrollen:
 helm upgrade --install govchat charts/govchat-nl -n govchat -f govchat-waarden.yaml
 kubectl -n govchat get pods -w
 ```
+
+LiteLLM wacht bij de start met een init-container tot zijn database `litellm-postgres` verbindingen aanneemt, zoals `depends_on: service_healthy` bij Compose. Zonder die stap stopt LiteLLM als de database nog opstart, en dan telt Kubernetes een herstart.
 
 Na de installatie laadt de job `n8n-bootstrap-<revisie>-<vingerafdruk>` de workflows in n8n. Dat duurt een paar minuten. Daarna herstart de job n8n, want n8n zet gepubliceerde workflows en hun webhooks pas bij een herstart aan. Bij Compose doet `make reload-workflows` hetzelfde. Volg het met `kubectl -n govchat logs -f -l app.kubernetes.io/component=n8n-bootstrap --all-containers`.
 

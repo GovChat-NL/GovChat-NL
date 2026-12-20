@@ -168,9 +168,7 @@ class DocumentLibraryComposeTests(unittest.TestCase):
         self.assertEqual(base["volumes"], configured["volumes"])
         for name, service in base["services"].items():
             actual = dict(configured["services"][name])
-            if name == "tika":
-                actual.pop("healthcheck")
-            elif name in ("govchat-overlay-admin", "n8n", "n8n-runners"):
+            if name in ("govchat-overlay-admin", "n8n", "n8n-runners"):
                 actual["environment"] = dict(actual["environment"])
                 actual["environment"] = {key: value for key, value in actual["environment"].items()
                                          if not key.startswith("DOCUMENT_LIBRARY_")}

@@ -1,0 +1,43 @@
+{
+  "id": "erfgoed-tool",
+  "beschrijving": "De erfgoedtool zoekt via PDOK live of een adres een rijksmonument is en de link naar het monumentenregister komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Is Domplein 1 in Utrecht een rijksmonument?",
+      "stub": {
+        "steps": [
+          {
+            "tools": [
+              {
+                "name": "govchat_erfgoed_tool",
+                "arguments": {
+                  "request": "{\"action\": \"locatie\", \"adres\": \"Domplein 1, Utrecht\", \"straal\": 10}"
+                }
+              }
+            ]
+          },
+          {
+            "text": "Zie het monumentenregister: {{tool.monumenten.url}}"
+          }
+        ]
+      },
+      "expect": {
+        "tools": [
+          "govchat_erfgoed_tool"
+        ],
+        "forbid": [
+          "govchat_pdok_tool"
+        ],
+        "answer_contains": [
+          "https://monumentenregister.cultureelerfgoed.nl/monumenten/"
+        ],
+        "stub": {
+          "tool_result_pattern": "monumentenregister\\.cultureelerfgoed\\.nl/monumenten/\\d+"
+        },
+        "model": {
+          "answer_pattern": "monumentenregister|rijksmonument"
+        }
+      }
+    }
+  ]
+}

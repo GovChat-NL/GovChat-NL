@@ -1,0 +1,33 @@
+{
+  "id": "alt-teksten",
+  "naam": "Alt-teksten",
+  "beschrijving": "Stelt per afbeelding een alt-tekst voor, ook in Word en PDF; de gebruiker keurt elk voorstel goed en zet de teksten terug in het document.",
+  "contract": 1,
+  "versie": "1.0.0",
+  "kern": ">=27.03.0",
+  "standaard": "uit",
+  "vereist": {},
+  "workflows": [],
+  "apps": [
+    "alt-teksten"
+  ],
+  "profielen": [
+    "govchat-admin"
+  ],
+  "api": [
+    "/api/alt-teksten"
+  ],
+  "data": {
+    "taalmodel": "LiteLLM (ALT_TEKSTEN_MODEL, standaard govchat-default; moet afbeeldingen kunnen lezen)",
+    "externe_diensten": []
+  },
+  "tests": [
+    "tests/alt-teksten/core.test.js",
+    "tests/alt-teksten/documents.test.js",
+    "tests/alt-teksten/service.test.js",
+    "tests/alt-teksten/routes.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/alt-teksten/testgegevens/README.md"
+  ]
+}

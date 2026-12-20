@@ -14,7 +14,7 @@ Kies bovenaan een maand. Je ziet dan:
 - **Per hulpmiddel**: hoeveel gebruikers een hulpmiddel (zoals de kennisbank of het nieuws) gebruikten en hoe vaak.
 - **Per model**: het aantal verzoeken, de invoer- en uitvoertokens en de geschatte kosten per model.
 - **Bereik en budget** (lopende maand): actieve gebruikers ten opzichte van vorige maand, adoptie (actieve gebruikers ten opzichte van het aantal medewerkers met toegang), kosten per actieve gebruiker, de verwachte kosten voor de hele maand en, als je een maandbudget instelt, hoeveel daarvan op is.
-- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Anonimiseren, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
+- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Anonimiseren, Alt-teksten, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
 - **Responstijd per model**: de tijd tussen een vraag in de chat en het opgeslagen antwoord, per model en per week, met een waarschuwing *Trager* als de mediaan deze week duidelijk hoger is dan in de vier weken ervoor.
 - **Hulpmiddelen van de assistent**: per hulpmiddel dat de assistent aanroept (zoals wetten, PDOK, CBS, het nieuws, grafieken, Office-documenten, datasets en de handleiding) hoeveel aanroepen er waren, hoeveel er slaagden en mislukten, de meest voorkomende foutcodes en hoe lang een aanroep duurt, over 7, 30 of 90 dagen.
 - **Uploads**: het aantal bestanden dat medewerkers in de chat uploaden, per week en per soort (PDF, Word, Excel, afbeelding en zo verder), met de totale omvang.
@@ -29,7 +29,7 @@ Wat de begrippen betekenen:
 | Keer gebruikt | Hoe vaak een hulpmiddel in een antwoord is aangeroepen. |
 | Geschatte kosten | Wat LiteLLM berekent op basis van de prijs per token van elk model, in Amerikaanse dollars. Dit is een schatting; de factuur van de leverancier is leidend. |
 | Verwachte kosten | De kosten tot nu toe in de lopende maand, doorgetrokken naar de hele maand naar rato van het aantal dagen. |
-| Taak | Eén opdracht in een app: een vertaling, een vereenvoudiging, een document anonimiseren, een afgeronde opname in Transcriptie of één keer een Office-document maken of wijzigen vanuit de chat. |
+| Taak | Eén opdracht in een app: een vertaling, een vereenvoudiging, een document anonimiseren, een upload in Alt-teksten, een afgeronde opname in Transcriptie of één keer een Office-document maken of wijzigen vanuit de chat. |
 | Duur van een taak | Van starten tot klaar, inclusief wachten in de rij. Bij Office-documenten de duur van het verzoek; bij Transcriptie wordt geen duur gemeten. |
 | Gebruikers per dag (som) | Verschillende gebruikers per dag, opgeteld over de periode. Iemand die op drie dagen een taak start, telt drie keer. |
 | Aanroep van een hulpmiddel | Eén keer dat de orkestrator een hulpmiddel van GovChat Admin gebruikt om een vraag te beantwoorden. Een aanroep is mislukt als het hulpmiddel een fout teruggaf (status 400 of hoger); de foutcode staat erbij, bijvoorbeeld `SOURCE_UNAVAILABLE` als de bron niet bereikbaar was. Een aanroep met een ongeldig token telt niet mee. |

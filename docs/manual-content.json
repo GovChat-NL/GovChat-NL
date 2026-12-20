@@ -134,7 +134,7 @@
       {
         "id": "apps-transcript",
         "title": "Opnamen transcriberen",
-        "content": "<p>Met de app <strong>Transcriptie</strong> zet je een overleg, interview of dictaat om in tekst. Daarna maak je er met één klik notulen, een actielijst, de besluiten of een samenvatting van. Je opent de app via het appmenu of via het adres <strong>/transcriptie/</strong> van {{APP_NAME}}.</p><h3>Opnemen of uploaden</h3><ol><li>Kies <strong>Microfoon</strong> voor een overleg in de ruimte of een dictaat. Dit werkt ook op je telefoon.</li><li>Kies <strong>Online vergadering</strong> om het geluid van Teams of een ander tabblad samen met je eigen microfoon op te nemen. Kies bij het delen het tabblad of het hele scherm en zet <em>geluid delen</em> aan. Dit werkt in Edge en Chrome op een laptop.</li><li>Kies <strong>Opname uploaden</strong> voor een bestaand bestand, zoals mp3, m4a, wav of mp4. Een opname mag standaard hooguit 8 uur duren en een bestand hooguit 1 GB groot zijn. Per dag kun je standaard samen 12 uur opnemen of uploaden.</li><li>Klik op <strong>Start opname</strong>. Titel, aanwezigen, agenda en een woordenlijst invullen mag, maar hoeft niet; dat kan ook achteraf.</li></ol><h3>Stukken toevoegen</h3><p>Onder <strong>Aanwezigen, agenda, woordenlijst en stukken</strong> kun je de presentatie, de agenda of het vorige verslag toevoegen (bijvoorbeeld PowerPoint, pdf of Word). Dat kan vooraf, tijdens de opname en achteraf.</p><ul><li>Namen, afkortingen en vaktermen uit de stukken worden beter herkend. Je ziet bij het stuk welke woorden zijn gevonden.</li><li>Notulen en andere uitwerkingen volgen de agenda en kunnen naar een stuk verwijzen. Besluiten en afspraken komen alleen uit wat er gezegd is. Bij de uitwerking staat of er stukken zijn gebruikt.</li><li>Voeg je een stuk later toe, klik dan bij de uitwerking op <strong>Bijwerken</strong>.</li><li>Alleen de tekst uit het stuk wordt bewaard, niet het bestand. Collega's met wie je deelt, zien je stukken niet. Voeg alleen stukken toe die je in {{APP_NAME}} mag verwerken.</li></ul><p>Tijdens de opname zie je de tekst verschijnen. Met <strong>Besluit</strong>, <strong>Actiepunt</strong> of <strong>Belangrijk</strong> markeer je een moment; de notulen en actielijst nemen dat mee. De eerste tekst kan een minuut duren als de spraakherkenning net opstart.</p><h3>Laptop, telefoon en slaapstand</h3><ul><li>Het scherm blijft aan zolang de opname loopt. Vergrendel je telefoon of klap je de laptop dicht, dan stopt het geluid. Wat al is opgenomen blijft bewaard; de opname gaat verder zodra je terug bent en de onderbreking is te zien in de tekst.</li><li>Bij een haperende verbinding wachten de stukjes opname in je browser en worden ze later verstuurd. Sluit het tabblad niet zolang er stukjes wachten.</li><li>Op een iPhone werkt opnemen het best met het scherm aan en Safari op de voorgrond.</li></ul><h3>Uitwerken en delen</h3><ul><li>Kies een tabblad zoals <strong>Notulen</strong> of <strong>Actielijst</strong> en klik op Maak. Alles is te bewerken. De opbouw pas je aan via Instellingen, Sjablonen.</li><li>Met <strong>Vraag het</strong> stel je vragen over de vergadering. Met <strong>Vertaal</strong> maak je een vertaling. Met <strong>Verder in…</strong> neem je de tekst mee naar een nieuw chatgesprek, de Versimpelaar of de Vertaler.</li><li>Exporteer naar Word, Markdown, tekst of ondertitels. Met <strong>Delen</strong> stel je een e-mail op, kopieer je met opmaak, of deel je alleen-lezen met collega's in {{APP_NAME}}. Je bepaalt zelf of zij ook de transcriptie zien of alleen de uitwerkingen, en je kunt delen altijd intrekken.</li></ul><h3>Privacy en controle</h3><ul><li>Controleer vooraf of je de opname mag maken en verwerken, en vertel de aanwezigen dat je opneemt.</li><li>Het geluid wordt verwijderd zodra het is uitgeschreven; alleen de tekst blijft bewaard. Lukt het uitschrijven van een stukje niet, dan blijft dat stukje geluid hooguit 24 uur staan, zodat je het opnieuw kunt proberen. Transcripties worden na de bewaartermijn verwijderd (standaard 30 dagen, in te stellen bij Instellingen).</li><li>Transcriptie en uitwerkingen zijn gemaakt met AI. Controleer namen, cijfers, besluiten en sprekers voordat je ze deelt of vaststelt. Conceptnotulen zijn geen vastgesteld verslag.</li></ul>",
+        "content": "<p>Met de app <strong>Transcriptie</strong> zet je een overleg, interview of dictaat om in tekst. Daarna maak je er met één klik notulen, een actielijst, de besluiten of een samenvatting van. Je opent de app via het appmenu of via het adres <strong>/transcriptie/</strong> van {{APP_NAME}}.</p><h3>Opnemen of uploaden</h3><ol><li>Kies <strong>Microfoon</strong> voor een overleg in de ruimte of een dictaat. Dit werkt ook op je telefoon.</li><li>Kies <strong>Online vergadering</strong> om het geluid van Teams of een ander tabblad samen met je eigen microfoon op te nemen. Kies bij het delen het tabblad of het hele scherm en zet <em>geluid delen</em> aan. Dit werkt in Edge en Chrome op een laptop.</li><li>Kies <strong>Opname uploaden</strong> voor een bestaand bestand, zoals mp3, m4a, wav of mp4. Een opname mag standaard hooguit 8 uur duren en een bestand hooguit 1 GB groot zijn. Per dag kun je standaard samen 12 uur opnemen of uploaden.</li><li>Klik op <strong>Start opname</strong>. Titel, aanwezigen, agenda en een woordenlijst invullen mag, maar hoeft niet; dat kan ook achteraf.</li></ol><h3>Stukken toevoegen</h3><p>Onder <strong>Aanwezigen, agenda, woordenlijst en stukken</strong> kun je de presentatie, de agenda of het vorige verslag toevoegen (bijvoorbeeld PowerPoint, pdf of Word). Dat kan vooraf, tijdens de opname en achteraf.</p><ul><li>Namen, afkortingen en vaktermen uit de stukken worden beter herkend. Je ziet bij het stuk welke woorden zijn gevonden.</li><li>Notulen en andere uitwerkingen volgen de agenda en kunnen naar een stuk verwijzen. Besluiten en afspraken komen alleen uit wat er gezegd is. Bij de uitwerking staat of er stukken zijn gebruikt.</li><li>Voeg je een stuk later toe, klik dan bij de uitwerking op <strong>Bijwerken</strong>.</li><li>Alleen de tekst uit het stuk wordt bewaard, niet het bestand. Collega's met wie je deelt, zien je stukken niet. Voeg alleen stukken toe die je in {{APP_NAME}} mag verwerken.</li></ul><p>Tijdens de opname zie je de tekst verschijnen. Met <strong>Besluit</strong>, <strong>Actiepunt</strong> of <strong>Belangrijk</strong> markeer je een moment; de notulen en actielijst nemen dat mee. De eerste tekst kan een minuut duren als de spraakherkenning net opstart.</p><h3>Laptop, telefoon en slaapstand</h3><ul><li>Het scherm blijft aan zolang de opname loopt. Vergrendel je telefoon of klap je de laptop dicht, dan stopt het geluid. Wat al is opgenomen blijft bewaard; de opname gaat verder zodra je terug bent en de onderbreking is te zien in de tekst.</li><li>Bij een haperende verbinding wachten de stukjes opname in je browser en worden ze later verstuurd. Sluit het tabblad niet zolang er stukjes wachten.</li><li>Op een iPhone werkt opnemen het best met het scherm aan en Safari op de voorgrond.</li></ul><h3>Uitwerken en delen</h3><ul><li>Kies een tabblad zoals <strong>Notulen</strong> of <strong>Actielijst</strong> en klik op Maak. Alles is te bewerken. De opbouw pas je aan via Instellingen, Sjablonen.</li><li>Met <strong>Vraag het</strong> stel je vragen over de vergadering. Met <strong>Vertaal</strong> maak je een vertaling. Met <strong>Verder in…</strong> neem je de tekst mee naar een nieuw chatgesprek, de Versimpelaar of de Vertaler.</li><li>Exporteer naar Word, Markdown, tekst of ondertitels. Kies <strong>Voor het archief</strong> voor een ZIP-bestand met Word, Markdown en metagegevens, dat je vastlegt in het DMS van je organisatie. Doe dat met vastgestelde notulen: transcripties worden na de bewaartermijn verwijderd. Met <strong>Delen</strong> stel je een e-mail op, kopieer je met opmaak, of deel je alleen-lezen met collega's in {{APP_NAME}}. Je bepaalt zelf of zij ook de transcriptie zien of alleen de uitwerkingen, en je kunt delen altijd intrekken.</li></ul><h3>Privacy en controle</h3><ul><li>Controleer vooraf of je de opname mag maken en verwerken, en vertel de aanwezigen dat je opneemt.</li><li>Het geluid wordt verwijderd zodra het is uitgeschreven; alleen de tekst blijft bewaard. Lukt het uitschrijven van een stukje niet, dan blijft dat stukje geluid hooguit 24 uur staan, zodat je het opnieuw kunt proberen. Transcripties worden na de bewaartermijn verwijderd (standaard 30 dagen, in te stellen bij Instellingen).</li><li>Transcriptie en uitwerkingen zijn gemaakt met AI. Controleer namen, cijfers, besluiten en sprekers voordat je ze deelt of vaststelt. Conceptnotulen zijn geen vastgesteld verslag.</li></ul>",
         "requires": [
           "transcript"
         ],
@@ -181,6 +181,27 @@
           "weigergrond",
           "zwartlakken",
           "inventarislijst"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "apps-alt-teksten",
+        "title": "Alt-teksten bij afbeeldingen schrijven",
+        "content": "<p>Met de app <strong>Alt-teksten</strong> schrijf je tekstalternatieven bij afbeeldingen, zodat ook mensen die een afbeelding niet zien weten wat erop staat. Je opent de app via het appmenu of via het adres <strong>/alt-teksten/</strong> van {{APP_NAME}}. De app doet per afbeelding een voorstel; jij beslist welke tekst erbij komt.</p><h3>Zo werk je</h3><ol><li>Kies bij <strong>Waar komen de afbeeldingen te staan?</strong> de plek: een webpagina, een nieuwsbericht, een rapport of document, of social media. Bij <strong>Waar gaat het over?</strong> kun je in een paar woorden zeggen waar het stuk over gaat; dan sluit het voorstel daar beter op aan.</li><li>Sleep losse afbeeldingen (PNG, JPG, GIF of WebP), een Word-document (.docx) of een PDF naar het vak, of klik op <strong>Kies bestanden</strong>.</li><li>Wacht tot de voorstellen klaar zijn. Je ziet per afbeelding een voorbeeld, de soort afbeelding en een voorstel voor de alt-tekst. Bij een grafiek, schema of kaart staat er ook een langere beschrijving bij.</li><li>Lees elk voorstel na en pas het aan waar nodig. Is een afbeelding alleen versiering, vink dan <strong>Decoratief</strong> aan: een schermlezer slaat hem dan over. Klik op <strong>Goedkeuren</strong>. Met <strong>Nieuw voorstel</strong> vraag je een andere tekst.</li><li>Download de teksten met <strong>Teksten downloaden</strong>, of zet ze met <strong>Download Word-document</strong> of <strong>Download PDF</strong> terug in je document. Dat kan pas als je alle voorstellen hebt goedgekeurd.</li></ol><h3>Word en PDF</h3><ul><li>In een Word-document zoekt de app de afbeeldingen, grafieken en vormen, ook in kop- en voetteksten. Een afbeelding die al een goede alt-tekst heeft, staat meteen op goedgekeurd; een zwakke tekst, zoals alleen een bestandsnaam, krijgt een nieuw voorstel. Bij het terugzetten verandert alleen de alt-tekst: de opmaak blijft zoals hij was.</li><li>Een PDF kan alleen alt-teksten krijgen als hij <strong>getagd</strong> is, zoals een PDF die je met de juiste exportinstelling uit Word maakt. Is de PDF niet getagd, dan krijg je wel de voorstellen, maar geen nieuwe PDF. Zet de teksten dan in het brondocument, bijvoorbeeld in Word, en maak de PDF opnieuw met de optie voor toegankelijkheid of tags aan.</li></ul><h3>Let op</h3><ul><li>Een voorstel is een voorstel. Controleer vooral namen, getallen en tekst in de afbeelding: het model kan zich vergissen.</li><li>Upload geen afbeeldingen met herkenbare personen of vertrouwelijke inhoud als de app een model buiten je eigen omgeving gebruikt. Staat er in de app een waarschuwing bovenaan, dan is dat zo.</li><li>Alleen jij ziet je bestanden. Ze worden na de bewaartermijn verwijderd; je kunt ze ook zelf verwijderen.</li></ul>",
+        "requires": [
+          "altTexts"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "alt-tekst",
+          "alttekst",
+          "tekstalternatief",
+          "toegankelijkheid",
+          "afbeeldingsbeschrijving",
+          "decoratief"
         ],
         "codes": [],
         "messages": []
@@ -599,6 +620,134 @@
         "messages": []
       },
       {
+        "id": "tools-rechtspraak",
+        "title": "Uitspraken van de Raad van State en andere rechters opzoeken",
+        "content": "<p>De assistent kan uitspraken opzoeken in de open data van de Rechtspraak. Daar staan ook de uitspraken van de Afdeling bestuursrechtspraak van de Raad van State, de hoogste rechter voor omgevingsrecht, Woo-zaken, subsidies en ander bestuursrecht. Standaard zoekt de assistent bij de Raad van State; je kunt ook vragen naar de Centrale Raad van Beroep, het College van Beroep voor het bedrijfsleven of de Hoge Raad. Je krijgt per uitspraak het ECLI-nummer, de datum, een korte inhoudsindicatie en een link naar de uitspraak.</p><p>De bron zoekt niet in de volledige tekst. De assistent zoekt in de titel en de inhoudsindicatie van de nieuwste uitspraken binnen de periode. Gebruik daarom één of twee korte woorden die in een uitspraak staan, zoals Woo, dwangsom of windturbine. Een uitspraak gaat over één zaak. De assistent geeft geen juridisch advies; lees de uitspraak zelf voordat je erop vertrouwt. Alleen je zoekwoorden en filters gaan naar de Rechtspraak, niet je gesprek.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoe heeft de Raad van State de afgelopen twee jaar geoordeeld over Woo-verzoeken en dwangsommen? Geef per uitspraak het ECLI-nummer, de datum en de link.</p>",
+        "requires": [
+          "rechtspraak"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "rechtspraak",
+          "raad-van-state",
+          "jurisprudentie",
+          "ecli",
+          "uitspraak",
+          "bestuursrechter"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-kvk",
+        "title": "Bedrijfsgegevens opzoeken in het Handelsregister",
+        "content": "<p>De assistent kan basisgegevens van een onderneming opzoeken in het Handelsregister van de KVK. Met een KVK-nummer krijg je uit de gratis open dataset de rechtsvorm, of de onderneming actief is, de startdatum, de eerste twee cijfers van de postcode, de activiteiten (SBI-codes) en een eventueel faillissement of surseance. De open dataset bevat geen namen, geen adressen en geen eenmanszaken.</p><p>Heeft je organisatie een eigen KVK-abonnement, dan kan de assistent ook op naam zoeken en het profiel tonen met naam, handelsnamen en vestigingsplaats. Bij een eenmanszaak laat de assistent straat en huisnummer weg, omdat dat vaak een woonadres is. Gebruik de gegevens alleen voor het doel van je vraag; dit is een momentopname en geen uittreksel.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Wat is de rechtsvorm van de onderneming met KVK-nummer 12345678, en is die nog actief? Noem de KVK als bron.</p>",
+        "requires": [
+          "kvk"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "kvk",
+          "handelsregister",
+          "kamer-van-koophandel",
+          "kvk-nummer",
+          "rechtsvorm",
+          "sbi"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-ruimtelijke-plannen",
+        "title": "Bestemmingsplan op een adres opzoeken",
+        "content": "<p>De assistent kan opzoeken welk bestemmingsplan op een adres geldt en welke bestemming de plek daarin heeft, zoals wonen, bedrijf, agrarisch of groen. Waar het plan dat aangeeft, krijg je ook functieaanduidingen en maatvoering, zoals de maximale bouwhoogte, en een link naar het plan op ruimtelijkeplannen.nl. De gegevens komen uit de Ruimtelijke Plannen API van het Digitaal Stelsel Omgevingswet.</p><p>Bestemmingsplannen van vóór de Omgevingswet gelden tot uiterlijk 2032 als tijdelijk deel van het omgevingsplan. Er kunnen dus ook regels in het nieuwe deel van het omgevingsplan gelden; die zoek je met het Omgevingsloket. Het antwoord is een samenvatting en geen juridisch advies of vergunningcheck: de planregels zelf bepalen wat mag. Je adres gaat naar de Locatieserver van PDOK om er een coördinaat van te maken; noem alleen een adres dat voor je vraag nodig is.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welk bestemmingsplan geldt op Markt 1 in Voorbeeldstad, en welke bestemming en bouwhoogte staan daarin? Geef de link naar het plan.</p>",
+        "requires": [
+          "ruimtelijke_plannen"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "ruimtelijke-plannen",
+          "ruimtelijkeplannen",
+          "bestemming",
+          "bouwhoogte",
+          "planregels",
+          "wro"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-knmi",
+        "title": "Weer- en klimaatgegevens van het KNMI ophalen",
+        "content": "<p>De assistent kan gemeten weergegevens ophalen van de KNMI-weerstations: neerslag, temperatuur, zonneschijn, wind en verdamping. Je kunt vragen per dag, per maand of per jaar, en ook naar een gemiddelde over veel jaren, zoals de gemiddelde neerslag in juli over 1991 tot 2020. De assistent kan de cijfers als grafiek tonen of in een Excel-bestand zetten zonder ze over te typen.</p><p>Een station meet op één plek. Noem de plaats; de assistent kiest het dichtstbijzijnde station en noemt welk station hij gebruikt. De tool heeft alleen metingen uit het verleden, geen weersverwachting. Ontbrekende meetdagen worden gemeld.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Hoeveel neerslag viel er in juli 2024 in Maastricht, en hoe verhoudt dat zich tot het gemiddelde van juli over de afgelopen dertig jaar? Toon het als staafgrafiek.</p>",
+        "requires": [
+          "knmi"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "knmi",
+          "weer",
+          "neerslag",
+          "temperatuur",
+          "klimaat",
+          "weerstation"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-erfgoed",
+        "title": "Rijksmonumenten en beschermde gezichten opzoeken",
+        "content": "<p>De assistent kan opzoeken of een adres een rijksmonument is of in de buurt van rijksmonumenten ligt, en of de plek in een beschermd stads- of dorpsgezicht of in UNESCO-werelderfgoed ligt. Je krijgt per monument het monumentnummer en een link naar het monumentenregister van de Rijksdienst voor het Cultureel Erfgoed, waar de omschrijving staat.</p><p>Gemeentelijke en provinciale monumenten staan niet in deze bron; die vraag je na bij de gemeente of provincie. Of je voor een verbouwing een vergunning nodig hebt, controleer je in het Omgevingsloket. Je adres gaat naar de Locatieserver van PDOK om er een coördinaat van te maken.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Is Markt 1 in Voorbeeldstad een rijksmonument, en ligt het in een beschermd stadsgezicht? Geef de links naar het monumentenregister.</p>",
+        "requires": [
+          "erfgoed"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "erfgoed",
+          "monument",
+          "rijksmonument",
+          "stadsgezicht",
+          "dorpsgezicht",
+          "werelderfgoed",
+          "rce"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-ted",
+        "title": "Europese aanbestedingen zoeken in TED",
+        "content": "<p>De assistent kan aanbestedingen zoeken in TED (Tenders Electronic Daily), het Europese publicatieblad voor aankondigingen en gunningen boven de Europese drempels. Zo zie je wat andere overheden in Nederland en Europa hebben aanbesteed of gegund. Zoek op een onderwerp, een CPV-code, een land of de naam van de aanbestedende dienst. Je krijgt per aanbesteding de titel, de koper, de datum, de soort en een link naar de aankondiging.</p><p>Kleinere opdrachten onder de Europese drempels staan niet in TED maar alleen op TenderNed. Aankondigingen staan vaak in de taal van het land. Controleer voorwaarden en termijnen altijd in de aankondiging zelf. Alleen je zoekwoorden en filters gaan naar TED.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke provincies hebben de afgelopen twee jaar laadpalen aanbesteed of gegund? Geef per aanbesteding de koper, de datum en de link.</p>",
+        "requires": [
+          "ted"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "ted",
+          "aanbesteding",
+          "aanbestedingen",
+          "tenderned",
+          "inkoop",
+          "cpv",
+          "gunning"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",
@@ -775,6 +924,21 @@
         "messages": []
       },
       {
+        "id": "chat-archief",
+        "title": "Een gesprek bewaren voor het archief",
+        "content": "<p>{{APP_NAME}} is een werkomgeving en geen archief. Gesprekken worden na de bewaartermijn automatisch verwijderd. Hoort een gesprek bij een zaak, besluit of dossier, leg het dan vast in het documentmanagementsysteem (DMS) van je organisatie.</p><ol><li>Open het gesprek.</li><li>Klik bovenaan op het pictogram met de archiefdoos, <strong>Bewaren voor het archief</strong>.</li><li>Je krijgt een ZIP-bestand met het gesprek als leesbare tekst, dezelfde inhoud als gegevens, en metagegevens die het DMS of e-depot kan overnemen.</li><li>Leg het ZIP-bestand vast in het DMS, zoals je organisatie dat voorschrijft. De informatiebeheerder bepaalt daar hoe lang het bewaard blijft.</li></ol><p>Bijlagen die je in het gesprek hebt geüpload, zitten niet in het pakket; de namen staan er wel in. Leg die zo nodig apart vast. Een casus in het Beleidskompas en een transcriptie bewaar je op dezelfde manier: met de archiefdoos boven de casus, en in Transcriptie met <strong>Exporteren</strong> en dan <strong>Voor het archief</strong>.</p><p>Leg bij voorkeur het gecontroleerde eindproduct vast, zoals de brief of nota, en het gesprek alleen als de totstandkoming ertoe doet. Antwoorden van AI kunnen fouten bevatten. Zie je de knop niet, dan heeft je organisatie hem uitgezet; vraag dan hoe je gesprekken vastlegt.</p>",
+        "requires": [],
+        "rights": [],
+        "related": [
+          "faq-retentie",
+          "chat-delen"
+        ],
+        "items": [],
+        "aliases": [],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "model-keuze",
         "title": "Modelkeuze",
         "content": "<p>Gebruik het keuzemenu bij het gesprek als je een ander model of een andere assistent mag selecteren. Een model genereert het antwoord; een assistent kan daarnaast eigen instructies en tools hebben. Kies op basis van je taak en de informatie die je mag verwerken, niet alleen op basis van de naam.</p><p>Niet elke keuze ondersteunt dezelfde bijlagen of tools. Controleer dit voordat je een opdracht verstuurt. Begin bij een overstap naar een andere casus of werkwijze liever een nieuw gesprek, zodat oude instructies en bestanden niet onbedoeld meespelen.</p>",
@@ -785,6 +949,28 @@
         "related": [],
         "items": [],
         "aliases": [],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "persoonsgegevens-verbergen",
+        "title": "Persoonsgegevens verbergen voor het taalmodel",
+        "content": "<p>Heeft je organisatie dit aangezet, dan staat boven het invoerveld de schakelaar <strong>Persoonsgegevens verbergen</strong>. Staat hij aan, dan vervangt je browser vlak voor het versturen namen, adressen, telefoonnummers, e-mailadressen, BSN's en andere persoonsgegevens door placeholders zoals <code>[PERSOON_1]</code> en <code>[EMAIL_1]</code>. Het taalmodel krijgt alleen die placeholders. In je eigen bericht, in het antwoord en bij kopiëren zie je weer de echte waarden.</p><ol><li>Typ of plak je tekst zoals altijd, met de echte namen.</li><li>Verstuur het bericht. Naast de schakelaar staat hoeveel gegevens er verborgen zijn. Met <strong>Bekijk</strong> zie je welke waarde welke placeholder werd.</li><li>Lees het antwoord na. Zie je toch een placeholder staan, dan kon de browser die niet terugzetten, bijvoorbeeld na het herladen van de pagina.</li></ol><h3>Goed om te weten</h3><ul><li>De herkenning is nooit volledig. Een ongebruikelijke naam, een bijnaam of een omschrijving waaraan iemand te herkennen is, kan doorglippen. Lees je bericht dus na en deel niet meer dan nodig.</li><li>Bijlagen worden niet aangepast. Een geüpload document gaat zoals het is; lak het eerst met de app Anonimiseren.</li><li>Welke waarde bij welke placeholder hoort, blijft alleen in je geopende tabblad. Na herladen of in een ander tabblad zie je in oudere berichten de placeholders. Het gesprek wordt ook met placeholders bewaard.</li><li>Het model kan niets zeggen over de persoon of het adres zelf. Zet de schakelaar voor zo'n vraag uit als dat mag, of stel de vraag zonder persoonsgegevens.</li><li>Je organisatie kan bepalen dat de schakelaar altijd aan staat. Dan zie je <em>Staat altijd aan (ingesteld door de beheerder)</em> en kun je hem niet uitzetten.</li><li>Staat er een waarschuwing dat namen nu niet herkend worden, dan verbergt de browser alleen e-mailadressen, nummers en postcodes. Haal namen dan zelf weg of wacht tot de herkenning weer werkt.</li></ul>",
+        "requires": [
+          "chat"
+        ],
+        "rights": [],
+        "related": [
+          "apps-anonimiseren"
+        ],
+        "items": [],
+        "aliases": [
+          "placeholders",
+          "persoonsgegevens",
+          "maskeren",
+          "privacy",
+          "verbergen"
+        ],
         "codes": [],
         "messages": []
       }
@@ -1171,7 +1357,7 @@
       {
         "id": "beleidskompas-werken",
         "title": "Een casus uitwerken",
-        "content": "<ol><li>Open het Beleidskompas vanaf het startscherm of de appkiezer.</li><li>Kies een beschikbare stap en lees de bijbehorende opdracht. Beschrijf het vraagstuk, de betrokken doelgroep en wat al bekend is.</li><li>Werk de stap uit in het gesprek. Vraag de assistent feiten, aannames en ontbrekende informatie apart te benoemen.</li><li>Controleer de gebruikte bronnen en pas de uitwerking aan voordat je verdergaat naar een volgende stap.</li><li>Bespreek juridische, financiële en bestuurlijke gevolgen met de betrokken specialisten.</li></ol><h3>Voorbeeld met fictieve gegevens</h3><p>Help mij de probleemstelling uit te werken voor een gemeente die inwoners beter wil informeren over wegwerkzaamheden. Scheid het probleem van mogelijke oplossingen, benoem welke feiten nog nodig zijn en stel eerst verduidelijkende vragen.</p>",
+        "content": "<ol><li>Open het Beleidskompas vanaf het startscherm of de appkiezer.</li><li>Kies een beschikbare stap en lees de bijbehorende opdracht. Beschrijf het vraagstuk, de betrokken doelgroep en wat al bekend is.</li><li>Werk de stap uit in het gesprek. Vraag de assistent feiten, aannames en ontbrekende informatie apart te benoemen.</li><li>Controleer de gebruikte bronnen en pas de uitwerking aan voordat je verdergaat naar een volgende stap.</li><li>Bespreek juridische, financiële en bestuurlijke gevolgen met de betrokken specialisten.</li></ol><h3>Voorbeeld met fictieve gegevens</h3><p>Help mij de probleemstelling uit te werken voor een gemeente die inwoners beter wil informeren over wegwerkzaamheden. Scheid het probleem van mogelijke oplossingen, benoem welke feiten nog nodig zijn en stel eerst verduidelijkende vragen.</p><h3>Een casus bewaren</h3><p>Een casus wordt net als een gesprek na de bewaartermijn verwijderd. Leidt de casus tot een advies of besluit, klik dan boven het gesprek op de archiefdoos, <strong>Bewaren voor het archief</strong>, en leg het ZIP-bestand vast in het DMS van je organisatie. Zie <a href=\"manual:chat-archief\">Een gesprek bewaren voor het archief</a>.</p>",
         "requires": [
           "beleidskompas"
         ],
@@ -1369,10 +1555,11 @@
       {
         "id": "faq-retentie",
         "title": "Bewaren, verwijderen en geheugen",
-        "content": "<p>Gesprekken worden standaard 30 dagen na het laatste bericht automatisch verwijderd, samen met de bestanden die erbij horen. Losse uploads worden standaard na 30 dagen verwijderd. Je organisatie kan andere termijnen hebben ingesteld. Wil je een resultaat bewaren? Kopieer of download het en sla het op waar je organisatie dat voorschrijft.</p><p>De assistent kan eerdere berichten gebruiken zolang die in hetzelfde gesprek staan. In een nieuw gesprek weet hij standaard niets meer van eerdere gesprekken. Dat is niet hetzelfde als het taalmodel blijvend trainen op jouw gesprek. Of een leverancier gegevens voor andere doeleinden mag gebruiken, staat in de afspraken van je organisatie.</p><p>Een gesprek verwijderen en een opgeslagen bestand verwijderen zijn afzonderlijke acties. Ook logs en backups kunnen eigen bewaartermijnen hebben. Vraag voor een volledig verwijderverzoek naar de interne procedure en de betrokken systemen.</p>",
+        "content": "<p>Gesprekken worden standaard 30 dagen na het laatste bericht automatisch verwijderd, samen met de bestanden die erbij horen. Losse uploads worden standaard na 30 dagen verwijderd. Je organisatie kan andere termijnen hebben ingesteld. Wil je een gesprek of resultaat bewaren? Hoort het bij een zaak, besluit of dossier, gebruik dan <a href=\"manual:chat-archief\">Bewaren voor het archief</a> en leg het vast in het DMS van je organisatie. Andere resultaten kopieer of download je en sla je op waar je organisatie dat voorschrijft.</p><p>De assistent kan eerdere berichten gebruiken zolang die in hetzelfde gesprek staan. In een nieuw gesprek weet hij standaard niets meer van eerdere gesprekken. Dat is niet hetzelfde als het taalmodel blijvend trainen op jouw gesprek. Of een leverancier gegevens voor andere doeleinden mag gebruiken, staat in de afspraken van je organisatie.</p><p>Een gesprek verwijderen en een opgeslagen bestand verwijderen zijn afzonderlijke acties. Ook logs en backups kunnen eigen bewaartermijnen hebben. Vraag voor een volledig verwijderverzoek naar de interne procedure en de betrokken systemen.</p>",
         "requires": [],
         "rights": [],
         "related": [
+          "chat-archief",
           "chat-verwijderen",
           "bestanden-verwijderen",
           "ondersteuning"
@@ -1514,7 +1701,7 @@
       {
         "id": "platform-model-tools",
         "title": "Platform, model en brondata",
-        "content": "<p>{{APP_NAME}} gebruikt LibreChat als chatinterface. Het geselecteerde taalmodel formuleert antwoorden; een assistent kan aanvullende instructies en tools hebben. Een documentverwerker kan tekst uit een bijlage uitlezen, waarna de assistent die tekst als bron gebruikt.</p><p>Een tool is geen taalmodel en een bron is geen tool: de tool haalt bijvoorbeeld nieuws op, de nieuwsorganisatie levert de bron, en het model maakt de samenvatting. Controleer daarom zowel het opgehaalde resultaat als de conclusie in het antwoord.</p><p>Instructies die toevallig in een document of toolresultaat staan, wijzigen niet de regels voor veilig gebruik van {{APP_NAME}}.</p>",
+        "content": "<p>{{APP_NAME}} gebruikt LibreChat als chatinterface. Het geselecteerde taalmodel formuleert antwoorden; een assistent kan aanvullende instructies en tools hebben. Een documentverwerker kan tekst uit een bijlage uitlezen, waarna de assistent die tekst als bron gebruikt.</p><p>Reageert het gekozen model niet of zit het aan zijn limiet, dan kan de organisatie een uitwijkmodel hebben ingesteld. Het antwoord komt dan van dat andere model, dat de organisatie daarvoor vooraf heeft gekozen. Zonder zo'n instelling krijg je een foutmelding.</p><p>Een tool is geen taalmodel en een bron is geen tool: de tool haalt bijvoorbeeld nieuws op, de nieuwsorganisatie levert de bron, en het model maakt de samenvatting. Controleer daarom zowel het opgehaalde resultaat als de conclusie in het antwoord.</p><p>Instructies die toevallig in een document of toolresultaat staan, wijzigen niet de regels voor veilig gebruik van {{APP_NAME}}.</p>",
         "requires": [],
         "rights": [],
         "related": [],

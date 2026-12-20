@@ -19,7 +19,7 @@ GovChat-NL neemt geen besluiten over burgers of medewerkers. De medewerker beoor
 | Accountgegevens | Medewerkers | Naam, e-mailadres, gebruikers-id, groepen uit de identiteitsprovider, rol | MongoDB (`mongodb`) |
 | Inhoud van gesprekken | Medewerkers, en iedereen over wie een medewerker schrijft | Vragen, antwoorden, titels van gesprekken | MongoDB, zoekindex (`meilisearch`) |
 | Bestanden | Medewerkers, en personen in die bestanden | Geüploade documenten, gemaakte afbeeldingen en Office-bestanden | Bestandsopslag van LibreChat, GovChat Admin (`govchat-overlay-admin`), vectoropslag (`pgvector`, alleen met het profiel `rag`) |
-| App-gegevens | Medewerkers, en personen in de teksten | Teksten in de Versimpelaar en de Vertaler, documenten in Anonimiseren | GovChat Admin |
+| App-gegevens | Medewerkers, en personen in de teksten | Teksten in de Versimpelaar en de Vertaler, documenten in Anonimiseren, afbeeldingen en documenten in Alt-teksten | GovChat Admin |
 | Opnames en transcripten | Deelnemers aan een vergadering | Stemopnames (tijdelijk), transcripten, notulen en actielijsten, namen van deelnemers | GovChat Admin |
 | Gebruiksgegevens | Medewerkers | Sessies, verbruik per model, toolaanroepen, rondleidingvoortgang | MongoDB, Redis (`redis`), LiteLLM-database (`litellm-postgres`), GovChat Admin |
 | Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek en foutregister ([referentiecodes](../referentiecodes.md)) van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
@@ -37,7 +37,7 @@ Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maa
 | Zoeken in eigen documenten (optioneel) | `pgvector`, `rag-api` |
 | Wetsartikelen vinden in de wettenindex (optioneel) | `wetten-index` (alleen openbare wetstekst van KOOP), `qdrant`, `litellm` |
 | Gevulde vectorcollecties delen tussen omgevingen (optioneel) | `vector-sync` (alleen collecties die de beheerder noemt, bedoeld voor openbare brondata; via een private GitHub-repository; geen gebruikersbestanden), `qdrant` |
-| Apps: Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Office-documenten | `govchat-overlay-admin`, `anonimiseren` (detectieservice, optioneel), `litellm` |
+| Apps: Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Alt-teksten, Office-documenten | `govchat-overlay-admin`, `anonimiseren` (detectieservice, optioneel), `litellm` |
 | Opruimen volgens bewaartermijn en AVG-verzoeken | `govchat-retention`, `n8n-log-pruner` |
 | Beheer | `govchat-overlay-admin` (GovChat Admin), `admin-panel` (beheer van LibreChat), `pgadmin` (optioneel) |
 | Installatie en hulpprogramma's zonder eigen gegevens | `librechat-permissions`, `n8n-bootstrap`, `librechat-seed-admin` (alleen test), `openbesluitvorming-test-restore` (alleen test) |
@@ -74,7 +74,7 @@ Medewerkers ondersteunen bij hun werk: informatie zoeken, teksten opstellen, sam
 
 ### 8. Juridisch en beleidsmatig kader
 
-AVG, Uitvoeringswet AVG, AI-verordening (zie [Algoritmeregister en AI-verordening](algoritmeregister.md)), Archiefwet, Wet open overheid (bij Anonimiseren), BIO2 (zie [BIO2-maatregelen](bio.md)). *[invullen: eigen beleid, zoals AI-beleid en informatiebeveiligingsbeleid]*
+AVG, Uitvoeringswet AVG, AI-verordening (zie [Algoritmeregister en AI-verordening](algoritmeregister.md)), Archiefwet (zie [GovChat-NL en de Archiefwet](archiefwet.md)), Wet open overheid (bij Anonimiseren), BIO2 (zie [BIO2-maatregelen](bio.md)). *[invullen: eigen beleid, zoals AI-beleid en informatiebeveiligingsbeleid]*
 
 ### 9. Bewaartermijnen
 
@@ -92,12 +92,14 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Versimpelaar | 30 dagen | `VERSIMPELAAR_RETENTION_DAYS` |
 | Vertaler | 30 dagen | `VERTALER_RETENTION_DAYS` |
 | Anonimiseren | 14 dagen | `ANONIMISEREN_RETENTION_DAYS` |
+| Alt-teksten | 7 dagen | `ALT_TEKSTEN_RETENTION_DAYS` |
 | Transcriptie | 30 dagen, de medewerker kiest zelf tot het maximum van 365 dagen. Audio wordt na het uitschrijven verwijderd | `TRANSCRIPTIE_RETENTION_DAYS`, `TRANSCRIPTIE_RETENTION_DAYS_MAX` |
 | Mislukte workflow-uitvoeringen in n8n | 718 uur | `N8N_EXECUTION_RETENTION_HOURS` |
 | Logbestanden van n8n | 30 dagen | `N8N_LOG_RETENTION_DAYS` |
 | Foutregister met referentiecodes in GovChat Admin (tijdstip, onderdeel, route en status; geen gebruikersgegevens) | 14 dagen | `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS` |
 | Beveiligingskaart in GovChat Admin (alleen aantallen per dag per plaats of land; geen IP-adressen) | 90 dagen | `GOVCHAT_SECURITY_MAP_RETENTION_DAYS` |
 | Wijzigingslogboek van GovChat Admin | Tot 2 MB, daarna de nieuwste helft | Vast |
+| Verantwoording van vernietiging (per opruimronde aantallen, termijn en grensdatum; geen inhoud of gebruikers) | Tot de beheerder haar verwijdert; zie [Archiefwet](archiefwet.md) | Vast |
 | Verbruiksregistratie in LiteLLM | Geen automatische opruiming | *[invullen: eigen termijn]* |
 | Back-ups | Buiten GovChat-NL | *[invullen]* |
 
@@ -141,7 +143,7 @@ Maatregelen die GovChat-NL zelf meebrengt: korte standaardbewaartermijnen, één
 | Vertrouwelijke gegevens bij de modelleverancier | *[invullen]* | Afhankelijk van de verwerkersovereenkomst en de regio |
 | Onbevoegde toegang tot gesprekken | *[invullen]* | Account- of serverinbraak |
 | Te lang bewaren | *[invullen]* | Back-ups, LiteLLM-registratie en logboeken vallen buiten de opruimtaak |
-| Bijzondere persoonsgegevens in opnames en documenten | *[invullen]* | Transcriptie en Anonimiseren verwerken volledige documenten en vergaderingen |
+| Bijzondere persoonsgegevens in opnames en documenten | *[invullen]* | Transcriptie en Anonimiseren verwerken volledige documenten en vergaderingen; Alt-teksten stuurt afbeeldingen (soms met herkenbare personen) naar het model |
 | Ongewenste beoordeling van medewerkers op basis van gebruik | *[invullen]* | Verbruiksgegevens per gebruiker bestaan |
 
 ## Deel D. Maatregelen

@@ -10,7 +10,11 @@ const {
   makeDistributedLock,
   purgeConversations,
   purgeGeneratedImages,
+  readArchiveSettings,
   readRetentionConfig,
+  recordDestruction,
+  reportParts,
+  runRetentionSweep,
   shouldExpirePromptGroup,
 } = require('../scripts/govchat-retention-policy');
 
@@ -203,4 +207,63 @@ test('conversation cleanup keys off latest message and deletes associated files 
 
   assert.equal(deleted, 1);
   assert.deepEqual(events, ['file:file-1', 'conversation:expired']);
+});
+
+test('terms chosen in the admin panel override the environment; broken or missing files fall back', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'govchat-archief-'));
+  const quiet = { warn() {} };
+  assert.equal(await readArchiveSettings('', quiet), null);
+  assert.equal(await readArchiveSettings(dir, quiet), null);
+  await fs.writeFile(path.join(dir, 'instellingen.json'), '{kapot');
+  assert.equal(await readArchiveSettings(dir, quiet), null);
+  await fs.writeFile(path.join(dir, 'instellingen.json'), JSON.stringify({
+    version: 1,
+    bewaartermijnen: { chatsHours: 48, uploadsDays: 0, promptsDays: 'veel' },
+    selectielijst: 'Selectielijst voorbeeld',
+    categorie: '1.2',
+  }));
+  const archive = await readArchiveSettings(dir, quiet);
+  assert.deepEqual(archive.overrides, { GOVCHAT_CHAT_RETENTION_HOURS: '48' });
+  const config = readRetentionConfig({ GOVCHAT_CHAT_RETENTION_HOURS: '720', GOVCHAT_UPLOAD_RETENTION_DAYS: '14' }, quiet, archive.overrides);
+  assert.equal(config.chatsHours, 48);
+  assert.equal(config.uploadsDays, 14);
+  assert.equal(config.sweepIntervalMinutes, 60);
+});
+
+test('every sweep returns counts per kind, and the round is appended to the monthly destruction report', async () => {
+  const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'govchat-archief-'));
+  const now = new Date('2026-12-18T10:00:00.000Z');
+  const config = readRetentionConfig({}, { warn() {} });
+  const parts = reportParts(config, now);
+  assert.deepEqual(parts.map((part) => part.soort), ['gesprekken', 'uploads', 'prompts', 'afbeeldingen']);
+  assert.equal(parts[0].grens, cutoffDate(now, 30, 60).toISOString());
+
+  const previous = process.env.GOVCHAT_GENERATED_IMAGES_DIR;
+  process.env.GOVCHAT_GENERATED_IMAGES_DIR = path.join(dir, 'geen-afbeeldingen');
+  try {
+    const empty = { find: () => ({ sort: () => ({ limit: () => ({ select: () => ({ lean: async () => [] }) }) }) }) };
+    const result = await runRetentionSweep({
+      db: {},
+      mongoose: { models: { Conversation: empty, Message: empty, File: empty, PromptGroup: empty } },
+      runAsSystem: (fn) => fn(),
+      appConfig: {},
+      fileServices: { sweepExpiredFiles: async () => ({ deleted: 4, scanned: 4 }) },
+      processDeleteRequest: async () => ({}),
+      config,
+      logger: { info() {} },
+      now,
+    });
+    assert.deepEqual(result.map((part) => part.aantal), [0, 4, 0, 0]);
+  } finally {
+    if (previous === undefined) delete process.env.GOVCHAT_GENERATED_IMAGES_DIR;
+    else process.env.GOVCHAT_GENERATED_IMAGES_DIR = previous;
+  }
+
+  const record = { version: 1, ronde: 'r1', gestart: now.toISOString(), afgerond: now.toISOString(), resultaat: 'geslaagd', onderdelen: parts };
+  assert.equal(await recordDestruction({ directory: '', record }), false);
+  assert.equal(await recordDestruction({ directory: dir, record }), true);
+  assert.equal(await recordDestruction({ directory: dir, record: { ...record, ronde: 'r2' } }), true);
+  const lines = (await fs.readFile(path.join(dir, 'vernietiging', '2026-12.jsonl'), 'utf8')).trim().split('\n');
+  assert.deepEqual(lines.map((line) => JSON.parse(line).ronde), ['r1', 'r2']);
+  assert.doesNotMatch(lines[0], /title|user|text/, 'only counts and terms, no content');
 });

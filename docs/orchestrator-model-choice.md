@@ -104,6 +104,9 @@ Controleer ook of `LIBRECHAT_CONFIG_PATH` in `.env` naar `./librechat.yaml` wijs
    (intern token) en krijgt alleen `{ slot, litellm_model }` terug. Het chatmodel-knooppunt gebruikt
    dat model, of bij een storing `N8N_ORCHESTRATOR_MODEL_*` uit de omgeving. Een onbekende keuze wordt de standaard.
 4. **LiteLLM** routeert naar het echte model.
+   Reageert dat model niet of zit het aan zijn limiet, dan gebruikt LiteLLM het
+   [uitwijkmodel](uitwijkmodel.md) als je dat voor deze modelnaam hebt ingesteld (standaard niet).
+   Stel het uitwijkmodel in voor elke LiteLLM-naam die je hier kiest, dus voor Luna, Terra en Sol apart.
 
 Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruiken de standaardkeuze.
 `GOVCHAT_MINIMAL_UI=true` behoudt de modelkeuze (alleen orkestrator-specs).
