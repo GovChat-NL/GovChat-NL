@@ -11,6 +11,7 @@ COPY --chmod=a+rX bridge/models.json /bestanden/bridge/models.json
 COPY --chmod=a+rX functionaliteiten /bestanden/functionaliteiten/
 COPY --chmod=a+rX librechat.yaml /bestanden/librechat.yaml
 COPY --chmod=a+rX litellm/config.yaml /bestanden/litellm/config.yaml
+COPY --chmod=a+rX litellm/govchat_uitwijkmodel.py /bestanden/litellm/govchat_uitwijkmodel.py
 COPY --chmod=a+rX n8n/bootstrap.js /bestanden/n8n/bootstrap.js
 COPY --chmod=a+rX n8n/task-runners.json /bestanden/n8n/task-runners.json
 COPY --chmod=a+rX nginx/librechat-overlay.conf /bestanden/nginx/librechat-overlay.conf

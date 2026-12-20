@@ -350,6 +350,24 @@
     "LITELLM_STT_NEXT_API_KEY": {
       "soort": "geheim"
     },
+    "LITELLM_FALLBACKS": {
+      "soort": "tekst"
+    },
+    "LITELLM_FALLBACK_RETRIES": {
+      "soort": "getal"
+    },
+    "LITELLM_UITWIJK_MODEL": {
+      "soort": "tekst"
+    },
+    "LITELLM_UITWIJK_API_BASE": {
+      "soort": "url"
+    },
+    "LITELLM_UITWIJK_API_VERSION": {
+      "soort": "tekst"
+    },
+    "LITELLM_UITWIJK_API_KEY": {
+      "soort": "geheim"
+    },
     "GOVCHAT_STT_DEFAULT_LANGUAGE": {
       "soort": "tekst"
     },

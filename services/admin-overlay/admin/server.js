@@ -72,6 +72,7 @@ const { createAltTekstenService } = require("./lib/alt-teksten-service");
 const { registerAltTekstenRoutes, registerAltTekstenAdminRoutes } = require("./lib/alt-teksten-routes");
 const { createDocumentOcrSettings, registerDocumentOcrAdminRoutes } = require("./lib/document-ocr");
 const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require("./lib/system-status");
+const { createModelFallbackSettings, registerModelFallbackRoutes } = require("./lib/model-fallbacks");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
@@ -480,6 +481,10 @@ const altTekstenSettings = createAltTekstenSettings({ dataDir: DATA_DIR });
 // omgevingswaarde stopt het starten, zoals bij de andere instellingen.
 const documentOcrSettings = createDocumentOcrSettings({ dataDir: DATA_DIR, configDir: process.env.DOCUMENT_OCR_CONFIG_DIR || null });
 try { documentOcrSettings.init(); } catch (error) { console.error(`[document-ocr] ${error.message}`); }
+// Uitwijkmodel in LiteLLM (docs/uitwijkmodel.md). Het paneel publiceert zijn keuze
+// voor de callback in de LiteLLM-container en leest terug wanneer er is uitgeweken.
+const modelFallbackSettings = createModelFallbackSettings({ dataDir: DATA_DIR, configDir: process.env.GOVCHAT_UITWIJKMODEL_DIR || null });
+try { modelFallbackSettings.init(); } catch (error) { console.error(`[uitwijkmodel] ${error.message}`); }
 // Launcher tiles as users see them: the Anonimiseren and Alt-teksten tiles follow their app switch.
 function readLauncherApps() {
   const withAnonimiseren = withAnonimiserenTile(readAppsConfig(), anonimiserenSettings.current().enabled === true);
@@ -3394,6 +3399,8 @@ registerVertalerAdminRoutes(app, { settings: vertalerSettings, service: vertaler
   // De tegel volgt de schakelaar "Vertaler is beschikbaar" meteen.
   onChange: () => { const apps = readLauncherApps(); if (apps) publishFile("apps.json", apps); } });
 registerDocumentOcrAdminRoutes(app, { settings: documentOcrSettings, isAuthenticated });
+registerModelFallbackRoutes(app, { settings: modelFallbackSettings, isAuthenticated,
+  catalog: createLitellmModelCatalog({ url: process.env.LITELLM_URL || "http://litellm:4000", key: process.env.LITELLM_API_KEY }) });
 registerAnonimiserenAdminRoutes(app, { settings: anonimiserenSettings, service: anonimiserenService, requireAdmin: requireAuth, isAuthenticated, sendView,
   // The launcher reads the published apps.json: the tile follows the app switch at once.
   // The chat reads chat-mask.json for the switch "Persoonsgegevens verbergen".
@@ -3461,7 +3468,7 @@ registerArchiefRoutes(app, {
   },
 });
 registerMetricsRoutes(app, { metrics, isAuthenticated });
-registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion }), requireAdmin: requireAuth, isAuthenticated, sendView });
+registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion, extraItems: () => [modelFallbackSettings.statusItem()] }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
 const insightsSource = createInsightsSource();

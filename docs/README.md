@@ -58,6 +58,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
+| [Uitwijkmodel](uitwijkmodel.md) | Een ander model laten invallen als een model niet reageert of een limiet bereikt, met de afweging voor privacy en contracten |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
 | [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten, de registertools en de externe koppelingen aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |

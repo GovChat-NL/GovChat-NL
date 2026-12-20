@@ -31,6 +31,7 @@ const SECTIONS = [
   { id: "orkestrator-prompt", files: ["private/orchestrator-prompt.json"] },
   { id: "orkestrator-naam", files: ["private/orchestrator-name.json"] },
   { id: "modelkeuze", files: ["private/orchestrator-models.json"] },
+  { id: "uitwijkmodel", files: ["private/model-fallbacks.json"] },
   { id: "apps", files: ["apps.json"] },
   { id: "functionaliteiten", files: ["private/functionaliteiten.json"] },
   { id: "toegang-apps", files: ["private/app-access.json"], hashOnly: true },

@@ -749,6 +749,24 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
       optional: true
 - name: LITELLM_LOG
   value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_LOG_LEVEL" "op" ":-" "default" "WARNING")) | quote }}
+- name: LITELLM_FALLBACKS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_FALLBACKS" "op" ":-" "default" "")) | quote }}
+- name: LITELLM_FALLBACK_RETRIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_FALLBACK_RETRIES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_UITWIJKMODEL_DIR
+  value: {{ "/govchat-uitwijkmodel" | quote }}
+- name: LITELLM_UITWIJK_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_UITWIJK_MODEL" "op" ":-" "default" "")) | quote }}
+- name: LITELLM_UITWIJK_API_BASE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_UITWIJK_API_BASE" "op" ":-" "default" "")) | quote }}
+- name: LITELLM_UITWIJK_API_VERSION
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_UITWIJK_API_VERSION" "op" ":-" "default" "")) | quote }}
+- name: LITELLM_UITWIJK_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: LITELLM_UITWIJK_API_KEY
+      optional: true
 {{- end }}
 
 {{- define "govchat.mounts.litellm" -}}
@@ -756,6 +774,17 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   mountPath: /app/config.yaml
   subPath: litellm/config.yaml
   readOnly: true
+- name: bestanden
+  mountPath: /app/govchat_uitwijkmodel.py
+  subPath: litellm/govchat_uitwijkmodel.py
+  readOnly: true
+- name: gedeeld
+  mountPath: /govchat-uitwijkmodel/instellingen
+  subPath: overlay/uitwijkmodel/instellingen
+  readOnly: true
+- name: gedeeld
+  mountPath: /govchat-uitwijkmodel/gebruik
+  subPath: overlay/uitwijkmodel/gebruik
 {{- end }}
 
 {{- define "govchat.tmpVolumes.litellm" -}}
@@ -2621,6 +2650,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_VISION_MODEL" "op" ":-" "default" "gpt-5.4")) | quote }}
 - name: DOCUMENT_OCR_CONFIG_DIR
   value: {{ "/document-ocr" | quote }}
+- name: LITELLM_FALLBACKS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_FALLBACKS" "op" ":-" "default" "")) | quote }}
+- name: LITELLM_FALLBACK_RETRIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "LITELLM_FALLBACK_RETRIES" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_UITWIJKMODEL_DIR
+  value: {{ "/uitwijkmodel" | quote }}
 - name: JWT_REFRESH_SECRET
   valueFrom:
     secretKeyRef:
@@ -2653,6 +2688,9 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - name: gedeeld
   mountPath: /document-ocr
   subPath: overlay/document-ocr
+- name: gedeeld
+  mountPath: /uitwijkmodel
+  subPath: overlay/uitwijkmodel
 - name: gedeeld
   mountPath: /privacy
   subPath: privacy
@@ -2719,6 +2757,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "LITELLM_POSTGRES_PASSWORD"
 - "LITELLM_SALT_KEY"
 - "LITELLM_STT_NEXT_API_KEY"
+- "LITELLM_UITWIJK_API_KEY"
 - "LITELLM_UI_PASSWORD"
 - "LITELLM_UI_USERNAME"
 - "MCP_HUB_CREDENTIAL_PROFILES_JSON"
@@ -2777,6 +2816,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "functionaliteiten"
 - "librechat.yaml"
 - "litellm/config.yaml"
+- "litellm/govchat_uitwijkmodel.py"
 - "n8n/bootstrap.js"
 - "n8n/task-runners.json"
 - "nginx/librechat-overlay.conf"
