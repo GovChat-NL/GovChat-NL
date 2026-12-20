@@ -272,6 +272,8 @@ services:
       - ./scripts/govchat-heartbeat.js:/app/govchat-overlay/govchat-heartbeat.js:ro
       # Wachtrij voor AVG-verzoeken uit het beheerpaneel (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/govchat-privacy
+      # Bewaartermijnen uit het beheerpaneel en de verantwoording van vernietiging (docs/archief.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/app/govchat-archief
     environment:
       NODE_ENV: production
       # The standalone worker uses process-local caches; CI disables LibreChat's
@@ -290,6 +292,7 @@ services:
       GOVCHAT_GENERATED_IMAGES_DIR: /app/client/public/images
       GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES: ${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
       GOVCHAT_PRIVACY_DIR: /app/govchat-privacy
+      GOVCHAT_ARCHIEF_DIR: /app/govchat-archief
       GOVCHAT_UPLOADS_DIR: /app/uploads
     networks:
       - librechat-net
@@ -306,14 +309,15 @@ services:
     logging: *logging
     command: >
       sh -lc "
-        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results &&
-        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy &&
+        mkdir -p /app/uploads/temp /app/images /app/n8n-logs /app/privacy/requests /app/privacy/results /app/archief/vernietiging &&
+        chown -R 1000:1000 /app/uploads /app/images /app/n8n-logs /app/privacy /app/archief &&
         chmod -R u+rwX,g+rwX /app/uploads /app/images /app/n8n-logs &&
-        chmod -R u+rwX,go-rwx /app/privacy
+        chmod -R u+rwX,go-rwx /app/privacy /app/archief
       "
     volumes:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/logs/n8n:/app/n8n-logs
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/app/privacy
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/app/archief
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/uploads:/app/uploads
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/images:/app/images
     networks:
@@ -596,8 +600,23 @@ services:
       UI_USERNAME: ${LITELLM_UI_USERNAME}
       UI_PASSWORD: ${LITELLM_UI_PASSWORD}
       LITELLM_LOG: ${LITELLM_LOG_LEVEL:-WARNING}
+      # Uitwijkmodel (docs/uitwijkmodel.md). Leeg = nooit uitwijken. Een keuze in
+      # GovChat Admin gaat voor; het paneel schrijft die naar de gedeelde map.
+      LITELLM_FALLBACKS: ${LITELLM_FALLBACKS:-}
+      LITELLM_FALLBACK_RETRIES: ${LITELLM_FALLBACK_RETRIES:-}
+      GOVCHAT_UITWIJKMODEL_DIR: /govchat-uitwijkmodel
+      # Voor het voorbeeldmodel govchat-uitwijk in litellm/config.yaml (standaard uitgecommentarieerd).
+      LITELLM_UITWIJK_MODEL: ${LITELLM_UITWIJK_MODEL:-}
+      LITELLM_UITWIJK_API_BASE: ${LITELLM_UITWIJK_API_BASE:-}
+      LITELLM_UITWIJK_API_VERSION: ${LITELLM_UITWIJK_API_VERSION:-}
+      LITELLM_UITWIJK_API_KEY: ${LITELLM_UITWIJK_API_KEY:-}
     volumes:
       - ${LITELLM_CONFIG_PATH:-./litellm/config.yaml}:/app/config.yaml:ro
+      # Callback voor het uitwijkmodel; config.yaml laadt hem via litellm_settings.callbacks.
+      - ./litellm/govchat_uitwijkmodel.py:/app/govchat_uitwijkmodel.py:ro
+      # Keuze uit het paneel (alleen lezen) en wanneer er is uitgeweken (schrijven).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel/instellingen:/govchat-uitwijkmodel/instellingen:ro
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel/gebruik:/govchat-uitwijkmodel/gebruik
     command:
       - "--port"
       - "4000"
@@ -1509,6 +1528,17 @@ services:
       - DATA_DIR=/data
       - PUBLISH_DIR=/publish
       - GOVCHAT_PRIVACY_DIR=/privacy
+      # Archief en bewaartermijnen (docs/archief.md): .env is de standaard, het beheerpaneel gaat voor.
+      - GOVCHAT_ARCHIEF_DIR=/archief
+      - GOVCHAT_CHAT_RETENTION_HOURS=${GOVCHAT_CHAT_RETENTION_HOURS:-720}
+      - GOVCHAT_UPLOAD_RETENTION_DAYS=${GOVCHAT_UPLOAD_RETENTION_DAYS:-30}
+      - GOVCHAT_PROMPT_RETENTION_DAYS=${GOVCHAT_PROMPT_RETENTION_DAYS:-730}
+      - GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS=${GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS:-30}
+      - GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES=${GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES:-60}
+      - GOVCHAT_ARCHIEF_ARCHIEFVORMER=${GOVCHAT_ARCHIEF_ARCHIEFVORMER:-}
+      - GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID=${GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID:-}
+      - GOVCHAT_ARCHIEF_SELECTIELIJST=${GOVCHAT_ARCHIEF_SELECTIELIJST:-}
+      - GOVCHAT_ARCHIEF_CATEGORIE=${GOVCHAT_ARCHIEF_CATEGORIE:-}
       - APP_TITLE=${APP_TITLE:-GovChat-NL}
       # Shared links: env defaults for the settings in the dashboard (admin wins).
       - APP_DESCRIPTION=${APP_DESCRIPTION:-}
@@ -1824,6 +1854,9 @@ services:
       # is the opt-in overlay docker-compose.anonimiseren.yml. See docs/anonimiseren.md.
       - ANONIMISEREN_ENABLED=${ANONIMISEREN_ENABLED:-}
       - ANONIMISEREN_ORCHESTRATOR_HINT=${ANONIMISEREN_ORCHESTRATOR_HINT:-}
+      - ANONIMISEREN_CHAT_MASK_ENABLED=${ANONIMISEREN_CHAT_MASK_ENABLED:-}
+      - ANONIMISEREN_CHAT_MASK_DEFAULT_ON=${ANONIMISEREN_CHAT_MASK_DEFAULT_ON:-}
+      - ANONIMISEREN_CHAT_MASK_ALWAYS_ON=${ANONIMISEREN_CHAT_MASK_ALWAYS_ON:-}
       - ANONIMISEREN_DETECT_KINDS=${ANONIMISEREN_DETECT_KINDS:-}
       - ANONIMISEREN_KEEP_TERMS=${ANONIMISEREN_KEEP_TERMS:-}
       - ANONIMISEREN_OCR_ENABLED=${ANONIMISEREN_OCR_ENABLED:-}
@@ -1882,6 +1915,11 @@ services:
       - DOCUMENT_FIGURES_TIMEOUT_MS=${DOCUMENT_FIGURES_TIMEOUT_MS:-}
       - N8N_ORCHESTRATOR_VISION_MODEL=${N8N_ORCHESTRATOR_VISION_MODEL:-gpt-5.4}
       - DOCUMENT_OCR_CONFIG_DIR=/document-ocr
+      # Uitwijkmodel in LiteLLM (docs/uitwijkmodel.md). Een keuze in GovChat Admin gaat
+      # voor; het paneel schrijft die naar /uitwijkmodel/instellingen voor LiteLLM.
+      - LITELLM_FALLBACKS=${LITELLM_FALLBACKS:-}
+      - LITELLM_FALLBACK_RETRIES=${LITELLM_FALLBACK_RETRIES:-}
+      - GOVCHAT_UITWIJKMODEL_DIR=/uitwijkmodel
       - JWT_REFRESH_SECRET=${JWT_REFRESH_SECRET:-}
       - JWT_SECRET=${JWT_SECRET:-}
       # Functionaliteiten die aan staan (docs/functionaliteiten.md). Niet gezet = alle;
@@ -1894,8 +1932,12 @@ services:
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/publish:/publish
       # Alleen de OCR-keuze uit het paneel; de uitleesdienst leest deze map alleen.
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/document-ocr:/document-ocr
+      # Keuze voor het uitwijkmodel (naar LiteLLM) en het gebruik ervan (van LiteLLM).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/overlay/uitwijkmodel:/uitwijkmodel
       # Gedeeld met govchat-retention voor AVG-verzoeken (docs/avg-verzoeken.md).
       - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/privacy:/privacy
+      # Gedeeld met govchat-retention: bewaartermijnen en verantwoording van vernietiging (docs/archief.md).
+      - ${GOVCHAT_DATA_ROOT:-/opt/librechat}/archief:/archief
       - ./overlay/defaults:/app/defaults:ro
       - ./agents/n8n/workflows/algemeen/orchestrator-litellm.json:/app/configured-orchestrator.json:ro
       # De versie van deze checkout, voor de statuspagina en de zijbalk (docs/releases.md).

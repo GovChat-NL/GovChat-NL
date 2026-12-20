@@ -88,5 +88,24 @@ model_list:
       # tpm: 250000
       # rpm: 1500
 
+  # Optioneel: een uitwijkmodel voor als het hoofdmodel niet reageert of een limiet
+  # bereikt (docs/uitwijkmodel.md). Bijvoorbeeld dezelfde aanbieder in een andere
+  # deployment of regio. De waarden staan in .env, niet in dit bestand. Kies het
+  # daarna in GovChat Admin → Assistent en modellen → Uitwijkmodel, of zet
+  # LITELLM_FALLBACKS=govchat-default=govchat-uitwijk.
+  # - model_name: govchat-uitwijk
+  #   litellm_params:
+  #     model: os.environ/LITELLM_UITWIJK_MODEL
+  #     api_base: os.environ/LITELLM_UITWIJK_API_BASE
+  #     api_version: os.environ/LITELLM_UITWIJK_API_VERSION
+  #     api_key: os.environ/LITELLM_UITWIJK_API_KEY
+
+# Uitwijkmodel: deze callback geeft een verzoek uitwijkmodellen mee als die zijn
+# ingesteld (LITELLM_FALLBACKS of GovChat Admin), en legt vast wanneer er is
+# uitgeweken. Zonder instelling doet hij niets. Zet `fallbacks` daarom niet ook
+# in router_settings hieronder. Zie docs/uitwijkmodel.md.
+litellm_settings:
+  callbacks: ["govchat_uitwijkmodel.proxy_handler_instance"]
+
 # Optioneel: als je model aliases in n8n wilt afdwingen, kies daar in de
 # OpenAI Chat Model node exact één van bovenstaande `model_name` waarden.

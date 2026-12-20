@@ -127,3 +127,39 @@ test('the admin panel needs an admin session, refuses cross-site writes and appl
   await raw(base + '/config', { headers }, 404);
   assert.deepEqual(published, [true, false]);
 });
+
+// Persoonsgegevens verbergen in de chat: eigen schakelaar, dezelfde herkenning en lijsten.
+async function setupChatMask(t, overrides = {}) {
+  const { registerChatMaskRoutes } = require('../../services/admin-overlay/admin/lib/anonimiseren-routes');
+  const demo = createDemo({ origin: 'https://govchat.test', delay: 0, overrides: { ANONIMISEREN_ENABLED: 'false', ...overrides } });
+  const app = express();
+  registerChatMaskRoutes(app, { settings: demo.settings, service: demo.service, publicBaseUrl: 'https://govchat.test', requireUser: (req, res, next) => { const id = req.headers.authorization?.replace('Bearer ', ''); if (id !== 'alice') return res.status(401).json({ ok: false }); req.librechatUser = { id }; next(); } });
+  const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
+  t.after(() => { demo.close(); server.closeAllConnections(); server.close(); });
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  return async (url, options = {}, status = 200) => { const res = await fetch(origin + url, options); assert.equal(res.status, status, url); assert.equal(res.headers.get('cache-control'), 'no-store'); return res.json(); };
+}
+const maskHeaders = { authorization: 'Bearer alice', 'content-type': 'application/json' };
+
+test('chat mask: off by default, then places and kinds only, with the keep list and chosen kinds applied', async t => {
+  const off = await setupChatMask(t);
+  assert.equal((await off('/api/chat-mask/detect', { method: 'POST', headers: maskHeaders, body: '{"text":"x"}' }, 404)).error.code, 'DISABLED');
+
+  const request = await setupChatMask(t, { ANONIMISEREN_CHAT_MASK_ENABLED: 'true', ANONIMISEREN_DETECT_KINDS: 'naam,telefoon' });
+  await request('/api/chat-mask/detect', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"text":"x"}' }, 401);
+  await request('/api/chat-mask/detect', { method: 'POST', headers: { ...maskHeaders, origin: 'https://attacker.test' }, body: '{"text":"x"}' }, 403);
+  await request('/api/chat-mask/detect', { method: 'POST', headers: { authorization: 'Bearer alice', 'content-type': 'text/plain' }, body: 'x' }, 415);
+  const text = 'Mail Sanne Verbeek en gedeputeerde Maarten de Wit.';
+  const answer = await request('/api/chat-mask/detect', { method: 'POST', headers: maskHeaders, body: JSON.stringify({ text }) });
+  assert.deepEqual(answer, { ok: true, hits: [{ start: 5, end: 18, kind: 'naam' }] }, 'Maarten de Wit is on the keep list');
+  assert.ok(!JSON.stringify(answer).includes('Sanne'), 'the text itself does not come back');
+  assert.equal((await request('/api/chat-mask/detect', { method: 'POST', headers: maskHeaders, body: JSON.stringify({ text: 'a'.repeat(50_001) }) }, 413)).error.code, 'TEXT_TOO_LONG');
+  assert.deepEqual(await request('/api/chat-mask/status', { headers: { authorization: 'Bearer alice' } }), { ok: true, names: true });
+});
+
+test('chat mask: the published file only says on or off', () => {
+  const { chatMaskPublic } = require('../../services/admin-overlay/admin/lib/anonimiseren-routes');
+  assert.deepEqual(chatMaskPublic({ chatMaskEnabled: true, chatMaskDefaultOn: false, keepTerms: ['x'] }), { version: 1, enabled: true, defaultOn: false, alwaysOn: false });
+  assert.deepEqual(chatMaskPublic({ chatMaskEnabled: true, chatMaskAlwaysOn: true }), { version: 1, enabled: true, defaultOn: true, alwaysOn: true });
+  assert.deepEqual(chatMaskPublic({}), { version: 1, enabled: false, defaultOn: true, alwaysOn: false });
+});

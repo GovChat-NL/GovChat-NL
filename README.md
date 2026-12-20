@@ -53,6 +53,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Functie | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |
 | Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
+| Uitwijkmodel | Reageert een model niet of zit het aan zijn limiet, dan gebruikt LiteLLM een vooraf gekozen ander model, zodat de chat en de apps blijven werken (standaard uit, instelbaar via `LITELLM_FALLBACKS` en GovChat Admin) | [uitwijkmodel](docs/uitwijkmodel.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
@@ -70,6 +71,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Cijfers doorgeven | Opgehaalde cijfers in een grafiek of Excel-bestand zetten zonder dat de assistent ze overtypt. Instelbaar via `GOVCHAT_DATASETS_*` en GovChat Admin → Office-documenten → Datasets; het paneel gaat voor | [datasets](docs/datasets.md) |
 | Documenten als bijlage | Vragen stellen over een geüploade PDF of een ander document. Gescande pagina's leest Tesseract op de eigen server, of desgewenst een OCR-model via LiteLLM (standaard uit, instelbaar via `DOCUMENT_OCR_*` en GovChat Admin). Grafieken en figuren in PDF's beschrijft het visionmodel van de assistent (standaard aan, uit te zetten via `DOCUMENT_FIGURES_*` en GovChat Admin) | [documenten in de chat](docs/chat-document-context.md), [tekstherkenning](docs/tekstherkenning.md) |
 | Kleine hulpmiddelen | Rekenen, nieuws, feestdagen, datum en tijd | [hulpmiddelen van de assistent](docs/orchestrator-utility-tools.md) |
+| Persoonsgegevens verbergen | Namen, adressen en nummers in een bericht vervangen door placeholders zoals `[PERSOON_1]` voordat het naar het taalmodel gaat; de gebruiker ziet de echte waarden. Staat standaard uit; aan via `ANONIMISEREN_CHAT_MASK_ENABLED` of GovChat Admin → Anonimiseren (het paneel wint), en met `ANONIMISEREN_CHAT_MASK_ALWAYS_ON` vast aan zodat gebruikers hem niet kunnen uitzetten | [persoonsgegevens verbergen in de chat](docs/persoonsgegevens-verbergen.md) |
 | Dicteren | Een bericht inspreken, standaard in het Nederlands | [spraak-naar-tekst](docs/speech-to-text-language.md) |
 
 Hoe de gebruiker een hulpmiddel ziet starten en klaar zijn, staat in [live aanroepen van hulpmiddelen](docs/live-tool-calling.md).
@@ -118,6 +120,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 - **Wat gebruikers zien**: [zichtbaarheid van instellingen](docs/settings-visibility.md).
 - **Kennisbronnen**: [voorgestelde openbare bronnen voor de crawler](docs/overheidscrawler-bronnen.md), zoals het Algoritmekader.
 - **Bewaartermijnen en AVG**: [bewaarbeleid](docs/retention-policy.md) en [AVG-verzoeken](docs/avg-verzoeken.md): alle gegevens van één medewerker exporteren of verwijderen.
+- **Archiefwet**: [archief en bewaartermijnen](docs/archief.md): gesprekken en transcripties als pakket met MDTO-metagegevens naar het DMS, bewaartermijnen in het beheerpaneel (`GOVCHAT_CHAT_RETENTION_HOURS` en verder, en `GOVCHAT_ARCHIEF_*`) en een verantwoording van elke vernietiging. Voor de archivaris: [GovChat-NL en de Archiefwet](docs/compliance/archiefwet.md).
 - **Gebruikers informeren**: een [mededeling](docs/mededelingen.md) boven de chat en de apps, de [rondleiding voor nieuwe gebruikers](docs/rondleiding.md) en links naar [leeraanbod over AI](docs/leeraanbod-ai.md).
 - **Kwaliteit volgen**: een [overzicht van de waardering](docs/inzicht-waardering.md) van antwoorden per week, model, app en hulpmiddel, zonder gespreksinhoud.
 - **Verantwoorden**: een [maandoverzicht van gebruik en kosten](docs/inzicht-gebruik.md) met actieve gebruikers, gesprekken, apps, hulpmiddelen en kosten per model, te downloaden als CSV.

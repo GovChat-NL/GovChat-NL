@@ -40,8 +40,16 @@ const STAND_IN = {
   ],
   texts: ['Sanne Verbeek belt 06-12345678, BSN 111222333. Gedeputeerde Maarten de Wit. Zij is door haar reuma slecht ter been.', ''],
 };
+const STAND_IN_NAMES = ['Sanne Verbeek', 'Maarten de Wit', 'Bram Smit', 'Fatima El Amrani'];
 async function standIn(endpoint, form) {
   if (endpoint === 'health') return Response.json({ ok: true });
+  // Persoonsgegevens verbergen in de chat: de verzonnen namen uit de stand-in, op elke plek in de tekst.
+  if (endpoint === 'detect-text') {
+    const text = JSON.parse(form).text;
+    const hits = [];
+    for (const name of STAND_IN_NAMES) for (let at = text.indexOf(name); at >= 0; at = text.indexOf(name, at + 1)) hits.push({ start: at, end: at + name.length, kind: 'naam' });
+    return Response.json({ hits });
+  }
   const head = Buffer.from(await form.get('file').arrayBuffer()).subarray(0, 5).toString('latin1');
   if (head !== '%PDF-') return Response.json({ code: 'UNSUPPORTED_FORMAT' }, { status: 415 });
   if (endpoint === 'convert') return new Response(await form.get('file').arrayBuffer(), { headers: { 'Content-Type': 'application/pdf', 'X-Flattened-Pages': '0' } });

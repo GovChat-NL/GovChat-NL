@@ -350,6 +350,24 @@
     "LITELLM_STT_NEXT_API_KEY": {
       "soort": "geheim"
     },
+    "LITELLM_FALLBACKS": {
+      "soort": "tekst"
+    },
+    "LITELLM_FALLBACK_RETRIES": {
+      "soort": "getal"
+    },
+    "LITELLM_UITWIJK_MODEL": {
+      "soort": "tekst"
+    },
+    "LITELLM_UITWIJK_API_BASE": {
+      "soort": "url"
+    },
+    "LITELLM_UITWIJK_API_VERSION": {
+      "soort": "tekst"
+    },
+    "LITELLM_UITWIJK_API_KEY": {
+      "soort": "geheim"
+    },
     "GOVCHAT_STT_DEFAULT_LANGUAGE": {
       "soort": "tekst"
     },
@@ -722,6 +740,15 @@
     "ANONIMISEREN_ORCHESTRATOR_HINT": {
       "soort": "tekst"
     },
+    "ANONIMISEREN_CHAT_MASK_ENABLED": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_CHAT_MASK_DEFAULT_ON": {
+      "soort": "janee"
+    },
+    "ANONIMISEREN_CHAT_MASK_ALWAYS_ON": {
+      "soort": "janee"
+    },
     "ANONIMISEREN_DETECT_KINDS": {
       "soort": "tekst"
     },
@@ -1026,6 +1053,21 @@
     },
     "GOVCHAT_RETENTION_SWEEP_INTERVAL_MINUTES": {
       "soort": "getal"
+    },
+    "GOVCHAT_ARCHIEF_ARCHIEFVORMER": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_SELECTIELIJST": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_CATEGORIE": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_ARCHIEF_KNOP": {
+      "soort": "janee"
     },
     "N8N_EXECUTION_RETENTION_HOURS": {
       "soort": "getal"

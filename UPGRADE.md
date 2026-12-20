@@ -1,3 +1,44 @@
+# Uitwijkmodel voor als een model niet reageert (december 2026)
+
+LiteLLM kan nu uitwijken naar een ander model als een model niet reageert of
+een limiet bereikt. Standaard staat dat uit; zonder instelling verandert er
+niets. Je kiest het uitwijkmodel per model in **GovChat Admin → Assistent en
+modellen → Uitwijkmodel** of met `LITELLM_FALLBACKS`. LiteLLM laadt daarvoor de
+callback `litellm/govchat_uitwijkmodel.py` en deelt een map met het
+beheerpaneel (`${GOVCHAT_DATA_ROOT}/overlay/uitwijkmodel`); Compose maakt die
+map vanzelf aan. Gebruik je een eigen `LITELLM_CONFIG_PATH`, neem dan de regel
+met `callbacks` uit `litellm/config.yaml` over. De statuspagina toont wanneer
+er is uitgeweken. Lees eerst de afweging voor privacy en contracten in
+[docs/uitwijkmodel.md](docs/uitwijkmodel.md).
+
+# Persoonsgegevens verbergen in de chat (december 2026)
+
+De chat kan namen, adressen en nummers in een bericht vervangen door
+placeholders zoals `[PERSOON_1]` voordat het naar het taalmodel gaat; de
+gebruiker ziet zelf de echte waarden. De functie staat standaard uit en verandert
+na een update niets. De beheerder kiest in **GovChat Admin → Anonimiseren** of
+met `ANONIMISEREN_CHAT_MASK_ENABLED`, `ANONIMISEREN_CHAT_MASK_DEFAULT_ON` en
+`ANONIMISEREN_CHAT_MASK_ALWAYS_ON` tussen uit, de gebruiker kiest, of altijd aan.
+Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
+niet aan te staan. De detectieservice heeft een nieuw endpoint
+`/detect-text`, dus werk die image ook bij. Zie
+[docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+
+# Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
+
+GovChat Admin heeft een nieuwe pagina **Archief en bewaartermijnen** onder
+Toegang en controle. Daar stel je de bewaartermijnen van gesprekken, uploads,
+prompts en gemaakte afbeeldingen in (het paneel gaat nu voor `.env`), en de
+gegevens voor de metagegevens van het archief: archiefvormer, selectielijst en
+categorie (`GOVCHAT_ARCHIEF_*`). Medewerkers kunnen een gesprek, een
+Beleidskompas-casus of een transcriptie downloaden als pakket voor het DMS, met
+metagegevens volgens MDTO. De opruimtaak `govchat-retention` schrijft na elke
+ronde een regel met aantallen, termijn en grensdatum in
+`${GOVCHAT_DATA_ROOT}/archief/vernietiging/`, zonder inhoud; die verantwoording
+download je op dezelfde pagina. `librechat-permissions` maakt de nieuwe map
+aan; er is niets in te vullen. `make backup` neemt de map mee. Zie
+[docs/archief.md](docs/archief.md) en
+[docs/compliance/archiefwet.md](docs/compliance/archiefwet.md).
 # Lokale en provinciale regelgeving opzoeken (december 2026)
 
 De assistent heeft een nieuw hulpmiddel dat de geldende tekst opzoekt van

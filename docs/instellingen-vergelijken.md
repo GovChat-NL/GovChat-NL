@@ -22,6 +22,7 @@ Het onderdeel **toegang-apps** kan namen of e-mailadressen bevatten. Daarvan kom
 | `orkestrator-prompt` | De masterprompt |
 | `orkestrator-naam` | De naam van de assistent |
 | `modelkeuze` | Welke modellen gebruikers kunnen kiezen |
+| `uitwijkmodel` | Het [uitwijkmodel](uitwijkmodel.md) per model (werkt na een herstart van het beheerpaneel) |
 | `apps` | De apps in het appmenu |
 | `toegang-apps` | Wie welke app mag gebruiken (alleen controlegetal) |
 | `office` | Instellingen voor Office-documenten |

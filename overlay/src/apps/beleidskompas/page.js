@@ -14,6 +14,7 @@ import { setupStepper } from "./panels/stepper.js";
 import { setupStepCard } from "./panels/step-card.js";
 import { setupOverview } from "./panels/overview.js";
 import { startAppTour } from "../../shared/tour.js?v=20261218-2";
+import { downloadConversationArchive } from "../../shared/archive-export.js?v=20261218-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";
 const FLOW_CONFIG_URL = "/govchat-overlay/beleidskompas-config.json";
@@ -69,6 +70,10 @@ function openBeleidskompas(config, help) {
   setupStepper(store);
   setupStepCard(store, { specialistTeam: config.specialistTeam });
   const { setView } = setupOverview(store);
+
+  // Een casus is een gesprek: bewaren voor het archief zoals in de chat (docs/archief.md).
+  const archiveBtn = requireElement("gc-bk-archive");
+  archiveBtn.addEventListener("click", () => downloadConversationArchive(store.state.conversationId, archiveBtn));
 
   store.changed("chat", "steps", "conversation");
   // A new session starts on the overview; a resumed case opens straight in

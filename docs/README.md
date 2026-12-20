@@ -49,7 +49,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Het beheerpaneel](beheerpaneel.md) | De indeling van GovChat Admin en hoe je er een pagina aan toevoegt |
-| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, met de feiten van GovChat-NL al ingevuld |
+| [Compliancepakket](compliance/README.md) | Sjablonen voor DPIA, verwerkingsregister, Algoritmeregister en BIO2, en een document over de Archiefwet, met de feiten van GovChat-NL al ingevuld |
 | [Instellingen per scherm](beheerpaneel-instellingen.json) | Per scherm van GovChat Admin de omgevingsvariabelen, het opslagbestand en hoe je teruggaat naar `.env`; de website leest dit bestand |
 
 ### De assistent
@@ -58,6 +58,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | --- | --- |
 | [Naam in de chat](orchestrator-display-name.md) | De naam waaronder de assistent antwoordt |
 | [Modelkeuze](orchestrator-model-choice.md) | De modellen Luna, Terra en Sol en wat erachter zit |
+| [Uitwijkmodel](uitwijkmodel.md) | Een ander model laten invallen als een model niet reageert of een limiet bereikt, met de afweging voor privacy en contracten |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
 | [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten en de externe koppelingen aan- of uitzetten |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
@@ -68,6 +69,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | Document | Waarvoor |
 | --- | --- |
 | [Grafieken en kerncijfers](grafieken-in-de-chat.md) | Cijfers in beeld, en waarom dat veilig is |
+| [Persoonsgegevens verbergen](persoonsgegevens-verbergen.md) | Namen en nummers als placeholder naar het taalmodel, met de echte waarden in beeld |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
 | [Lokale regelgeving opzoeken](lokale-regelgeving.md) | Verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen, met link en datum |
@@ -148,6 +150,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Toegankelijkheid](toegankelijkheid.md) | Hoe GovChat-NL op WCAG wordt getoetst, wat het onderzoek opleverde en wat je zelf nog toetst |
 | [Voorbeeld-toegankelijkheidsverklaring](toegankelijkheidsverklaring.md) | Een verklaring om over te nemen voor je eigen installatie |
 | [AVG-verzoeken](avg-verzoeken.md) | Inzage en verwijdering van alle gegevens van één medewerker, en waar GovChat die gegevens bewaart |
+| [Archief en bewaartermijnen](archief.md) | Gesprekken en transcripties als pakket met MDTO-metagegevens naar het DMS, bewaartermijnen instellen en de verantwoording van vernietiging |
 
 ### Inzicht en ondersteuning
 

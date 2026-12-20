@@ -56,9 +56,9 @@
       "pagina": "orchestrator-editor",
       "naam": "Assistent en modellen",
       "groep": "Assistent",
-      "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/lokale-regelgeving.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md"],
-      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json"],
+      "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol), de masterprompt, de limieten voor afbeeldingen, het uitwijkmodel voor als een model niet reageert of een limiet bereikt, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/lokale-regelgeving.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md", "docs/uitwijkmodel.md"],
+      "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json", "private/model-fallbacks.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
         "GOVCHAT_MODEL_CHOICE_ENABLED",
@@ -115,7 +115,9 @@
         "ERFGOED_ADDRESS_LOOKUP",
         "N8N_ORCHESTRATOR_ENABLE_TED",
         "TED_MAX_RESULTS",
-        "TED_DEFAULT_COUNTRY"
+        "TED_DEFAULT_COUNTRY",
+        "LITELLM_FALLBACKS",
+        "LITELLM_FALLBACK_RETRIES"
       ],
       "alleenEnv": [
         {
@@ -363,11 +365,14 @@
       "pagina": "anonimiseren-editor",
       "naam": "Anonimiseren",
       "groep": "Toepassingen",
-      "wat": "De app aanzetten, welke gegevens worden voorgesteld om te lakken, tekstherkenning, de vorm van de gelakte PDF en de bewaartermijn.",
+      "wat": "De app aanzetten, persoonsgegevens verbergen in de chat, welke gegevens worden voorgesteld om te lakken, tekstherkenning, de vorm van de gelakte PDF en de bewaartermijn.",
       "documenten": ["docs/anonimiseren.md"],
       "bestanden": ["private/anonimiseren-settings.json"],
       "omgevingsvariabelen": [
         "ANONIMISEREN_ENABLED",
+        "ANONIMISEREN_CHAT_MASK_ENABLED",
+        "ANONIMISEREN_CHAT_MASK_DEFAULT_ON",
+        "ANONIMISEREN_CHAT_MASK_ALWAYS_ON",
         "ANONIMISEREN_DETECT_KINDS",
         "ANONIMISEREN_KEEP_TERMS",
         "ANONIMISEREN_OCR_ENABLED",
@@ -595,6 +600,17 @@
       "bestanden": [],
       "omgevingsvariabelen": [],
       "alleenLezen": "Geen instelling maar een handeling. Verzoeken en uitkomsten staan tijdelijk in ${GOVCHAT_DATA_ROOT}/privacy en worden na een uur opgeruimd; elke export en verwijdering komt in het wijzigingslogboek."
+    },
+    {
+      "pagina": "archief",
+      "naam": "Archief en bewaartermijnen",
+      "groep": "Toegang en controle",
+      "wat": "De bewaartermijnen van gesprekken, uploads, prompts en gemaakte afbeeldingen, de gegevens voor de MDTO-metagegevens van een pakket voor het archief (archiefvormer, selectielijst en categorie), de knop Bewaren voor het archief, en de verantwoording van vernietiging per opruimronde, te downloaden als CSV of JSON.",
+      "documenten": ["docs/archief.md", "docs/compliance/archiefwet.md", "docs/retention-policy.md"],
+      "bestanden": ["private/archief-settings.json"],
+      "omgevingsvariabelen": ["GOVCHAT_CHAT_RETENTION_HOURS", "GOVCHAT_UPLOAD_RETENTION_DAYS", "GOVCHAT_PROMPT_RETENTION_DAYS", "GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS", "GOVCHAT_ARCHIEF_KNOP", "GOVCHAT_ARCHIEF_ARCHIEFVORMER", "GOVCHAT_ARCHIEF_ARCHIEFVORMER_ID", "GOVCHAT_ARCHIEF_SELECTIELIJST", "GOVCHAT_ARCHIEF_CATEGORIE"],
+      "terug": "Serverwaarde gebruiken (één keuze) of Alles terug naar de serverinstellingen",
+      "direct": "Bewaartermijnen bij de volgende opruimronde (standaard binnen een uur); de gegevens voor het archief en de knop direct."
     },
     {
       "pagina": "audit",

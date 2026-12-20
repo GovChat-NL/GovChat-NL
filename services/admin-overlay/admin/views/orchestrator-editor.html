@@ -223,6 +223,32 @@
       <button id="ocrReset" class="btn btn-secondary" onclick="changeOcr('DELETE')" disabled>Serverwaarden gebruiken</button>
     </div>
   </div>
+  <div class="card" id="fallbackCard">
+    <h2>Uitwijkmodel</h2>
+    <p class="muted">Wat LiteLLM doet als een model niet reageert of een limiet bereikt. Standaard niets: dan krijgt de gebruiker een foutmelding en gaat er nooit ongemerkt een verzoek naar een ander model.
+      Met een uitwijkmodel probeert LiteLLM eerst het gevraagde model en gebruikt het bij een storing of limiet het model dat je hier noemt. Dat geldt voor de chat, de assistent en de apps; niet voor embeddings van de kennisbank.
+      Voorrang: keuze hier → omgevingsvariabelen (LITELLM_FALLBACKS, LITELLM_FALLBACK_RETRIES) → standaard. Opslaan werkt vanaf het volgende verzoek. Dit blok heeft een eigen opslagknop.</p>
+    <p id="fallbackStatus" class="source-line" role="status">Instellingen laden…</p>
+    <div class="row">
+      <div class="group">
+        <label for="fb-fallbacks">Uitwijkmodellen (namen in LiteLLM)</label>
+        <textarea id="fb-fallbacks" rows="3" maxlength="8000" autocomplete="off" spellcheck="false" placeholder="leeg: nooit uitwijken. Bijv. govchat-default=govchat-uitwijk; govchat-terra=govchat-uitwijk" disabled></textarea>
+        <div class="muted">Per regel of gescheiden door puntkomma’s: model=uitwijkmodel. Meer uitwijkmodellen voor één model scheid je met komma’s; LiteLLM probeert ze op volgorde.</div>
+        <div class="muted" id="fb-fallbacks-source"></div>
+      </div>
+      <div class="group">
+        <label for="fb-retries">Nieuwe pogingen vóór het uitwijken</label>
+        <input id="fb-retries" type="number" min="0" max="5" step="1" disabled>
+        <div class="muted">Standaard 2, zoals LiteLLM zelf. Lager betekent sneller uitwijken.</div>
+        <div class="muted" id="fb-retries-source"></div>
+      </div>
+    </div>
+    <p class="muted">Let op: een uitwijkmodel bij een andere aanbieder of in een andere regio kan betekenen dat gesprekken onder een ander contract of buiten de EU worden verwerkt. Kies bij voorkeur een model bij dezelfde aanbieder en in dezelfde regio, en leg de keuze vast in de DPIA. Zie de handleiding Uitwijkmodel.</p>
+    <div class="actions">
+      <button id="fallbackSave" class="btn btn-primary" onclick="changeFallbacks('PUT')" disabled>Uitwijkmodel opslaan</button>
+      <button id="fallbackReset" class="btn btn-secondary" onclick="changeFallbacks('DELETE')" disabled>Serverwaarden gebruiken</button>
+    </div>
+  </div>
   <div class="card">
     <h2>Hulpmiddelen in de chat</h2>
     <p class="muted">Zet de hulpmiddelen (utility-tools) aan die de assistent mag gebruiken.</p>
@@ -1087,6 +1113,63 @@ async function changeOcr(method) {
   finally { setOcrBusy(false, true); }
 }
 loadOcr();
+
+const FB_SOURCES = { admin: 'keuze in dit paneel', environment: 'omgevingsvariabele', default: 'standaard' };
+let fbBusy = false;
+let fbRendered = {};
+function setFallbackBusy(busy, loaded) {
+  fbBusy = busy;
+  for (const id of ['fb-fallbacks', 'fb-retries', 'fallbackSave', 'fallbackReset']) document.getElementById(id).disabled = busy || !loaded;
+}
+function renderFallbacks(data) {
+  fbRendered = Object.fromEntries(data.settings.map(row => [row.key, row]));
+  for (const row of data.settings) {
+    const input = document.getElementById('fb-' + row.key);
+    input.value = row.key === 'fallbacks' ? row.text : row.value;
+    const server = row.key === 'fallbacks' ? (row.environmentText || 'leeg') : row.environmentValue;
+    document.getElementById('fb-' + row.key + '-source').textContent = 'Bron: ' + FB_SOURCES[row.source] + (row.source === 'admin' ? ' (server: ' + server + ')' : '');
+  }
+  const parts = [data.active ? 'Actief: LiteLLM wijkt uit bij een storing of limiet.' : 'Uit: LiteLLM wijkt nooit uit naar een ander model.'];
+  if (data.active && data.check && data.check.status === 'missing') parts.push('LiteLLM kent deze modellen niet: ' + data.check.missing.join(', ') + '. Voeg ze toe in LiteLLM, anders werkt het uitwijken niet.');
+  if (data.active && !data.published) parts.push('De map voor LiteLLM is niet gekoppeld (GOVCHAT_UITWIJKMODEL_DIR); alleen de omgevingsvariabelen van LiteLLM gelden.');
+  if (data.usage && data.usage.last24h) parts.push('De afgelopen 24 uur ' + data.usage.last24h + ' keer uitgeweken; zie de statuspagina.');
+  document.getElementById('fallbackStatus').textContent = parts.join(' ');
+}
+async function fallbackRequest(method, body) {
+  const response = await fetch('api/admin/model-fallbacks', {
+    method, cache: 'no-store', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(data.settings)) throw new Error(data.error?.message || 'Instellingen voor het uitwijkmodel niet beschikbaar');
+  return data;
+}
+async function loadFallbacks() {
+  setFallbackBusy(true, false);
+  try { renderFallbacks(await fallbackRequest('GET')); setFallbackBusy(false, true); }
+  catch (error) { document.getElementById('fallbackStatus').textContent = error.message; setFallbackBusy(false, false); }
+}
+async function changeFallbacks(method) {
+  if (fbBusy) return;
+  if (method === 'DELETE' && !confirm('Keuze voor het uitwijkmodel verwijderen en de serverwaarden gebruiken?')) return;
+  let body;
+  if (method === 'PUT') {
+    const retries = document.getElementById('fb-retries');
+    if (!retries.checkValidity()) return toast('Vul een geldig aantal nieuwe pogingen in (0 tot en met 5)', 'error');
+    const text = document.getElementById('fb-fallbacks').value.trim();
+    if (text && !confirm('Bij een storing of limiet gaan verzoeken dan naar het uitwijkmodel. Past dat bij de afspraken met de aanbieder en de DPIA?')) return;
+    // Ongewijzigde serverwaarde: geen keuze opslaan, zodat de omgeving blijft gelden.
+    const same = (key, value) => fbRendered[key] && fbRendered[key].source !== 'admin' && (key === 'fallbacks' ? fbRendered[key].text : fbRendered[key].value) === value;
+    body = { overrides: { fallbacks: same('fallbacks', text) ? null : text, retries: same('retries', Number(retries.value)) ? null : Number(retries.value) } };
+  }
+  setFallbackBusy(true, true);
+  try {
+    renderFallbacks(await fallbackRequest(method, body));
+    toast(method === 'PUT' ? 'Uitwijkmodel opgeslagen; actief vanaf het volgende verzoek' : 'Serverwaarden voor het uitwijkmodel hersteld', 'success');
+  } catch (error) { toast(error.message, 'error'); }
+  finally { setFallbackBusy(false, true); }
+}
+loadFallbacks();
 
 function toast(msg, type) {
   const el = document.createElement('div');
