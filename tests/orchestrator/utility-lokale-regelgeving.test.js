@@ -7,7 +7,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const lib = "../../services/admin-overlay/admin/lib/";
-const { lokaleRegelgevingTool, createLokaleRegelgevingClient, allowedSource, parseSearch } = require(lib + "utility-lokale-regelgeving");
+const { lokaleRegelgevingTool, createLokaleRegelgevingClient, allowedSource, parseSearch, snippet } = require(lib + "utility-lokale-regelgeving");
 const { validateLokaleRegelgeving, lokaleRegelgevingDefaults } = require(lib + "lokale-regelgeving-settings");
 const { environmentDefaults, normalizeConfig, mergeConfig } = require(lib + "orchestrator-config");
 
@@ -155,4 +155,9 @@ test("settings: environment is the default, the admin panel wins, and the tool i
   assert.deepEqual(normalizeConfig({}, defaults).lokale_regelgeving, { own_organisations: ["provincie:Limburg"], default_own: true });
   const merged = mergeConfig({ lokale_regelgeving: { own_organisations: ["gemeente:Maastricht"] } }, {}, defaults);
   assert.deepEqual(merged.lokale_regelgeving, { own_organisations: ["gemeente:Maastricht"], default_own: true });
+});
+
+test("doorzoeken: a word that only stands in the article title still gives a snippet of the text", () => {
+  assert.equal(snippet("De subsidie wordt verleend voor ten hoogste vier jaar.", ["looptijd"]), "De subsidie wordt verleend voor ten hoogste vier jaar.");
+  assert.match(snippet(`${"x".repeat(400)} voorschot ${"y".repeat(400)}`, ["voorschot"]), /^\u2026x+ voorschot y+\u2026$/);
 });

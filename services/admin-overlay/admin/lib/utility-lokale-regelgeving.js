@@ -237,7 +237,9 @@ function normalArticle(value) {
 }
 function snippet(textValue, wanted) {
   const lower = textValue.toLocaleLowerCase("nl");
-  const at = Math.max(0, Math.min(...wanted.map((word) => lower.indexOf(word)).filter((index) => index >= 0)) - 120);
+  // Staan de zoekwoorden alleen in de titel van het artikel, dan begint het fragment bij het begin van de tekst.
+  const found = wanted.map((word) => lower.indexOf(word)).filter((index) => index >= 0);
+  const at = found.length ? Math.max(0, Math.min(...found) - 120) : 0;
   return `${at > 0 ? "\u2026" : ""}${textValue.slice(at, at + 360).replace(/\n/g, " ")}${at + 360 < textValue.length ? "\u2026" : ""}`;
 }
 
@@ -299,4 +301,4 @@ function createLokaleRegelgevingClient(options = {}) {
   return createSourceClient({ timeoutMs: 15000, maxBytes: 16 * 1024 * 1024, maxEntries: 8, ...options });
 }
 
-module.exports = { ORGANISATIETYPEN, allowedSource, parseSearch, validateLokaleRegelgeving, lokaleRegelgevingDefaults, lokaleRegelgevingTool, createLokaleRegelgevingClient, NOTICE };
+module.exports = { ORGANISATIETYPEN, allowedSource, parseSearch, snippet, validateLokaleRegelgeving, lokaleRegelgevingDefaults, lokaleRegelgevingTool, createLokaleRegelgevingClient, NOTICE };

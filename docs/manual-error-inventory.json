@@ -14988,7 +14988,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-lokale-regelgeving.js",
-      "sha256": "d3f1fe9d6c3c265b42d863962e5cebc0ed5aa2ffc01fed83fe759bd3f2fafc4e",
+      "sha256": "5c033c5d12994470c9974887f77bb1b09e2e3a8c461d4aa50af0a33d5a0c5dfe",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
@@ -15053,7 +15053,7 @@
         {
           "code": "Unsupported action; use zoeken, artikel or doorzoeken",
           "message": "Unsupported action; use zoeken, artikel or doorzoeken",
-          "line": 247,
+          "line": 249,
           "article": "err-unsupported-action--use-zoeken--artikel-or-doorzoeken",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15063,7 +15063,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 268,
+          "line": 270,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
