@@ -18,16 +18,25 @@ const DAY = 86_400_000;
 const CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
 const KEY = /^[a-z][a-z0-9_:-]{0,47}$/;
 const MAX_CODES = 20;
+// De naam van het hulpmiddel komt uit het adres van de aanroep. Een onbekende naam telt
+// ook (dan zie je dat de assistent iets aanroept wat er niet is), maar per dag hooguit
+// zoveel verschillende; de rest komt onder "overig", zodat het bestand begrensd blijft.
+const MAX_TOOLS_PER_DAY = 80;
+const OTHER = 'overig';
 
 const LABELS = Object.freeze({
   nos_news: 'Nieuws (NOS)', l1_news: 'Nieuws (L1)', holidays: 'Feestdagen', time: 'Tijd en datum', chart: 'Grafiek', diagram: 'Diagram',
   wetten: 'Wetten en regelgeving', pdok: 'PDOK (adressen en kaarten)', bekendmakingen: 'Officiële bekendmakingen', omgevingsloket: 'Omgevingsloket',
   cbs_statline: 'CBS StatLine', datasets: 'Datasets', handleiding: 'Handleiding',
 });
+// Een hulpmiddel dat hier nog geen korte naam heeft, krijgt de naam uit de handleiding
+// (lib/manual-tools.js); die lijst wordt bij elk nieuw hulpmiddel bijgewerkt.
 function labelOf(key) {
   if (LABELS[key]) return LABELS[key];
+  if (key === OTHER) return 'Overige hulpmiddelen';
   if (key.startsWith('office:')) return `Office (${key.slice(7)})`;
-  return key;
+  const known = require('./manual-tools').CATALOG.find(tool => tool.key === key);
+  return known ? (known.sourceName || known.name) : key;
 }
 
 function emptyCell() { return { n: 0, ok: 0, fail: 0, ms: 0, timed: 0, b: new Array(BUCKETS.length + 1).fill(0), codes: {} }; }
@@ -64,8 +73,8 @@ function createToolCalls({ dataDir, now = () => Date.now(), saveDelayMs = 30_000
   function record({ tool, ok = true, code = '', durationMs = null }) {
     const key = String(tool || '').toLowerCase();
     if (!KEY.test(key)) return;
-    const days = load().days;
-    const cell = ((days[dayKey(now())] ||= {})[key] ||= emptyCell());
+    const today = (load().days[dayKey(now())] ||= {});
+    const cell = (today[key] || Object.keys(today).length < MAX_TOOLS_PER_DAY) ? (today[key] ||= emptyCell()) : (today[OTHER] ||= emptyCell());
     cell.n++;
     if (ok) cell.ok++;
     else {

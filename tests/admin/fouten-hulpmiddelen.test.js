@@ -212,3 +212,19 @@ test("tool calls and errors follow a custom period and report the previous perio
   const errors = summarizeErrors([{ at: "2026-12-09T08:00:00Z", code: "TIMEOUT" }, { at: "2026-12-01T08:00:00Z", code: "TIMEOUT" }], { dayKeys: ["2026-12-08", "2026-12-09"] });
   assert.deepEqual([errors.total, errors.perDay], [1, [0, 1]]);
 });
+
+test("tool counters stay bounded and name tools that have no short label of their own", (t) => {
+  const dir = tempDir(t);
+  const calls = createToolCalls({ dataDir: dir, now: () => NOW });
+  for (let index = 0; index < 200; index++) calls.record({ tool: `verzonnen_${index}`, ok: false, code: "TOOL_NOT_FOUND" });
+  calls.record({ tool: "rechtspraak" });
+  const summary = calls.summary({ days: 1 });
+  assert.equal(summary.calls, 201, "elke aanroep telt mee");
+  assert.ok(summary.tools.length <= 81, "hooguit 80 namen per dag plus overig");
+  const other = summary.tools.find((tool) => tool.key === "overig");
+  assert.equal(other.label, "Overige hulpmiddelen");
+  assert.equal(other.calls, 121);
+  const fresh = createToolCalls({ dataDir: tempDir(t), now: () => NOW });
+  fresh.record({ tool: "rechtspraak" });
+  assert.equal(fresh.summary({ days: 1 }).tools[0].label, "Open data van de Rechtspraak");
+});

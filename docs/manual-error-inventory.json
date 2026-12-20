@@ -13419,7 +13419,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/period.js",
-      "sha256": "0366b23d191081af97d82d127ce86d4da34e02906bd8e97be7df96c53e7ee326",
+      "sha256": "fae2e0cd10608e4d59e07a661687f631f64a71c03a4ee2c709af6043fdbeab35",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -13725,7 +13725,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/tool-calls.js",
-      "sha256": "44a237a657facc8c7615971238c72cf92f311ed75f1cc9589cd0e3ebaa24ef4c",
+      "sha256": "0fa6ca90831229193320fa8b9c87dd9ab5c406c6f02358a2b1d5efd5cdf506aa",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

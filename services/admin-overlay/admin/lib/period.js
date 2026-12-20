@@ -32,7 +32,7 @@ function periodFromQuery(query = {}, { now = Date.now(), allowed = [1, 7, 30, 90
     const problem = !validDay(from) || !validDay(to) ? 'Gebruik voor van en tot de vorm JJJJ-MM-DD.'
       : from > to ? 'De begindatum ligt na de einddatum.'
         : to > today ? 'De einddatum ligt in de toekomst.'
-          : between(from, to).length > maxDays ? `Kies een periode van hooguit ${maxDays} dagen.` : '';
+          : (Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / DAY + 1 > maxDays ? `Kies een periode van hooguit ${maxDays} dagen.` : '';
     if (problem) throw Object.assign(new Error(problem), { code: 'INVALID_PERIOD', status: 400 });
     custom = true;
   } else {
