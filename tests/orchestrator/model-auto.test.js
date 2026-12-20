@@ -82,6 +82,15 @@ test("the level maps onto the allowed, visible models from light to heavy", () =
   assert.equal(pick(["sol"], 2, { sol: false }), "luna", "niets toegestaan: de standaardkeuze");
 });
 
+test("store: a damaged settings file is reported and reset restores the environment", t => {
+  const dir = temp(t);
+  const store = auto.createAutoModelStore({ dataDir: dir, publishDir: path.join(dir, "publish"), env: on });
+  store.save({ ...auto.DEFAULTS, enabled: true, models: ["luna"] });
+  fs.writeFileSync(store.filename, "{kapot");
+  assert.throws(() => store.read(), /herstel of reset/);
+  assert.equal(store.reset().source, "environment");
+});
+
 test("store: panel wins over the environment, reset, public file without the allowed models, counts only", t => {
   const dir = temp(t);
   let now = Date.parse("2026-12-20T10:00:00Z");
@@ -90,17 +99,12 @@ test("store: panel wins over the environment, reset, public file without the all
   assert.deepEqual(JSON.parse(fs.readFileSync(store.publicFilename, "utf8")), { version: 1, enabled: true, default: false, label: "Auto", description: auto.DEFAULTS.description });
   const saved = store.save({ enabled: true, default: true, label: "Slim", description: "Kiest zelf.", models: ["sol", "luna"] });
   assert.deepEqual([saved.source, saved.default, saved.models], ["admin", true, ["luna", "sol"]]);
-  const fd = fs.openSync(store.filename, "r");
-  t.after(() => fs.closeSync(fd));
-  assert.equal(fs.fstatSync(fd).mode & 0o777, 0o600);
+  assert.equal(fs.statSync(store.filename).mode & 0o777, 0o600);
   assert.equal(JSON.parse(fs.readFileSync(store.publicFilename, "utf8")).label, "Slim");
   assert.doesNotMatch(fs.readFileSync(store.publicFilename, "utf8"), /models|luna|sol/);
   store.save({ ...auto.DEFAULTS, models: ["luna"] });
   assert.deepEqual(JSON.parse(fs.readFileSync(store.publicFilename, "utf8")), { version: 1, enabled: false });
   assert.equal(store.reset().source, "environment");
-  fs.writeFileSync(store.filename, "{kapot");
-  assert.throws(() => store.read(), /herstel of reset/);
-  store.reset();
 
   store.record({ slot: "luna", level: 0 }); store.record({ slot: "luna", level: 0 }); store.record({ slot: "sol", level: 2 });
   store.record({ slot: "mars", level: 0 }); store.record({ slot: "luna", level: 9 });
