@@ -2023,6 +2023,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_PDOK
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_RDW
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_RDW" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE" "op" ":-" "default" "false")) | quote }}
 - name: CBS_STATLINE_DEFAULT_REGION

@@ -1,0 +1,218 @@
+{
+ "results": [
+  {
+   "name": "Voorspellen van overstromingen in het stroomgebied van de Selzerbeek met DeepWaive",
+   "organization": "Provincie Limburg",
+   "preferred_name": null,
+   "department": null,
+   "description_short": "DeepWaive is een AI-model dat helpt bij het berekenen van mogelijke overstromingen in het gebied van de Selzerbeek. Het model kijkt naar gegevens zoals regen, hoogte, hoe het land gebruikt wordt en het watersysteem. Momenteel wordt het model onderzocht en getest. Het is nog niet gebruikt voor waarschuwingen of crisisbeheersing.",
+   "type": null,
+   "category": [
+    "Openbare orde en veiligheid",
+    "Natuur en milieu",
+    "Ruimte en infrastructuur"
+   ],
+   "website": "https://Limburg.nl/bestuur/open-overheid/algoritmeregister",
+   "status": "In ontwikkeling",
+   "goal": "<div><p>Het doel van het onderzoek is om te kijken of DeepWaive sneller en beter overstromingsbeelden kan maken dan traditionele modellen. Deze beelden kunnen experts helpen om overstromingsrisico's te beoordelen en maatregelen voor te bereiden. Het model wordt nu alleen getest. De resultaten worden nog niet gebruikt om beslissingen te nemen of om mensen en bedrijven te waarschuwen. Daarom hebben mensen en bedrijven nu geen directe gevolgen van het algoritme.</p><p>Dit onderzoek is gepositioneerd binnen het programma WRL waarvan de Provincie Limburg, cluster Ruimte, formeel de opdrachtgever is.</p><p>Mocht Deepwave in de toekomst  in een productie worden genomen dan wordt de opdracht verleend door het Water Management Centrum van het Waterschap Limburg.</p></div>",
+   "impact": null,
+   "proportionality": "<div>Traditionele hydraulische modellen kunnen goede voorspellingen doen van overstromingen, maar ze hebben veel tijd nodig om te rekenen. DeepWaive kan deze voorspellingen sneller maken. Dit kan in de toekomst helpen om bij veel regen eerder te zien of er overstromingen kunnen komen. Een nadeel is dat het moeilijker is om uit te leggen hoe een AI-model werkt dan een traditioneel model dat op natuurkunde is gebaseerd. We moeten ook nog uitzoeken wanneer de voorspellingen betrouwbaar zijn. Daarom wordt DeepWaive nu alleen onderzocht en getest. De resultaten worden vergeleken met oude meetgegevens en traditionele simulaties. We denken pas na over het gebruik als we zeker weten dat het betrouwbaar is.</div>",
+   "decision_making_process": null,
+   "documentation": null,
+   "competent_authority": null,
+   "lawful_basis": null,
+   "iama": null,
+   "iama_description": null,
+   "dpia": null,
+   "dpia_description": null,
+   "objection_procedure": null,
+   "standard_version": "1.0",
+   "uuid": null,
+   "url": null,
+   "contact_email": "algoritme@prvlimburg.nl",
+   "area": null,
+   "revision_date": null,
+   "description": null,
+   "application_url": null,
+   "publiccode": null,
+   "mprd": null,
+   "source_data": "<div><p>Operationeel:</p><p>Neerslagradar: DWD RADOLAN (5 minuten)</p><p>Neerslagradar: KNMI Radar (real time 5 minuten)</p><p>Neerslagprognose: DWD ICON-D2 deterministisch</p><p><br></p><p>Voor maken algoritme:</p><p>Digitale hoogtekaart: afgeleid van AHN</p><p>Profielgegevens beken en kunstwerken watersysteem: WL</p><p>Landgebruik: LGN2023 (NL) en ALKIS (DE)</p><p>Waterstand- en debietmetingen: WL</p></div>",
+   "methods_and_models": "<p>DeepWaive maakt gebruik van hoogtegegevens, informatie over landgebruik, bodemgegevens, waargenomen neerslag en neerslagvoorspellingen om de ontwikkeling van overstromingen in het stroomgebied van de Selzerbeek te simuleren. Parameters voor oppervlakteruwheid en stromingsweerstand worden afgeleid uit de beschikbare terrein- en landgebruiksgegevens. De afvoer na infiltratie wordt geschat met behulp van de Curve Number-methode en vervolgens verwerkt door DeepWaive, een op fysica gebaseerd AI-model dat is getraind op simulaties van hydraulische modellen. Het model voorspelt waterdieptes en stromingsontwikkeling veel sneller dan traditionele numerieke overstromingsmodellen. De operationele voorspelling wordt geactiveerd wanneer vooraf gedefinieerde drempels voor neerslagvoorspellingen worden overschreden, waarna 2D-overstromingskaarten en waterdieptes kunnen worden gegenereerd voor de voorspellingsperiode van 48 uur.</p>",
+   "monitoring": null,
+   "human_intervention": "<p>Deskundigen kijken naar de resultaten van het model. De resultaten worden tijdens het onderzoek niet meteen omgezet in waarschuwingen of besluiten. Er is geen automatische besluitvorming. Als het model in de praktijk gebruik gaat worden, moeten de verantwoordelijkheden en controles voor menselijke beoordeling duidelijk worden vastgelegd.</p>",
+   "risks": "<div><p>Het belangrijkste risico is dat het model een overstroming niet, te laat of onjuist voorspelt. Ook kan de nauwkeurigheid verschillen per locatie, neerslagsituatie of kwaliteit van de invoergegevens. Daarnaast is de werking van het AI-model minder eenvoudig te verklaren dan die van een traditioneel hydraulisch model.</p><p>Om deze risico’s te beheersen, wordt het model in de huidige fase alleen getest. De uitkomsten worden vergeleken met historische meetgegevens, actuele waarnemingen en traditionele hydraulische simulaties. Deskundigen beoordelen de resultaten en afwijkingen worden onderzocht. Het model is nog niet gekoppeld aan automatische waarschuwingen of maatregelen.</p><p>Voordat eventueel operationeel gebruik plaatsvindt, worden onder meer de betrouwbaarheid, foutmarges, beschikbaarheid, informatiebeveiliging, verantwoordelijkheden en procedures voor menselijke controle beoordeeld. Ook wordt dan bepaald welke periodieke monitoring en herbeoordeling nodig zijn.</p></div>",
+   "performance_standard": null,
+   "provider": "FloodWaive Predictive Intelligence GmbH",
+   "process_index_url": null,
+   "tags": "<p>DeepWaive, flood forecasting, Selzerbeek, 2D inundation mapping, physics-informed AI, AI-based flood modelling, flood maps, water depth, rainfall forecast, hydraulic modelling, flood risk, catchment modelling</p>",
+   "source_id": null,
+   "begin_date": "2026-03",
+   "end_date": "2027-02",
+   "lawful_basis_link": null,
+   "impacttoetsen": "<div><p>Het model verwerkt geen persoonsgegevens. Een DPIA is daarom niet nodig. Het model wordt momenteel uitsluitend onderzocht en de uitkomsten hebben nog geen gevolgen voor burgers of bedrijven. Daarom zijn nog geen formele impacttoetsen uitgevoerd.</p><p>Voorafgaand aan eventueel operationeel gebruik wordt opnieuw beoordeeld of een impacttoets, waaronder een IAMA, nodig is. Daarbij wordt in ieder geval gekeken naar de gevolgen van onjuiste voorspellingen, de uitlegbaarheid van het model, menselijke controle en de verdeling van verantwoordelijkheden.</p></div>",
+   "source_data_link": null,
+   "publication_category": "Impactvolle algoritmes",
+   "lawful_basis_grouping": null,
+   "impacttoetsen_grouping": null,
+   "source_data_grouping": null,
+   "lars": "99467265",
+   "language": "NLD",
+   "create_dt": "2026-08-06T06:47:52.524379Z",
+   "code": "provincie-limburg",
+   "org_id": "pv31",
+   "hierarchy_path": ""
+  }
+ ],
+ "total_count": 6,
+ "filter_data": {
+  "organisationtype": [
+   {
+    "label": "Waterschap",
+    "key": "waterschap",
+    "count": 5,
+    "has_children": null
+   },
+   {
+    "label": "Provincie",
+    "key": "provincie",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "organisation": [
+   {
+    "label": "Provincie Limburg",
+    "key": "pv31",
+    "count": 1,
+    "has_children": false
+   },
+   {
+    "label": "Waterschap Limburg",
+    "key": "ws0665",
+    "count": 5,
+    "has_children": false
+   }
+  ],
+  "relatie_ministerie": [],
+  "publicationcategory": [
+   {
+    "label": "Overige algoritmes",
+    "key": "Overige algoritmes",
+    "count": 4,
+    "has_children": null
+   },
+   {
+    "label": "Impactvolle algoritmes",
+    "key": "Impactvolle algoritmes",
+    "count": 2,
+    "has_children": null
+   }
+  ],
+  "status": [
+   {
+    "label": "In gebruik",
+    "key": "In gebruik",
+    "count": 5,
+    "has_children": null
+   },
+   {
+    "label": "In ontwikkeling",
+    "key": "In ontwikkeling",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "category": [
+   {
+    "label": "Organisatie en bedrijfsvoering",
+    "key": "Organisatie en bedrijfsvoering",
+    "count": 5,
+    "has_children": null
+   },
+   {
+    "label": "Openbare orde en veiligheid",
+    "key": "Openbare orde en veiligheid",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Natuur en milieu",
+    "key": "Natuur en milieu",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Ruimte en infrastructuur",
+    "key": "Ruimte en infrastructuur",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "impact_assessment": [
+   {
+    "label": "Geen",
+    "key": "Geen",
+    "count": 5,
+    "has_children": null
+   },
+   {
+    "label": "Data Protection Impact Assessment (DPIA)",
+    "key": "Data Protection Impact Assessment (DPIA)",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "De Ethische Data Assistant (DEDA)",
+    "key": "De Ethische Data Assistant (DEDA)",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "provider": [
+   {
+    "label": "DataMask B.V.",
+    "key": "DataMask B.V.",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Debatrijk b.v.",
+    "key": "Debatrijk b.v.",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "Open source model (GR4H)",
+    "key": "Open source model (GR4H)",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "RDHV",
+    "key": "RDHV",
+    "count": 1,
+    "has_children": null
+   }
+  ],
+  "open_source": [
+   {
+    "label": "true",
+    "key": "true",
+    "count": 1,
+    "has_children": null
+   },
+   {
+    "label": "false",
+    "key": "false",
+    "count": 5,
+    "has_children": null
+   }
+  ]
+ },
+ "selected_filters": [
+  {
+   "key": "searchtext",
+   "value": "Waterschap Limburg"
+  }
+ ]
+}

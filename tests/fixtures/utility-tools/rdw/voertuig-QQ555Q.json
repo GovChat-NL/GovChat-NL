@@ -1,0 +1,33 @@
+[
+  {
+    "kenteken": "QQ555Q",
+    "voertuigsoort": "Bedrijfsauto",
+    "merk": "VOORBEELDMERK",
+    "handelsbenaming": "BESTELWAGEN 2.0",
+    "vervaldatum_apk": "20270314",
+    "datum_tenaamstelling": "20240102",
+    "bruto_bpm": "3120",
+    "inrichting": "gesloten opbouw",
+    "aantal_zitplaatsen": "3",
+    "eerste_kleur": "WIT",
+    "tweede_kleur": "Niet geregistreerd",
+    "aantal_cilinders": "4",
+    "cilinderinhoud": "1997",
+    "massa_ledig_voertuig": "1890",
+    "toegestane_maximum_massa_voertuig": "3500",
+    "datum_eerste_toelating": "20190314",
+    "datum_eerste_tenaamstelling_in_nederland": "20190314",
+    "wacht_op_keuren": "Geen verstrekking in Open Data",
+    "catalogusprijs": "38500",
+    "wam_verzekerd": "Ja",
+    "maximale_constructiesnelheid": "160",
+    "aantal_deuren": "4",
+    "aantal_wielen": "4",
+    "europese_voertuigcategorie": "N1",
+    "export_indicator": "Nee",
+    "openstaande_terugroepactie_indicator": "Nee",
+    "taxi_indicator": "Nee",
+    "zuinigheidsclassificatie": "C",
+    "api_gekentekende_voertuigen_brandstof": "https://opendata.rdw.nl/resource/8ys7-d773.json"
+  }
+]
