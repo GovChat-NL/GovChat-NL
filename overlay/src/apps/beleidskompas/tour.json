@@ -82,6 +82,13 @@
     }
   },
   {
+    "element": "#gc-bk-apps",
+    "popover": {
+      "title": "Andere apps",
+      "description": "Klik hier om naar de chat, het startscherm of een andere app te gaan."
+    }
+  },
+  {
     "element": "#gc-bk-general-feedback",
     "popover": {
       "title": "Feedback",
