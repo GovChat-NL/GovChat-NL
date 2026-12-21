@@ -209,6 +209,71 @@ jobs:
         if: always()
         run: node tests/e2e/run.js down
 
+  demo:
+    name: Demo zonder sleutels
+    # Wat een nieuwsgierige bezoeker doet: `make demo` op een schone machine met
+    # alleen Docker, zonder .env en zonder sleutels; inloggen, een vraag stellen,
+    # stoppen, opnieuw starten en alles wissen. Zie docs/demo.md.
+    needs: unit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Docker Hub anoniem
+        # Zie de job keten: de inloggegevens van de runner zijn niet van dit project.
+        run: |
+          mkdir -p "$HOME/.docker"
+          echo '{}' > "$HOME/.docker/config.json"
+
+      - name: Docker Hub-login
+        # Alleen als DOCKERHUB_USERNAME en DOCKERHUB_TOKEN als Actions-secret bestaan.
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
+        run: |
+          if [ -n "$DOCKERHUB_USERNAME" ] && [ -n "$DOCKERHUB_TOKEN" ]; then
+            printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin \
+              || echo "::warning::Docker Hub-login mislukt; pulls blijven anoniem. Controleer DOCKERHUB_USERNAME en DOCKERHUB_TOKEN."
+          else
+            echo "Geen Docker Hub-login ingesteld; pulls blijven anoniem."
+          fi
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+      - name: Playwright en Chromium
+        run: |
+          npm ci --prefix tests/e2e --ignore-scripts --no-audit --no-fund
+          npx --prefix tests/e2e playwright install --with-deps chromium
+      - name: make demo, vraag stellen, in de browser kijken, herstarten en wissen
+        env:
+          DEMO_MAP: ${{ runner.temp }}/govchat-demo
+        run: node tests/e2e/demo.js
+      - name: Samenvatting
+        if: always()
+        run: |
+          rapport="$RUNNER_TEMP/govchat-demo-rapport/demo.md"
+          if [ -f "$rapport" ]; then
+            cat "$rapport" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Demo: geen rapport; de run is afgebroken." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: e2e-rapport-demo
+          path: ${{ runner.temp }}/govchat-demo-rapport
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Demo opruimen
+        if: always()
+        env:
+          DEMO_MAP: ${{ runner.temp }}/govchat-demo
+        run: scripts/demo.sh wissen
+
   model:
     name: Keten met echt model
     needs: keten

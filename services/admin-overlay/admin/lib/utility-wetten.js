@@ -147,8 +147,9 @@ async function resolveLaw(client, value, date) {
 }
 
 // Walk the consolidated text once and keep every top-level article as plain text.
-// A paragraph number (lidnr) or list marker (li.nr) is put in front of the next
-// paragraph, so "1 Het openbaar maken ..." and "a. de eenheid ..." stay readable.
+// A paragraph number (lidnr) or list marker (li.nr in the BWB, the nr attribute of
+// li in the CVDR) is put in front of the next paragraph, so "1 Het openbaar maken
+// ..." and "a. de eenheid ..." stay readable.
 function parseArticles(xml) {
   rejectDtd(xml);
   const articles = [];
@@ -168,7 +169,7 @@ function parseArticles(xml) {
     line = null;
   };
   const parser = new Parser({
-    onopentag(name) {
+    onopentag(name, attributes) {
       if (skip || SKIP.has(name)) { skip++; return; }
       if (name === "artikel") {
         if (article) depth++;
@@ -179,6 +180,7 @@ function parseArticles(xml) {
       if (name === "kop" && depth === 1 && !article.number && !article.lines.length) { kop = true; return; }
       if (kop && (name === "nr" || name === "titel")) { capture = name; return; }
       if (name === "lidnr" || name === "li.nr") { capture = "marker"; marker = ""; return; }
+      if (name === "li" && attributes?.nr) { pending = plain(attributes.nr, 20); return; }
       if (name === "al" || name === "redactie" || name === "tussenkop") {
         finishLine();
         line = pending ? `${pending} ` : "";
@@ -288,4 +290,4 @@ function createWettenClient(options = {}) {
   return createSourceClient({ timeoutMs: 15000, maxBytes: 32 * 1024 * 1024, maxEntries: 8, ...options });
 }
 
-module.exports = { allowedSource, cqlTerm, parseSearch, parseArticles, articleLink, lawLink, wettenTool, createWettenClient, NOTICE };
+module.exports = { allowedSource, cqlTerm, validDate, plain, rejectDtd, parseSearch, parseArticles, articleLink, lawLink, wettenTool, createWettenClient, NOTICE };

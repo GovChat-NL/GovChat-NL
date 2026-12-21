@@ -17,9 +17,10 @@ De tool staat **standaard uit** en vraagt geen sleutel. Zie ook het [overzicht v
 
 De open data kent geen zoeken op tekst. Met een zoekterm haalt de tool daarom de nieuwste uitspraken binnen de
 filters op (hooguit drie keer duizend) en zoekt zelf in de titel en de inhoudsindicatie. Elk woord moet aan het
-begin van een woord voorkomen: *woo* vindt *Woo-verzoek*, maar niet *woonwagen*. Zijn niet alle uitspraken in de
-periode doorzocht, dan meldt het antwoord dat en kan de gebruiker de periode korter maken of een rechtsgebied
-kiezen.
+begin van een woord voorkomen: *dwangsom* vindt ook *dwangsommen*. Een kort woord van hooguit drie tekens, meestal
+een afkorting, moet het hele woord zijn: *woo* vindt *Woo-verzoek*, maar niet *woont* of *woonwagen*. Zijn niet alle
+uitspraken in de periode doorzocht, dan meldt het antwoord dat en kan de gebruiker de periode korter maken of een
+rechtsgebied kiezen.
 
 Elke uitspraak krijgt een vaste link `https://deeplink.rechtspraak.nl/uitspraak?id=<ECLI>`.
 

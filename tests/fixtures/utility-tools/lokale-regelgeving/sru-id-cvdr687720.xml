@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<searchRetrieveResponse xmlns="http://docs.oasis-open.org/ns/search-ws/sruResponse"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/sruResponse http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/sruResponse.xsd">
+   <version>2.0</version>
+   <numberOfRecords>1</numberOfRecords>
+   <records>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR687720_1</dcterms:identifier>
+                        <dcterms:title>Algemene Subsidieverordening Provincie Limburg 2023 e.v.</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2023-01-01</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-15280">prb-2022-15280</dcterms:isFormatOf>
+                        <dcterms:alternative>Algemene Subsidieverordening Provincie Limburg 2023 e.v.</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;g=2022-10-01">Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;artikel=145&amp;g=2022-07-01">artikel 145 van de Provinciewet</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">provinciale staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2022-12-16</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2023-01-01</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Deze regeling vervangt de Algemene Subsidieverordening Provincie Limburg 2017 e.v.&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR687720/1/xml/CVDR687720_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR687720/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR687720</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>1</recordPosition>
+      </record>
+   </records>
+   <extraResponseData>
+      <facetedResults>
+         <datasource xmlns="http://docs.oasis-open.org/ns/search-ws/facetedResults"
+                     xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+            <datasourceDisplayLabel>CVDR</datasourceDisplayLabel>
+            <datasourceDescription>regelgeving van decentrale overheden</datasourceDescription>
+            <baseURL>https://zoekservice.overheid.nl/sru/Search</baseURL>
+            <facets>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Uitgever</facetDisplayLabel>
+                  <facetDescription>Het type organisatie dat de regeling vaststelt.</facetDescription>
+                  <index>organisatietype</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Provincie</actualTerm>
+                        <query>organisatietype = "Provincie" AND (dcterms.identifier="CVDR687720*" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=organisatietype%20%3D%20%22Provincie%22%20AND%20%28dcterms.identifier%3D%22CVDR687720%2A%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Uitgever</facetDisplayLabel>
+                  <facetDescription>De naam van de organisatie die de regeling vaststelt.</facetDescription>
+                  <index>dcterms.creator</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Limburg</actualTerm>
+                        <query>dcterms.creator = "Limburg" AND (dcterms.identifier="CVDR687720*" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.creator%20%3D%20%22Limburg%22%20AND%20%28dcterms.identifier%3D%22CVDR687720%2A%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Onderwerp</facetDisplayLabel>
+                  <facetDescription>Het onderwerp (categorie) van de regeling.</facetDescription>
+                  <index>dcterms.subject</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>financiën en economie</actualTerm>
+                        <query>dcterms.subject = "financiën en economie" AND (dcterms.identifier="CVDR687720*" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.subject%20%3D%20%22financi%C3%ABn%20en%20economie%22%20AND%20%28dcterms.identifier%3D%22CVDR687720%2A%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeente</facetDisplayLabel>
+                  <facetDescription>De naam van de gemeente die de regeling vaststelt.</facetDescription>
+                  <index>gemeente</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Provincie</facetDisplayLabel>
+                  <facetDescription>De naam van de provincie die de regeling vaststelt.</facetDescription>
+                  <index>provincie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Limburg</actualTerm>
+                        <query>provincie = "Limburg" AND (dcterms.identifier="CVDR687720*" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=provincie%20%3D%20%22Limburg%22%20AND%20%28dcterms.identifier%3D%22CVDR687720%2A%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Waterschap</facetDisplayLabel>
+                  <facetDescription>De naam van het waterschap dat de regeling vaststelt.</facetDescription>
+                  <index>waterschap</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Regionaal samenwerkingsorgaan</facetDisplayLabel>
+                  <facetDescription>De naam van het regionaal samenwerkingsorgaan dat de regeling vaststelt.</facetDescription>
+                  <index>regionaalsamenwerkingsorgaan</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Caribisch openbaar lichaam</facetDisplayLabel>
+                  <facetDescription>De naam van het caribische openbare lichaam die de regeling vaststelt.</facetDescription>
+                  <index>caribischopenbaarlichaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+            </facets>
+         </datasource>
+      </facetedResults>
+   </extraResponseData>
+</searchRetrieveResponse>
+

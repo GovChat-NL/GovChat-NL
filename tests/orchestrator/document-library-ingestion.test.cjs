@@ -146,7 +146,10 @@ test("offline full path: UI upload and unattended scanner wait for exported n8n 
   fs.writeFileSync(path.join(f.directory, "watch/watched.txt"), "sensitive-original-watch planning source");
   await pause(200); assert.equal(f.modelCalls.length, 0);
   assert.equal((await f.catalog()).error.code, "TOOL_DISABLED");
-  const first = await f.run(), second = await f.run();
+  // Het bestand in de bewaakte map komt via de scanner in de wachtrij. Op een drukke machine kan dat langer
+  // duren dan de pauze hierboven; wacht daarom tot er werk is in plaats van op een vaste tijd te rekenen.
+  const first = await f.run(); let second = await f.run();
+  for (const deadline = Date.now() + 10000; second.status === "idle" && Date.now() < deadline;) { await pause(50); second = await f.run(); }
   assert.equal(first.status, "published"); assert.equal(second.status, "published");
   assert.equal(first.version_id, uploaded.version_id);
   assert.equal(f.modelCalls.length, 2);
