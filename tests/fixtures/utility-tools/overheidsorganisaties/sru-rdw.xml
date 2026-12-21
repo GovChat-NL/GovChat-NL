@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<searchRetrieveResponse xmlns="http://docs.oasis-open.org/ns/search-ws/sruResponse"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/sruResponse http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/sruResponse.xsd">
+   <version>2.0</version>
+   <numberOfRecords>1</numberOfRecords>
+   <records>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>28212299</identifier>
+                     <organisatieType>Zelfstandig bestuursorgaan</organisatieType>
+                     <naam>RDW</naam>
+                     <url>https://organisaties.overheid.nl/28212299/RDW</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/zbo/zb000149</resourceIdentifier>
+                     <startDatum>1996-01-01</startDatum>
+                     <datumMutatie>2026-10-23</datumMutatie>
+                     <organogram>https://www.rdw.nl/over-rdw/organisatie/organisatiestructuur</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>RDW</naam>
+                        <url>https://organisaties.overheid.nl//RDW</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <toelichting>Kantoor Veendam</toelichting>
+                        <straat>Skager Rak</straat>
+                        <huisnummer>10</huisnummer>
+                        <postcode>9642 CZ</postcode>
+                        <plaats>Veendam</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv20</provincie>
+                        <adresType>Bezoekadres</adresType>
+                        <toelichting>Kantoor Zoetermeer</toelichting>
+                        <straat>Europaweg</straat>
+                        <huisnummer>205</huisnummer>
+                        <postcode>2711 ER</postcode>
+                        <plaats>Zoetermeer</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv28</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>30000</postbus>
+                        <postcode>9640 RA</postcode>
+                        <plaats>Veendam</plaats>
+                        <adresType>Postadres</adresType>
+                        <postbus>777</postbus>
+                        <postcode>2700 AT</postcode>
+                        <plaats>Zoetermeer</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>1</recordPosition>
+      </record>
+   </records>
+   <extraResponseData>
+      <facetedResults>
+         <datasource xmlns="http://docs.oasis-open.org/ns/search-ws/facetedResults"
+                     xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+            <datasourceDisplayLabel>Overheidsorganisaties</datasourceDisplayLabel>
+            <datasourceDescription>Overheidsorganisaties</datasourceDescription>
+            <baseURL>https://zoekservice.overheid.nl/sru/Search</baseURL>
+            <facets>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Organisatietype</facetDisplayLabel>
+                  <facetDescription>Organisatietype</facetDescription>
+                  <index>type</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Zelfstandig bestuursorgaan</actualTerm>
+                        <query>type = "Zelfstandig bestuursorgaan" AND (naam all "RDW" OR afkorting="RDW")</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=type%20%3D%20%22Zelfstandig%20bestuursorgaan%22%20AND%20%28naam%20all%20%22RDW%22%20OR%20afkorting%3D%22RDW%22%29</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Organisatie</facetDisplayLabel>
+                  <facetDescription>Organisatie</facetDescription>
+                  <index>toporganisatie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>RDW</actualTerm>
+                        <query>toporganisatie = "RDW" AND (naam all "RDW" OR afkorting="RDW")</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22RDW%22%20AND%20%28naam%20all%20%22RDW%22%20OR%20afkorting%3D%22RDW%22%29</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Plaats</facetDisplayLabel>
+                  <facetDescription>Plaats</facetDescription>
+                  <index>plaats</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Veendam</actualTerm>
+                        <query>plaats = "Veendam" AND (naam all "RDW" OR afkorting="RDW")</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Veendam%22%20AND%20%28naam%20all%20%22RDW%22%20OR%20afkorting%3D%22RDW%22%29</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Type</facetDisplayLabel>
+                  <facetDescription>Type</facetDescription>
+                  <index>type</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Zelfstandig bestuursorgaan</actualTerm>
+                        <query>type = "Zelfstandig bestuursorgaan" AND (naam all "RDW" OR afkorting="RDW")</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=type%20%3D%20%22Zelfstandig%20bestuursorgaan%22%20AND%20%28naam%20all%20%22RDW%22%20OR%20afkorting%3D%22RDW%22%29</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Functienaam</facetDisplayLabel>
+                  <facetDescription>Functienaam</facetDescription>
+                  <index>functie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Woo-contactpersoon</actualTerm>
+                        <query>functie = "Woo-contactpersoon" AND (naam all "RDW" OR afkorting="RDW")</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Woo-contactpersoon%22%20AND%20%28naam%20all%20%22RDW%22%20OR%20afkorting%3D%22RDW%22%29</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>ClassificatieWettelijkeGrondslag</facetDisplayLabel>
+                  <facetDescription>ClassificatieWettelijkeGrondslag</facetDescription>
+                  <index>classificatieWettelijkeGrondslag</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>BevoegdheidsVerkrijging</facetDisplayLabel>
+                  <facetDescription>BevoegdheidsVerkrijging</facetDescription>
+                  <index>bevoegdheidsVerkrijging</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Beleidsterrein</facetDisplayLabel>
+                  <facetDescription>Beleidsterrein</facetDescription>
+                  <index>beleidsterrein</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Registratiehouder</facetDisplayLabel>
+                  <facetDescription>Registratiehouder</facetDescription>
+                  <index>registratiehouder</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Opschrift</facetDisplayLabel>
+                  <facetDescription>Opschrift</facetDescription>
+                  <index>opschrift</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Samenwerkingsvorm</facetDisplayLabel>
+                  <facetDescription>Samenwerkingsvorm</facetDescription>
+                  <index>samenwerkingsvormNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeenschappelijke regeling bevoegdheidsverkrijging</facetDisplayLabel>
+                  <facetDescription>Gemeenschappelijke regeling bevoegdheidsverkrijging</facetDescription>
+                  <index>gemeenschappelijkeRegelingBevoegdheidsverkrijging</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Bronhouder</facetDisplayLabel>
+                  <facetDescription>Bronhouder</facetDescription>
+                  <index>bronhouderNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Archiefzorgdrager</facetDisplayLabel>
+                  <facetDescription>Archiefzorgdrager</facetDescription>
+                  <index>archiefzorgdragerNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeenschappelijke regeling registratiehouder</facetDisplayLabel>
+                  <facetDescription>Gemeenschappelijke regeling registratiehouder</facetDescription>
+                  <index>gemeenschappelijkeRegelingRegistratiehouder</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+            </facets>
+         </datasource>
+      </facetedResults>
+   </extraResponseData>
+</searchRetrieveResponse>
+

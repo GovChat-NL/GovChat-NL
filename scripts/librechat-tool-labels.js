@@ -132,6 +132,14 @@ const LABELS = {
     if (action === 'artikel' || action === 'doorzoeken') return pair('Lokale regeling lezen', 'Lokale regeling gelezen');
     return pair('Lokale regelgeving zoeken', 'Lokale regelgeving gezocht');
   },
+  govchat_overheidsorganisaties_tool: args => search('het Register van Overheidsorganisaties', quoted(requestOf(args).query)),
+  govchat_algoritmeregister_tool: args => {
+    const request = requestOf(args);
+    if (request.action === 'details') return pair('Registratie lezen in het Algoritmeregister', 'Registratie gelezen in het Algoritmeregister');
+    return search('het Algoritmeregister', quoted(request.query));
+  },
+  // Het kenteken staat bewust niet in de statusregel.
+  govchat_rdw_tool: () => pair('Voertuiggegevens opzoeken bij de RDW', 'Voertuiggegevens opgezocht bij de RDW'),
   govchat_cbs_statline_tool: args => {
     const request = requestOf(args);
     if (request.action === 'zoeken') return search('CBS StatLine', quoted(request.vraag));

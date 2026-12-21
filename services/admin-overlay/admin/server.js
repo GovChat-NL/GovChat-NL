@@ -76,6 +76,7 @@ const { backupCheck, createSystemStatus, registerSystemStatusRoutes } = require(
 const { createModelFallbackSettings, registerModelFallbackRoutes } = require("./lib/model-fallbacks");
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
+const { createFeedbackSuggestionPublisher } = require("./lib/feedback-suggestions");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { registerVectorSyncRoutes } = require("./lib/vector-sync");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
@@ -3519,9 +3520,19 @@ registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: 
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
 const insightsSource = createInsightsSource();
 const insightsSettings = createInsightsSettings({ dataDir: DATA_DIR });
+// Feedbacksuggesties in de chat (docs/feedbacksuggesties.md): aan of uit staat bij Waardering.
+const feedbackSuggestions = createFeedbackSuggestionPublisher({ settings: insightsSettings, publishDir: PUBLISH_DIR });
+function publishFeedbackSuggestions() {
+  try { feedbackSuggestions.publish(); }
+  catch (error) { console.error(`[feedbacksuggesties] Publicatie mislukt: ${error.message}`); }
+}
+publishFeedbackSuggestions();
+// Ook na een import van instellingen of een wijziging buiten deze pagina om.
+setInterval(publishFeedbackSuggestions, 60 * 1000).unref();
 registerFeedbackInsightsRoutes(app, {
   insights: createFeedbackInsights({ source: insightsSource, settings: insightsSettings, audit: adminAudit }),
   settings: insightsSettings, configured: insightsSource.configured, requireAdmin: requireAuth, isAuthenticated, sendView,
+  onSettingsChange: publishFeedbackSuggestions,
 });
 // Gebruik en kosten per maand (docs/inzicht-gebruik.md); kosten met een aparte leessleutel voor LiteLLM.
 const usageSpend = createLitellmSpend();

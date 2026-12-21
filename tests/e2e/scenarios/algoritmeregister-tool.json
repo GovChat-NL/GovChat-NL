@@ -1,0 +1,22 @@
+{
+  "id": "algoritmeregister-tool",
+  "beschrijving": "De Algoritmeregister-tool zoekt live in het register en de link naar een registratie komt terug bij het model.",
+  "turns": [
+    {
+      "user": "Welke algoritmes heeft Waterschap Limburg in het Algoritmeregister gezet?",
+      "stub": {
+        "steps": [
+          { "tools": [{ "name": "govchat_algoritmeregister_tool", "arguments": { "request": "{\"action\":\"search\",\"organisatie\":\"Waterschap Limburg\",\"limit\":5}" } }] },
+          { "text": "Een van de registraties staat op {{tool.results.link}}." }
+        ]
+      },
+      "expect": {
+        "tools": ["govchat_algoritmeregister_tool"],
+        "forbid": ["govchat_overheidsorganisaties_tool"],
+        "answer_contains": ["https://algoritmes.overheid.nl/nl/algoritme/"],
+        "stub": { "tool_result_pattern": "Waterschap Limburg" },
+        "model": { "answer_pattern": "algoritmes\\.overheid\\.nl" }
+      }
+    }
+  ]
+}

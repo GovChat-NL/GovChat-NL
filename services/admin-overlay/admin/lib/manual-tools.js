@@ -30,6 +30,9 @@ const CATALOG = Object.freeze([
   { id: "erfgoed", key: "erfgoed", category: "retrieval", name: "Rijksmonumenten en beschermde gezichten opzoeken", sourceName: "Rijksdienst voor het Cultureel Erfgoed (PDOK)", passageId: "tools-erfgoed", nodeId: "ToolErfgoed" },
   { id: "ted", key: "ted", category: "retrieval", name: "Europese aanbestedingen zoeken in TED", sourceName: "TED (EU)", passageId: "tools-ted", nodeId: "ToolTed" },
   { id: "lokale_regelgeving", key: "lokale_regelgeving", category: "retrieval", name: "Lokale en provinciale regelgeving opzoeken", sourceName: "lokaleregelgeving.overheid.nl", passageId: "tools-lokale-regelgeving", nodeId: "ToolLokaleRegelgeving" },
+  { id: "overheidsorganisaties", key: "overheidsorganisaties", category: "retrieval", name: "Overheidsorganisaties opzoeken", sourceName: "Register van Overheidsorganisaties", passageId: "tools-overheidsorganisaties", nodeId: "ToolOverheidsorganisaties" },
+  { id: "algoritmeregister", key: "algoritmeregister", category: "retrieval", name: "Zoeken in het Algoritmeregister", sourceName: "Algoritmeregister", passageId: "tools-algoritmeregister", nodeId: "ToolAlgoritmeregister" },
+  { id: "rdw", key: "rdw", category: "retrieval", name: "Voertuiggegevens opzoeken bij de RDW", sourceName: "RDW Open Data", passageId: "tools-rdw", nodeId: "ToolRdw" },
 ].map(Object.freeze));
 const object = value => value && typeof value === "object" && !Array.isArray(value);
 const SOURCE_PASSAGES = Object.freeze({ "tools-nieuws": "bron-nos", "tools-l1": "bron-l1", "tools-bekendmakingen": "bron-bekendmakingen", "apps-openbesluitvorming": "bron-openbesluitvorming", "apps-topdesk": "bron-topdesk" });
@@ -50,7 +53,7 @@ function configuredToolAvailability({ features, tools, apps } = {}) {
     } else {
       const native = object(features?.toolAvailability) ? features.toolAvailability[tool.key] : "unknown";
       state = ["available", "disabled", "unknown"].includes(native) ? native : "unknown";
-      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted", "lokale_regelgeving"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
+      if (["calculator", "time", "nos_news", "l1_news", "holidays", "chart", "diagram", "wetten", "pdok", "bekendmakingen", "omgevingsloket", "cbs_statline", "rechtspraak", "kvk", "ruimtelijke_plannen", "knmi", "erfgoed", "ted", "lokale_regelgeving", "overheidsorganisaties", "algoritmeregister", "rdw"].includes(tool.key)) state = combine(state, booleanStatus(object(tools?.tools) ? tools.tools[tool.key] : undefined));
       if (tool.key === "document_library") state = combine(state, require("./manual-features").resolveFeatureState(tools, "document_library"));
     }
     result[tool.key] = state;

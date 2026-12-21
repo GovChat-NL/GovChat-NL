@@ -1,0 +1,17 @@
+[
+  {
+    "kenteken": "QQ555Q",
+    "brandstof_volgnummer": "1",
+    "brandstof_omschrijving": "Diesel",
+    "co2_uitstoot_gecombineerd": "196",
+    "emissie_co2_gecombineerd_wltp": "231",
+    "geluidsniveau_rijdend": "71",
+    "geluidsniveau_stationair": "77",
+    "emissiecode_omschrijving": "6",
+    "milieuklasse_eg_goedkeuring_licht": "715/2007*2017/1347DG",
+    "uitstoot_deeltjes_licht": "0.0002",
+    "nettomaximumvermogen": "100.00",
+    "uitlaatemissieniveau": "EURO 6 DG",
+    "brandstof_verbruik_gecombineerd_wltp": "8.82"
+  }
+]

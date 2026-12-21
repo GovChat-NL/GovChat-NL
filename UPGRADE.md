@@ -37,6 +37,20 @@ map vanzelf aan. Gebruik je een eigen `LITELLM_CONFIG_PATH`, neem dan de regel
 met `callbacks` uit `litellm/config.yaml` over. De statuspagina toont wanneer
 er is uitgeweken. Lees eerst de afweging voor privacy en contracten in
 [docs/uitwijkmodel.md](docs/uitwijkmodel.md).
+# Drie openbare registers als hulpmiddel van de assistent (december 2026)
+
+De assistent kan drie openbare registers raadplegen: het Register van
+Overheidsorganisaties (adressen en lijsten van overheidsorganisaties), het
+Algoritmeregister (geregistreerde algoritmes van overheden) en RDW Open Data
+(openbare gegevens bij een kenteken). Ze staan standaard uit. Er is niets om te
+doen; een beheerder zet ze aan in GovChat Admin onder **Assistent en modellen**
+of met `N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES`,
+`N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER` en `N8N_ORCHESTRATOR_ENABLE_RDW`.
+De server heeft dan uitgaand verkeer nodig naar `zoekservice.overheid.nl` en
+`api.pdok.nl`, `algoritmes.overheid.nl` en `opendata.rdw.nl`. Zie
+[docs/overheidsorganisaties.md](docs/overheidsorganisaties.md),
+[docs/algoritmeregister.md](docs/algoritmeregister.md) en
+[docs/rdw-voertuiggegevens.md](docs/rdw-voertuiggegevens.md).
 
 # Persoonsgegevens verbergen in de chat (december 2026)
 
@@ -50,6 +64,15 @@ Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
 niet aan te staan. De detectieservice heeft een nieuw endpoint
 `/detect-text`, dus werk die image ook bij. Zie
 [docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+# Feedback voorstellen in de chat (december 2026)
+
+De chat kan een kant-en-klare feedback voorstellen als uit het gesprek blijkt
+dat een antwoord niet goed ging: de gebruiker verbetert de assistent, stelt
+dezelfde vraag opnieuw of reageert geïrriteerd. De gebruiker verzendt de
+voorgestelde duim omlaag met toelichting met één klik; zonder klik wordt er
+niets verzonden of bewaard. De functie staat standaard uit. Je zet hem aan
+onderaan **Inzicht → Waardering** of met `GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED`.
+Zie [docs/feedbacksuggesties.md](docs/feedbacksuggesties.md).
 
 # Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
 

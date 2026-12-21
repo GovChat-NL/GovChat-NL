@@ -2023,6 +2023,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "WETTEN_INDEX_EMBEDDING_MODEL" "op" "-" "default" "govchat-embedding")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_PDOK
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_PDOK" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER" "op" ":-" "default" "false")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_RDW
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_RDW" "op" ":-" "default" "false")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE" "op" ":-" "default" "false")) | quote }}
 - name: CBS_STATLINE_DEFAULT_REGION
@@ -2357,6 +2363,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_FEEDBACK_INSIGHTS_WEEKS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_SUGGESTIONS_MAX
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_MONTHS

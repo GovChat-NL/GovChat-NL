@@ -614,6 +614,12 @@
     "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS": {
       "soort": "getal"
     },
+    "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX": {
+      "soort": "getal"
+    },
     "GOVCHAT_USAGE_INSIGHTS_ENABLED": {
       "soort": "janee"
     },
@@ -1484,6 +1490,15 @@
       "soort": "janee"
     },
     "N8N_ORCHESTRATOR_ENABLE_PDOK": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_OVERHEIDSORGANISATIES": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_ALGORITMEREGISTER": {
+      "soort": "janee"
+    },
+    "N8N_ORCHESTRATOR_ENABLE_RDW": {
       "soort": "janee"
     },
     "N8N_ORCHESTRATOR_ENABLE_CBS_STATLINE": {

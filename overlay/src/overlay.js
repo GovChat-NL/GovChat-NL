@@ -20,6 +20,7 @@ import "./shared/diagrams.js?v=20261215-1";
 // Mededeling van de beheerder boven de pagina; start zichzelf en doet niets zonder mededeling.
 import "./shared/announcement.js?v=20261216-1";
 import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
+import { initializeFeedbackSuggestions } from "./shared/feedback-suggestion.js?v=20261218-1";
 import { initializeChatMask } from "./shared/chat-mask.js?v=20261218-2";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
@@ -36,6 +37,8 @@ initializeFilePreview();
   const launcherMount = new URL(import.meta.url).searchParams.get("mount");
   // Referentiecode onder een foutmelding in de chat; niet op de eigen pagina's van de apps.
   if (!launcherMount) initializeChatErrorReferences();
+  // Voorgestelde feedback onder een antwoord dat niet goed ging; doet niets als de beheerder het niet aanzette.
+  if (!launcherMount) void initializeFeedbackSuggestions();
   // Schakelaar "Persoonsgegevens verbergen" boven het invoerveld; doet niets als de beheerder hem niet aanzet.
   if (!launcherMount) initializeChatMask();
   const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);

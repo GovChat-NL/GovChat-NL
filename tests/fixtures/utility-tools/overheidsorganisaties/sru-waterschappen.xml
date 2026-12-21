@@ -1,0 +1,1275 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<searchRetrieveResponse xmlns="http://docs.oasis-open.org/ns/search-ws/sruResponse"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/sruResponse http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/sruResponse.xsd">
+   <version>2.0</version>
+   <numberOfRecords>21</numberOfRecords>
+   <records>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>118745</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Vechtstromen</naam>
+                     <url>https://organisaties.overheid.nl/118745/Vechtstromen</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0663</resourceIdentifier>
+                     <startDatum>2014-01-01</startDatum>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.vechtstromen.nl/publish/pages/28910/organogram_vechtstromen_2_.jpg</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Vechtstromen</naam>
+                        <url>https://organisaties.overheid.nl//Vechtstromen</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Kooikersweg</straat>
+                        <huisnummer>1</huisnummer>
+                        <postcode>7609 PZ</postcode>
+                        <plaats>Almelo</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv23</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>5006</postbus>
+                        <postcode>7600 GA</postcode>
+                        <plaats>Almelo</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>1</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21099</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Aa en Maas</naam>
+                     <url>https://organisaties.overheid.nl/21099/Aa_en_Maas</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0654</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.aaenmaas.nl/overons/aa-maas-cijfers/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Aa en Maas</naam>
+                        <url>https://organisaties.overheid.nl//Aa_en_Maas</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Pettelaarpark</straat>
+                        <huisnummer>70</huisnummer>
+                        <postcode>5216 PP</postcode>
+                        <plaats>'s-Hertogenbosch</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv30</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>5049</postbus>
+                        <postcode>5201 GA</postcode>
+                        <plaats>'s-Hertogenbosch</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>2</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21102</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Amstel, Gooi en Vecht</naam>
+                     <url>https://organisaties.overheid.nl/21102/Amstel__Gooi_en_Vecht</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0155</resourceIdentifier>
+                     <startDatum>2017-01-01</startDatum>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.agv.nl/over-ons/organogram/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Amstel, Gooi en Vecht</naam>
+                        <url>https://organisaties.overheid.nl//Amstel__Gooi_en_Vecht</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Korte Ouderkerkerdijk</straat>
+                        <huisnummer>7</huisnummer>
+                        <postcode>1096 AC</postcode>
+                        <plaats>Amsterdam</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv27</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>94370</postbus>
+                        <postcode>1090 GJ</postcode>
+                        <plaats>Amsterdam</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>3</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21113</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Brabantse Delta</naam>
+                     <url>https://organisaties.overheid.nl/21113/Brabantse_Delta</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0652</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.brabantsedelta.nl/organisatiestructuur</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Brabantse Delta</naam>
+                        <url>https://organisaties.overheid.nl//Brabantse_Delta</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Bouvignelaan</straat>
+                        <huisnummer>5</huisnummer>
+                        <postcode>4836 AA</postcode>
+                        <plaats>Breda</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv30</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>5520</postbus>
+                        <postcode>4801 DZ</postcode>
+                        <plaats>Breda</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>4</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21123</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hoogheemraadschap van Delfland</naam>
+                     <url>https://organisaties.overheid.nl/21123/Hoogheemraadschap_van_Delfland</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0372</resourceIdentifier>
+                     <datumMutatie>2026-11-26</datumMutatie>
+                     <organogram>https://www.hhdelfland.nl/over-ons/bestuur/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hoogheemraadschap van Delfland</naam>
+                        <url>https://organisaties.overheid.nl//Hoogheemraadschap_van_Delfland</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Phoenixstraat</straat>
+                        <huisnummer>32</huisnummer>
+                        <postcode>2611 AL</postcode>
+                        <plaats>Delft</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv28</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>3061</postbus>
+                        <postcode>2601 DB</postcode>
+                        <plaats>Delft</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>5</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21124</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>De Dommel</naam>
+                     <url>https://organisaties.overheid.nl/21124/De_Dommel</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0539</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.dommel.nl/over-ons</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>De Dommel</naam>
+                        <url>https://organisaties.overheid.nl//De_Dommel</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Bosscheweg</straat>
+                        <huisnummer>56</huisnummer>
+                        <postcode>5283 WB</postcode>
+                        <plaats>Boxtel</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv30</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>10001</postbus>
+                        <postcode>5280 DA</postcode>
+                        <plaats>Boxtel</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>6</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21134</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Wetterskip Fryslân</naam>
+                     <url>https://organisaties.overheid.nl/21134/Wetterskip_Fryslan</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0653</resourceIdentifier>
+                     <datumMutatie>2026-10-20</datumMutatie>
+                     <organogram>https://www.wetterskip.frl/bestuur-en-organisatie</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Wetterskip Fryslân</naam>
+                        <url>https://organisaties.overheid.nl//Wetterskip_Fryslan</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Fryslânplein</straat>
+                        <huisnummer>3</huisnummer>
+                        <postcode>8914 BZ</postcode>
+                        <plaats>Leeuwarden</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv21</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>36</postbus>
+                        <postcode>8900 AA</postcode>
+                        <plaats>Leeuwarden</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>7</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21145</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hoogheemraadschap Hollands Noorderkwartier</naam>
+                     <url>https://organisaties.overheid.nl/21145/Hoogheemraadschap_Hollands_Noorderkwartier</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0651</resourceIdentifier>
+                     <datumMutatie>2026-12-15</datumMutatie>
+                     <organogram>https://www.hhnk.nl/organisatie</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hoogheemraadschap Hollands Noorderkwartier</naam>
+                        <url>https://organisaties.overheid.nl//Hoogheemraadschap_Hollands_Noorderkwartier</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Stationsplein</straat>
+                        <huisnummer>136</huisnummer>
+                        <postcode>1703 WC</postcode>
+                        <plaats>Heerhugowaard</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv27</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>250</postbus>
+                        <postcode>1700 AG</postcode>
+                        <plaats>Heerhugowaard</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>8</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21146</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hollandse Delta</naam>
+                     <url>https://organisaties.overheid.nl/21146/Hollandse_Delta</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0655</resourceIdentifier>
+                     <datumMutatie>2026-12-15</datumMutatie>
+                     <organogram>https://www.wshd.nl/sites/default/files/documents/organogram_wshd_november_2026.pdf</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hollandse Delta</naam>
+                        <url>https://organisaties.overheid.nl//Hollandse_Delta</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Handelsweg</straat>
+                        <huisnummer>100</huisnummer>
+                        <postcode>2988 DC</postcode>
+                        <plaats>Ridderkerk</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv28</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>4103</postbus>
+                        <postcode>2980 GC</postcode>
+                        <plaats>Ridderkerk</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>9</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21151</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hunze en Aa's</naam>
+                     <url>https://organisaties.overheid.nl/21151/Hunze_en_Aas</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0646</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.hunzeenaas.nl/app/uploads/2020/01/Organogram-waterschap-Hunze-en-Aas.pdf</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hunze en Aa's</naam>
+                        <url>https://organisaties.overheid.nl//Hunze_en_Aas</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Aquapark</straat>
+                        <huisnummer>5</huisnummer>
+                        <postcode>9641 PJ</postcode>
+                        <plaats>Veendam</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv20</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>195</postbus>
+                        <postcode>9640 AD</postcode>
+                        <plaats>Veendam</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>10</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21161</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Noorderzijlvest</naam>
+                     <url>https://organisaties.overheid.nl/21161/Noorderzijlvest</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0647</resourceIdentifier>
+                     <datumMutatie>2026-09-02</datumMutatie>
+                     <organogram>https://www.noorderzijlvest.nl/de-organisatie</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Noorderzijlvest</naam>
+                        <url>https://organisaties.overheid.nl//Noorderzijlvest</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Stedumermaar</straat>
+                        <huisnummer>1</huisnummer>
+                        <postcode>9735 AC</postcode>
+                        <plaats>Groningen</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv20</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>18</postbus>
+                        <postcode>9700 AA</postcode>
+                        <plaats>Groningen</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>11</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21179</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Rijn en IJssel</naam>
+                     <url>https://organisaties.overheid.nl/21179/Rijn_en_IJssel</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0152</resourceIdentifier>
+                     <datumMutatie>2026-08-10</datumMutatie>
+                     <organogram>https://www.wrij.nl/organisatie</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Rijn en IJssel</naam>
+                        <url>https://organisaties.overheid.nl//Rijn_en_IJssel</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Liemersweg</straat>
+                        <huisnummer>2</huisnummer>
+                        <postcode>7006 GG</postcode>
+                        <plaats>Doetinchem</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv25</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>148</postbus>
+                        <postcode>7000 AC</postcode>
+                        <plaats>Doetinchem</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>12</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21184</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hoogheemraadschap van Rijnland</naam>
+                     <url>https://organisaties.overheid.nl/21184/Hoogheemraadschap_van_Rijnland</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0616</resourceIdentifier>
+                     <datumMutatie>2026-11-04</datumMutatie>
+                     <organogram>https://www.rijnland.net/werken-bij-rijnland/welke-teams-heeft-rijnland-allemaal/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hoogheemraadschap van Rijnland</naam>
+                        <url>https://organisaties.overheid.nl//Hoogheemraadschap_van_Rijnland</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Archimedesweg</straat>
+                        <huisnummer>1</huisnummer>
+                        <postcode>2333 CM</postcode>
+                        <plaats>Leiden</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv28</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>156</postbus>
+                        <postcode>2300 AD</postcode>
+                        <plaats>Leiden</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>13</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21189</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Rivierenland</naam>
+                     <url>https://organisaties.overheid.nl/21189/Rivierenland</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0621</resourceIdentifier>
+                     <datumMutatie>2026-09-01</datumMutatie>
+                     <organogram>https://www.waterschaprivierenland.nl/organigram</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Rivierenland</naam>
+                        <url>https://organisaties.overheid.nl//Rivierenland</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>De Blomboogerd</straat>
+                        <huisnummer>1</huisnummer>
+                        <postcode>4003 BX</postcode>
+                        <plaats>Tiel</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv25</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>599</postbus>
+                        <postcode>4000 AN</postcode>
+                        <plaats>Tiel</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>14</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21194</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Waterschap Limburg</naam>
+                     <url>https://organisaties.overheid.nl/21194/Waterschap_Limburg</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0665</resourceIdentifier>
+                     <startDatum>2017-01-01</startDatum>
+                     <datumMutatie>2026-08-20</datumMutatie>
+                     <organogram>https://www.waterschaplimburg.nl/overons/organisatiestructuur/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Waterschap Limburg</naam>
+                        <url>https://organisaties.overheid.nl//Waterschap_Limburg</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Maria Theresialaan</straat>
+                        <huisnummer>99</huisnummer>
+                        <postcode>6043 CX</postcode>
+                        <plaats>Roermond</plaats>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>2207</postbus>
+                        <postcode>6040 CC</postcode>
+                        <plaats>Roermond</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>15</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21199</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hoogheemraadschap van Schieland en de Krimpenerwaard</naam>
+                     <url>https://organisaties.overheid.nl/21199/Hoogheemraadschap_van_Schieland_en_de_Krimpenerwaard</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0656</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.schielandendekrimpenerwaard.nl/over-ons/organisatie/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hoogheemraadschap van Schieland en de Krimpenerwaard</naam>
+                        <url>https://organisaties.overheid.nl//Hoogheemraadschap_van_Schieland_en_de_Krimpenerwaard</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Maasboulevard</straat>
+                        <huisnummer>123</huisnummer>
+                        <postcode>3063 GK</postcode>
+                        <plaats>Rotterdam</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv28</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>4059</postbus>
+                        <postcode>3006 AB</postcode>
+                        <plaats>Rotterdam</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>16</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21204</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Hoogheemraadschap De Stichtse Rijnlanden</naam>
+                     <url>https://organisaties.overheid.nl/21204/Hoogheemraadschap_De_Stichtse_Rijnlanden</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0636</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.hdsr.nl/overhdsr/organisatie/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Hoogheemraadschap De Stichtse Rijnlanden</naam>
+                        <url>https://organisaties.overheid.nl//Hoogheemraadschap_De_Stichtse_Rijnlanden</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Poldermolen</straat>
+                        <huisnummer>2</huisnummer>
+                        <postcode>3994 DD</postcode>
+                        <plaats>Houten</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv26</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>550</postbus>
+                        <postcode>3990 GJ</postcode>
+                        <plaats>Houten</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>17</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>21237</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Vallei en Veluwe</naam>
+                     <url>https://organisaties.overheid.nl/21237/Vallei_en_Veluwe</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0662</resourceIdentifier>
+                     <startDatum>2013-01-01</startDatum>
+                     <datumMutatie>2026-09-14</datumMutatie>
+                     <organogram>https://www.vallei-veluwe.nl/over-ons/open-overheid/organisatiegegevens-en-organogram/</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Vallei en Veluwe</naam>
+                        <url>https://organisaties.overheid.nl//Vallei_en_Veluwe</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Steenbokstraat</straat>
+                        <huisnummer>10</huisnummer>
+                        <postbus>4142</postbus>
+                        <postcode>7324 AX</postcode>
+                        <plaats>Apeldoorn</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv25</provincie>
+                        <land>Nederland</land>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>4142</postbus>
+                        <postcode>7320 AC</postcode>
+                        <plaats>Apeldoorn</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv25</provincie>
+                        <land>Nederland</land>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>18</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>27192110</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Drents Overijsselse Delta</naam>
+                     <afkorting>WDODelta</afkorting>
+                     <url>https://organisaties.overheid.nl/27192110/Drents_Overijsselse_Delta</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0664</resourceIdentifier>
+                     <startDatum>2016-01-01</startDatum>
+                     <datumMutatie>2026-12-15</datumMutatie>
+                     <organogram>https://cuatro.sim-cdn.nl/wdodelta/uploads/organogram-wdodelta-website-2.png?cb=_SPIlWDM</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Drents Overijsselse Delta</naam>
+                        <url>https://organisaties.overheid.nl//Drents_Overijsselse_Delta</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Dokter van Deenweg</straat>
+                        <huisnummer>186</huisnummer>
+                        <postcode>8025 BM</postcode>
+                        <plaats>Zwolle</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv23</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>60</postbus>
+                        <postcode>8000 AB</postcode>
+                        <plaats>Zwolle</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>19</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>45778</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Zuiderzeeland</naam>
+                     <url>https://organisaties.overheid.nl/45778/Zuiderzeeland</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0650</resourceIdentifier>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://www.zuiderzeeland.nl/over-ons/organisatie/organogram</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Zuiderzeeland</naam>
+                        <url>https://organisaties.overheid.nl//Zuiderzeeland</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Lindelaan</straat>
+                        <huisnummer>20</huisnummer>
+                        <postcode>8224 KT</postcode>
+                        <plaats>Lelystad</plaats>
+                        <provincie>https://identifier.overheid.nl/tooi/id/provincie/pv24</provincie>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>229</postbus>
+                        <postcode>8200 AE</postcode>
+                        <plaats>Lelystad</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>20</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <record>
+                     <identifier>94242</identifier>
+                     <organisatieType>Waterschap</organisatieType>
+                     <naam>Scheldestromen</naam>
+                     <url>https://organisaties.overheid.nl/94242/Scheldestromen</url>
+                     <resourceIdentifier>https://identifier.overheid.nl/tooi/id/waterschap/ws0661</resourceIdentifier>
+                     <startDatum>2011-01-01</startDatum>
+                     <datumMutatie>2026-06-22</datumMutatie>
+                     <organogram>https://scheldestromen.nl/over-ons/organogram</organogram>
+                     <topOrganisatie>
+                        <identifier/>
+                        <naam>Scheldestromen</naam>
+                        <url>https://organisaties.overheid.nl//Scheldestromen</url>
+                     </topOrganisatie>
+                     <bezoekAdres>
+                        <adresType>Bezoekadres</adresType>
+                        <straat>Kanaalweg</straat>
+                        <huisnummer>1</huisnummer>
+                        <postcode>4337 PA</postcode>
+                        <plaats>Middelburg</plaats>
+                     </bezoekAdres>
+                     <postAdres>
+                        <adresType>Postadres</adresType>
+                        <postbus>1000</postbus>
+                        <postcode>4330 ZW</postcode>
+                        <plaats>Middelburg</plaats>
+                     </postAdres>
+                  </record>
+               </originalData>
+            </gzd>
+         </recordData>
+         <recordPosition>21</recordPosition>
+      </record>
+   </records>
+   <extraResponseData>
+      <facetedResults>
+         <datasource xmlns="http://docs.oasis-open.org/ns/search-ws/facetedResults"
+                     xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+            <datasourceDisplayLabel>Overheidsorganisaties</datasourceDisplayLabel>
+            <datasourceDescription>Overheidsorganisaties</datasourceDescription>
+            <baseURL>https://zoekservice.overheid.nl/sru/Search</baseURL>
+            <facets>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Organisatietype</facetDisplayLabel>
+                  <facetDescription>Organisatietype</facetDescription>
+                  <index>type</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Waterschap</actualTerm>
+                        <query>type = "Waterschap" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=type%20%3D%20%22Waterschap%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>21</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Organisatie</facetDisplayLabel>
+                  <facetDescription>Organisatie</facetDescription>
+                  <index>toporganisatie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Aa en Maas</actualTerm>
+                        <query>toporganisatie = "Aa en Maas" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Aa%20en%20Maas%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Amstel, Gooi en Vecht</actualTerm>
+                        <query>toporganisatie = "Amstel, Gooi en Vecht" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Amstel%2C%20Gooi%20en%20Vecht%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Brabantse Delta</actualTerm>
+                        <query>toporganisatie = "Brabantse Delta" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Brabantse%20Delta%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>De Dommel</actualTerm>
+                        <query>toporganisatie = "De Dommel" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22De%20Dommel%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Drents Overijsselse Delta</actualTerm>
+                        <query>toporganisatie = "Drents Overijsselse Delta" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Drents%20Overijsselse%20Delta%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hollandse Delta</actualTerm>
+                        <query>toporganisatie = "Hollandse Delta" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hollandse%20Delta%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hoogheemraadschap De Stichtse Rijnlanden</actualTerm>
+                        <query>toporganisatie = "Hoogheemraadschap De Stichtse Rijnlanden" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hoogheemraadschap%20De%20Stichtse%20Rijnlanden%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hoogheemraadschap Hollands Noorderkwartier</actualTerm>
+                        <query>toporganisatie = "Hoogheemraadschap Hollands Noorderkwartier" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hoogheemraadschap%20Hollands%20Noorderkwartier%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hoogheemraadschap van Delfland</actualTerm>
+                        <query>toporganisatie = "Hoogheemraadschap van Delfland" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hoogheemraadschap%20van%20Delfland%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hoogheemraadschap van Rijnland</actualTerm>
+                        <query>toporganisatie = "Hoogheemraadschap van Rijnland" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hoogheemraadschap%20van%20Rijnland%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hoogheemraadschap van Schieland en de Krimpenerwaard</actualTerm>
+                        <query>toporganisatie = "Hoogheemraadschap van Schieland en de Krimpenerwaard" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hoogheemraadschap%20van%20Schieland%20en%20de%20Krimpenerwaard%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Hunze en Aa's</actualTerm>
+                        <query>toporganisatie = "Hunze en Aa's" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Hunze%20en%20Aa%27s%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Noorderzijlvest</actualTerm>
+                        <query>toporganisatie = "Noorderzijlvest" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Noorderzijlvest%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Rijn en IJssel</actualTerm>
+                        <query>toporganisatie = "Rijn en IJssel" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Rijn%20en%20IJssel%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Rivierenland</actualTerm>
+                        <query>toporganisatie = "Rivierenland" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Rivierenland%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Scheldestromen</actualTerm>
+                        <query>toporganisatie = "Scheldestromen" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Scheldestromen%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Vallei en Veluwe</actualTerm>
+                        <query>toporganisatie = "Vallei en Veluwe" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Vallei%20en%20Veluwe%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Vechtstromen</actualTerm>
+                        <query>toporganisatie = "Vechtstromen" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Vechtstromen%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Waterschap Limburg</actualTerm>
+                        <query>toporganisatie = "Waterschap Limburg" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Waterschap%20Limburg%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Wetterskip Fryslân</actualTerm>
+                        <query>toporganisatie = "Wetterskip Fryslân" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Wetterskip%20Frysl%C3%A2n%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Zuiderzeeland</actualTerm>
+                        <query>toporganisatie = "Zuiderzeeland" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=toporganisatie%20%3D%20%22Zuiderzeeland%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Plaats</facetDisplayLabel>
+                  <facetDescription>Plaats</facetDescription>
+                  <index>plaats</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>'s-hertogenbosch</actualTerm>
+                        <query>plaats = "'s-hertogenbosch" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22%27s-hertogenbosch%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Almelo</actualTerm>
+                        <query>plaats = "Almelo" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Almelo%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Amsterdam</actualTerm>
+                        <query>plaats = "Amsterdam" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Amsterdam%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Apeldoorn</actualTerm>
+                        <query>plaats = "Apeldoorn" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Apeldoorn%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Boxtel</actualTerm>
+                        <query>plaats = "Boxtel" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Boxtel%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Breda</actualTerm>
+                        <query>plaats = "Breda" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Breda%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Delft</actualTerm>
+                        <query>plaats = "Delft" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Delft%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Doetinchem</actualTerm>
+                        <query>plaats = "Doetinchem" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Doetinchem%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Groningen</actualTerm>
+                        <query>plaats = "Groningen" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Groningen%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Heerhugowaard</actualTerm>
+                        <query>plaats = "Heerhugowaard" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Heerhugowaard%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Houten</actualTerm>
+                        <query>plaats = "Houten" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Houten%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Leeuwarden</actualTerm>
+                        <query>plaats = "Leeuwarden" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Leeuwarden%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Leiden</actualTerm>
+                        <query>plaats = "Leiden" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Leiden%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Lelystad</actualTerm>
+                        <query>plaats = "Lelystad" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Lelystad%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Middelburg</actualTerm>
+                        <query>plaats = "Middelburg" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Middelburg%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Ridderkerk</actualTerm>
+                        <query>plaats = "Ridderkerk" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Ridderkerk%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Roermond</actualTerm>
+                        <query>plaats = "Roermond" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Roermond%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Rotterdam</actualTerm>
+                        <query>plaats = "Rotterdam" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Rotterdam%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Tiel</actualTerm>
+                        <query>plaats = "Tiel" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Tiel%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Veendam</actualTerm>
+                        <query>plaats = "Veendam" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Veendam%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Zwolle</actualTerm>
+                        <query>plaats = "Zwolle" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=plaats%20%3D%20%22Zwolle%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Type</facetDisplayLabel>
+                  <facetDescription>Type</facetDescription>
+                  <index>type</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Waterschap</actualTerm>
+                        <query>type = "Waterschap" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=type%20%3D%20%22Waterschap%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>21</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Functienaam</facetDisplayLabel>
+                  <facetDescription>Functienaam</facetDescription>
+                  <index>functie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Dijkgraaf</actualTerm>
+                        <query>functie = "Dijkgraaf" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Dijkgraaf%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>19</count>
+                     </term>
+                     <term>
+                        <actualTerm>Secretaris</actualTerm>
+                        <query>functie = "Secretaris" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Secretaris%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>1</count>
+                     </term>
+                     <term>
+                        <actualTerm>Secretaris-directeur</actualTerm>
+                        <query>functie = "Secretaris-directeur" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Secretaris-directeur%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>20</count>
+                     </term>
+                     <term>
+                        <actualTerm>Watergraaf</actualTerm>
+                        <query>functie = "Watergraaf" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Watergraaf%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>3</count>
+                     </term>
+                     <term>
+                        <actualTerm>Woo-contactpersoon</actualTerm>
+                        <query>functie = "Woo-contactpersoon" AND type="Waterschap"</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=OO&amp;query=functie%20%3D%20%22Woo-contactpersoon%22%20AND%20type%3D%22Waterschap%22</requestUrl>
+                        <count>21</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>ClassificatieWettelijkeGrondslag</facetDisplayLabel>
+                  <facetDescription>ClassificatieWettelijkeGrondslag</facetDescription>
+                  <index>classificatieWettelijkeGrondslag</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>BevoegdheidsVerkrijging</facetDisplayLabel>
+                  <facetDescription>BevoegdheidsVerkrijging</facetDescription>
+                  <index>bevoegdheidsVerkrijging</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Beleidsterrein</facetDisplayLabel>
+                  <facetDescription>Beleidsterrein</facetDescription>
+                  <index>beleidsterrein</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Registratiehouder</facetDisplayLabel>
+                  <facetDescription>Registratiehouder</facetDescription>
+                  <index>registratiehouder</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Opschrift</facetDisplayLabel>
+                  <facetDescription>Opschrift</facetDescription>
+                  <index>opschrift</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Samenwerkingsvorm</facetDisplayLabel>
+                  <facetDescription>Samenwerkingsvorm</facetDescription>
+                  <index>samenwerkingsvormNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeenschappelijke regeling bevoegdheidsverkrijging</facetDisplayLabel>
+                  <facetDescription>Gemeenschappelijke regeling bevoegdheidsverkrijging</facetDescription>
+                  <index>gemeenschappelijkeRegelingBevoegdheidsverkrijging</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Bronhouder</facetDisplayLabel>
+                  <facetDescription>Bronhouder</facetDescription>
+                  <index>bronhouderNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Archiefzorgdrager</facetDisplayLabel>
+                  <facetDescription>Archiefzorgdrager</facetDescription>
+                  <index>archiefzorgdragerNaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeenschappelijke regeling registratiehouder</facetDisplayLabel>
+                  <facetDescription>Gemeenschappelijke regeling registratiehouder</facetDescription>
+                  <index>gemeenschappelijkeRegelingRegistratiehouder</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+            </facets>
+         </datasource>
+      </facetedResults>
+   </extraResponseData>
+</searchRetrieveResponse>
+

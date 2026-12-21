@@ -768,6 +768,66 @@
         "messages": []
       },
       {
+        "id": "tools-overheidsorganisaties",
+        "title": "Overheidsorganisaties opzoeken",
+        "content": "<p>De assistent kan overheidsorganisaties opzoeken in het Register van Overheidsorganisaties van het ministerie van BZK, de bron achter organisaties.overheid.nl. Je vindt een organisatie op naam of afkorting, of je vraagt welke organisaties van een soort er zijn, zoals alle waterschappen of alle gemeenten in een provincie. Je krijgt de officiële naam, het soort organisatie, de bezoek- en postadressen en een link naar de registerpagina. Op die pagina staan ook het telefoonnummer, het e-mailadres en de website.</p><p>Bij een vraag per provincie tellen gemeenten mee volgens hun gemeentecode. Andere organisaties tellen mee volgens het adres van hun vestiging; hun werkgebied kan groter zijn. Namen en functies van medewerkers geeft de assistent niet. Alleen je zoekterm gaat naar de zoekdienst van de overheid, niet je gesprek.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Hoe bereik ik de RDW? Geef de adressen en de link naar het register.</p><p>Welke waterschappen liggen in Limburg?</p>",
+        "requires": [
+          "overheidsorganisaties"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "overheidsorganisaties",
+          "register-overheidsorganisaties",
+          "organisaties-overheid",
+          "contactgegevens-overheid",
+          "bezoekadres-overheid"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-algoritmeregister",
+        "title": "Zoeken in het Algoritmeregister",
+        "content": "<p>De assistent kan zoeken in het Algoritmeregister van de Nederlandse overheid, algoritmes.overheid.nl. Daarin beschrijven ministeries, provincies, gemeenten, waterschappen en andere overheden welke algoritmes en AI-systemen ze gebruiken, waarvoor, op welke wettelijke grondslag en hoe ze de risico's beheersen. Je kunt zoeken op onderwerp, op organisatie of soort organisatie, en op categorie, zoals impactvolle algoritmes of hoog-risico AI-systemen. Van één registratie kan de assistent de hele beschrijving ophalen, bijvoorbeeld als voorbeeld voor een eigen registratie.</p><h3>Voorbeeldvragen voor je gesprek</h3><p>Welke provincies hebben een algoritme voor subsidiebeoordeling geregistreerd? Geef de links.</p><p>Hoe beschrijft een gemeente de menselijke tussenkomst bij een algoritme voor parkeerhandhaving?</p><h3>Waar je op let</h3><p>Het register is niet volledig: niet elke organisatie heeft al haar algoritmes geregistreerd. Vindt de assistent niets, dan betekent dat niet dat een organisatie geen algoritme gebruikt. De beschrijvingen komen van de organisaties zelf. Alleen je zoekwoorden en filters gaan naar het register, niet je gesprek.</p>",
+        "requires": [
+          "algoritmeregister"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "algoritmeregister",
+          "algoritmes-overheid",
+          "algoritme-registratie",
+          "ai-systemen-overheid"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
+        "id": "tools-rdw",
+        "title": "Voertuiggegevens opzoeken bij de RDW",
+        "content": "<p>De assistent kan bij een kenteken de openbare voertuiggegevens van de RDW opzoeken, bijvoorbeeld voor handhaving, wagenparkbeheer of een ontheffing voor een milieuzone. Je krijgt onder meer de voertuigsoort, het merk en type, de datum van eerste toelating, de vervaldatum van de APK en per brandstof de brandstofsoort, de emissieklasse (Euronorm) en de CO2-uitstoot.</p><p>De RDW publiceert deze gegevens als open data, zonder gegevens over de eigenaar of houder. De assistent kan die dus ook niet geven. Of een voertuig een milieuzone in mag, hangt af van de regels van de gemeente: de assistent geeft de gegevens, niet het besluit. Alleen het kenteken gaat naar de RDW, niet je gesprek.</p><h3>Voorbeeldvraag voor je gesprek</h3><p>Welke emissieklasse en brandstof heeft het voertuig met kenteken QQ-555-Q? Noem de RDW als bron.</p>",
+        "requires": [
+          "rdw"
+        ],
+        "rights": [],
+        "related": [],
+        "items": [],
+        "aliases": [
+          "rdw",
+          "kenteken",
+          "voertuiggegevens",
+          "emissieklasse",
+          "euronorm",
+          "milieuzone-voertuig"
+        ],
+        "codes": [],
+        "messages": []
+      },
+      {
         "id": "native-webzoeken",
         "title": "Zoeken op het web",
         "content": "<p>Gebruik de webzoekoptie in het gesprek als die wordt aangeboden. Geef het onderwerp, de periode en eventuele gewenste websites mee. Vraag het antwoord te onderbouwen met links naar de oorspronkelijke pagina’s en controleer die zelf.</p><p>Dit is iets anders dan de NOS- en L1-nieuwstools: die zoeken alleen binnen recente items uit hun nieuwsfeeds. Webzoeken biedt evenmin een garantie dat alle relevante websites of de nieuwste versie van een pagina worden gevonden.</p>",
@@ -871,7 +931,7 @@
       {
         "id": "chat-antwoorden",
         "title": "Stoppen, bewerken en opnieuw proberen",
-        "content": "<p>Tijdens het genereren kun je de stopactie gebruiken. Een gedeeltelijk antwoord is niet noodzakelijk compleet. Controleer voordat je opnieuw verstuurt of een eerdere opdracht nog loopt.</p><p>Bij je eigen bericht kun je de bewerkactie gebruiken en de aangepaste vraag opnieuw verzenden. Bij een antwoord kun je, wanneer de actie wordt aangeboden, opnieuw genereren. Dit kan een nieuwe gespreksvertakking maken en geeft niet gegarandeerd dezelfde uitkomst.</p><p>Met de kopieeractie neem je tekst over. Controleer inhoud en opmaak vóór gebruik. Feedbackacties melden je waardering; ze vervangen geen incidentmelding. Andere acties kunnen per endpoint en scherm verschillen.</p>",
+        "content": "<p>Tijdens het genereren kun je de stopactie gebruiken. Een gedeeltelijk antwoord is niet noodzakelijk compleet. Controleer voordat je opnieuw verstuurt of een eerdere opdracht nog loopt.</p><p>Bij je eigen bericht kun je de bewerkactie gebruiken en de aangepaste vraag opnieuw verzenden. Bij een antwoord kun je, wanneer de actie wordt aangeboden, opnieuw genereren. Dit kan een nieuwe gespreksvertakking maken en geeft niet gegarandeerd dezelfde uitkomst.</p><p>Met de kopieeractie neem je tekst over. Controleer inhoud en opmaak vóór gebruik. Feedbackacties melden je waardering; ze vervangen geen incidentmelding. Als je beheerder het heeft aangezet, stelt de chat soms zelf een duim omlaag met een korte toelichting voor, bijvoorbeeld als je je vraag opnieuw stelt of de assistent verbetert. Je kunt die tekst aanpassen, verzenden of wegklikken; er wordt niets verzonden zonder dat je op Feedback verzenden klikt. Andere acties kunnen per endpoint en scherm verschillen.</p>",
         "requires": [
           "chat"
         ],
