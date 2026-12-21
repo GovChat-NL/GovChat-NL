@@ -158,3 +158,11 @@ test('the page offers and accepts exactly the file types the server reads', asyn
   assert.match(validateFile({ name: 'foto.jpg', size: 0 }, word), /leeg/);
   assert.match(validateFile({ name: 'foto.jpg', size: 1001 }, word), /te groot/);
 });
+
+test('Anonimiseren: elk verzoek stuurt het bewaarde token mee, een nieuw token alleen na een 401', () => {
+  const api = fs.readFileSync(path.join(__dirname, '..', '..', 'overlay/src/apps/anonimiseren/api.js'), 'utf8');
+  // Zonder token werd de eerste poging van elk verzoek geweigerd en vroeg elke herhaling LibreChat om een nieuw token.
+  assert.doesNotMatch(api, /fetcher\(BASE \+ path, init\)/);
+  assert.match(api, /fetcher\(BASE \+ path, await withToken\(false\)\)/);
+  assert.match(api, /response\.status === 401[^\n]*\n\s*response = await fetcher\(BASE \+ path, await withToken\(true\)\)/);
+});

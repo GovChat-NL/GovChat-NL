@@ -96,3 +96,11 @@ test('every error code of the service has a Dutch message in the page', async ()
     assert.notEqual(errorMessage(new ApiError(ERROR_CODES[code], code)), generic, code);
   }
 });
+
+test('Alt-teksten: elk verzoek stuurt het bewaarde token mee, een nieuw token alleen na een 401', () => {
+  const api = fs.readFileSync(path.join(__dirname, '..', '..', 'overlay/src/apps/alt-teksten/api.js'), 'utf8');
+  // Zonder token werd de eerste poging van elk verzoek geweigerd en vroeg elke herhaling LibreChat om een nieuw token.
+  assert.doesNotMatch(api, /fetcher\(BASE \+ path, init\)/);
+  assert.match(api, /fetcher\(BASE \+ path, await withToken\(false\)\)/);
+  assert.match(api, /response\.status === 401[^\n]*\n\s*response = await fetcher\(BASE \+ path, await withToken\(true\)\)/);
+});
