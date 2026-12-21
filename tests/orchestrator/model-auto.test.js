@@ -126,7 +126,7 @@ async function panel(t, env = {}) {
   app.use(express.json());
   const autoStore = auto.createAutoModelStore({ dataDir: dir, publishDir, env });
   await registerModelRoutes(app, { store: createModelStore({ dataDir: dir, publishDir, env: {} }), auto: autoStore,
-    isAuthenticated: req => req.get("x-admin") === "1", token: "intern-token", extractToken: req => (req.get("authorization") || "").replace(/^Bearer /, ""), log: { error() {}, warn() {}, log() {} } });
+    isAuthenticated: req => req.get("x-admin") === "1", requireUser: (req, res, next) => (req.get("x-user") === "1" ? next() : res.status(401).json({ ok: false })), token: "intern-token", extractToken: req => (req.get("authorization") || "").replace(/^Bearer /, ""), log: { error() {}, warn() {}, log() {} } });
   const server = http.createServer(app).listen(0, "127.0.0.1");
   await new Promise(resolve => server.once("listening", resolve));
   t.after(() => server.close());
@@ -151,6 +151,43 @@ test("runtime route: auto picks a model from the signals; off or unknown falls b
   assert.equal(described.rules.heavyChars, 6000);
 });
 
+test("the chat can ask which model Auto chose for a conversation: logged-in users only, the name and never the LiteLLM model", async t => {
+  const { runtime, admin, call } = await panel(t);
+  const chat = "3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b", other = "00000000-0000-4000-8000-000000000000";
+  const ask = (id, headers = { "x-user": "1" }) => call(`/api/orchestrator/auto-choice?chat=${id}`, { headers });
+  assert.equal((await admin("POST", { ...auto.DEFAULTS, enabled: true })).status, 200);
+  assert.equal((await ask(chat, {})).status, 401);
+  assert.deepEqual((await ask(chat)).body, { slot: null });
+  await runtime(`model=auto&heavy=1&chat=${chat}`);
+  const found = (await ask(chat.toUpperCase())).body;
+  assert.deepEqual([found.slot, found.label], ["sol", "Sol"]);
+  assert.ok(Number.isFinite(found.at));
+  assert.doesNotMatch(JSON.stringify(found), /govchat-sol|litellm/);
+  await runtime(`model=auto&chat=${chat}`);
+  assert.equal((await ask(chat)).body.slot, "luna", "alleen de laatste keuze van het gesprek");
+  assert.deepEqual((await ask(other)).body, { slot: null });
+  await runtime("model=sol&chat=" + other);
+  assert.deepEqual((await ask(other)).body, { slot: null }, "een vaste keuze wordt niet onthouden");
+  assert.deepEqual((await ask("geen-nummer")).body, { slot: null });
+});
+
+test("the choice memory keeps only valid conversation ids, forgets after a while and stays small", () => {
+  let now = 1_000_000;
+  const memory = auto.createAutoChoiceMemory({ now: () => now, ttlMs: 1000, max: 2 });
+  const id = n => `00000000-0000-4000-8000-00000000000${n}`;
+  assert.equal(memory.remember("../../etc/passwd", "sol"), false);
+  assert.equal(memory.remember(id(1), "mars"), false);
+  assert.equal(memory.remember(id(1), "luna"), true);
+  memory.remember(id(2), "terra"); memory.remember(id(3), "sol");
+  assert.equal(memory.size(), 2);
+  assert.equal(memory.get(id(1)), null, "de oudste vervalt");
+  assert.deepEqual(memory.get(id(3)), { slot: "sol", at: now });
+  now += 1001;
+  assert.equal(memory.get(id(3)), null);
+  memory.remember(id(4), "luna");
+  assert.equal(memory.size(), 1);
+});
+
 test("admin route: needs a session, validates, and reset returns to the environment", async t => {
   const { admin, call } = await panel(t, on);
   assert.equal((await call("/api/orchestrator/models/auto")).status, 401);
@@ -173,12 +210,12 @@ test("the workflow block is generated, sends only signals and keeps the manual c
   assert.equal(code.split(generator.BLOCK_BEGIN).length, 2);
 
   // Voer het blok uit zoals n8n dat doet, met een nagemaakt beheerpaneel.
-  const run = async (slot, messages) => {
+  const run = async (slot, messages, sessionId = "3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b") => {
     const urls = [];
     const body = `const isObj = v => v && typeof v === 'object' && !Array.isArray(v);\n${generator.BLOCK}\nreturn { orchestratorModel, urls };`;
     const requestJson = async url => { urls.push(url); return { litellm_model: "gekozen-model" }; };
-    const fn = new (Object.getPrototypeOf(async () => {}).constructor)("raw", "messages", "requestJson", "overlayBaseUrl", "promptToken", "urls", body);
-    return fn({ query: { model: slot } }, messages, requestJson, "http://paneel", "token", urls);
+    const fn = new (Object.getPrototypeOf(async () => {}).constructor)("raw", "messages", "requestJson", "overlayBaseUrl", "promptToken", "urls", "payload", body);
+    return fn({ query: { model: slot } }, messages, requestJson, "http://paneel", "token", urls, { sessionId });
   };
   return Promise.all([run("auto", [{ role: "user", content: "Analyseer het dossier van mevrouw Voorbeeld." }]), run("sol", [{ role: "user", content: "Analyseer dit." }])]).then(([viaAuto, manual]) => {
     assert.equal(viaAuto.orchestratorModel, "gekozen-model");
@@ -187,7 +224,12 @@ test("the workflow block is generated, sends only signals and keeps the manual c
     assert.equal(url.searchParams.get("heavy"), "1");
     assert.equal(url.searchParams.get("lastHeavy"), "true");
     assert.doesNotMatch(viaAuto.urls[0], /Voorbeeld|dossier/i);
+    assert.equal(url.searchParams.get("chat"), "3f2b8c1e-5a4d-4e6f-9a7b-0c1d2e3f4a5b", "het gespreksnummer gaat mee voor de regel onder het antwoord");
     assert.equal(manual.urls[0], "http://paneel/api/internal/orchestrator/models?model=sol");
+    return run("auto", [{ role: "user", content: "Hallo" }], "geen nummer&model=sol");
+  }).then(odd => {
+    assert.equal(new URL(odd.urls[0]).searchParams.has("chat"), false, "alleen een geldig gespreksnummer gaat mee");
+    assert.equal(new URL(odd.urls[0]).searchParams.get("model"), "auto");
   });
 });
 

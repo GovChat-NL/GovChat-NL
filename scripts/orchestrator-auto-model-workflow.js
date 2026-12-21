@@ -5,6 +5,8 @@
 // Bij de keuze auto stuurt het blok kenmerken van het gesprek mee, zodat GovChat Admin het
 // model kan kiezen. Dat zijn alleen getallen (lengtes, aantallen, of signaalwoorden
 // voorkomen); de tekst van het gesprek gaat niet mee.
+// Daarnaast gaat het gespreksnummer van LibreChat mee, zodat de chat onder het antwoord kan
+// tonen welk model Auto koos. GovChat Admin onthoudt dat kort en alleen in het geheugen.
 //
 // De functie die de kenmerken berekent, staat in het beheerpaneel
 // (services/admin-overlay/admin/lib/auto-model-signals.js) en wordt hier letterlijk in de
@@ -18,8 +20,8 @@ const BLOCK = `${BLOCK_BEGIN}
 // LibreChat Luna/Terra/Sol/Auto -> bridge ?model=<slot> -> GovChat Admin resolves the LiteLLM model
 // (admin override > env > default; unknown/hidden/disabled -> default). Empty = env fallback
 // in the chat model node, so an unreachable admin never blocks the conversation.
-// Auto: GovChat Admin kiest het model op kenmerken van het gesprek. Alleen getallen gaan mee,
-// geen tekst. Gegenereerd door scripts/orchestrator-auto-model-workflow.js.
+// Auto: GovChat Admin kiest het model op kenmerken van het gesprek. Alleen getallen en het
+// gespreksnummer gaan mee, geen tekst. Gegenereerd door scripts/orchestrator-auto-model-workflow.js.
 ${workflowFunctionSource(autoModelSignals)}
 let orchestratorModel = '';
 try {
@@ -28,6 +30,8 @@ try {
   if (requestedSlot === 'auto') {
     const signals = autoModelSignals(messages);
     autoQuery = Object.keys(signals).map((key) => '&' + key + '=' + encodeURIComponent(String(signals[key]))).join('');
+    const chat = String(payload.sessionId || '').trim();
+    if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(chat)) autoQuery += '&chat=' + chat;
   }
   const choice = await requestJson(overlayBaseUrl + '/api/internal/orchestrator/models?model=' + encodeURIComponent(requestedSlot) + autoQuery, {
     method: 'GET',

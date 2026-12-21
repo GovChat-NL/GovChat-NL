@@ -2957,6 +2957,7 @@ for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, 
 registerModelRoutes(app, {
   store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   auto: autoModelStore,
+  requireUser: requireLiveLibreChatUser,
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
