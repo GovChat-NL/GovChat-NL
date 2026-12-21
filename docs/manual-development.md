@@ -34,7 +34,7 @@ python tests/manual/native-source-check.py --source-root ./native-source
 MANUAL_NATIVE_SOURCE_ROOT=./native-source node --test tests/manual/native-patch.test.js
 ```
 
-For the opt-in v0.8.9 route, extract from the v0.8.9 stage and select the release in both checks (`--release v0.8.9` or `MANUAL_NATIVE_RELEASE=v0.8.9`). Release-specific submit and autosave harnesses live in [tests/manual/v0.8.9](../tests/manual/v0.8.9); the composer harness is shared.
+For the opt-in v0.8.9 route, extract from the v0.8.9 stage and select the release in both checks (`--release v0.8.9` or `MANUAL_NATIVE_RELEASE=v0.8.9`). Release-specific submit and autosave harnesses live in [tests/manual/v0.8.9](../tests/manual/v0.8.9); the composer harness is shared. The prepared `v0.9.0-rc1` contract (no image yet) is checked the same way against a checkout of the upstream release branch, with its submit harness in [tests/manual/v0.9.0-rc1](../tests/manual/v0.9.0-rc1) and the v0.8.9 autosave harness.
 
 [native-source-check.py](../tests/manual/native-source-check.py) requires TypeScript for syntax and mocked native harnesses. An optional command-line dependency image runs only Node with networking disabled and the repository mounted read-only. The source-root and image can also be selected through MANUAL_NATIVE_SOURCE_ROOT and MANUAL_TEST_NODE_IMAGE. No local image/container name is assumed.
 

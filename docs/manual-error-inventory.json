@@ -8052,7 +8052,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-upstream-contract.js",
-      "sha256": "3c602123a8e4318e8f7a327984f87807c1314d27952662b5240533eb85580a9c",
+      "sha256": "328f276e292b899f4fff1486d551708b5c4f7cea0640de96dc89ad6d8f283b49",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8585,7 +8585,7 @@
     {
       "origin": "repo",
       "path": "scripts/patch-manual-native.js",
-      "sha256": "b0c720dfafab1ab43677419b1440cd0cf00b7e29e04d8fa36ff05f3092e092a8",
+      "sha256": "32f1f22506d139cc9b2bad21497ead4337014f4e5253cba2684a3b9c95620bf2",
       "entries": [
         {
           "code": "  <div data-govchat-manual-error=\"auth\">\\n  <Alert\\n",
@@ -8640,7 +8640,7 @@
         {
           "code": "Unsupported LibreChat release: ${release}",
           "message": "",
-          "line": 201,
+          "line": 267,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."

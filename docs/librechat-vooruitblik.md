@@ -60,12 +60,22 @@ zelf, met de regressiesuite en de [gebruikersronde](gebruikersronde.md):
 - `librechat.yaml`, omgevingsvariabelen en wijzigingen in de database;
 - inloggen via SSO, de RAG API en het beheerpaneel van LibreChat.
 
+## Voorbereide versies
+
+Is er bij LibreChat al een release-branch of release candidate, maar nog geen image, dan kan
+de set schermaanpassingen alvast klaarstaan. Zo'n voorbereide set staat in
+`preparedByRelease` in beide scripts en wordt op de broncode getest, maar is nog niet te
+bouwen. Voor **v0.9.0-rc1** staat die set klaar; de vooruitblik vergelijkt de `dev`-branch
+van LibreChat daarmee.
+
 ## Als de nieuwe versie uitkomt
 
 1. Draai de vooruitblik op de release candidate en daarna op de definitieve tag.
 2. Voeg voor de nieuwe versie een eigen set toe in `scripts/patch-manual-native.js` en
-   `scripts/patch-manual-composer.js`, naast de bestaande. De standaardversie verandert
-   daarmee nog niet.
+   `scripts/patch-manual-composer.js`, naast de bestaande, of werk de voorbereide set bij.
+   Zodra het image er is, verhuist de set naar de ondersteunde versies en krijgt
+   `scripts/manual-native.Dockerfile` een stap met de vastgezette digest. De
+   standaardversie verandert daarmee nog niet.
 3. Los elke `BROKEN` op en leg voor elke `DRIFT` de nieuwe vingerafdruk vast, tot de
    vooruitblik voor die tag volledig groen is.
 4. Volg daarna [LibreChat bijwerken](librechat-upgrades.md) voor de controle van het image,

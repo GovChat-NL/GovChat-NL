@@ -12,6 +12,8 @@ const { helperPath, helper } = native;
 const release = process.env.MANUAL_NATIVE_RELEASE || native.DEFAULT_RELEASE;
 const patches = native.patchesFor(release);
 const patchManualNative = tree => native.patchManualNative(tree, release);
+// From v0.9.0 the failed-turn card lives in @librechat/chat; the client file only re-exports it.
+const errorCardInChatPackage = /^v0\.9\./.test(release);
 const root = path.resolve(__dirname, '../..');
 const nativeRoot = process.env.GOVCHAT_TEST_LIBRECHAT_ROOT || path.join(root, '.manual-tools/LibreChat-0.8.8');
 const available = patches.every(patch => fs.existsSync(path.join(nativeRoot, patch.file)));
@@ -45,7 +47,7 @@ test('pinned marker patch is byte-idempotent and confined to exact native compon
   assert.match(menu, /manualEnabled \? openManualEntrypoint\(\) : openInNewTab\(helpAndFaqURL\)/);
   assert.match(menu, /openInNewTab\(termsOfServiceURL\)/);
   assert.match(menu, /openInNewTab\(privacyPolicyURL\)/);
-  assert.match(first[2], /<NativeError \{\.\.\.props\} \/>/);
+  assert.match(first[2], errorCardInChatPackage ? /<ErrorText \{\.\.\.props\} \/>/ : /<NativeError \{\.\.\.props\} \/>/);
   assert.match(first[3], /<Alert/);
   assert.match(first[5], /useManualEntrypoints/);
   if (release === 'v0.8.8') {
@@ -169,6 +171,12 @@ test('actual failed-turn wrapper exposes exact structured/nested/native LangChai
     './parts': { readString, readObject }, './source': { useErrorSource: () => undefined },
     '~/hooks': { useLocalize: () => key => key },
   };
+  if (errorCardInChatPackage) {
+    Object.assign(deps, {
+      '~/Providers/MessagePartsHostContext': {}, './register': {},
+      '@librechat/chat/components': { ErrorText: () => React.createElement('p', null, 'Native provider failure') },
+    });
+  }
   const module = { exports: {} };
   vm.runInNewContext(compiled, { module, exports: module.exports, require: name => { assert.ok(Object.hasOwn(deps, name), name); return deps[name]; } });
   const render = text => require('react-dom/server').renderToStaticMarkup(React.createElement(module.exports.default, { text }));

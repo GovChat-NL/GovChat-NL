@@ -138,7 +138,7 @@ function inspect(root, { release, repoRoot = path.join(__dirname, '..') } = {}) 
   const add = (id, status, detail, group) => results.push({ id, group, status, detail });
   const packageJson = JSON.parse(read(root, 'package.json') || '{}');
   const version = typeof packageJson.version === 'string' ? packageJson.version : 'unknown';
-  const known = Object.keys(native.patchesByRelease);
+  const known = [...Object.keys(native.patchesByRelease), ...Object.keys(native.preparedByRelease)];
   const nativeRelease = release || nearestRelease(version, known);
   if (!known.includes(nativeRelease)) throw new Error(`No native patch set for ${nativeRelease}; known: ${known.join(', ')}`);
 

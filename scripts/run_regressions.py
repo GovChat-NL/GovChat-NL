@@ -87,6 +87,9 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "scripts/build-settings-catalog.v0.8.9.cjs", "tests/settings-catalog-generator.test.js",
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
+# Prepared ahead of the release: source contract for the LibreChat v0.9.0-rc1 branch.
+NEW_FILES.update({"overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch",
+                  "tests/manual/v0.9.0-rc1/native-submit-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
 # tests/orchestrator/utility-tool-chaining.test.js checks that the setting is documented.
 FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utility-tools.md"})

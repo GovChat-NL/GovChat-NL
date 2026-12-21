@@ -40,7 +40,9 @@ jobs:
           git clone --quiet --depth 1 --branch "$VOORUIT_REF" "$UPSTREAM" "$RUNNER_TEMP/librechat-vooruit"
           commit=$(git -C "$RUNNER_TEMP/librechat-vooruit" rev-parse --short HEAD)
           status=0
-          node scripts/librechat-upstream-contract.js "$RUNNER_TEMP/librechat-vooruit" > "$RUNNER_TEMP/vooruitblik.txt" || status=$?
+          # Vergelijk met de nieuwste set schermaanpassingen, ook als die nog alleen is voorbereid.
+          nieuwste=$(node -e "const n=require('./scripts/patch-manual-native'); console.log([...Object.keys(n.patchesByRelease), ...Object.keys(n.preparedByRelease)].pop())")
+          node scripts/librechat-upstream-contract.js "$RUNNER_TEMP/librechat-vooruit" --release "$nieuwste" > "$RUNNER_TEMP/vooruitblik.txt" || status=$?
           cat "$RUNNER_TEMP/vooruitblik.txt"
           {
             echo "## LibreChat vooruitblik: $VOORUIT_REF ($commit)"
