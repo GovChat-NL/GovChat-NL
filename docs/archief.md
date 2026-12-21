@@ -59,6 +59,8 @@ Een nieuwe bewaartermijn geldt vanaf de volgende opruimronde (standaard binnen e
 
 De opruimtaak en het beheerpaneel draaien in verschillende containers. Ze delen de map `${GOVCHAT_DATA_ROOT}/archief` (in de containers `GOVCHAT_ARCHIEF_DIR`). Het paneel zet daar de keuzes uit het paneel neer (`instellingen.json`); de opruimtaak leest die bij elke ronde. Zonder keuze in het paneel gebruikt de opruimtaak zijn eigen waarden uit `.env`.
 
+Is `instellingen.json` er wel, maar is het niet te lezen of staat er een ongeldige termijn in (bijvoorbeeld na een volle schijf of een handmatige wijziging), dan vernietigt de opruimtaak die ronde niets. Terugvallen op `.env` zou een langere termijn uit het paneel ongemerkt kunnen vervangen door een kortere, en vernietigen is niet terug te draaien. De ronde staat dan als mislukt in de verantwoording met de fout `ArchiveSettingsUnreadable`. Sla de bewaartermijnen opnieuw op in het paneel om het bestand te herstellen; de volgende ronde ruimt weer op.
+
 ## Verantwoording van vernietiging
 
 De opruimtaak `govchat-retention` schrijft na elke ronde één regel in `${GOVCHAT_DATA_ROOT}/archief/vernietiging/<jaar>-<maand>.jsonl`, ook als er niets te verwijderen was. Zo is ook te zien dát er is opgeruimd. Een regel bevat:

@@ -61,6 +61,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Uitwijkmodel](uitwijkmodel.md) | Een ander model laten invallen als een model niet reageert of een limiet bereikt, met de afweging voor privacy en contracten |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
 | [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten en de externe koppelingen aan- of uitzetten |
+| [Tools combineren](orchestrator-tools-combineren.md) | Meerdere hulpmiddelen na elkaar in één bericht, en het maximale aantal stappen instellen |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -75,6 +76,8 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
+| [Adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) | Adressen, postcodes, gemeenten, wijken, buurten en percelen opzoeken in de Locatieserver van het Kadaster |
+| [Omgevingsloket (DSO)](omgevingsloket.md) | Omgevingsdocumenten en regels op een locatie opzoeken in het Digitaal Stelsel Omgevingswet, met eigen API-sleutel |
 | [Externe koppelingen](externe-koppelingen.md) | Overzicht van Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed en TED: sleutels, uitgaand verkeer, aanzetten en het besluit per leefomgevingsbron |
 | [Uitspraken opzoeken bij de Rechtspraak](rechtspraak.md) | Uitspraken van de Raad van State en andere hoogste rechters, met ECLI en link |
 | [KVK Handelsregister](kvk-handelsregister.md) | Rechtsvorm en activiteiten op KVK-nummer uit de open dataset; zoeken op naam met eigen sleutel; persoonsgegevens en doelbinding |

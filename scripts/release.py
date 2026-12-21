@@ -32,6 +32,11 @@ VERSION_RE = re.compile(r"^(?P<year>\d{2})\.(?P<month>0[1-9]|1[0-2])\.(?P<patch>
 # Alleen tags in precies deze vorm zijn productreleases. De datasettag
 # v2026.10.08 (jaar in vier cijfers) valt erbuiten.
 TAG_RE = re.compile(r"^v\d{2}\.(?:0[1-9]|1[0-2])\.(?:0|[1-9]\d*)$")
+# De eerste release stond kort online als 2027.1.0 en heet sinds de overstap op
+# JJ.MM 26.12.0 (zie CHANGELOG.md). In de geschiedenis van dev staat VERSION
+# daar nog met de oude naam; zonder deze vertaling vindt last_release geen
+# vorige release en schrijft make changelog "er is nog geen eerdere versie".
+RENAMED_RELEASES = {"2027.1.0": "26.12.0"}
 
 UNRELEASED = "## Nog niet uitgebracht"
 SUMMARY_PLACEHOLDER = "_Samenvatting in gewone taal: schrijf hier vóór de release in twee of drie zinnen wat deze versie voor gebruikers en beheerders betekent._"
@@ -89,6 +94,8 @@ def last_release(cwd=ROOT):
         match = VERSION_RE.match(content)
         if match and not match.group("dev"):
             return content, commit
+        if content in RENAMED_RELEASES:
+            return RENAMED_RELEASES[content], commit
     return None, None
 
 

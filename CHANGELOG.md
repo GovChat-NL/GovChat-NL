@@ -10,7 +10,18 @@ Sinds versie 26.12.0.
 
 ### Nieuw
 
+- **litellm**: uitwijkmodel bij storing of limiet van het hoofdmodel ([#449](https://github.com/govchat-nl/govchat-nl/pull/449))
+- **chat**: persoonsgegevens verbergen voordat een bericht naar het taalmodel gaat ([#446](https://github.com/govchat-nl/govchat-nl/pull/446))
+- **archief**: Archiefwet: pakket met MDTO naar het DMS, bewaartermijnen in het paneel en verantwoording van vernietiging ([#447](https://github.com/govchat-nl/govchat-nl/pull/447))
+- **compose**: healthchecks, begrensde logboeken en geheugengrenzen voor alle diensten ([#445](https://github.com/govchat-nl/govchat-nl/pull/445))
 - **alt-teksten**: app voor alt-teksten bij afbeeldingen, Word en PDF ([#451](https://github.com/govchat-nl/govchat-nl/pull/451))
+- **orchestrator**: externe koppelingen voor Rechtspraak, KVK, ruimtelijke plannen, KNMI, erfgoed en TED ([#453](https://github.com/govchat-nl/govchat-nl/pull/453))
+- **tour**: rondleiding voor startscherm en apps, LibreChat-functies en doorlopende voorbeeldvraag ([#430](https://github.com/govchat-nl/govchat-nl/pull/430))
+- **admin**: eigen dashboard met blokken, voorinstellingen en maandrapport ([#422](https://github.com/govchat-nl/govchat-nl/pull/422))
+- **admin**: gebruik en kwaliteit van apps, responstijd en uploads ([#420](https://github.com/govchat-nl/govchat-nl/pull/420))
+- **admin**: pagina Signalering met meldingen, SIEM en leeftijd van sleutels ([#417](https://github.com/govchat-nl/govchat-nl/pull/417))
+- **admin**: pagina Beveiliging met aanmeldingen, kaart per plaats, controle en sessies ([#413](https://github.com/govchat-nl/govchat-nl/pull/413))
+- **document-extractor**: afbeeldingen in PDF's standaard beschrijven ([#418](https://github.com/govchat-nl/govchat-nl/pull/418))
 - **branding**: gedeelde links krijgen een voorbeeldkaart in eigen huisstijl ([#389](https://github.com/govchat-nl/govchat-nl/pull/389))
 - **document-extractor**: afbeeldingen in PDF's laten beschrijven door een visionmodel ([#412](https://github.com/govchat-nl/govchat-nl/pull/412))
 - **config**: configuratiecheck vóór het starten ([#357](https://github.com/govchat-nl/govchat-nl/pull/357))
@@ -25,15 +36,24 @@ Sinds versie 26.12.0.
 
 ### Opgelost
 
+- **helm**: LiteLLM wacht bij de start op litellm-postgres ([#457](https://github.com/govchat-nl/govchat-nl/pull/457))
+- **proxy**: stuur Host met poort door naar GovChat Admin ([#431](https://github.com/govchat-nl/govchat-nl/pull/431))
+- **apps**: bied een uitgeschakelde app nergens aan ([#432](https://github.com/govchat-nl/govchat-nl/pull/432))
+- **admin**: startscherm standaard aan, ook als apps.json geen landing heeft ([#425](https://github.com/govchat-nl/govchat-nl/pull/425))
+- **orchestrator**: betere toolkeuze met gesimuleerde medewerkersvragen ([#423](https://github.com/govchat-nl/govchat-nl/pull/423))
+- **tour**: markeer bij ingeklapte zijbalk de gespreksknop in plaats van de verborgen lijst ([#424](https://github.com/govchat-nl/govchat-nl/pull/424))
+- **transcriptie**: inloggen via Entra ID herkennen en pagina passend in het venster ([#427](https://github.com/govchat-nl/govchat-nl/pull/427))
+- **proxy**: proxy opnieuw aanmaken als zijn nginx-configuratie is veranderd ([#426](https://github.com/govchat-nl/govchat-nl/pull/426))
+- **utility-tools**: bron opnieuw proberen na een verbroken verbinding ([#421](https://github.com/govchat-nl/govchat-nl/pull/421))
 - **config**: regels voor DOCUMENT_FIGURES_* in env-regels.json ([#419](https://github.com/govchat-nl/govchat-nl/pull/419))
 
 ### Documentatie
 
+- een PR is pas klaar als docs, handleidingen, website en roadmap mee zijn ([#456](https://github.com/govchat-nl/govchat-nl/pull/456))
 - **readme**: schermafbeeldingen van alle apps en functies, met links naar de website ([#416](https://github.com/govchat-nl/govchat-nl/pull/416))
 - **governance**: Kevin van Dinther werkt bij de gemeente Meierijstad ([#399](https://github.com/govchat-nl/govchat-nl/pull/399))
-- foutinventaris bijgewerkt na wijziging in version.js
 
-Daarnaast 10 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
+Daarnaast 7 interne wijzigingen (onderhoud, tests en CI); zie de git-geschiedenis.
 
 ## [26.12.0] - 2026-12-17
 
