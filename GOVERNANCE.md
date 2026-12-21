@@ -18,7 +18,7 @@ Waar dit document en het stuurgroepreglement op de website elkaar tegenspreken, 
 | **Maintainer** | Een bijdrager die door de maintainers is aangenomen, per onderdeel | Pull requests beoordelen en mergen naar `dev`, issues sorteren, releases uitbrengen, nieuwe bijdragers helpen | Mergen naar `dev` en `main` voor de onderdelen in [MAINTAINERS.md](MAINTAINERS.md) |
 | **Beheerder van de GitHub-organisatie** | Minstens twee mensen, bij voorkeur van verschillende organisaties | Leden en teams beheren, instellingen en geheimen van de repositories | Eigenaar van de organisatie `GovChat-NL` |
 
-De maintainers per onderdeel, met de organisatie waarvoor ze werken, staan in [MAINTAINERS.md](MAINTAINERS.md). Het bestand [`.github/CODEOWNERS`](.github/CODEOWNERS) sluit daarop aan: GitHub vraagt bij een pull request automatisch een review van de maintainers van de onderdelen die hij raakt.
+De maintainers per onderdeel, met de organisatie waarvoor ze werken, staan in [MAINTAINERS.md](MAINTAINERS.md). In [`.github/CODEOWNERS`](.github/CODEOWNERS) staat wie van hen bij elke pull request automatisch een reviewverzoek van GitHub krijgt. Dat zijn alleen de maintainers die dat willen; de anderen vraag je zelf om een review.
 
 ## Maintainer worden
 
@@ -32,7 +32,7 @@ Zo gaat het:
 
 1. Een maintainer draagt de bijdrager voor in een issue met het label `governance`, met de onderdelen waarvoor de bijdrager maintainer wordt.
 2. De andere maintainers hebben twee weken om te reageren. Zonder bezwaar is de bijdrager aangenomen. Bij bezwaar beslissen de maintainers in het eerstvolgende roadmapoverleg.
-3. De nieuwe maintainer wordt toegevoegd aan [MAINTAINERS.md](MAINTAINERS.md) en `CODEOWNERS`, via een gewone pull request. De stuurgroep krijgt daarvan bericht.
+3. De nieuwe maintainer wordt toegevoegd aan [MAINTAINERS.md](MAINTAINERS.md), via een gewone pull request. Wil de nieuwe maintainer bij elke pull request automatisch een reviewverzoek krijgen, dan komt de naam ook in `CODEOWNERS`. De stuurgroep krijgt daarvan bericht.
 
 ### Stoppen als maintainer
 
