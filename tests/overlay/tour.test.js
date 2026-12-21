@@ -198,7 +198,7 @@ test('the chat overlay loads the tour, lets it go before the manual and cleans i
 
 test('what is new is shown only for functions that are on for this user and not seen before', () => {
   const ids = items => plain(items.map(item => item.id));
-  const all = { tools: { wetten: true, chart: true, diagram: true }, office: { word: true }, apps: ['chat', 'anonimiseren', 'alt-teksten', 'vertaler'] };
+  const all = { tools: { wetten: true, chart: true, diagram: true, lokale_regelgeving: true }, office: { word: true }, apps: ['chat', 'anonimiseren', 'alt-teksten', 'vertaler'] };
   assert.deepEqual(ids(unseenWhatsNew(WHATS_NEW, { done: true, seen: [] }, all)), plain(WHATS_NEW.map(item => item.id)));
   // A tool that is off, an Office type that is off and an app this user does not see are left out.
   const some = { tools: { wetten: false, chart: true }, office: { word: false }, apps: ['vertaler'] };

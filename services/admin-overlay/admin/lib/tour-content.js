@@ -22,6 +22,7 @@ const STEP_IDS = Object.freeze(Object.keys(STEP_LABELS));
 // a label and the condition under which a user sees the item. The chat decides that condition; this
 // list only explains it in the editor.
 const WHATS_NEW_ITEMS = Object.freeze([
+  { id: "lokale-regelgeving", label: "Lokale regelgeving opzoeken", condition: "Alleen als het hulpmiddel Lokale regelgeving aan staat (Orkestrator)." },
   { id: "wetten", label: "Wetten en regelingen opzoeken", condition: "Alleen als het hulpmiddel Wetten opzoeken aan staat (Orkestrator)." },
   { id: "grafieken", label: "Grafieken in de chat", condition: "Alleen als het hulpmiddel Grafieken aan staat (Orkestrator)." },
   { id: "diagrammen", label: "Procesdiagrammen", condition: "Alleen als het hulpmiddel Procesdiagrammen aan staat (Orkestrator)." },

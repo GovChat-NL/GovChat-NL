@@ -74,6 +74,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Persoonsgegevens verbergen](persoonsgegevens-verbergen.md) | Namen en nummers als placeholder naar het taalmodel, met de echte waarden in beeld |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
+| [Lokale regelgeving opzoeken](lokale-regelgeving.md) | Verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen, met link en datum |
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |

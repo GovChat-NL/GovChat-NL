@@ -146,6 +146,11 @@
       "text": "Er is iets bijgekomen sinds je de rondleiding had. Bij een nieuw hulpmiddel staat een voorbeeldvraag. Met één klik zet je die in het invoerveld; je verstuurt hem zelf."
     },
     "items": {
+      "lokale-regelgeving": {
+        "title": "Lokale regelgeving opzoeken",
+        "text": "De assistent zoekt de geldende tekst op van verordeningen en beleidsregels van gemeenten, provincies en waterschappen, met een link naar lokaleregelgeving.overheid.nl. Controleer de tekst via de link; het antwoord is geen juridisch advies.",
+        "prompt": "Wat zegt onze subsidieverordening over voorschotten?"
+      },
       "wetten": {
         "title": "Wetten en regelingen opzoeken",
         "text": "De assistent zoekt de geldende tekst van Nederlandse wetten en regelingen op, met een link naar wetten.overheid.nl. Controleer de tekst via de link; het antwoord is geen juridisch advies.",
