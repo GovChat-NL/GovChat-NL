@@ -115,6 +115,10 @@ const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
 
 const app = express();
 app.disable("x-powered-by");
+// Paden zijn hoofdlettergevoelig, net als in de proxy ervoor. Anders bereikt
+// /api/Internal/... een route die de proxy alleen als /api/internal/ afsluit,
+// en mist de controle op uitgezette functionaliteiten een pad als /api/Vertaler.
+app.set("case sensitive routing", true);
 // Healthcheck van Docker (docker-compose.yml): vóór alle middleware, zodat hij
 // niet in de metrics, het logboek of de rolcontrole terechtkomt. Niet via de proxy.
 app.get("/healthz", (req, res) => res.type("text/plain").send("ok\n"));
@@ -2329,10 +2333,12 @@ async function resolveLibreChatUserFromRequest(req, { profile = false } = {}) {
         if (authHeader) headers.authorization = authHeader;
         if (body !== undefined) headers["content-type"] = "application/json";
 
+        // Met een tijdslimiet: een verzoek zonder geldige aanmelding mag hier niet blijven hangen.
         const res = await fetch(`${LIBRECHAT_INTERNAL_URL}${endpoint}`, {
           method,
           headers,
           body: body !== undefined ? JSON.stringify(body) : undefined,
+          signal: AbortSignal.timeout(5000),
         });
         pushDebug({
           endpoint,
