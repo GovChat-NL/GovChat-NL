@@ -1,6 +1,6 @@
 'use strict';
 // Beheerpagina Inzicht → Waardering en de API erachter (alleen met beheerderssessie).
-const KEYS = Object.freeze(['feedbackEnabled', 'minGroup', 'weeks']);
+const KEYS = Object.freeze(['feedbackEnabled', 'minGroup', 'weeks', 'suggestionsEnabled', 'suggestionsPerConversation']);
 const MESSAGES = Object.freeze({
   NOT_CONFIGURED: 'Inzicht is nog niet gekoppeld aan de gesprekkendatabase. Zie de uitleg op deze pagina.',
   UNAVAILABLE: 'De gesprekkendatabase is nu niet bereikbaar. Probeer het later opnieuw.',
@@ -15,7 +15,7 @@ function sameOrigin(req) {
   return allowed && (!site || ['same-origin', 'none'].includes(site));
 }
 
-function registerFeedbackInsightsRoutes(app, { insights, settings, configured, requireAdmin, isAuthenticated, sendView }) {
+function registerFeedbackInsightsRoutes(app, { insights, settings, configured, requireAdmin, isAuthenticated, sendView, onSettingsChange = () => {} }) {
   const api = '/api/admin/insights/feedback';
   app.get('/waardering', requireAdmin, (req, res) => sendView(res, 'waardering.html', {}));
   app.use(api, (req, res, next) => {
@@ -42,11 +42,11 @@ function registerFeedbackInsightsRoutes(app, { insights, settings, configured, r
   app.put(`${api}/settings`, (req, res) => {
     const input = req.body?.overrides;
     if (!input || typeof input !== 'object' || Object.keys(input).some(key => !KEYS.includes(key))) return res.status(400).json({ ok: false, error: { message: 'Onbekende instelling' } });
-    try { settings.save(input); res.json(describe()); }
+    try { settings.save(input); onSettingsChange(); res.json(describe()); }
     catch (e) { res.status(e.status === 400 ? 400 : 503).json({ ok: false, error: { message: e.status === 400 ? e.message : 'De instellingen konden niet worden opgeslagen' } }); }
   });
   app.delete(`${api}/settings`, (req, res) => {
-    try { settings.reset(KEYS); res.json(describe()); } catch { res.status(503).json({ ok: false, error: { message: 'De instellingen konden niet worden teruggezet' } }); }
+    try { settings.reset(KEYS); onSettingsChange(); res.json(describe()); } catch { res.status(503).json({ ok: false, error: { message: 'De instellingen konden niet worden teruggezet' } }); }
   });
 }
 

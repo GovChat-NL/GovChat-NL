@@ -1,0 +1,16 @@
+{
+  "id": "feedbacksuggestie",
+  "beschrijving": "De gebruiker verbetert de assistent na een antwoord dat niet aansloot; de browsertest controleert daarna de voorgestelde feedback in dit gesprek.",
+  "turns": [
+    {
+      "user": "Hoe vraag ik een omgevingsvergunning aan voor een dakkapel? De vraag is verzonnen; antwoord in één zin.",
+      "stub": { "steps": [{ "text": "Een parkeervergunning vraag je aan via het digitale loket van de gemeente." }] },
+      "expect": { "tools": [] }
+    },
+    {
+      "user": "Nee, dat bedoel ik niet. Ik vroeg naar een vergunning voor een dakkapel. Antwoord in één zin.",
+      "stub": { "steps": [{ "text": "Voor een dakkapel kijk je eerst in het Omgevingsloket of je een vergunning nodig hebt." }] },
+      "expect": { "tools": [], "stub": { "history_contains": ["omgevingsvergunning aan voor een dakkapel"] } }
+    }
+  ]
+}

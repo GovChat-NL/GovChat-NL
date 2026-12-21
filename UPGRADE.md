@@ -64,6 +64,15 @@ Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
 niet aan te staan. De detectieservice heeft een nieuw endpoint
 `/detect-text`, dus werk die image ook bij. Zie
 [docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+# Feedback voorstellen in de chat (december 2026)
+
+De chat kan een kant-en-klare feedback voorstellen als uit het gesprek blijkt
+dat een antwoord niet goed ging: de gebruiker verbetert de assistent, stelt
+dezelfde vraag opnieuw of reageert geïrriteerd. De gebruiker verzendt de
+voorgestelde duim omlaag met toelichting met één klik; zonder klik wordt er
+niets verzonden of bewaard. De functie staat standaard uit. Je zet hem aan
+onderaan **Inzicht → Waardering** of met `GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED`.
+Zie [docs/feedbacksuggesties.md](docs/feedbacksuggesties.md).
 
 # Archiefwet: pakket voor het archief en verantwoording van vernietiging (december 2026)
 

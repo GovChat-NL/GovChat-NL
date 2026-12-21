@@ -12088,7 +12088,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/feedback-insights-routes.js",
-      "sha256": "4916c5b49000f5bd2d8e4807b856a37c496fc9ca12c735c8d396cec710f6e6d6",
+      "sha256": "7ff0790cf990b6821a796db2bfcf96d2ec3a825f89989a5f3bf57052754ba64e",
       "entries": [
         {
           "code": "PUT",
@@ -12128,6 +12128,13 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         }
       ]
+    },
+    {
+      "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/feedback-suggestions.js",
+      "sha256": "3bc8b2928cb49e047f99c181b51739617d856bfcb3458945c44f2175506f4ee7",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
     {
       "origin": "repo",
@@ -12193,12 +12200,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/insights-settings.js",
-      "sha256": "3cbe30ac6a07ac4397733faacd31ba377446fe69ae37bfc51bd3eb072fa1ff03",
+      "sha256": "1b795edaacfc31bfd87713575039d7918b15663bb96a8bf693c13f7d789d958e",
       "entries": [
         {
           "code": "ENOENT",
           "message": "",
-          "line": 66,
+          "line": 68,
           "article": "err-enoent",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -17713,12 +17720,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/server.js",
-      "sha256": "a880d23f1b7b4ddca89622f7bd8922c4fd691ffe9106eb8afe3585ab3a009ea9",
+      "sha256": "ef97903a1503e41919350a76bfc7252a043efc5d9cff3974f41f3ae3bec295fe",
       "entries": [
         {
           "code": "REFUSED",
           "message": "",
-          "line": 215,
+          "line": 216,
           "article": "err-refused",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -17728,7 +17735,7 @@
         {
           "code": "LiteLLM weigerde (status ${error.status})",
           "message": "",
-          "line": 215,
+          "line": 216,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."
@@ -17736,7 +17743,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -17746,7 +17753,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 428,
+          "line": 429,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -17756,7 +17763,7 @@
         {
           "code": "UNAUTHORIZED",
           "message": "",
-          "line": 442,
+          "line": 443,
           "article": "err-unauthorized-87a5e00b",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -17766,7 +17773,7 @@
         {
           "code": "INPUT_TOO_LARGE",
           "message": "",
-          "line": 607,
+          "line": 608,
           "article": "err-input_too_large",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -17776,7 +17783,7 @@
         {
           "code": "INVALID_JSON",
           "message": "",
-          "line": 607,
+          "line": 608,
           "article": "err-invalid_json",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -17786,7 +17793,7 @@
         {
           "code": "Invalid or oversized JSON request body",
           "message": "Invalid or oversized JSON request body",
-          "line": 607,
+          "line": 608,
           "article": "err-invalid-or-oversized-json-request-body",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -17796,7 +17803,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1166,
+          "line": 1167,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -17806,7 +17813,7 @@
         {
           "code": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
           "message": "if (expectedToken && suppliedToken !== expectedToken) throw new Error('Unauthorized webhook token');\\n",
-          "line": 1294,
+          "line": 1295,
           "article": "err-if--expectedtoken----suppliedtoken-----expectedtoken--throw-new-e",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -17816,7 +17823,7 @@
         {
           "code": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
           "message": "if (!step) throw new Error('Geen stappen geconfigureerd');\\n",
-          "line": 1302,
+          "line": 1303,
           "article": "err-if---step--throw-new-error--geen-stappen-geconfigureerd----n",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",
@@ -17826,7 +17833,7 @@
         {
           "code": "Unauthorized",
           "message": "",
-          "line": 2437,
+          "line": 2438,
           "article": "err-unauthorized-d089c8a9",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -17836,7 +17843,7 @@
         {
           "code": "ROL",
           "message": "",
-          "line": 2801,
+          "line": 2802,
           "article": "err-rol",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -17846,7 +17853,7 @@
         {
           "code": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
           "message": "<p class=\"error\">Te veel aanmeldpogingen. Probeer het over een kwartier opnieuw.</p>",
-          "line": 3154,
+          "line": 3155,
           "article": "err--p-class--error--te-veel-aanmeldpogingen--probeer-het-over-een-kw",
           "disposition": "appendix",
           "reviewReason": "Historische string/extractieruis; geen bevestigde gebruikersmelding.",

@@ -614,6 +614,12 @@
     "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS": {
       "soort": "getal"
     },
+    "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX": {
+      "soort": "getal"
+    },
     "GOVCHAT_USAGE_INSIGHTS_ENABLED": {
       "soort": "janee"
     },

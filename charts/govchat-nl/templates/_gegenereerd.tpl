@@ -2363,6 +2363,10 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_FEEDBACK_INSIGHTS_WEEKS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_INSIGHTS_WEEKS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_SUGGESTIONS_MAX
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_MONTHS

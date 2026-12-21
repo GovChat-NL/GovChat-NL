@@ -69,7 +69,7 @@ test("markers come from successful changes to the assistant, once per kind per d
 test("settings: environment first, the admin panel wins, bad values are refused", () => {
   assert.throws(() => fromEnvironment({ GOVCHAT_INSIGHTS_MIN_GROUP: "1" }), /GOVCHAT_INSIGHTS_MIN_GROUP/);
   const settings = createInsightsSettings({ dataDir: tmp(), env: { GOVCHAT_FEEDBACK_INSIGHTS_ENABLED: "false", GOVCHAT_INSIGHTS_MIN_GROUP: "10" } });
-  assert.deepEqual(settings.values(), { feedbackEnabled: false, minGroup: 10, weeks: 12, usageEnabled: true, usageMonths: 12, slowFactor: 150, targetUsers: 0, monthlyBudget: 0 });
+  assert.deepEqual(settings.values(), { feedbackEnabled: false, minGroup: 10, weeks: 12, suggestionsEnabled: false, suggestionsPerConversation: 1, usageEnabled: true, usageMonths: 12, slowFactor: 150, targetUsers: 0, monthlyBudget: 0 });
   settings.save({ feedbackEnabled: true });
   assert.equal(settings.describe(["feedbackEnabled"])[0].source, "admin");
   assert.equal(settings.values().minGroup, 10);

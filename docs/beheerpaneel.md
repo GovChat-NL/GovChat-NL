@@ -54,7 +54,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toepassingen | Alt-teksten | De app aanzetten, het model, de instructie, de maximale lengte en de bewaartermijn; zie [Alt-teksten](alt-teksten.md) |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
 | Inzicht | Gebruik | Per maand actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, en tokens en geschatte kosten per model, met CSV-export; zie [gebruik en kosten](inzicht-gebruik.md) |
-| | Waardering | Duim omhoog en omlaag per week, per model, app en hulpmiddel, met markeringen bij wijzigingen aan de assistent; zie [waardering](inzicht-waardering.md) |
+| | Waardering | Duim omhoog en omlaag per week, per model, app en hulpmiddel, met markeringen bij wijzigingen aan de assistent; zie [waardering](inzicht-waardering.md). Hier zet je ook [feedbacksuggesties](feedbacksuggesties.md) in de chat aan |
 | Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
 | Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
