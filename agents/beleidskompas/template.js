@@ -80,6 +80,7 @@ function templateStep(step) {
     nr: step.nr,
     title: step.title,
     description: DESCRIPTIONS[step.id] || '',
+    info: INFO[step.id] || '',
     doc_tags: [],
     substeps: step.substeps.map((substep) => ({ id: substep.id, title: substep.title })),
   };
