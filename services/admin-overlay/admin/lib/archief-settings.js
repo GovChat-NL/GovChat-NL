@@ -63,7 +63,12 @@ function lenientEnvironment(env) {
   return copy;
 }
 
-function createArchiefSettings({ dataDir, archiveDir = '', env = process.env, logger = console }) {
+// Het beheerpaneel draait als root, de opruimtaak als gebruiker 1000. Zonder
+// deze stap is instellingen.json van root en kan de opruimtaak het niet lezen:
+// elke ronde mislukt dan met ArchiveSettingsUnreadable en er wordt niets vernietigd.
+const OWNERSHIP = { getuid: () => (typeof process.getuid === 'function' ? process.getuid() : -1), statSync: fs.statSync, chownSync: fs.chownSync };
+
+function createArchiefSettings({ dataDir, archiveDir = '', env = process.env, logger = console, ownership = OWNERSHIP }) {
   const store = createSettingsStore({ schema: SCHEMA, dataDir, filename: FILENAME, env: lenientEnvironment(env),
     unreadable: 'Opgeslagen archiefinstellingen zijn ongeldig of onleesbaar; herstel of reset vereist' });
   const directory = String(archiveDir || '').trim();
@@ -81,6 +86,15 @@ function createArchiefSettings({ dataDir, archiveDir = '', env = process.env, lo
     };
   }
 
+  /** Geeft een nieuw bestand de eigenaar van de gedeelde map, zodat de opruimtaak het kan lezen. */
+  function ownLikeDirectory(file) {
+    if (ownership.getuid() !== 0) return;
+    try {
+      const parent = ownership.statSync(directory);
+      ownership.chownSync(file, parent.uid, parent.gid);
+    } catch (error) { logger.error?.('[archief] Eigenaar van de instellingen voor de opruimtaak niet gezet:', error.message); }
+  }
+
   /** Zet de instellingen voor de opruimtaak in de gedeelde map. */
   function publish() {
     if (!directory) return false;
@@ -89,6 +103,7 @@ function createArchiefSettings({ dataDir, archiveDir = '', env = process.env, lo
     const temporary = path.join(directory, `.${PUBLISHED}-${crypto.randomUUID()}.tmp`);
     try {
       fs.writeFileSync(temporary, `${JSON.stringify(published(), null, 2)}\n`, { encoding: 'utf8', mode: 0o640, flag: 'wx' });
+      ownLikeDirectory(temporary);
       fs.renameSync(temporary, target);
     } finally { fs.rmSync(temporary, { force: true }); }
     return true;

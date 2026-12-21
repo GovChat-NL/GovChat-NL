@@ -91,6 +91,29 @@ test("instellingen: het paneel publiceert alleen eigen termijnen voor de opruimt
   assert.equal(settings.values().chatButton, true);
 });
 
+test("instellingen: als root geschreven krijgt het bestand de eigenaar van de gedeelde map", () => {
+  const dir = tmp();
+  const archiveDir = path.join(dir, "archief");
+  fs.mkdirSync(archiveDir);
+  const calls = [];
+  // Het paneel draait als root, de opruimtaak als gebruiker 1000 die eigenaar is van de map.
+  const ownership = { getuid: () => 0, statSync: () => ({ uid: 1000, gid: 1000 }),
+    chownSync: (file, uid, gid) => calls.push({ exists: fs.existsSync(file), name: path.basename(file), uid, gid }) };
+  const settings = createArchiefSettings({ dataDir: dir, archiveDir, env: {}, ownership });
+  assert.equal(settings.publish(), true);
+  assert.equal(calls.length, 1);
+  assert.deepEqual({ exists: calls[0].exists, uid: calls[0].uid, gid: calls[0].gid }, { exists: true, uid: 1000, gid: 1000 });
+  assert.match(calls[0].name, /^\.instellingen\.json-.*\.tmp$/, "de eigenaar wordt gezet voordat het bestand op zijn plek komt");
+  settings.save({ chatsHours: 48 });
+  assert.equal(calls.length, 2, "ook na opslaan in het paneel");
+
+  // Niet als root: niets te wijzigen, en een mislukte wijziging houdt het publiceren niet tegen.
+  const plain = createArchiefSettings({ dataDir: tmp(), archiveDir: path.join(tmp(), "a"), env: {}, ownership: { ...ownership, getuid: () => 1000, chownSync: () => assert.fail("niet als gewone gebruiker") } });
+  assert.equal(plain.publish(), true);
+  const failing = createArchiefSettings({ dataDir: tmp(), archiveDir: path.join(tmp(), "b"), env: {}, logger: { error() {} }, ownership: { ...ownership, chownSync: () => { throw new Error("EPERM"); } } });
+  assert.equal(failing.publish(), true);
+});
+
 function writeLog(dir, records) {
   const folder = path.join(dir, "vernietiging");
   fs.mkdirSync(folder, { recursive: true });

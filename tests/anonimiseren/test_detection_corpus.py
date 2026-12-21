@@ -70,6 +70,11 @@ CASES = [
  ("Stichting Verbeek steunt het plan; mevrouw Schaap ook.", [("Schaap","naam")], ["Stichting", "Verbeek"]),
  ("Ondertekenaar: mr. drs. J. Jansen; advies van prof. dr. ir. A.B. de Groot.", [("J. Jansen","naam"),("A.B. de Groot","naam")], ["drs", "prof"]),
  ("Aan: 'Dubois, Thomas' <thomas.dubois@voorbeeld.example>; Wit, M. de (Maarten)", [("Dubois, Thomas","naam"),("Wit, M. de (Maarten)","naam"),("thomas.dubois@voorbeeld.example","email")], []),
+ # A role word and a comma before the name: not a reversed name ("Bakker" must not stay readable).
+ ("Verzoeker, Kees Bakker, stelt dat het besluit onjuist is.", [("Kees Bakker","naam")], ["Verzoeker"]),
+ ("Ondergetekende, Jan de Vries, wonende aan de Lindelaan 12, maakt bezwaar.", [("Jan de Vries","naam"),("Lindelaan 12","adres")], ["Ondergetekende"]),
+ ("Aanvrager, Petra Jansen, wil een schuur bouwen.", [("Petra Jansen","naam")], ["Aanvrager"]),
+ ("Ondergetekende, Jan van den Berg, maakt bezwaar.", [("Jan van den Berg","naam")], ["Ondergetekende"]),
  ("Verbeek, Sanne; Amrani, Fatima el; Linden, P.J. van der", [("Verbeek, Sanne","naam"),("Amrani, Fatima el","naam"),("Linden, P.J. van der","naam")], []),
  ("Betreft: Bezwaar, Aanvraag en Beroep", [], ["Bezwaar", "Aanvraag"]),
  ("Aanwezig: M. uit den Bogaard, Abdelkarim Ait Ben Haddou en Sanne V.", [("M. uit den Bogaard","naam"),("Abdelkarim Ait Ben Haddou","naam"),("Sanne V.","naam")], []),

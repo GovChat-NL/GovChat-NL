@@ -1,3 +1,22 @@
+# Opruimtaak leest de bewaartermijnen uit het paneel weer (december 2026)
+
+GovChat Admin schreef `instellingen.json` in de archiefmap als root, terwijl de
+opruimtaak `govchat-retention` als gebruiker 1000 draait en het bestand dan niet
+kan lezen. Na een herstart van het beheerpaneel of na opslaan op de pagina
+**Archief en bewaartermijnen** mislukte daardoor elke opruimronde met
+`ArchiveSettingsUnreadable` en werd er niets vernietigd, tot de volgende
+`docker compose up`. Het paneel geeft het bestand nu de eigenaar van de map. Je
+hoeft niets te doen: bouw het beheerpaneel opnieuw zoals bij elke update; bij
+het starten schrijft het paneel het bestand opnieuw. Controleer daarna op de
+pagina Archief en bewaartermijnen dat de laatste opruimronde is geslaagd. Zie
+[docs/archief.md](docs/archief.md).
+
+In dezelfde update: Anonimiseren stelt bij "Verzoeker, Kees Bakker" de hele naam
+voor in plaats van "Verzoeker, Kees" (bouw de detectiedienst opnieuw), en de
+knop **Code uitvoeren** bij een codeblok in de chat is weg, omdat de
+code-interpreter van LibreChat niet is ingericht. Gebruik je een eigen
+`librechat.yaml`, zet daar dan `runCode: false` onder `interface`.
+
 # Auto in de modelkiezer (december 2026)
 
 De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het

@@ -152,6 +152,10 @@ test("administration needs an admin session and same-origin writes", async (t) =
   const page = await server.call("GET", "/office-editor");
   assert.equal(page.status, 200);
   assert.match(page.buffer.toString(), /Word-sjablonen/);
+  // De pagina laadt een eigen scriptbestand dat labels aan velden koppelt; de CSP moet dat toelaten.
+  const scripts = [...page.buffer.toString().matchAll(/<script[^>]+src="([^"]+)"/g)].map(match => match[1]);
+  assert.ok(scripts.some(src => src.endsWith("form-labels.js")), "form-labels.js wordt geladen");
+  assert.match(page.headers.get("content-security-policy"), /script-src 'self' 'unsafe-inline'/);
   assert.match(page.buffer.toString(), /\{\{inhoud\}\}/);
   assert.equal((await server.json("POST", "/api/office/config", { word: { enabled: false } }, { headers: { origin: "https://evil.example" } })).status, 403);
   assert.equal((await server.json("POST", "/api/office/config", { word: { enabled: false } }, { headers: { "sec-fetch-site": "cross-site" } })).status, 403);

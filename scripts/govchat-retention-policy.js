@@ -43,7 +43,8 @@ async function readArchiveSettings(directory, logger = console) {
     raw = await fs.readFile(path.join(directory, 'instellingen.json'), 'utf8');
   } catch (error) {
     if (error.code === 'ENOENT') return null;
-    logger.warn('[govchat-retention] Archive settings unreadable; nothing is destroyed this round');
+    // De oorzaak (zoals EACCES) hoort in het logboek: de rooktest zoekt daar naar rechtenfouten.
+    logger.warn(`[govchat-retention] Archive settings unreadable (${error.code || error.name}); nothing is destroyed this round`);
     throw archiveSettingsError();
   }
   try {
