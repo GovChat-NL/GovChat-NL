@@ -130,7 +130,7 @@ legal:
 maintenance:
   type: community
   contacts:
-    - name: Beheerders van GovChat-NL (zie .github/CODEOWNERS)
+    - name: Beheerders van GovChat-NL (zie MAINTAINERS.md)
 
 localisation:
   localisationReady: false
