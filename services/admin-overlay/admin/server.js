@@ -103,14 +103,17 @@ const { createSecurityGeo } = require("./lib/security-geo");
 const { startVisitLog } = require("./lib/visit-log");
 const { registerSecurityRoutes } = require("./lib/security-routes");
 const { createAlertSettings } = require("./lib/alert-settings");
-const { createAppUsage } = require("./lib/app-usage");
+const { createAppUsage, dayKey } = require("./lib/app-usage");
 const { createAlerts } = require("./lib/alerts");
 const { createAlertRules } = require("./lib/alert-rules");
 const { registerAlertRoutes } = require("./lib/alert-routes");
 const { createDashboardSettings, createDashboardStore } = require("./lib/dashboard");
+const { createToolCalls } = require("./lib/tool-calls");
 const { registerDashboardRoutes } = require("./lib/dashboard-routes");
+const { summarizeErrors } = require("./lib/error-kinds");
 const { createSecretAges } = require("./lib/secret-ages");
 const { computeSignals } = require("./lib/security-signals");
+const { detectAttacks } = require("./lib/attack-patterns");
 const { createSiem } = require("./lib/siem");
 const { smtpSettings, sendMail } = require("./lib/smtp");
 const { webhookSettings, sendWebhook } = require("./lib/alert-webhook");
@@ -218,7 +221,17 @@ async function recentSpend() {
   return value;
 }
 // Inzicht → Gebruik levert budget, responstijd en apps; wordt verderop ingevuld.
-const usageForSignals = { quality: null, apps: null };
+const usageForSignals = { quality: null, apps: null, tools: null };
+// Mogelijke aanvallen in de laatste 24 uur, voor het signaal en de melding (lib/attack-patterns.js).
+function recentAttacks(now = Date.now()) {
+  const days = [];
+  for (let i = 8; i >= 0; i--) days.push(dayKey(now - i * 86_400_000));
+  return detectAttacks({
+    audit: adminAudit.all(), errors: errorReferences.since(now - 9 * 86_400_000), failedPerHour: alertSettings.values().failedLoginsPerHour,
+    chatFailures: securitySettings.values().mapEnabled ? securityGeo.daily("chat_mislukt", days) : [],
+    locate: (ip) => geoLookup.lookup(ip), from: now - 86_400_000, to: now, now,
+  });
+}
 async function currentSignals() {
   const values = alertSettings.values();
   return computeSignals({
@@ -229,6 +242,8 @@ async function currentSignals() {
     backup: backupCheck(DATA_DIR, Date.now()),
     quality: usageForSignals.quality ? await usageForSignals.quality.overview().catch(() => null) : null,
     apps: usageForSignals.apps ? usageForSignals.apps.summary({ days: 7, minGroup: 1 }) : null,
+    tools: usageForSignals.tools ? usageForSignals.tools.summary({ days: 7 }) : null,
+    attacks: securitySettings.values().enabled ? recentAttacks() : null,
     settings: values,
   });
 }
@@ -449,6 +464,26 @@ const appUsage = createAppUsage({ dataDir: DATA_DIR });
 appUsage.prune();
 setInterval(() => appUsage.prune(), 24 * 3_600_000).unref();
 for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => appUsage.flush());
+// Aanroepen van de hulpmiddelen van de assistent die via dit paneel lopen
+// (docs/inzicht-gebruik.md): alleen tellingen per dag, met foutcode en duur.
+const toolCalls = createToolCalls({ dataDir: DATA_DIR });
+toolCalls.prune();
+setInterval(() => toolCalls.prune(), 24 * 3_600_000).unref();
+for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => toolCalls.flush());
+const TOOL_ROUTES = [
+  [/^\/api\/orchestrator\/tools\/([a-z0-9_]{1,40})$/, match => match[1]],
+  [/^\/api\/office\/tools\/([a-z-]{1,40})$/, match => `office:${match[1]}`],
+  [/^\/api\/datasets\/tool$/, () => "datasets"],
+  [/^\/api\/internal\/manual$/, () => "handleiding"],
+];
+app.use((req, res, next) => {
+  if (req.method !== "POST") return next();
+  for (const [pattern, name] of TOOL_ROUTES) {
+    const match = pattern.exec(req.path);
+    if (match) return toolCalls.middleware(() => name(match))(req, res, next);
+  }
+  next();
+});
 // Office-documenten: elke aanroep van een hulpmiddel uit de chat telt als taak, met de duur van het verzoek.
 app.use((req, res, next) => {
   if (req.method !== "POST" || !/^\/api\/office\/tools\/[a-z-]{1,40}$/.test(req.path)) return next();
@@ -3506,8 +3541,9 @@ const usageInsights = createUsageInsights({ source: insightsSource, spend: usage
 const usageQuality = createUsageQuality({ source: insightsSource, settings: insightsSettings, usage: usageInsights });
 usageForSignals.quality = usageQuality;
 usageForSignals.apps = appUsage;
+usageForSignals.tools = toolCalls;
 registerUsageInsightsRoutes(app, {
-  insights: usageInsights, quality: usageQuality, appUsage,
+  insights: usageInsights, quality: usageQuality, appUsage, toolCalls,
   settings: insightsSettings, configured: insightsSource.configured, costsConfigured: usageSpend.configured,
   requireAdmin: requireAuth, isAuthenticated, sendView,
 });
@@ -3534,6 +3570,7 @@ registerSecurityRoutes(app, {
     visitLogPort: visitLog ? VISIT_LOG_PORT : null,
   }) }),
   isAuthenticated, requireAdmin: requireAuth, sendView,
+  errors: (since) => errorReferences.since(since), failedPerHour: () => alertSettings.values().failedLoginsPerHour,
 });
 // Signalering: signalen, sleutels, meldingen en SIEM (docs/signalering.md).
 registerAlertRoutes(app, {
@@ -3549,6 +3586,20 @@ registerAlertRoutes(app, {
 });
 registerDashboardRoutes(app, {
   store: dashboardStore, settings: dashboardSettings,
+  // Tijdlijn boven het dashboard: per dag alleen totalen (fouten, aanroepen van hulpmiddelen, taken in apps).
+  timeline: (dayKeys) => {
+    const usage = insightsSettings.values();
+    const errors = summarizeErrors(errorReferences.since(Date.parse(`${dayKeys[0]}T00:00:00Z`) - 86_400_000), { dayKeys });
+    const tools = usage.usageEnabled ? toolCalls.summary({ dayKeys }) : null;
+    const apps = usage.usageEnabled ? appUsage.summary({ dayKeys, minGroup: usage.minGroup }) : null;
+    const perDay = (list, pick) => dayKeys.map((_, i) => list.reduce((sum, item) => sum + pick(item, i), 0));
+    return {
+      days: dayKeys, errors: errors.perDay, retentionDays: errorReferences.values().retentionDays, usageEnabled: Boolean(usage.usageEnabled),
+      calls: tools ? perDay(tools.tools, (t, i) => t.series[i].ok + t.series[i].fail) : null,
+      failedCalls: tools ? perDay(tools.tools, (t, i) => t.series[i].fail) : null,
+      tasks: apps ? perDay(apps.apps.filter(a => a.series), (a, i) => a.series[i]) : null,
+    };
+  },
   adminOf: (req) => currentAdmin(req),
   actorOf: (req) => currentAdmin(req)?.name || "",
   isAuthenticated, requireAdmin: requireAuth, sendView,
