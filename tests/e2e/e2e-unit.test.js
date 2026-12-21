@@ -417,3 +417,25 @@ test('gebruikersronde: foutteksten, maten van de pagina en de markering van de r
 
   assert.deepEqual(PERSONAS.map((persona) => persona.id), ['nieuwe-medewerker', 'ervaren-gebruiker', 'telefoon']);
 });
+
+test('een scenario krijgt alleen een nieuwe poging als een openbare bron niet bereikbaar was', async () => {
+  const { sourceWasUnavailable } = require('./lib/checks');
+  const { runWithSourceRetry } = require('./run');
+  const down = { id: 'cbs', ok: false, turns: [{ ok: false, checks: [{ check: 'toolresultaat', ok: false, detail: '[{"response":"{\\"ok\\":false,\\"error\\":{\\"code\\":\\"SOURCE_UNAVAILABLE\\"}}"}]' }] }] };
+  const wrong = { id: 'cbs', ok: false, turns: [{ ok: false, checks: [{ check: 'antwoord bevat "Bron"', ok: false, detail: 'ander antwoord' }] }] };
+  const good = { id: 'cbs', ok: true, turns: [{ ok: true, checks: [{ check: 'toolresultaat', ok: true, detail: 'SOURCE_UNAVAILABLE' }] }] };
+  assert.equal(sourceWasUnavailable(down), true);
+  assert.equal(sourceWasUnavailable(wrong), false);
+  assert.equal(sourceWasUnavailable(good), false);
+
+  const options = { id: 'cbs', waitMs: 0, log: () => {} };
+  const sequence = (...results) => { let calls = 0; const run = async () => results[Math.min(calls++, results.length - 1)]; return { run, calls: () => calls }; };
+  const recovered = sequence(down, good);
+  assert.deepEqual([(await runWithSourceRetry(recovered.run, options)).ok, recovered.calls()], [true, 2]);
+  const stillDown = sequence(down);
+  const failed = await runWithSourceRetry(stillDown.run, options);
+  assert.deepEqual([failed.ok, failed.attempts, stillDown.calls()], [false, 3, 3], 'blijft de bron weg, dan mislukt het scenario');
+  const realFailure = sequence(wrong, good);
+  assert.deepEqual([(await runWithSourceRetry(realFailure.run, options)).ok, realFailure.calls()], [false, 1], 'een echte fout wordt niet opnieuw geprobeerd');
+  assert.match(markdown({ mode: 'stub', total: 1, passed: 1, scenarios: [{ ...good, attempts: 2, beschrijving: 'CBS' }] }), /geslaagd \(na 2 pogingen: de bron was eerst niet bereikbaar\)/);
+});

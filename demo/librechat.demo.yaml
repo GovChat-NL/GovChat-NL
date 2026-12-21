@@ -1,0 +1,46 @@
+# LibreChat-configuratie voor de demo van GovChat-NL (docs/demo.md).
+#
+# Gelijk aan librechat.kern.yaml, met één verschil: de gebruiker ziet meteen dat
+# dit een demo is met een nepmodel. Er staan hier geen adressen of sleutels;
+# LITELLM_URL en LITELLM_API_KEY komen uit het envbestand dat scripts/demo.sh maakt.
+version: 1.2.8
+
+cache: true
+
+memory:
+  disabled: true
+
+interface:
+  customWelcome: "Welkom bij de demo van GovChat-NL. Je praat met een nepmodel dat vaste voorbeeldantwoorden geeft. Voer geen echte gegevens in."
+  modelSelect: false
+  parameters: true
+  agents: false
+  contextUsage: false
+  contextCost: false
+
+modelSpecs:
+  prioritize: true
+  list:
+    - name: demo
+      label: Demo
+      description: "Nepmodel met vaste voorbeeldantwoorden. Er draait geen echt taalmodel."
+      default: true
+      order: 1
+      iconURL: "/assets/logo.svg"
+      preset:
+        endpoint: govchat
+        model: govchat-default
+
+endpoints:
+  custom:
+    - name: govchat
+      apiKey: "${LITELLM_API_KEY}"
+      baseURL: "${LITELLM_URL}/v1"
+      modelDisplayLabel: "GovChat demo"
+      iconURL: "/assets/logo.svg"
+      models:
+        default:
+          - govchat-default
+        fetch: false
+      titleConvo: true
+      titleModel: govchat-default

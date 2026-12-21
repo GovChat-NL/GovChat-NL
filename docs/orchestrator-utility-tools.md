@@ -43,6 +43,11 @@ het Basiswettenbestand van KOOP. Zie [wetten opzoeken](wetten-opzoeken.md) voor 
 actie `discover` zoekt in de [wettenindex](wettenindex.md); die zet je apart aan met `wetten_index`
 (`N8N_ORCHESTRATOR_ENABLE_WETTEN_INDEX`).
 
+De tool voor lokale regelgeving (`lokale_regelgeving`) gebruikt dezelfde configuratie, policy en interne route
+en bevraagt de Centrale Voorziening Decentrale Regelgeving (CVDR) van KOOP. Hij staat standaard uit en heeft eigen
+instellingen onder `lokale_regelgeving`. Zie [lokale regelgeving opzoeken](lokale-regelgeving.md) voor werking,
+grenzen, toets en uitrol.
+
 De later toegevoegde PDOK-tool (`pdok`) gebruikt dezelfde configuratie, policy en interne route en bevraagt de
 Locatieserver van PDOK. Zie [adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) voor werking, privacy en uitrol.
 
@@ -75,7 +80,8 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "ruimtelijke_plannen": false,
     "knmi": false,
     "erfgoed": false,
-    "ted": false
+    "ted": false,
+    "lokale_regelgeving": false
   },
   "wetten_index": false,
   "default_timezone": "Europe/Amsterdam",
@@ -91,6 +97,10 @@ Een volledige genormaliseerde configuratie heeft dit formaat:
     "sync_time": "03:00",
     "max_rows": 200,
     "semantic_search": true
+  },
+  "lokale_regelgeving": {
+    "own_organisations": [],
+    "default_own": true
   },
   "koppelingen": {
     "rechtspraak": { "max_results": 10, "default_months": 24, "max_text_chars": 8000 },
@@ -126,6 +136,9 @@ Omgevingsdefaults op de **govchat-overlay-admin** service:
 | N8N_ORCHESTRATOR_ENABLE_KNMI | false |
 | N8N_ORCHESTRATOR_ENABLE_ERFGOED | false |
 | N8N_ORCHESTRATOR_ENABLE_TED | false |
+| N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING | false |
+| N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS | leeg |
+| N8N_LOKALE_REGELGEVING_DEFAULT_OWN | true |
 | N8N_ORCHESTRATOR_DEFAULT_TIMEZONE | Europe/Amsterdam |
 | N8N_ORCHESTRATOR_MAX_STEPS | 12 |
 

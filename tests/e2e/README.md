@@ -59,6 +59,14 @@ node tests/e2e/run.js kern    # kern starten, vraag stellen, controleren, verwij
 
 Dit start de stack zoals een beheerder de [kern](../../docs/kern-en-profielen.md) instelt: zonder profiel en met `librechat.kern.yaml`. De test stelt een vraag en controleert dat het antwoord rechtstreeks via LiteLLM van het model komt, niet via n8n. Daarna controleert hij dat er voor n8n, de bridge, Tika, Qdrant, de statistiekdienst, de beheerpanelen en Anonimiseren geen container bestaat, en dat de kernonderdelen draaien zonder te herstarten. Het verslag staat in `kern.md`. In CI is dit de job *Kern zonder n8n en bridge*.
 
+### De demo
+
+```sh
+node tests/e2e/demo.js    # make demo, inloggen, vraag stellen, herstarten, wissen
+```
+
+Dit doet wat een bezoeker van de [demo](../../docs/demo.md) doet: `scripts/demo.sh start` zonder `.env` en zonder sleutels, inloggen met het demo-account en een vraag stellen. De test controleert dat het antwoord van het nepmodel komt, dat alleen de kern en het nepmodel draaien, dat alle poorten alleen op `127.0.0.1` luisteren en dat de demo binnen tien minuten klaar is. Met Playwright geïnstalleerd logt hij ook via het formulier in op een laptop- en een telefoonscherm, opent het gesprek en controleert dat de melding *niet voor productie* zichtbaar is; schermafbeeldingen staan in `<DEMO_MAP>-rapport/schermafbeeldingen`. Daarna stopt hij de demo, start hem opnieuw, stelt een vervolgvraag in hetzelfde gesprek en wist alles. Het wachtwoord uit de uitvoer van het script gaat door het geheimenfilter. `DEMO_MAP` bepaalt de werkmap; het verslag staat in `<DEMO_MAP>-rapport/demo.md`. In CI is dit de job *Demo zonder sleutels*.
+
 Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`; op een GitHub-runner in de tijdelijke map van de runner): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
 
 | Variabele | Standaard | Betekenis |
@@ -142,6 +150,7 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 | Bestand | Doel |
 |---|---|
 | `run.js` | Start de stack, draait de scenario's, schrijft het rapport |
+| `demo.js` | Ketentest voor `make demo` (zie [De demo](#de-demo)) |
 | `make-env.js` | Maakt het wegwerp-envbestand met willekeurige geheimen |
 | `docker-compose.e2e.yml` | Voegt het nepmodel toe en wijst LiteLLM naar de testconfiguratie |
 | `litellm.e2e.yaml` | LiteLLM-configuratie met één model, `e2e-orchestrator` |
@@ -155,6 +164,7 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 ## Bekende beperkingen
 
 - **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, kreeg soms een lege `400` terug, omdat de proxy de verbinding van de stream hergebruikte. De testclient herhaalt zo'n niet-verwerkt verzoek, zodat de tests niet van die volgorde afhangen.
+- **Openbare bronnen.** Een paar scenario's halen echte gegevens op bij een openbare bron, zoals CBS StatLine. Is zo'n bron even niet bereikbaar (het hulpmiddel meldt dan `SOURCE_UNAVAILABLE` of `UPSTREAM_TIMEOUT`), dan probeert de run dat scenario nog twee keer, met een halve minuut ertussen (`E2E_BRON_WACHTTIJD_MS`). Het rapport noemt het aantal pogingen. Blijft de bron weg, of is er een andere fout, dan mislukt het scenario gewoon.
 - **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. De tests wachten tot die klaar is en controleren het account daarna door in te loggen; de exitcode van de container telt niet mee.
 - **Nog niet in de browser.** Bijlagen uploaden en de getekende grafiek worden nog niet in de browser getest; de scenario's controleren het grafiekblok in het antwoord. Inloggen via OpenID (Entra) test de [gebruikersronde](../../docs/gebruikersronde.md) op de devserver, niet op de wegwerpstack.
 - **Geen beoordeling door een model.** Met een echt model controleert de test nu de toolkeuze en een patroon in het antwoord. Een inhoudelijke beoordeling volgt later.

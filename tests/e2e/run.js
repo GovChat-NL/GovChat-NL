@@ -31,7 +31,7 @@ const path = require('node:path');
 
 const { runAvg } = require('./lib/avg');
 const { loadPlaywright, runBrowser } = require('./lib/browser');
-const { evaluateTurn, validateScenario } = require('./lib/checks');
+const { evaluateTurn, validateScenario, sourceWasUnavailable } = require('./lib/checks');
 const { createClient } = require('./lib/librechat');
 const { runSmoke } = require('./lib/rook');
 const { createScrubber, findLeaks } = require('./lib/scrub');
@@ -126,12 +126,29 @@ async function runScenario(scenario, client, runMode) {
   return { id: scenario.id, beschrijving: scenario.beschrijving, ok: complete && turns.every((turn) => turn.ok), turns, conversationId };
 }
 
+// Een scenario dat mislukt omdat een openbare bron even niet bereikbaar was, krijgt nog
+// twee pogingen met een pauze ertussen. Blijft de bron weg, of is er iets anders mis, dan
+// mislukt het scenario gewoon. Het rapport noemt het aantal pogingen.
+const SOURCE_RETRIES = 2;
+const SOURCE_RETRY_MS = Number(process.env.E2E_BRON_WACHTTIJD_MS || 30000);
+async function runWithSourceRetry(run, { id, retries = SOURCE_RETRIES, waitMs = SOURCE_RETRY_MS, log = console.log } = {}) {
+  let result;
+  for (let attempt = 1; attempt <= retries + 1; attempt++) {
+    result = { ...(await run()), attempts: attempt };
+    if (!sourceWasUnavailable(result) || attempt > retries) break;
+    log(`Bron niet bereikbaar bij ${id}; over ${waitMs / 1000} seconden opnieuw (poging ${attempt + 1} van ${retries + 1}).`);
+    await new Promise((resolve) => setTimeout(resolve, waitMs));
+  }
+  return result;
+}
+
 function markdown(report) {
   const lines = [`## End-to-end tests (${report.mode === 'stub' ? 'nepmodel' : 'echt model'})`, '',
     `${report.passed} van ${report.total} scenario's geslaagd.`, '',
     '| Scenario | Uitkomst | Wat het controleert |', '|---|---|---|'];
   for (const scenario of report.scenarios) {
-    lines.push(`| ${scenario.id} | ${scenario.ok ? 'geslaagd' : 'MISLUKT'} | ${scenario.beschrijving} |`);
+    const attempts = scenario.attempts > 1 ? ` (na ${scenario.attempts} pogingen: de bron was eerst niet bereikbaar)` : '';
+    lines.push(`| ${scenario.id} | ${scenario.ok ? 'geslaagd' : 'MISLUKT'}${attempts} | ${scenario.beschrijving} |`);
   }
   for (const scenario of report.scenarios.filter((item) => !item.ok)) {
     lines.push('', `### ${scenario.id}`);
@@ -180,8 +197,8 @@ async function test(p, env) {
 
   const results = [];
   for (const scenario of scenarios) {
-    const result = await runScenario(scenario, client, runMode);
-    console.log(`${result.ok ? 'geslaagd' : 'MISLUKT '}  ${scenario.id}`);
+    const result = await runWithSourceRetry(() => runScenario(scenario, client, runMode), { id: scenario.id });
+    console.log(`${result.ok ? 'geslaagd' : 'MISLUKT '}  ${scenario.id}${result.attempts > 1 ? ` (poging ${result.attempts})` : ''}`);
     results.push(result);
   }
   const report = { mode: runMode, total: results.length, passed: results.filter((item) => item.ok).length, scenarios: results };
@@ -479,4 +496,4 @@ if (require.main === module) {
   main(process.argv[2]).then((code) => { process.exitCode = code; });
 }
 
-module.exports = { kernTest, loadScenarios, markdown, secretsOf, writeOutputs };
+module.exports = { kernTest, loadScenarios, markdown, runWithSourceRetry, secretsOf, writeOutputs };

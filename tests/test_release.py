@@ -97,6 +97,18 @@ class ChangelogTest(unittest.TestCase):
         self.assertNotIn("- oud", text)
         self.assertEqual(release.last_release(self.repo.path)[0], "27.03.0")
 
+    def test_release_under_its_old_name_is_still_the_boundary(self):
+        # De eerste release heette kort 2027.1.0 en is hernoemd naar 26.12.0.
+        self.repo.commit("feat: oud")
+        self.write_version("2027.1.0", "chore(release): 2027.1.0")
+        self.write_version("2027.4.0-dev", "chore(release): volgende ontwikkelversie")
+        self.write_version("27.03.0-dev", "chore(release): dev naar 27.03.0-dev")
+        self.repo.commit("fix: nieuw")
+        text = release.build_unreleased(self.repo.path)
+        self.assertIn("Sinds versie 26.12.0.", text)
+        self.assertIn("- nieuw", text)
+        self.assertNotIn("- oud", text)
+
     def test_without_a_release_everything_counts(self):
         self.write_version("27.03.0-dev", "chore: versiebestand")
         self.assertEqual(release.last_release(self.repo.path), (None, None))

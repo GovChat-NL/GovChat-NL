@@ -10,6 +10,20 @@ orkestrator is gewijzigd) en de bridge en LibreChat opnieuw aanmaken, zodat ze
 de route en het model `auto` kennen. Gebruik je een eigen `librechat.yaml`, dan
 hoef je daar niets aan te doen: GovChat voegt de keuze zelf toe als Auto aan
 staat. Zie [docs/orchestrator-model-choice.md](docs/orchestrator-model-choice.md#auto-per-vraag-het-passende-model).
+# Afgesloten routes ook dicht bij een andere schrijfwijze (december 2026)
+
+De proxy sloot interne routes zoals `/govchat-api/internal/` en
+`/govchat-api/config/` af op de exacte schrijfwijze, terwijl GovChat Admin een
+pad met hoofdletters (`/govchat-api/Config/...`) als hetzelfde pad behandelde.
+Zo'n verzoek kwam daardoor toch bij het beheerpaneel aan. De interne routes
+vroegen daar nog steeds hun token, maar de configuratie-API was zo zonder
+aanmelding te lezen en een uitgezette functionaliteit bleef voor ingelogde
+gebruikers bereikbaar. GovChat Admin behandelt paden nu hoofdlettergevoelig en
+de proxy weigert de afgesloten routes in elke schrijfwijze. Je hoeft niets te
+doen: bouw het beheerpaneel opnieuw zoals bij elke update; de proxy wordt door
+de bestaande migratie vernieuwd. Roep je het beheerpaneel met eigen scripts aan,
+gebruik dan de paden in kleine letters zoals ze in de documentatie staan. Zie
+[docs/nginx-security.md](docs/nginx-security.md).
 
 # Uitwijkmodel voor als een model niet reageert (december 2026)
 
@@ -52,6 +66,18 @@ download je op dezelfde pagina. `librechat-permissions` maakt de nieuwe map
 aan; er is niets in te vullen. `make backup` neemt de map mee. Zie
 [docs/archief.md](docs/archief.md) en
 [docs/compliance/archiefwet.md](docs/compliance/archiefwet.md).
+# Lokale en provinciale regelgeving opzoeken (december 2026)
+
+De assistent heeft een nieuw hulpmiddel dat de geldende tekst opzoekt van
+verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en
+waterschappen, uit de Centrale Voorziening Decentrale Regelgeving van KOOP
+(lokaleregelgeving.overheid.nl). Het staat na de update uit. Een beheerder zet
+het aan onder **Assistent en modellen** of met
+`N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING`, en vult daar de eigen organisatie
+in (`N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS`). Het hulpmiddel gebruikt
+dezelfde openbare adressen als de wettentool. Na de update het beheerpaneel
+opnieuw bouwen en de workflows opnieuw importeren. Zie
+[docs/lokale-regelgeving.md](docs/lokale-regelgeving.md).
 
 # Healthchecks, begrensde logboeken en geheugengrenzen (december 2026)
 

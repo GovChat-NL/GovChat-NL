@@ -209,25 +209,39 @@ test('conversation cleanup keys off latest message and deletes associated files 
   assert.deepEqual(events, ['file:file-1', 'conversation:expired']);
 });
 
-test('terms chosen in the admin panel override the environment; broken or missing files fall back', async () => {
+test('terms chosen in the admin panel override the environment; a missing file falls back, a broken one destroys nothing', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'govchat-archief-'));
   const quiet = { warn() {} };
+  const file = path.join(dir, 'instellingen.json');
   assert.equal(await readArchiveSettings('', quiet), null);
   assert.equal(await readArchiveSettings(dir, quiet), null);
-  await fs.writeFile(path.join(dir, 'instellingen.json'), '{kapot');
-  assert.equal(await readArchiveSettings(dir, quiet), null);
-  await fs.writeFile(path.join(dir, 'instellingen.json'), JSON.stringify({
+  // Een bestand dat er is maar niet klopt, mag niet ongemerkt naar de omgevingsvariabelen terugvallen:
+  // die kunnen korter zijn dan de termijn die in het paneel is gekozen.
+  const unreadable = { name: 'ArchiveSettingsUnreadable' };
+  await fs.writeFile(file, '{kapot');
+  await assert.rejects(readArchiveSettings(dir, quiet), unreadable);
+  await fs.writeFile(file, JSON.stringify({ version: 2, bewaartermijnen: { chatsHours: 48 } }));
+  await assert.rejects(readArchiveSettings(dir, quiet), unreadable);
+  for (const bewaartermijnen of [{ chatsHours: 48, uploadsDays: 0 }, { promptsDays: 'veel' }, { imagesDays: 1.5 }, [48]]) {
+    await fs.writeFile(file, JSON.stringify({ version: 1, bewaartermijnen }));
+    await assert.rejects(readArchiveSettings(dir, quiet), unreadable);
+  }
+  await fs.writeFile(file, JSON.stringify({
     version: 1,
-    bewaartermijnen: { chatsHours: 48, uploadsDays: 0, promptsDays: 'veel' },
+    bewaartermijnen: { chatsHours: 48 },
     selectielijst: 'Selectielijst voorbeeld',
     categorie: '1.2',
   }));
   const archive = await readArchiveSettings(dir, quiet);
   assert.deepEqual(archive.overrides, { GOVCHAT_CHAT_RETENTION_HOURS: '48' });
+  assert.equal(archive.selectielijst, 'Selectielijst voorbeeld');
   const config = readRetentionConfig({ GOVCHAT_CHAT_RETENTION_HOURS: '720', GOVCHAT_UPLOAD_RETENTION_DAYS: '14' }, quiet, archive.overrides);
   assert.equal(config.chatsHours, 48);
   assert.equal(config.uploadsDays, 14);
   assert.equal(config.sweepIntervalMinutes, 60);
+  // Zonder keuzes in het paneel publiceert het een bestand zonder termijnen.
+  await fs.writeFile(file, JSON.stringify({ version: 1, bewaartermijnen: {}, selectielijst: '', categorie: '' }));
+  assert.deepEqual((await readArchiveSettings(dir, quiet)).overrides, {});
 });
 
 test('every sweep returns counts per kind, and the round is appended to the monthly destruction report', async () => {

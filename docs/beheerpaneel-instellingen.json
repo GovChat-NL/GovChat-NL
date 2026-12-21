@@ -57,7 +57,7 @@
       "naam": "Assistent en modellen",
       "groep": "Assistent",
       "wat": "De naam van de assistent in de chat, de modelkeuze (Luna, Terra en Sol, en Auto die per vraag kiest), de masterprompt, de limieten voor afbeeldingen, het uitwijkmodel voor als een model niet reageert of een limiet bereikt, de hulpmiddelen in de chat en welke workflows bewust uit blijven.",
-      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md", "docs/uitwijkmodel.md"],
+      "documenten": ["docs/orchestrator-display-name.md", "docs/orchestrator-model-choice.md", "docs/orchestrator-prompt-management.md", "docs/orchestrator-utility-tools.md", "docs/officiele-bekendmakingen.md", "docs/lokale-regelgeving.md", "docs/workflows-gericht-laden.md", "docs/tekstherkenning.md", "docs/externe-koppelingen.md", "docs/rechtspraak.md", "docs/kvk-handelsregister.md", "docs/ruimtelijke-plannen.md", "docs/knmi.md", "docs/erfgoed.md", "docs/ted-aanbestedingen.md", "docs/uitwijkmodel.md"],
       "bestanden": ["orchestrator-config.json", "private/orchestrator-name.json", "private/orchestrator-models.json", "private/orchestrator-auto.json", "private/orchestrator-prompt.json", "private/n8n-disabled-workflows.json", "private/document-ocr.json", "private/model-fallbacks.json"],
       "omgevingsvariabelen": [
         "N8N_ORCHESTRATOR_DISPLAY_NAME",
@@ -92,6 +92,9 @@
         "N8N_BEKENDMAKINGEN_MAX_RESULTS",
         "N8N_BEKENDMAKINGEN_MAX_READ_CHARS",
         "N8N_BEKENDMAKINGEN_CACHE_SECONDS",
+        "N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING",
+        "N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS",
+        "N8N_LOKALE_REGELGEVING_DEFAULT_OWN",
         "DOCUMENT_OCR_PROVIDER",
         "DOCUMENT_OCR_MODEL",
         "DOCUMENT_OCR_MAX_PAGES",
