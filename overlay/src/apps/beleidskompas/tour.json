@@ -40,7 +40,7 @@
     }
   },
   {
-    "element": "#gc-bk-workspace",
+    "element": "#gc-bk-layout",
     "popover": {
       "title": "Werkruimte",
       "description": "Hier werk je een casus uit. Links staan de stappen, in het midden het gesprek en rechts de uitwerking van de open deelstap."
