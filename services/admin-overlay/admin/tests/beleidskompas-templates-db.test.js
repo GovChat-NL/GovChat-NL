@@ -260,7 +260,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
 
   await t.test("a version keeps its prompts in their own table and gives them back inline", async () => {
-    const flow = { rules: "Regel.", steps: [{ id: "one", prompt: "Rol", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
+    const flow = { rules: "Regel.", steps: [{ id: "one", document_ids: [], prompt: "Rol", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
     const saved = await api.saveAsNewTemplate("Prompts", flow);
     const versionId = saved.versions[0].id;
     const { rows: [row] } = await pool.query("SELECT snapshot FROM template_versions WHERE id = $1", [versionId]);

@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
 const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
-const { TEST_TEMPLATE } = require('./template-fixture');
+const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
   TEST_TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEST_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;

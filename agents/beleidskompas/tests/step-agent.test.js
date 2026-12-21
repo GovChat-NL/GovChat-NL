@@ -7,7 +7,7 @@ const { DISCLAIMER } = require('../shared');
 const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
-const { TEST_TEMPLATE } = require('./template-fixture');
+const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
   TEST_TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEST_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
