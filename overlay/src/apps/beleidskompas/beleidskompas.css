@@ -1468,7 +1468,6 @@
 }
 
 .gc-bk-nav-link {
-  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1513,8 +1512,7 @@
 }
 
 /* A folded-in menu is a narrow strip with the toggle and the links as
-   icons. The label of a link shows beside the strip while the pointer or
-   the keyboard focus is on the link. */
+   icons. The label of a link is its tooltip (tooltip.js). */
 .gc-bk-nav.is-collapsed {
   padding: 8px 4px;
 }
@@ -1538,27 +1536,14 @@
   padding: 8px 0;
 }
 
+/* Out of sight, but still the name a screen reader reads. */
 .gc-bk-nav.is-collapsed .gc-bk-nav-label {
   position: absolute;
-  top: 50%;
-  left: calc(100% + 10px);
-  z-index: 20;
-  padding: 6px 10px;
-  font-size: 12px;
-  font-weight: 400;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
-  color: #0f172a;
-  background: #fff;
-  border: 1px solid #dbeafe;
-  border-radius: 10px;
-  filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.18));
-  opacity: 0;
-  pointer-events: none;
-  transform: translateY(-50%);
-}
-
-.gc-bk-nav.is-collapsed .gc-bk-nav-link:is(:hover, :focus-visible) .gc-bk-nav-label {
-  opacity: 1;
 }
 
 /* --- Stepper (in the menu) ----------------------------------------------- */
@@ -2306,12 +2291,6 @@
 .dark .gc-bk-nav-link:hover {
   color: #f9fafb;
   background: #1f2937;
-}
-
-.dark .gc-bk-nav.is-collapsed .gc-bk-nav-label {
-  color: #e5e7eb;
-  background: #111827;
-  border-color: #374151;
 }
 
 .dark .gc-bk-card-head {

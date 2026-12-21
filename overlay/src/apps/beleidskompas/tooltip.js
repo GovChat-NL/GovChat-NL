@@ -34,11 +34,14 @@ export function hideTip() {
   if (cardEl) cardEl.hidden = true;
 }
 
-/** Shows the tooltip of every element with `data-tip`. */
+/** Shows the tooltip of every element with `data-tip`. A link of the
+ *  folded-in menu shows only its icon, so its label is its tooltip. */
 export function setupTooltips() {
   const show = (e) => {
-    const el = e.target.closest("[data-tip]");
-    if (el && el.dataset.tip) showTip(el.querySelector("[data-tip-at]") || el, escapeHTML(el.dataset.tip));
+    const menuLink = e.target.closest(".gc-bk-nav.is-collapsed .gc-bk-nav-link");
+    const el = menuLink || e.target.closest("[data-tip]");
+    const tip = menuLink ? menuLink.textContent.trim() : el?.dataset.tip;
+    if (tip) showTip(el.querySelector("[data-tip-at]") || el, escapeHTML(tip));
   };
   for (const event of ["mouseover", "focusin"]) document.addEventListener(event, show);
   for (const event of ["mouseout", "focusout"]) document.addEventListener(event, hideTip);
