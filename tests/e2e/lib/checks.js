@@ -93,4 +93,13 @@ function validateScenario(scenario) {
   return errors;
 }
 
-module.exports = { evaluateTurn, validateScenario };
+// Sommige scenario's halen echte gegevens op bij een openbare bron (CBS, wetten.overheid.nl,
+// PDOK). Is die bron even onbereikbaar, dan zegt het hulpmiddel dat zelf met een van deze
+// foutcodes. Alleen dan mag de run het scenario opnieuw proberen; elke andere fout telt meteen.
+const SOURCE_DOWN = /\b(SOURCE_UNAVAILABLE|UPSTREAM_TIMEOUT)\b/;
+function sourceWasUnavailable(result) {
+  if (!result || result.ok) return false;
+  return result.turns.some((turn) => turn.checks.some((item) => !item.ok && SOURCE_DOWN.test(String(item.detail || ''))));
+}
+
+module.exports = { evaluateTurn, validateScenario, sourceWasUnavailable };

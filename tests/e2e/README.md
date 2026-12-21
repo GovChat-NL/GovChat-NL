@@ -155,6 +155,7 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 ## Bekende beperkingen
 
 - **Lege 400 direct na een gestreamd antwoord.** Een verzoek dat via de proxy binnenkomt vlak nadat een antwoord klaar is met streamen, kreeg soms een lege `400` terug, omdat de proxy de verbinding van de stream hergebruikte. De testclient herhaalt zo'n niet-verwerkt verzoek, zodat de tests niet van die volgorde afhangen.
+- **Openbare bronnen.** Een paar scenario's halen echte gegevens op bij een openbare bron, zoals CBS StatLine. Is zo'n bron even niet bereikbaar (het hulpmiddel meldt dan `SOURCE_UNAVAILABLE` of `UPSTREAM_TIMEOUT`), dan probeert de run dat scenario nog twee keer, met een halve minuut ertussen (`E2E_BRON_WACHTTIJD_MS`). Het rapport noemt het aantal pogingen. Blijft de bron weg, of is er een andere fout, dan mislukt het scenario gewoon.
 - **Het testaccount** wordt aangemaakt door de bestaande container `librechat-seed-admin`. De tests wachten tot die klaar is en controleren het account daarna door in te loggen; de exitcode van de container telt niet mee.
 - **Nog niet in de browser.** Bijlagen uploaden en de getekende grafiek worden nog niet in de browser getest; de scenario's controleren het grafiekblok in het antwoord. Inloggen via OpenID (Entra) test de [gebruikersronde](../../docs/gebruikersronde.md) op de devserver, niet op de wegwerpstack.
 - **Geen beoordeling door een model.** Met een echt model controleert de test nu de toolkeuze en een patroon in het antwoord. Een inhoudelijke beoordeling volgt later.
