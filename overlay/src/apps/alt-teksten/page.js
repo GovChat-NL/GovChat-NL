@@ -1,7 +1,7 @@
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { librechatFetch } from "../../shared/librechat-api.js";
 import { ORIGIN_TEXT, WARNING_TEXT, counts, createApi, errorMessage, extensions, filterImages, isPicture, nextOpen, validateFile } from "./api.js?v=20261218-1";
-import { startAppTour } from "../../shared/tour.js?v=20261218-1";
+import { startAppTour } from "../../shared/tour.js?v=20261218-2";
 
 
 // Alt-teksten follows the other GovChat apps: a sidebar with your own uploads

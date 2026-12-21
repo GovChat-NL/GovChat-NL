@@ -40,6 +40,8 @@ const PAGE_SIZE = 1000;
 // Met een zoekterm hooguit drie pagina's van 1000 uitspraken: de open data kent geen zoeken op tekst.
 const MAX_PAGES = 3;
 const TTL_MS = 30 * 60 * 1000;
+// Zoektermen tot en met deze lengte moeten een heel woord zijn (zie zoeken).
+const SHORT_TERM = 3;
 
 function parseXml(xml, label) {
   if (/<!\s*(DOCTYPE|ENTITY)\b/i.test(xml) || XMLValidator.validate(xml) !== true) throw new ToolError("SOURCE_INVALID_RESPONSE", `${label} gaf geen geldige XML`, 502);
@@ -119,8 +121,10 @@ function createRechtspraakService({ env = process.env, fetchImpl = globalThis.fe
       if (from_) url.searchParams.append("from", String(from_));
       return url.href;
     };
-    // Een zoekterm moet aan het begin van een woord staan: "woo" vindt Woo-verzoek, niet woonwagen.
-    const patterns = terms.map((term) => new RegExp(`(^|[^\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`, "u"));
+    // Een zoekterm moet aan het begin van een woord staan: "dwangsom" vindt ook dwangsommen. Een korte term
+    // (tot en met drie tekens, meestal een afkorting) moet het hele woord zijn: "woo" vindt Woo-verzoek, niet
+    // woont of woonwagen.
+    const patterns = terms.map((term) => new RegExp(`(^|[^\\p{L}\\p{N}])${term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}${term.length <= SHORT_TERM ? "(?![\\p{L}\\p{N}])" : ""}`, "u"));
     const matchesTerms = (item) => {
       const haystack = `${item.titel || ""} ${item.inhoudsindicatie || ""}`.toLocaleLowerCase("nl");
       return patterns.every((pattern) => pattern.test(haystack));
@@ -130,7 +134,7 @@ function createRechtspraakService({ env = process.env, fetchImpl = globalThis.fe
     let fetchedAt = null;
     let exhausted = false;
     for (let page = 0; page < (terms.length ? MAX_PAGES : 1); page++) {
-      const result = await source.request(pageUrl(page * PAGE_SIZE, terms.length ? PAGE_SIZE : limit), { format: "xml" });
+      const result = await source.request(pageUrl(page * PAGE_SIZE, terms.length ? PAGE_SIZE : limit + 1), { format: "xml" });
       fetchedAt ||= result.fetched_at;
       const feed = parseXml(result.data, "De open data van de Rechtspraak").feed;
       if (!feed || typeof feed !== "object") throw new ToolError("SOURCE_INVALID_RESPONSE", "De open data van de Rechtspraak gaf een onverwacht antwoord", 502);
@@ -138,7 +142,8 @@ function createRechtspraakService({ env = process.env, fetchImpl = globalThis.fe
       const items = raw.map(summarizeEntry).filter(Boolean);
       entries.push(...items);
       matches.push(...(terms.length ? items.filter(matchesTerms) : items));
-      if (raw.length < PAGE_SIZE) { exhausted = true; break; }
+      // Zonder zoekterm is er één uitspraak meer gevraagd dan de limiet: daaraan is te zien of er meer zijn.
+      if (!terms.length || raw.length < PAGE_SIZE) { exhausted = true; break; }
       if (matches.length > limit) break;
     }
     const result = { fetched_at: fetchedAt };

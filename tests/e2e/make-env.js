@@ -102,6 +102,9 @@ function buildEnv({ dataRoot, upstream = {} }) {
     // Ook de bekendmakingentool staat standaard uit; het scenario bekendmakingen-tool zet hem aan
     // en bevraagt de openbare zoekdienst van KOOP (repository.overheid.nl).
     N8N_ORCHESTRATOR_ENABLE_BEKENDMAKINGEN: 'true',
+    // Ook de tool voor lokale regelgeving staat standaard uit; het scenario lokale-regelgeving-tool zet hem aan
+    // en bevraagt de openbare CVDR-zoekdienst van KOOP (zoekservice.overheid.nl).
+    N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING: 'true',
     // De externe koppelingen staan standaard uit; hun scenario's zetten ze aan. Erfgoed (api.pdok.nl), Rechtspraak
     // (data.rechtspraak.nl), TED (api.ted.europa.eu) en KVK (opendata.kvk.nl) worden live bevraagd zonder sleutel.
     // Ruimtelijke plannen en KNMI vragen een sleutel die de teststack niet heeft; hun scenario's controleren dat de

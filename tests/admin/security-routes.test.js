@@ -165,3 +165,24 @@ test("a read-only administrator sees the page but cannot change settings or end 
   assert.equal(writeArea("/api/admin/security/sessies/abcdef12"), "beheer");
   assert.equal((await fetch(server.base + "/api/admin/security/settings", { headers: { cookie } })).status, 200);
 });
+
+test("paths are case sensitive: another letter case never reaches a route or skips a disabled functionality", async (t) => {
+  const functionaliteiten = path.resolve(__dirname, "../../functionaliteiten");
+  const server = await startServer(t, { GOVCHAT_FUNCTIONALITEITEN_DIR: functionaliteiten, GOVCHAT_FUNCTIONALITEITEN: "transcriptie" });
+  // De proxy sluit /govchat-api/config/ en /govchat-api/internal/ af op de exacte schrijfwijze.
+  assert.equal((await fetch(server.base + "/api/config/orchestrator")).status, 200);
+  for (const route of ["/API/config/orchestrator", "/api/Config/orchestrator", "/api/config/Orchestrator", "/api/CONFIG/apps"]) {
+    assert.equal((await fetch(server.base + route)).status, 404, route);
+  }
+  const post = (route) => fetch(server.base + route, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer fixture-only-internal-token" }, body: "{}" });
+  assert.equal((await post("/api/Config/orchestrator/normalize-image")).status, 404);
+  assert.notEqual((await post("/api/orchestrator/tools/time")).status, 404, "de echte route bestaat");
+  assert.equal((await post("/api/Orchestrator/tools/time")).status, 404);
+  assert.equal((await post("/api/orchestrator/Tools/time")).status, 404);
+  // Een uitgezette functionaliteit geeft 404, ook met hoofdletters.
+  for (const route of ["/api/vertaler/history", "/api/Vertaler/history", "/api/VERSIMPELAAR/history"]) {
+    assert.equal((await fetch(server.base + route)).status, 404, route);
+  }
+  // Beheerpagina's volgen dezelfde regel.
+  assert.equal((await fetch(server.base + "/Dashboard", { redirect: "manual" })).status, 404);
+});

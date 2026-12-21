@@ -84,6 +84,29 @@ class SecurityHardeningTests(unittest.TestCase):
         env_example = (ROOT / ".env.example").read_text(encoding="utf-8")
         self.assertIn("GOVCHAT_OVERLAY_CORS_ORIGIN=''", env_example)
 
+    def test_closed_routes_stay_closed_in_another_letter_case(self):
+        # nginx kiest een location op de exacte schrijfwijze; Express deed dat niet.
+        # Beide lagen sluiten nu een afgesloten route in een andere schrijfwijze af.
+        self.assertIn('app.set("case sensitive routing", true);', self.admin)
+        guard = re.search(r'location \^~ /govchat-api/ \{\n(?:\s*#[^\n]*\n)*\s*rewrite "\(\?i\)([^"]+)" /_internal/closed last;', self.nginx)
+        self.assertIsNotNone(guard, "de algemene /govchat-api/-route mist de controle op schrijfwijze")
+        self.assertIn("location = /_internal/closed {\n    internal;\n    return 404;\n  }", self.nginx)
+        pattern = re.compile(guard.group(1), re.I)
+        closed = re.findall(r"location (?:\^~|=) (/govchat-api/\S+) \{ return 404; \}", self.nginx)
+        self.assertGreaterEqual(len(closed), 10)
+        for prefix in closed:
+            exact = f"location = {prefix} " in self.nginx
+            variants = [prefix.upper().replace("/GOVCHAT-API/", "/govchat-api/"), prefix.title().replace("/Govchat-Api/", "/govchat-api/")]
+            if exact:
+                variants.append(prefix + "/")
+            else:
+                variants.append(prefix.upper().replace("/GOVCHAT-API/", "/govchat-api/") + ("" if prefix.endswith("/") else "/") + "x")
+            for variant in variants:
+                self.assertRegex(variant, pattern, f"{prefix} is in een andere schrijfwijze niet afgesloten")
+        for public in ("/govchat-api/office/files/abc", "/govchat-api/document-library/documents", "/govchat-api/manual/config",
+                       "/govchat-api/apps/access", "/govchat-api/transcriptie/config", "/govchat-api/admin-x"):
+            self.assertNotRegex(public, pattern)
+
     def test_function_tokens_never_fall_back_to_the_shared_webhook_token(self):
         fallback = re.compile(
             r":-\$\{N8N_WEBHOOK_TOKEN\}"

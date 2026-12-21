@@ -8,7 +8,7 @@
 
 GovChat-NL is een open-source AI-platform voor en door Nederlandse overheidsorganisaties. Medewerkers chatten met een assistent die documenten en openbare bronnen kan raadplegen, en ze gebruiken aparte apps voor één taak, zoals een brief vereenvoudigen, een document vertalen, een vergadering notuleren of een document lakken voor de Woo. De organisatie draait het in haar eigen omgeving en kiest zelf welke taalmodellen ze aansluit.
 
-🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 👀 **[Zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit)** · 🧰 **[Alle tools en apps](https://govchat-nl.github.io/docs/functies/alle-tools-en-apps)** · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 🚀 **[Snel starten](#snel-starten)** · 📚 **[Alle documentatie](docs/README.md)**
+🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 👀 **[Zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit)** · 🧰 **[Alle tools en apps](https://govchat-nl.github.io/docs/functies/alle-tools-en-apps)** · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 🧪 **[Probeer het](#eerst-even-proberen)** · 🚀 **[Snel starten](#snel-starten)** · 📚 **[Alle documentatie](docs/README.md)**
 
 <p>
   <img alt="Het startscherm met begroeting, vraagveld, apps en Wat is er nieuw" src="https://govchat-nl.github.io/img/home/startscherm.png" width="62%" />
@@ -57,6 +57,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |
 | Wetten en regelingen | De geldende tekst van een wetsartikel opzoeken, met link naar wetten.overheid.nl. Met de optionele wettenindex ook als je niet weet in welke wet het staat | [wetten opzoeken](docs/wetten-opzoeken.md), [wettenindex](docs/wettenindex.md) |
+| Lokale regelgeving | De geldende tekst van een verordening, beleidsregel of mandaatbesluit van een gemeente, provincie of waterschap opzoeken, met link naar lokaleregelgeving.overheid.nl. Staat standaard uit; aan of uit via `N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING` en GovChat Admin → Assistent en modellen (het paneel wint), met de eigen organisatie in `N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS` | [lokale regelgeving opzoeken](docs/lokale-regelgeving.md) |
 | Adressen en gebieden | Een adres, postcode, gemeente, wijk, buurt of perceel opzoeken bij PDOK, de openbare locatiedienst van het Kadaster. Staat standaard uit | [adressen en gebieden opzoeken bij PDOK](docs/pdok-locaties.md) |
 | Omgevingsdocumenten | Opzoeken welke omgevingsvisie, omgevingsverordening of welk omgevingsplan een overheid heeft, en welke documenten op een adres gelden, via het Omgevingsloket (DSO). Staat standaard uit en vraagt een gratis API-sleutel van het DSO in `OMGEVINGSLOKET_API_KEY`; aan of uit via `N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET` en GovChat Admin → Orchestrator (het paneel wint) | [Omgevingsloket in de chat](docs/omgevingsloket.md) |
 | CBS-cijfers | Officiële cijfers opzoeken in CBS StatLine, met tabelnummer als bron, en ze doorgeven aan een grafiek of Excel-bestand. Staat standaard uit | [CBS StatLine in de chat](docs/cbs-statline.md) |
@@ -178,6 +179,17 @@ Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/
 ## Hoe installeer je het?
 
 GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. Draait jouw organisatie Kubernetes volgens Haven, gebruik dan de Helm-chart; zie [GovChat-NL op Kubernetes](docs/kubernetes.md). De stappen hieronder brengen je van een lege machine naar een werkende chat met Docker Compose. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+
+### Eerst even proberen?
+
+Met alleen Docker zie je de chat binnen tien minuten werken op je eigen laptop, zonder modelaanbieder, sleutels of `.env`:
+
+```sh
+git clone https://github.com/govchat-nl/govchat-nl.git && cd govchat-nl
+make demo
+```
+
+Dit start de kern met een nepmodel dat vaste voorbeeldantwoorden geeft en één verzonnen gebruiker. Het is niet voor productie en niet voor echte gegevens. Stoppen doe je met `make demo-stop`, alles opruimen met `make demo-wissen`. Zie [Demo zonder sleutels](docs/demo.md).
 
 ### Snel starten
 
