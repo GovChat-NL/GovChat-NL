@@ -1,0 +1,55 @@
+name: LibreChat vooruitblik (alleen rapport)
+
+# Leest de broncode van LibreChat en controleert of de haken van GovChat-NL
+# nog passen. Voert geen upstream-code uit en wijzigt niets. Zie
+# docs/librechat-vooruitblik.md.
+
+on:
+  schedule:
+    - cron: '41 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch of tag van LibreChat om vooruit te kijken
+        required: false
+        default: dev
+
+permissions:
+  contents: read
+
+jobs:
+  vooruitblik:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      UPSTREAM: https://github.com/LibreChat-AI/LibreChat.git
+      VOORUIT_REF: ${{ inputs.ref || 'dev' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Ondersteunde versies moeten volledig passen
+        run: |
+          tags=$(node -e "console.log(Object.keys(require('./scripts/patch-manual-native').patchesByRelease).join(' '))")
+          for tag in $tags; do
+            git clone --quiet --depth 1 --branch "$tag" "$UPSTREAM" "$RUNNER_TEMP/librechat-$tag"
+            node scripts/librechat-upstream-contract.js "$RUNNER_TEMP/librechat-$tag" --release "$tag"
+          done
+      - name: Vooruitblik op de komende versie (faalt niet)
+        run: |
+          git clone --quiet --depth 1 --branch "$VOORUIT_REF" "$UPSTREAM" "$RUNNER_TEMP/librechat-vooruit"
+          commit=$(git -C "$RUNNER_TEMP/librechat-vooruit" rev-parse --short HEAD)
+          status=0
+          node scripts/librechat-upstream-contract.js "$RUNNER_TEMP/librechat-vooruit" > "$RUNNER_TEMP/vooruitblik.txt" || status=$?
+          cat "$RUNNER_TEMP/vooruitblik.txt"
+          {
+            echo "## LibreChat vooruitblik: $VOORUIT_REF ($commit)"
+            echo '```'
+            cat "$RUNNER_TEMP/vooruitblik.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$status" -eq 1 ]; then
+            echo "::warning title=LibreChat vooruitblik::Niet alle haken passen op $VOORUIT_REF ($commit). Zie de samenvatting van deze run."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi

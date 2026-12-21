@@ -8051,6 +8051,13 @@
     },
     {
       "origin": "repo",
+      "path": "scripts/librechat-upstream-contract.js",
+      "sha256": "3c602123a8e4318e8f7a327984f87807c1314d27952662b5240533eb85580a9c",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "scripts/manual-error-inventory.py",
       "sha256": "aec50e6f50027d55392eeb70339f0b819ed7ed16c26b5d35c1fa6393d3140e8b",
       "entries": [],

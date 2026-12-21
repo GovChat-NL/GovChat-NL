@@ -7,6 +7,9 @@ Both the app and retention worker must use the same exact official registry imag
 in [`docker-compose.yml`](../docker-compose.yml). Exact `vX.Y.Z` tag shape is a
 pinning constraint, **not** proof that GitHub considers a release stable.
 
+To see before a release which GovChat-NL hooks no longer fit the upcoming LibreChat, run the
+static look-ahead in [librechat-vooruitblik.md](librechat-vooruitblik.md) (Dutch).
+
 ## Release discovery and verification
 
 Run from the repository root with Python 3.10+ (standard library only):

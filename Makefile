@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env controleer-config up up-kern demo demo-stop demo-wissen opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit ronde ronde-inloggen test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env controleer-config up up-kern demo demo-stop demo-wissen opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check librechat-vooruitblik lint publiccode eval-static eval-orchestrator e2e e2e-unit ronde ronde-inloggen test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -94,6 +94,10 @@ check: ## Validate the compose file, the workflow exports and the scripts (no ru
 	node tests/agents/validate-workflows.js
 	node --check n8n/bootstrap.js
 	node --check services/admin-overlay/admin/server.js
+
+librechat-vooruitblik: ## Check whether GovChat's hooks still fit a LibreChat source tree: make librechat-vooruitblik LIBRECHAT_SRC=/path/to/LibreChat
+	@test -n "$(LIBRECHAT_SRC)" || { echo "Geef de map met de LibreChat-broncode: make librechat-vooruitblik LIBRECHAT_SRC=/pad/naar/LibreChat"; exit 2; }
+	node scripts/librechat-upstream-contract.js "$(LIBRECHAT_SRC)"
 
 lint: ## Static checks without a stack, as in the Kwaliteitschecks CI workflow (optional tools are skipped when missing)
 	git ls-files -z '*.js' '*.cjs' '*.mjs' | xargs -0 -n1 node --check
