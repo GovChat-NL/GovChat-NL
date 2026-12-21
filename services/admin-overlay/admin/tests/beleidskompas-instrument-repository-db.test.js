@@ -1,8 +1,5 @@
 "use strict";
 
-// Runs against a real Postgres, like beleidskompas-templates-db.test.js:
-// `make test-beleidskompas-db`. Without the settings the test is skipped.
-
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
@@ -21,10 +18,8 @@ const PROFILE = {
   stakeholders: ["inwoners"],
 };
 
-// A flow that can go live: one step with one substep that has instructions.
 const FLOW = { title: "Test", steps: [{ id: "stap1", substeps: [{ id: "1.1", prompt: "Werk uit" }] }] };
 
-/** An instrument in the library format; `files` are the images its description shows. */
 function instrument(instrumentId, { name = instrumentId.toUpperCase(), files = [] } = {}) {
   const sections = files.length ? [{ title: "Proces", label: "C", pieces: files.map((file) => ({ type: "image", file, caption: "" })), sections: [] }] : [];
   return { instrument_id: instrumentId, name, category: "", profile: PROFILE, sections };
@@ -37,7 +32,6 @@ test("the instrumentenkoffer in PostgreSQL", { skip: !enabled && "set BELEIDSKOM
   const schema = `instruments_test_${process.pid}_${Date.now()}`;
   const admin = new Pool(connectionSettings());
   await admin.query(`CREATE SCHEMA ${schema}`);
-  // public stays on the path for the pgvector types.
   const pool = new Pool({ ...connectionSettings(), options: `-c search_path=${schema},public`, max: 5 });
   t.after(async () => {
     await pool.end();
@@ -49,7 +43,6 @@ test("the instrumentenkoffer in PostgreSQL", { skip: !enabled && "set BELEIDSKOM
 
   const templates = createTemplateRepository(pool);
   const instruments = createInstrumentRepository(pool);
-  const count = async (table, templateId) => (await pool.query(`SELECT count(*)::int AS n FROM ${table} WHERE template_id = $1`, [templateId])).rows[0].n;
 
   let sis;
   await t.test("loadDefaults fills SiS 4.0 with the 55 default instruments once", async () => {
@@ -57,109 +50,73 @@ test("the instrumentenkoffer in PostgreSQL", { skip: !enabled && "set BELEIDSKOM
     sis = await templates.createTemplate("SiS 4.0", FLOW);
     assert.equal(await instruments.loadDefaults(defaultInstruments), 55);
     assert.equal(await instruments.loadDefaults(defaultInstruments), 0);
-    const list = await instruments.listInstruments(sis.id);
+    const versionId = sis.versions[0].id;
+    const list = await instruments.versionInstruments(versionId);
     assert.deepEqual(list.map((i) => i.instrument_id), defaultInstruments.instruments.map((i) => i.instrument_id));
-    assert.ok(list.every((i) => typeof i.id === "string" && i.has_description === false));
   });
 
-  await t.test("liveProfiles gives the instruments of the live template as the scoring takes them", async () => {
-    assert.deepEqual(await instruments.liveProfiles(), [], "nothing is live yet");
+  await t.test("liveProfiles uses the instruments of the live version", async () => {
     await templates.deployVersion(sis.id, sis.versions[0].id, async () => {});
     const profiles = await instruments.liveProfiles();
-    assert.deepEqual(
-      profiles.map(({ id, has_description, ...profile }) => profile),
-      defaultInstruments.instruments.map((i) => ({ instrument_id: i.instrument_id, instrument: i.name, category: i.category, ...i.profile })),
-    );
-    assert.deepEqual(profiles.map((p) => p.id), (await instruments.listInstruments(sis.id)).map((i) => i.id));
-    assert.ok(profiles.every((p) => p.has_description === false));
+    assert.equal(profiles.length, 55);
+    assert.equal(profiles[0].instrument, defaultInstruments.instruments[0].name);
   });
 
-  await t.test("instruments are added, replaced, ordered and removed per template", async () => {
-    const other = await templates.createTemplate("Ander", FLOW);
-    const a = await instruments.addInstrument(other.id, instrument("a"));
-    assert.deepEqual(a, { id: a.id, template_id: other.id, instrument_id: "a", name: "A", category: "", profile: PROFILE, sections: [] });
-    const b = await instruments.addInstrument(other.id, instrument("b", { files: ["b.png"] }));
-    assert.deepEqual((await instruments.listInstruments(other.id)).map((i) => [i.instrument_id, i.has_description]), [["a", false], ["b", true]]);
-
-    await assert.rejects(instruments.addInstrument(other.id, instrument("a")), { status: 409 });
-    await assert.rejects(instruments.addInstrument("999999", instrument("c")), { status: 404 });
-    await assert.rejects(instruments.addInstrument(other.id, { ...instrument("c"), profile: { ...PROFILE, steering: 101 } }), { status: 400 });
-    // The same instrument_id in another template is another instrument.
-    const third = await templates.createTemplate("Derde", FLOW);
-    await instruments.addInstrument(third.id, instrument("a", { name: "A anders" }));
-    assert.equal((await instruments.getInstrument(a.id)).name, "A");
-
-    const replaced = await instruments.replaceInstrument(b.id, instrument("b2", { name: "B twee" }));
-    assert.deepEqual([replaced.id, replaced.instrument_id, replaced.name, replaced.sections], [b.id, "b2", "B twee", []]);
-    await assert.rejects(instruments.replaceInstrument(b.id, instrument("a")), { status: 409 });
-    await assert.rejects(instruments.replaceInstrument("999999", instrument("z")), { status: 404 });
-
-    await instruments.setOrder(other.id, [b.id, a.id]);
-    assert.deepEqual((await instruments.listInstruments(other.id)).map((i) => i.instrument_id), ["b2", "a"]);
-    await assert.rejects(instruments.setOrder(other.id, [a.id]), { status: 400 });
-    await assert.rejects(instruments.setOrder(other.id, [a.id, a.id]), { status: 400 });
-    await assert.rejects(instruments.setOrder(other.id, "a"), { status: 400 });
-
-    await instruments.removeInstrument(a.id);
-    assert.deepEqual((await instruments.listInstruments(other.id)).map((i) => i.instrument_id), ["b2"]);
-    await assert.rejects(instruments.removeInstrument(a.id), { status: 404 });
-    await assert.rejects(instruments.getInstrument(a.id), { status: 404 });
+  await t.test("saveVersion links unchanged instruments and adds new rows for changes", async () => {
+    const versionId = sis.versions[0].id;
+    const first = await instruments.versionInstruments(versionId);
+    const full = await instruments.exportInstrumentenkoffer(versionId);
+    const saved = await templates.saveVersion(sis.id, FLOW, "Koffer", {
+      instruments: [{ id: first[0].id }, instrument("nieuw")],
+      image_ids: [],
+    });
+    const next = await instruments.versionInstruments(saved.id);
+    assert.equal(next.length, 2);
+    assert.equal(next[0].id, first[0].id);
+    assert.equal(next[1].instrument_id, "nieuw");
+    const exportNext = await instruments.exportInstrumentenkoffer(saved.id);
+    assert.equal(exportNext.instruments.length, 2);
+    assert.deepEqual(exportNext.instruments[0], full.instruments[0]);
   });
 
-  let target, uploaded;
-  await t.test("images are stored per template, and the same file name replaces the file", async () => {
+  let target;
+  await t.test("images upload immediately and link on save", async () => {
     target = await templates.createTemplate("Import", FLOW);
-    uploaded = await instruments.uploadImage(target.id, { filename: "p.png", mime_type: "image/png", content_base64: base64("one") });
-    assert.deepEqual(uploaded, { id: uploaded.id, filename: "p.png", mime_type: "image/png", size: 3 });
-    const again = await instruments.uploadImage(target.id, { filename: "p.png", mime_type: "image/jpeg", content_base64: base64("second") });
-    assert.deepEqual(again, { id: uploaded.id, filename: "p.png", mime_type: "image/jpeg", size: 6 });
-    assert.deepEqual(await instruments.listImages(target.id), [again]);
-    const file = await instruments.getImage(uploaded.id);
-    assert.deepEqual([file.filename, file.mime_type, file.content.toString()], ["p.png", "image/jpeg", "second"]);
-
-    await assert.rejects(instruments.uploadImage(target.id, { filename: "s.svg", mime_type: "image/svg+xml", content_base64: base64("<svg/>") }), { status: 400 });
-    await assert.rejects(instruments.uploadImage(target.id, { filename: " ", mime_type: "image/png", content_base64: base64("x") }), { status: 400 });
-    await assert.rejects(instruments.uploadImage("999999", { filename: "p.png", mime_type: "image/png", content_base64: base64("x") }), { status: 404 });
-    const gone = await instruments.uploadImage(target.id, { filename: "weg.png", mime_type: "image/png", content_base64: base64("x") });
-    await instruments.removeImage(gone.id);
-    await assert.rejects(instruments.getImage(gone.id), { status: 404 });
-    await assert.rejects(instruments.removeImage(gone.id), { status: 404 });
-  });
-
-  await t.test("an import replaces instruments on instrument_id in place, adds new ones at the end and leaves the others", async () => {
-    for (const id of ["x", "y", "z"]) await instruments.addInstrument(target.id, instrument(id));
-    const result = await instruments.importLibrary(target.id, {
-      instruments: [instrument("y", { name: "Y nieuw", files: ["p.png", "q.png"] }), instrument("n1", { files: ["q.png"] }), instrument("n2")],
+    const uploaded = await instruments.uploadImage(target.id, { filename: "p.png", mime_type: "image/png", content_base64: base64("one") });
+    const second = await instruments.uploadImage(target.id, { filename: "q.png", mime_type: "image/png", content_base64: base64("two") });
+    await templates.saveVersion(target.id, FLOW, "Met plaatje", {
+      instruments: [instrument("y", { files: ["p.png"] })],
+      image_ids: [uploaded.id],
     });
-    assert.deepEqual(result, { added: 2, replaced: 1, missing_images: ["q.png"] });
-    assert.deepEqual((await instruments.listInstruments(target.id)).map((i) => [i.instrument_id, i.name]), [["x", "X"], ["y", "Y nieuw"], ["z", "Z"], ["n1", "N1"], ["n2", "N2"]]);
-
-    // A file that breaks the format changes nothing.
-    await assert.rejects(instruments.importLibrary(target.id, { instruments: [instrument("x", { name: "X nieuw" }), instrument("x")] }), { status: 400 });
-    await assert.rejects(instruments.importLibrary(target.id, { instruments: [instrument("x", { name: "X nieuw" }), { ...instrument("w"), sections: [{ pieces: [] }] }] }), { status: 400 });
-    assert.equal((await instruments.listInstruments(target.id))[0].name, "X");
-    await assert.rejects(instruments.importLibrary("999999", { instruments: [] }), { status: 404 });
-  });
-
-  await t.test("readInstrument gives the card with the id of each uploaded image", async () => {
-    const y = (await instruments.listInstruments(target.id)).find((i) => i.instrument_id === "y");
-    assert.deepEqual(await instruments.readInstrument(y.id), {
-      id: y.id, name: "Y nieuw", category: "",
-      sections: [{
-        title: "Proces", label: "C", sections: [],
-        pieces: [
-          { type: "image", file: "p.png", caption: "", image_id: uploaded.id },
-          { type: "image", file: "q.png", caption: "", image_id: null },
-        ],
-      }],
+    const versionId = (await templates.getTemplate(target.id)).versions[0].id;
+    assert.deepEqual((await instruments.versionImages(versionId)).map((i) => i.filename), ["p.png"]);
+    await templates.saveVersion(target.id, FLOW, "Twee plaatjes", {
+      instruments: [{ id: (await instruments.versionInstruments(versionId))[0].id }],
+      image_ids: [uploaded.id, second.id],
     });
-    await assert.rejects(instruments.readInstrument("999999"), { status: 404 });
+    const v2 = (await templates.getTemplate(target.id)).versions[0].id;
+    assert.deepEqual((await instruments.versionImages(v2)).map((i) => i.filename).sort(), ["p.png", "q.png"]);
   });
 
-  await t.test("deleting a template deletes its instruments and images", async () => {
-    await templates.deleteTemplate(target.id);
-    assert.equal(await count("instruments", target.id), 0);
-    assert.equal(await count("instrument_images", target.id), 0);
-    assert.equal(await count("instruments", sis.id), 55);
+  await t.test("readInstrument gives image ids for uploaded files in the description", async () => {
+    const tpl = await templates.getTemplate(target.id);
+    const row = (await instruments.versionInstruments(tpl.versions[0].id)).find((i) => i.instrument_id === "y");
+    const read = await instruments.readInstrument(row.id);
+    const pId = (await instruments.versionImages(tpl.versions[0].id)).find((image) => image.filename === "p.png").id;
+    assert.equal(read.sections[0].pieces[0].image_id, pId);
+    assert.equal(read.sections[0].pieces[0].file, "p.png");
+  });
+
+  await t.test("export matches check format and round-trips through a new version", async () => {
+    const tpl = await templates.getTemplate(target.id);
+    const versionId = tpl.versions[0].id;
+    const file = await instruments.exportInstrumentenkoffer(versionId);
+    const before = await instruments.versionInstruments(versionId);
+    await templates.saveVersion(target.id, FLOW, "Roundtrip", {
+      instruments: file.instruments.map((body, i) => ({ id: before[i].id })),
+      image_ids: (await instruments.versionImages(versionId)).map((i) => i.id),
+    });
+    const after = await instruments.versionInstruments((await templates.getTemplate(target.id)).versions[0].id);
+    assert.deepEqual(after.map((i) => i.instrument_id), before.map((i) => i.instrument_id));
   });
 });

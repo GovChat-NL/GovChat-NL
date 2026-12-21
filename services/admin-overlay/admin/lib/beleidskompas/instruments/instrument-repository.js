@@ -1,39 +1,31 @@
 "use strict";
 
 /**
- * The instrumentenkoffer in the database: the instruments of each template
- * and the images their descriptions show. The functions come in four groups:
- * - the instruments of a template: listing, adding, replacing, removing,
- *   ordering, and importing a library file;
- * - the images of a template: listing, uploading, the file, removing;
+ * The instrumentenkoffer in the database: the instruments and the images
+ * their descriptions show, which belong to a template version. A saved
+ * instrument or image row is never changed again; a version links the rows
+ * it uses (version_instruments, version_instrument_images), and the versions
+ * of a template share the rows that stayed the same. The functions come in
+ * four groups:
+ * - a version: its instruments and images, linking them when the version is
+ *   saved (linkVersion), and exporting them;
+ * - one instrument, and the images: uploading, the file;
  * - for the end-user page: one instrument with its description;
- * - for the scoring: the profiles of the instruments of the live template.
+ * - for the scoring: the profiles of the instruments of the live version.
  *
  * Every instrument that comes in goes through checkInstrument or
- * checkLibrary of instrument-format.js first.
+ * checkInstrumentenkoffer of instrument-format.js first.
  */
 
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
-const { checkInstrument, checkLibrary } = require("./instrument-format");
-
-// Postgres raises this code when a row would take a key that another row has.
-const UNIQUE_VIOLATION = "23505";
+const { givesKey, checkInstrument, checkInstrumentenkoffer } = require("./instrument-format");
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
-const listColumns = "id::text, instrument_id, name, category, jsonb_array_length(sections) > 0 AS has_description";
 const instrumentColumns = "id::text, template_id::text, instrument_id, name, category, profile, sections";
 const imageColumns = "id::text, filename, content_type AS mime_type, size";
-
-/** The file names of the images in `sections`, and in their sections. */
-function imageFiles(sections) {
-  return sections.flatMap((section) => [
-    ...section.pieces.filter((piece) => piece.type === "image").map((piece) => piece.file),
-    ...imageFiles(section.sections),
-  ]);
-}
 
 /** `sections` with the id of the uploaded image on every image piece, or
  *  null when no image has that file name. `imageIds` maps file name to id. */
@@ -45,37 +37,102 @@ function withImageIds(sections, imageIds) {
   }));
 }
 
-/** Turns a clash on the instrument_id into a 409. */
-function clash(err, instrument) {
-  if (err.code === UNIQUE_VIOLATION) throw new HttpError(409, `Er is al een instrument met instrument_id ${instrument.instrument_id} in dit template`);
-  throw err;
+/** Returns the id of the double in `values`, or undefined. */
+const doubleOf = (values) => values.find((value, i) => values.indexOf(value) !== i);
+
+async function insertInstrument(db, templateId, instrument) {
+  const { rows } = await db.query(
+    "INSERT INTO instruments (template_id, instrument_id, name, category, profile, sections) VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb) RETURNING id::text",
+    [templateId, instrument.instrument_id, instrument.name, instrument.category, JSON.stringify(instrument.profile), JSON.stringify(instrument.sections)],
+  );
+  return rows[0].id;
+}
+
+/**
+ * Links the instruments and images of a new version of `templateId`. `db`
+ * is the client of the transaction that inserts the version.
+ *
+ * `instruments` is the list of the version, in order. An entry `{ id }` is a
+ * stored row that did not change; any other entry is an instrument in the
+ * import format, which becomes a new row. `imageIds` are the stored images
+ * of the version. A row of another template, which is what a new template
+ * made from an existing one gets, is copied into `templateId` and the copy
+ * is linked, so a template only links rows it owns.
+ *
+ * Within a version a key and a file name occur once: a key that was given
+ * twice is refused, a key made from the name that is taken gets the first
+ * free of _2, _3, ...
+ */
+async function linkVersion(db, { templateId, versionId, instruments, imageIds }) {
+  const isRow = (entry) => Boolean(entry) && typeof entry === "object" && Object.keys(entry).join() === "id";
+  const rowIds = instruments.filter(isRow).map((entry) => requireId(entry.id));
+  const stored = new Map((await db.query(`SELECT ${instrumentColumns} FROM instruments WHERE id = ANY($1::int[])`, [rowIds])).rows.map((row) => [row.id, row]));
+  const missing = rowIds.find((id) => !stored.has(id));
+  if (missing) throw new HttpError(400, `Instrument met id ${missing} bestaat niet`);
+
+  const list = instruments.map((entry) => (isRow(entry) ? { row: stored.get(requireId(entry.id)) } : { instrument: checkInstrument(entry), generated: !givesKey(entry) }));
+  const given = list.filter((item) => !item.generated).map((item) => (item.row || item.instrument).instrument_id);
+  const double = doubleOf(given);
+  if (double) throw new HttpError(400, `Instrument ${double} staat meer dan één keer in deze versie`);
+  const taken = new Set(given);
+  for (const { instrument, generated } of list) {
+    if (!generated) continue;
+    const key = instrument.instrument_id;
+    for (let n = 2; taken.has(instrument.instrument_id); n += 1) instrument.instrument_id = `${key}_${n}`;
+    taken.add(instrument.instrument_id);
+  }
+
+  const bodyFromRow = (row) => ({
+    instrument_id: row.instrument_id, name: row.name, category: row.category, profile: row.profile, sections: row.sections,
+  });
+  const linked = [];
+  for (const { row, instrument } of list) {
+    if (row?.template_id === String(templateId)) linked.push(row.id);
+    else if (row) linked.push(await insertInstrument(db, templateId, bodyFromRow(row)));
+    else linked.push(await insertInstrument(db, templateId, instrument));
+  }
+  await db.query(
+    "INSERT INTO version_instruments (version_id, instrument, position) SELECT $1, id, n - 1 FROM unnest($2::int[]) WITH ORDINALITY AS t(id, n)",
+    [versionId, linked],
+  );
+
+  const ids = imageIds.map(requireId);
+  const images = new Map((await db.query("SELECT id::text, template_id::text, filename FROM instrument_images WHERE id = ANY($1::int[])", [ids])).rows.map((row) => [row.id, row]));
+  const lost = ids.find((id) => !images.has(id));
+  if (lost) throw new HttpError(400, `Afbeelding met id ${lost} bestaat niet`);
+  const doubleFile = doubleOf(ids.map((id) => images.get(id).filename));
+  if (doubleFile) throw new HttpError(400, `Afbeelding ${doubleFile} staat meer dan één keer in deze versie`);
+  const own = [];
+  for (const id of ids) {
+    own.push(images.get(id).template_id === String(templateId) ? id : (await db.query(
+      "INSERT INTO instrument_images (template_id, filename, content_type, size, content) SELECT $1, filename, content_type, size, content FROM instrument_images WHERE id = $2 RETURNING id::text",
+      [templateId, id],
+    )).rows[0].id);
+  }
+  await db.query("INSERT INTO version_instrument_images (version_id, image) SELECT $1, unnest($2::int[])", [versionId, own]);
 }
 
 function createInstrumentRepository(pool) {
-  /** Locks the template, so instruments are added one after the other and
-   *  each gets its own place at the end. */
-  async function lockTemplate(db, templateId) {
-    const { rows } = await db.query("SELECT id FROM templates WHERE id = $1 FOR UPDATE", [requireId(templateId)]);
-    if (!rows[0]) throw new HttpError(404, "Template niet gevonden");
-    return rows[0].id;
+  /** Answers 404 unless `versionId` is a version of `templateId`. */
+  async function requireVersion(templateId, versionId) {
+    const { rows } = await pool.query("SELECT 1 FROM template_versions WHERE id = $1 AND template_id = $2", [requireId(versionId), requireId(templateId)]);
+    if (!rows[0]) throw new HttpError(404, "Versie niet gevonden voor dit template");
   }
 
-  async function insertInstrument(db, templateId, instrument) {
-    try {
-      const { rows } = await db.query(
-        `INSERT INTO instruments (template_id, instrument_id, name, category, position, profile, sections)
-         SELECT $1, $2, $3, $4, COALESCE(MAX(position), 0) + 1, $5::jsonb, $6::jsonb FROM instruments WHERE template_id = $1
-         RETURNING id::text`,
-        [templateId, instrument.instrument_id, instrument.name, instrument.category, JSON.stringify(instrument.profile), JSON.stringify(instrument.sections)],
-      );
-      return rows[0].id;
-    } catch (err) {
-      return clash(err, instrument);
-    }
+  async function versionInstruments(versionId) {
+    return (await pool.query(
+      `SELECT i.id::text, i.instrument_id, i.name, i.category, jsonb_array_length(i.sections) > 0 AS has_description
+       FROM version_instruments vi JOIN instruments i ON i.id = vi.instrument WHERE vi.version_id = $1 ORDER BY vi.position`,
+      [requireId(versionId)],
+    )).rows;
   }
 
-  async function listInstruments(templateId) {
-    return (await pool.query(`SELECT ${listColumns} FROM instruments WHERE template_id = $1 ORDER BY position, id`, [requireId(templateId)])).rows;
+  async function versionImages(versionId) {
+    return (await pool.query(
+      `SELECT ${imageColumns.replace(/(^|, )/g, "$1im.")} FROM version_instrument_images vi JOIN instrument_images im ON im.id = vi.image
+       WHERE vi.version_id = $1 ORDER BY im.filename`,
+      [requireId(versionId)],
+    )).rows;
   }
 
   async function getInstrument(id) {
@@ -84,94 +141,38 @@ function createInstrumentRepository(pool) {
     return rows[0];
   }
 
-  async function addInstrument(templateId, input) {
-    const instrument = checkInstrument(input);
-    const id = await inTransaction(pool, async (db) => insertInstrument(db, await lockTemplate(db, templateId), instrument));
-    return getInstrument(id);
+  /** The instruments of a version as an instrumentenkoffer file, in order.
+   *  The images are not in it. */
+  async function exportInstrumentenkoffer(versionId) {
+    const { rows } = await pool.query(
+      `SELECT i.instrument_id, i.name, i.category, i.profile, i.sections
+       FROM version_instruments vi JOIN instruments i ON i.id = vi.instrument WHERE vi.version_id = $1 ORDER BY vi.position`,
+      [requireId(versionId)],
+    );
+    return { instruments: rows };
   }
 
-  async function replaceInstrument(id, input) {
-    const instrument = checkInstrument(input);
-    try {
-      const { rows } = await pool.query(
-        "UPDATE instruments SET instrument_id = $2, name = $3, category = $4, profile = $5::jsonb, sections = $6::jsonb WHERE id = $1 RETURNING id",
-        [requireId(id), instrument.instrument_id, instrument.name, instrument.category, JSON.stringify(instrument.profile), JSON.stringify(instrument.sections)],
-      );
-      if (!rows[0]) throw new HttpError(404, "Instrument niet gevonden");
-    } catch (err) {
-      clash(err, instrument);
-    }
-    return getInstrument(id);
+  /** The images of a version with their files, as a template export carries them. */
+  async function exportImages(versionId) {
+    const { rows } = await pool.query(
+      `SELECT im.filename, im.content_type AS mime_type, im.content FROM version_instrument_images vi JOIN instrument_images im ON im.id = vi.image
+       WHERE vi.version_id = $1 ORDER BY im.filename`,
+      [requireId(versionId)],
+    );
+    return rows.map(({ content, ...image }) => ({ ...image, content_base64: content.toString("base64") }));
   }
 
-  async function removeInstrument(id) {
-    const { rows } = await pool.query("DELETE FROM instruments WHERE id = $1 RETURNING id", [requireId(id)]);
-    if (!rows[0]) throw new HttpError(404, "Instrument niet gevonden");
-  }
-
-  /** Puts the instruments of a template in the order of `ids`. */
-  async function setOrder(templateId, ids) {
-    if (!Array.isArray(ids)) throw new HttpError(400, "ids moet een lijst zijn");
-    const order = ids.map(requireId);
-    await inTransaction(pool, async (db) => {
-      const { rows } = await db.query("SELECT id::text FROM instruments WHERE template_id = $1 FOR UPDATE", [await lockTemplate(db, templateId)]);
-      const current = new Set(rows.map((row) => row.id));
-      if (new Set(order).size !== order.length || order.length !== current.size || order.some((id) => !current.has(id))) {
-        throw new HttpError(400, "De volgorde moet precies de instrumenten van dit template bevatten");
-      }
-      await db.query(
-        "UPDATE instruments SET position = o.position FROM unnest($1::int[]) WITH ORDINALITY AS o(id, position) WHERE instruments.id = o.id",
-        [order],
-      );
-    });
-  }
-
-  /** Imports a library file into a template: an instrument with an
-   *  instrument_id the template has replaces that instrument and keeps its
-   *  place, a new one comes at the end in the order of the file, and the
-   *  instruments that are not in the file stay as they are. Pass `db`, a
-   *  client inside a transaction, only when the import has to be part of
-   *  that transaction. */
-  async function importLibrary(templateId, library, db) {
-    const { instruments } = checkLibrary(library);
-    const run = async (db) => {
-      const id = await lockTemplate(db, templateId);
-      let added = 0;
-      let replaced = 0;
-      for (const instrument of instruments) {
-        const { rowCount } = await db.query(
-          "UPDATE instruments SET name = $3, category = $4, profile = $5::jsonb, sections = $6::jsonb WHERE template_id = $1 AND instrument_id = $2",
-          [id, instrument.instrument_id, instrument.name, instrument.category, JSON.stringify(instrument.profile), JSON.stringify(instrument.sections)],
-        );
-        if (rowCount) replaced += 1;
-        else {
-          await insertInstrument(db, id, instrument);
-          added += 1;
-        }
-      }
-      const files = [...new Set(instruments.flatMap((instrument) => imageFiles(instrument.sections)))];
-      const { rows } = await db.query("SELECT filename FROM instrument_images WHERE template_id = $1 AND filename = ANY($2::text[])", [id, files]);
-      const uploaded = new Set(rows.map((row) => row.filename));
-      return { added, replaced, missing_images: files.filter((file) => !uploaded.has(file)).sort() };
-    };
-    return db ? run(db) : inTransaction(pool, run);
-  }
-
-  async function listImages(templateId) {
-    return (await pool.query(`SELECT ${imageColumns} FROM instrument_images WHERE template_id = $1 ORDER BY filename`, [requireId(templateId)])).rows;
-  }
-
-  /** Stores an image. An image with the same file name in the template gets the new file. */
-  async function uploadImage(templateId, image) {
+  /** Stores an image as a new row of the template. It counts for a version
+   *  once a saved version links it. Pass `db` only when the upload has to be
+   *  part of a transaction. */
+  async function uploadImage(templateId, image, db = pool) {
     const filename = String(image.filename || "").trim();
     if (!filename) throw new HttpError(400, "Bestandsnaam is verplicht");
     if (!IMAGE_TYPES.includes(image.mime_type)) throw new HttpError(400, "Alleen afbeeldingen van het type PNG, JPEG, GIF of WebP kunnen worden geüpload");
     const content = Buffer.from(String(image.content_base64 || ""), "base64");
     try {
-      return (await pool.query(
-        `INSERT INTO instrument_images (template_id, filename, content_type, size, content) VALUES ($1, $2, $3, $4, $5)
-         ON CONFLICT (template_id, filename) DO UPDATE SET content_type = EXCLUDED.content_type, size = EXCLUDED.size, content = EXCLUDED.content
-         RETURNING ${imageColumns}`,
+      return (await db.query(
+        `INSERT INTO instrument_images (template_id, filename, content_type, size, content) VALUES ($1, $2, $3, $4, $5) RETURNING ${imageColumns}`,
         [requireId(templateId), filename, image.mime_type, content.length, content],
       )).rows[0];
     } catch (err) {
@@ -186,26 +187,27 @@ function createInstrumentRepository(pool) {
     return rows[0];
   }
 
-  async function removeImage(id) {
-    const { rows } = await pool.query("DELETE FROM instrument_images WHERE id = $1 RETURNING id", [requireId(id)]);
-    if (!rows[0]) throw new HttpError(404, "Afbeelding niet gevonden");
-  }
-
-  /** An instrument as the end-user page shows it on its card. */
+  /** An instrument as the end-user page shows it on its card. An image
+   *  piece gets the image with its file name in the newest version that
+   *  links the instrument. */
   async function readInstrument(id) {
-    const { rows } = await pool.query("SELECT id::text, template_id, name, category, sections FROM instruments WHERE id = $1", [requireId(id)]);
+    const { rows } = await pool.query("SELECT id::text, name, category, sections FROM instruments WHERE id = $1", [requireId(id)]);
     if (!rows[0]) throw new HttpError(404, "Instrument niet gevonden");
-    const { template_id: templateId, sections, ...instrument } = rows[0];
-    const images = await pool.query("SELECT id::text, filename FROM instrument_images WHERE template_id = $1", [templateId]);
+    const { sections, ...instrument } = rows[0];
+    const images = await pool.query(
+      `SELECT im.id::text, im.filename FROM version_instrument_images vi JOIN instrument_images im ON im.id = vi.image
+       WHERE vi.version_id = (SELECT MAX(version_id) FROM version_instruments WHERE instrument = $1)`,
+      [id],
+    );
     return { ...instrument, sections: withImageIds(sections, new Map(images.rows.map((image) => [image.filename, image.id]))) };
   }
 
-  /** The instruments of the live template as the scoring takes them. */
+  /** The instruments of the live version as the scoring takes them. */
   async function liveProfiles() {
     const { rows } = await pool.query(
       `SELECT i.id::text, jsonb_array_length(i.sections) > 0 AS has_description, i.instrument_id, i.name, i.category, i.profile
-       FROM instruments i JOIN live ON live.template_id = i.template_id
-       ORDER BY i.position, i.id`,
+       FROM live JOIN version_instruments vi ON vi.version_id = live.version_id JOIN instruments i ON i.id = vi.instrument
+       ORDER BY vi.position`,
     );
     return rows.map((row) => ({
       id: row.id, has_description: row.has_description, instrument_id: row.instrument_id, instrument: row.name, category: row.category,
@@ -213,22 +215,31 @@ function createInstrumentRepository(pool) {
     }));
   }
 
-  /** Fills the instrumentenkoffer of the template "SiS 4.0" with `library`
-   *  when no template has instruments yet, which is at the first start.
-   *  Returns how many instruments it added. */
-  async function loadDefaults(library) {
+  /** Fills the instrumentenkoffer of every version of the template "SiS 4.0"
+   *  with the instrumentenkoffer file `defaults` when there are no
+   *  instruments at all yet, which is at the first start. Returns how many
+   *  instruments it added. */
+  async function loadDefaults(defaults) {
+    const { instruments } = checkInstrumentenkoffer(defaults);
     return inTransaction(pool, async (db) => {
       if ((await db.query("SELECT 1 FROM instruments LIMIT 1")).rows[0]) return 0;
       const { rows } = await db.query("SELECT id FROM templates WHERE name = 'SiS 4.0' ORDER BY id LIMIT 1");
       if (!rows[0]) return 0;
-      return (await importLibrary(rows[0].id, library, db)).added;
+      const ids = [];
+      for (const instrument of instruments) ids.push(await insertInstrument(db, rows[0].id, instrument));
+      await db.query(
+        `INSERT INTO version_instruments (version_id, instrument, position)
+         SELECT v.id, t.id, t.n - 1 FROM template_versions v CROSS JOIN unnest($2::int[]) WITH ORDINALITY AS t(id, n) WHERE v.template_id = $1`,
+        [rows[0].id, ids],
+      );
+      return ids.length;
     });
   }
 
   return {
-    listInstruments, getInstrument, addInstrument, replaceInstrument, removeInstrument, setOrder, importLibrary,
-    listImages, uploadImage, getImage, removeImage, readInstrument, liveProfiles, loadDefaults,
+    requireVersion, versionInstruments, versionImages, getInstrument, exportInstrumentenkoffer, exportImages,
+    uploadImage, getImage, readInstrument, liveProfiles, loadDefaults,
   };
 }
 
-module.exports = { createInstrumentRepository };
+module.exports = { createInstrumentRepository, linkVersion };

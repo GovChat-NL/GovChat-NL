@@ -9,6 +9,7 @@ import { renderEditor } from "./pages/editor.js";
 import { renderDocuments } from "./pages/documents.js";
 import { renderFlow } from "./pages/flow.js";
 import { renderInstruments } from "./pages/instruments.js";
+import { kofferBody, kofferText } from "./koffer.js";
 import { renderDeploy } from "./pages/deploy.js";
 import { renderFeedback } from "./pages/feedback.js";
 
@@ -32,14 +33,17 @@ export const store = {
   flow: null, // working copy of the selected version; saved as a whole, always as a new version
   saved: null, // the selected version as text
   get dirty() {
-    return this.flow !== null && flowText() !== this.saved;
+    return (this.flow !== null && flowText() !== this.saved) || (this.kofferSaved !== null && kofferText(this) !== this.kofferSaved);
   },
   documents: [],
-  instruments: null, // the selected template's instruments, loaded by the Instrumentenkoffer page
+  instruments: null, // summaries while the Instrumentenkoffer tab loads
   instrumentImages: null,
+  kofferInstruments: null,
+  kofferImageIds: [],
+  kofferSaved: null,
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, instrument: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, stepId: null, instrument: null, insQuery: "", insCategory: "all", fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
@@ -68,6 +72,7 @@ function changedParts() {
   // The order of the steps that are in both versions; adding or removing a step alone does not count.
   if (!same(oldSteps.map((s) => s.id).filter((id) => kept.has(id)), newSteps.map((s) => s.id).filter((id) => old.has(id)))) parts.push("Volgorde stappen gewijzigd");
   if (edited.length) parts.push(`Stap ${edited.join(", ")} gewijzigd`);
+  if (store.kofferSaved && kofferText(store) !== store.kofferSaved) parts.push("Instrumentenkoffer gewijzigd");
   return parts.join(", ");
 }
 const dirtyText = () => (store.dirty ? `: ${changedParts()}` : "");
@@ -120,6 +125,9 @@ export async function selectTemplate(id, versionId = null) {
   store.ui.instrument = null;
   store.instruments = null;
   store.instrumentImages = null;
+  store.kofferInstruments = null;
+  store.kofferImageIds = [];
+  store.kofferSaved = null;
   await loadDocuments();
   render();
 }
@@ -131,6 +139,17 @@ export function markDirty() {
   el.lastChild.textContent = dirtyText();
 }
 
+async function kofferForSave() {
+  if (store.kofferSaved) return kofferBody(store);
+  const tpl = template();
+  const ver = selectedVersion(tpl);
+  const [list, images] = await Promise.all([
+    api.listInstruments(tpl.id, ver.id),
+    api.listInstrumentImages(tpl.id, ver.id),
+  ]);
+  return { instruments: list.map((row) => ({ id: row.id })), image_ids: images.map((image) => image.id) };
+}
+
 async function saveVersion() {
   const tpl = template();
   const base = selectedVersion(tpl);
@@ -138,8 +157,12 @@ async function saveVersion() {
   const note = await askText({ title: `Opslaan als v${newestVersion(tpl).version + 1} van ${tpl.name}${basedOn}`, label: "Wat is er veranderd? (optioneel)", placeholder: "Bijv. typfout in stap 2 hersteld", confirm: "Opslaan" });
   if (note === null) return;
   try {
-    const { version } = await api.saveVersion(tpl.id, store.flow, note);
+    const koffer = await kofferForSave();
+    const { version } = await api.saveVersion(tpl.id, store.flow, note, koffer);
     store.versionId = version.id;
+    store.kofferInstruments = null;
+    store.kofferSaved = null;
+    store.instruments = null;
     await reload();
     // Same rules as deployVersion on the server; saving is still allowed.
     const steps = version.snapshot.steps || [];
@@ -157,7 +180,8 @@ async function saveAsNewTemplate() {
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
-    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
+    const koffer = await kofferForSave();
+    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow, koffer);
     await reload();
     await selectTemplate(tpl.id);
     toast(`Template “${tpl.name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");

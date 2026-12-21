@@ -28,7 +28,8 @@ export const getState = () => request("GET", `${BASE}/state`);
 export const saveSettings = (settings) => request("POST", `${BASE}/settings`, settings);
 
 // Creating and saving do not deploy: the selected saved version goes live via Deploy.
-export const saveVersion = (templateId, flow, note) => request("POST", `${BASE}/templates/${templateId}/versions`, { flow, note });
+// koffer: { instruments, image_ids }, the instrumentenkoffer of the new version (see kofferBody in app.js).
+export const saveVersion = (templateId, flow, note, koffer) => request("POST", `${BASE}/templates/${templateId}/versions`, { flow, note, ...koffer });
 
 export const deployVersion = (tpl, versionId) => request("POST", `${BASE}/templates/${tpl.id}/versions/${versionId}/deploy`);
 
@@ -38,7 +39,7 @@ export const deleteTemplate = (templateId) => request("DELETE", `${BASE}/templat
 export const exportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/export?version=${versionId}`;
 export const importState = (json) => request("POST", `${BASE}/import`, json);
 export const listTemplates = (state) => state.templates;
-export const saveAsNewTemplate = (name, flow) => request("POST", `${BASE}/templates`, { name, flow }).then((data) => data.template);
+export const saveAsNewTemplate = (name, flow, koffer) => request("POST", `${BASE}/templates`, { name, flow, ...koffer }).then((data) => data.template);
 
 // ── Documents ──────────────────────────────────────────────────────
 
@@ -101,31 +102,25 @@ export async function listAnswerFeedback(templates) {
 }
 
 // ── Instrumentenkoffer ─────────────────────────────────────────────
-// The instruments and images belong to a template, not to a version: saving is direct.
+// The instruments and images belong to a version. The page keeps changes in a working copy;
+// they reach the server with saveVersion or saveAsNewTemplate.
 
-export const listInstruments = (templateId) =>
-  request("GET", `${BASE}/templates/${templateId}/instruments`).then((d) => d.instruments || []);
+export const listInstruments = (templateId, versionId) =>
+  request("GET", `${BASE}/templates/${templateId}/versions/${versionId}/instruments`).then((d) => d.instruments || []);
 
-export const addInstrument = (templateId, instrument) => request("POST", `${BASE}/templates/${templateId}/instruments`, instrument);
+export const listInstrumentImages = (templateId, versionId) =>
+  request("GET", `${BASE}/templates/${templateId}/versions/${versionId}/instrument-images`).then((d) => d.images || []);
 
-export const orderInstruments = (templateId, ids) => request("PUT", `${BASE}/templates/${templateId}/instruments/order`, { ids });
-
-// The whole library { instruments: [...] }; answers { added, replaced, missing_images }.
-export const importInstruments = (templateId, library) => request("POST", `${BASE}/templates/${templateId}/instruments/import`, library);
+// The instrumentenkoffer of a saved version in the import format, without the images.
+export const instrumentsExportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/versions/${versionId}/instruments/export`;
 
 export const getInstrument = (id) => request("GET", `${BASE}/instruments/${encodeURIComponent(id)}`).then((d) => d.instrument);
 
-export const updateInstrument = (id, instrument) => request("PUT", `${BASE}/instruments/${encodeURIComponent(id)}`, instrument);
+// The server checks instruments and answers them in stored form, with a key made from the name where none was given. Stores nothing.
+export const checkInstruments = (instruments) => request("POST", `${BASE}/instruments/check`, { instruments }).then((d) => d.instruments);
 
-export const deleteInstrument = (id) => request("DELETE", `${BASE}/instruments/${encodeURIComponent(id)}`);
-
-export const listInstrumentImages = (templateId) =>
-  request("GET", `${BASE}/templates/${templateId}/instrument-images`).then((d) => d.images || []);
-
-// An image with the same file name replaces the one there.
+// Stored at once as a new image; a version uses it once its id is in image_ids.
 export const uploadInstrumentImage = async (templateId, file) =>
-  request("POST", `${BASE}/templates/${templateId}/instrument-images`, await fileBody(file));
+  request("POST", `${BASE}/templates/${templateId}/instrument-images`, await fileBody(file)).then((d) => d.image);
 
 export const instrumentImageUrl = (id) => `${BASE}/instrument-images/${encodeURIComponent(id)}/file`;
-
-export const deleteInstrumentImage = (id) => request("DELETE", `${BASE}/instrument-images/${encodeURIComponent(id)}`);

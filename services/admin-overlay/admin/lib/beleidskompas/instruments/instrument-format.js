@@ -1,8 +1,9 @@
 "use strict";
 
 /**
- * The format of an instrument of the instrumentenkoffer, and of a library
- * file that holds many instruments: `{ "instruments": [ ... ] }`.
+ * The format of an instrument of the instrumentenkoffer, and of an
+ * instrumentenkoffer file that holds many instruments:
+ * `{ "instruments": [ ... ] }`.
  *
  * An instrument has a key (`instrument_id`), a name, a category, the
  * profile the Instrumentenkiezer scores a case against, and a description
@@ -10,8 +11,9 @@
  * reading order and sections of its own. A piece is a text, a list, a
  * table, an image (by the file name of an uploaded image) or a note.
  *
- * checkInstrument and checkLibrary give the stored form, without the fields
- * the format does not know, or answer 400 with what is wrong.
+ * checkInstrument and checkInstrumentenkoffer give the stored form, without
+ * the fields the format does not know, or answer 400 with what is wrong. An
+ * instrument without a key gets one made from its name (instrumentKey).
  */
 
 const { HttpError } = require("../shared/errors");
@@ -27,10 +29,24 @@ const ROLES = ["faciliteren", "stimuleren", "regisseren", "reguleren"];
 const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const isTextList = (value) => Array.isArray(value) && value.every((item) => typeof item === "string");
 
+/** The key made from a name: lower case, without accents, every run of
+ *  other characters than a-z and 0-9 one underscore, none at the ends. */
+const instrumentKey = (name) =>
+  typeof name === "string"
+    ? name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")
+    : "";
+
+/** Whether `input` gives its own instrument_id; without one, checkInstrument
+ *  makes it from the name. */
+const givesKey = (input) => typeof input?.instrument_id === "string" && Boolean(input.instrument_id.trim());
+
 function checkInstrument(input) {
   if (!isObject(input)) throw new HttpError(400, "Een instrument moet een object zijn");
-  const id = typeof input.instrument_id === "string" ? input.instrument_id.trim() : "";
-  if (!id) throw new HttpError(400, `Een instrument${typeof input.name === "string" ? ` ("${input.name}")` : ""} heeft geen instrument_id`);
+  const id = givesKey(input) ? input.instrument_id.trim() : instrumentKey(input.name);
+  if (!id) {
+    const name = typeof input.name === "string" ? input.name.trim() : "";
+    throw new HttpError(400, name ? `Instrument "${name}" heeft geen instrument_id, en de naam heeft geen letters of cijfers om er een van te maken` : "Een instrument heeft geen naam");
+  }
 
   const fail = (field, expected) => {
     throw new HttpError(400, `Instrument ${id}: ${field} moet ${expected} zijn`);
@@ -113,7 +129,7 @@ function checkInstrument(input) {
   };
 }
 
-function checkLibrary(input) {
+function checkInstrumentenkoffer(input) {
   if (!isObject(input) || !Array.isArray(input.instruments)) throw new HttpError(400, "Het bestand heeft geen lijst instruments");
   const instruments = input.instruments.map(checkInstrument);
   const ids = instruments.map((instrument) => instrument.instrument_id);
@@ -122,4 +138,4 @@ function checkLibrary(input) {
   return { instruments };
 }
 
-module.exports = { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS, checkInstrument, checkLibrary };
+module.exports = { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS, givesKey, checkInstrument, checkInstrumentenkoffer };

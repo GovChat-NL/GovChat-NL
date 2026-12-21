@@ -215,6 +215,15 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .ins-name { border: none; background: none; padding: 0; color: var(--select); font-weight: 600; text-align: left; cursor: pointer; }
 .ins-name:hover { text-decoration: underline; }
 .ins-tools { display: flex; gap: 2px; justify-content: flex-end; }
+.ins-search { width: 240px; height: 28px; padding: 3px 9px; }
+.ins-preview-modal { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 24px; }
+.ins-preview-dialog { width: min(920px, 96vw); max-height: 86vh; overflow: auto; background: #fff; border-radius: 10px; padding: 18px 22px; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.ins-preview-head { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.ins-preview-body { line-height: 1.5; }
+.ins-preview-body .gc-bk-instrument-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.ins-preview-body .gc-bk-instrument-table th, .ins-preview-body .gc-bk-instrument-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.ins-preview-body .gc-bk-instrument-figure img { max-width: 100%; height: auto; }
+.ins-preview-body .gc-bk-instrument-note { background: #fff8d6; padding: 8px 10px; border-radius: 6px; }
 .ins-thumb { display: block; width: 64px; height: 40px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: #f7f7f9; }
 .check-row { display: flex; flex-wrap: wrap; gap: 10px 18px; }
 .ins-section { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent-soft); border-radius: 8px; }

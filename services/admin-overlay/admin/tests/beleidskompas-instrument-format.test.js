@@ -4,9 +4,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { HttpError } = require("../lib/beleidskompas/shared/errors");
-const { checkInstrument, checkLibrary } = require("../lib/beleidskompas/instruments/instrument-format");
+const { checkInstrument, checkInstrumentenkoffer } = require("../lib/beleidskompas/instruments/instrument-format");
 
-/** An instrument in the library format, with a description that uses every kind of piece. */
+/** An instrument in the instrumentenkoffer format, with a description that uses every kind of piece. */
 function subsidies() {
   return {
     instrument_id: "subsidies",
@@ -74,7 +74,6 @@ test("an instrument that breaks the format is refused with a message that names 
     change(input);
     return checkInstrument(input);
   };
-  refused(broken((i) => { delete i.instrument_id; }), /\("Subsidies"\) heeft geen instrument_id/);
   refused(broken((i) => { i.name = " "; }), /subsidies: name/);
   refused(broken((i) => { delete i.profile; }), /subsidies: profile /);
   refused(broken((i) => { delete i.profile.intervention_reasons.marktfalen; }), /subsidies: profile\.intervention_reasons\.marktfalen .*0 tot en met 100/);
@@ -92,12 +91,32 @@ test("an instrument that breaks the format is refused with a message that names 
   refused(broken((i) => { i.sections[0].pieces[2].rows = [[1]]; }), /subsidies: sections\[0\]\.pieces\[2\]\.rows/);
 });
 
-test("a valid library passes, and a library that breaks the format is refused with a clear message", () => {
-  const other = { ...subsidies(), instrument_id: "leningen", name: "Leningen", sections: [] };
-  assert.deepEqual(checkLibrary({ instruments: [subsidies(), other] }).instruments.map((i) => i.instrument_id), ["subsidies", "leningen"]);
+test("an instrument without instrument_id gets a key made from its name", () => {
+  const keyOf = (change) => {
+    const input = subsidies();
+    delete input.instrument_id;
+    change(input);
+    return checkInstrument(input).instrument_id;
+  };
+  assert.equal(keyOf(() => {}), "subsidies");
+  assert.equal(keyOf((i) => { i.instrument_id = " "; }), "subsidies");
+  assert.equal(keyOf((i) => { i.name = "Financiële prikkel (bijv. opcenten)"; }), "financiele_prikkel_bijv_opcenten");
+  assert.equal(keyOf((i) => { i.name = " -- Wet 2.0 / AMvB -- "; }), "wet_2_0_amvb");
+  // A key the instrument gives itself is kept as it is.
+  assert.equal(checkInstrument({ ...subsidies(), instrument_id: " Eigen-Sleutel " }).instrument_id, "Eigen-Sleutel");
 
-  refused(() => checkLibrary({}), /geen lijst instruments/);
-  refused(() => checkLibrary([subsidies()]), /geen lijst instruments/);
-  refused(() => checkLibrary({ instruments: [subsidies(), subsidies()] }), /Instrument subsidies staat meer dan één keer/);
-  refused(() => checkLibrary({ instruments: [{ ...other, instrument_id: "" }] }), /\("Leningen"\) heeft geen instrument_id/);
+  refused(() => keyOf((i) => { i.name = "?! –"; }), /Instrument "\?! –" heeft geen instrument_id, en de naam heeft geen letters of cijfers/);
+  refused(() => keyOf((i) => { i.name = " "; }), /Een instrument heeft geen naam/);
+  refused(() => keyOf((i) => { delete i.name; }), /Een instrument heeft geen naam/);
+});
+
+test("a valid instrumentenkoffer file passes, and a file that breaks the format is refused with a clear message", () => {
+  const other = { ...subsidies(), instrument_id: "leningen", name: "Leningen", sections: [] };
+  assert.deepEqual(checkInstrumentenkoffer({ instruments: [subsidies(), other] }).instruments.map((i) => i.instrument_id), ["subsidies", "leningen"]);
+
+  refused(() => checkInstrumentenkoffer({}), /geen lijst instruments/);
+  refused(() => checkInstrumentenkoffer([subsidies()]), /geen lijst instruments/);
+  refused(() => checkInstrumentenkoffer({ instruments: [subsidies(), subsidies()] }), /Instrument subsidies staat meer dan één keer/);
+  // A key made from the name counts as well.
+  refused(() => checkInstrumentenkoffer({ instruments: [other, { ...other, instrument_id: "" }] }), /Instrument leningen staat meer dan één keer/);
 });

@@ -2749,7 +2749,7 @@ if (require.main === module) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);
       documentRepository = createDocumentRepository(pool);
-      templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository });
+      templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository, instruments: instrumentRepository });
       const readableDocuments = createReadableDocuments({ templates: templateRepository, documents: documentRepository });
       documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository });
       citationRepository = createCitationRepository(pool);

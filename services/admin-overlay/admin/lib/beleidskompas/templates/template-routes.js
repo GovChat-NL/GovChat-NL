@@ -25,12 +25,17 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
     res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
   });
+  const koffer = (body = {}) => ({
+    instruments: Array.isArray(body.instruments) ? body.instruments : [],
+    image_ids: Array.isArray(body.image_ids) ? body.image_ids : [],
+  });
+
   repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
-    const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()));
+    const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), koffer(req.body));
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {
-    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note);
+    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note, koffer(req.body));
     res.status(201).json({ ok: true, version });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/deploy", async (repository, req, res) => {

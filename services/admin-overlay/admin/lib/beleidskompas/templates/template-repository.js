@@ -3,6 +3,7 @@
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
+const { linkVersion } = require("../instruments/instrument-repository");
 
 const versionView = (v) => ({
   id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
@@ -16,7 +17,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return rows[0];
   }
 
-  async function insertVersion(db, templateId, flow, note = "") {
+  async function insertVersion(db, templateId, flow, note = "", koffer = {}) {
     const docIds = [...new Set((flow.steps || []).flatMap((s) => s.document_ids || []).map(requireId))];
     const { rows } = await db.query(
       `INSERT INTO template_versions (template_id, version, note, snapshot)
@@ -29,12 +30,18 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       if (err.code === FOREIGN_KEY_VIOLATION) throw new HttpError(400, "Een gekozen document bestaat niet meer");
       throw err;
     }
+    await linkVersion(db, {
+      templateId,
+      versionId: rows[0].id,
+      instruments: koffer.instruments || [],
+      imageIds: koffer.image_ids || [],
+    });
     return versionView(rows[0]);
   }
 
   /** Stores a template with its first version and returns the id of the
    *  template. `db` is a client inside a transaction. */
-  async function insertTemplate(db, name, flow) {
+  async function insertTemplate(db, name, flow, koffer = {}) {
     const base = String(name || "").trim();
     if (!base) throw new HttpError(400, "Naam van het template is verplicht");
     // A name that is taken gets the first free number, so the picker can tell the templates apart.
@@ -42,7 +49,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     let title = base;
     for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
-    await insertVersion(db, rows[0].id, flow, "Eerste versie");
+    await insertVersion(db, rows[0].id, flow, "Eerste versie", koffer);
     return String(rows[0].id);
   }
 
@@ -92,15 +99,15 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return template;
   }
 
-  async function createTemplate(name, flow) {
-    const templateId = await inTransaction(pool, (db) => insertTemplate(db, name, flow));
+  async function createTemplate(name, flow, koffer = {}) {
+    const templateId = await inTransaction(pool, (db) => insertTemplate(db, name, flow, koffer));
     return getTemplate(templateId);
   }
 
-  async function saveVersion(templateId, flow, note) {
+  async function saveVersion(templateId, flow, note, koffer = {}) {
     return inTransaction(pool, async (db) => {
       await requireTemplate(db, templateId, true); // Serialize numbering for concurrent saves.
-      return insertVersion(db, templateId, flow, note);
+      return insertVersion(db, templateId, flow, note, koffer);
     });
   }
 

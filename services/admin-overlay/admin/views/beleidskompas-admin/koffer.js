@@ -1,0 +1,63 @@
+// Working copy of the instrumentenkoffer for the selected template version.
+
+const bodyOf = ({ id, instrument_id, name, category, profile, sections }) => ({
+  id, instrument_id, name, category, profile, sections,
+});
+
+export const instrumentSame = (a, b) => JSON.stringify(bodyOf(a)) === JSON.stringify(bodyOf(b));
+
+export function kofferText(store) {
+  return JSON.stringify({
+    instruments: store.kofferInstruments.map(bodyOf),
+    imageIds: [...store.kofferImageIds].sort(),
+  });
+}
+
+export function kofferBody(store) {
+  const saved = JSON.parse(store.kofferSaved);
+  const instruments = store.kofferInstruments.map((ins) => {
+    const was = saved.instruments.find((s) => s.id && s.id === ins.id);
+    if (ins.id && was && instrumentSame(was, ins)) return { id: ins.id };
+    const { id, template_id, ...body } = ins;
+    return body;
+  });
+  return { instruments, image_ids: store.kofferImageIds };
+}
+
+/** Summary rows for the overview: saved list minus removed, plus edits. */
+export function kofferOverview(store) {
+  const saved = JSON.parse(store.kofferSaved).instruments;
+  const savedById = new Map(saved.filter((s) => s.id).map((s) => [s.id, s]));
+  const nowById = new Map(store.kofferInstruments.filter((i) => i.id).map((i) => [i.id, i]));
+  const pending = [];
+  for (const ins of store.kofferInstruments) {
+    if (!ins.id) {
+      pending.push({ ...ins, _unsaved: "new" });
+      continue;
+    }
+    const was = savedById.get(ins.id);
+    if (!was || !instrumentSame(was, ins)) pending.push({ ...ins, _unsaved: "edited" });
+  }
+  for (const was of saved) {
+    if (was.id && !nowById.has(was.id)) pending.push({ id: was.id, name: was.name, category: was.category, has_description: was.sections?.length > 0, _unsaved: "removed" });
+  }
+  const stable = store.kofferInstruments
+    .filter((ins) => ins.id && savedById.has(ins.id) && instrumentSame(savedById.get(ins.id), ins))
+    .map((ins) => ({
+      id: ins.id,
+      name: ins.name,
+      category: ins.category,
+      has_description: (ins.sections || []).length > 0,
+    }));
+  return { pending, stable };
+}
+
+export function withImageIds(sections, images) {
+  const byFile = new Map(images.map((image) => [image.filename, image.id]));
+  const walk = (list) => list.map((section) => ({
+    ...section,
+    pieces: section.pieces.map((piece) => (piece.type === "image" ? { ...piece, image_id: byFile.get(piece.file) ?? null } : piece)),
+    sections: walk(section.sections || []),
+  }));
+  return walk(sections);
+}

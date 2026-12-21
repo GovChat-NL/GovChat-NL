@@ -5,6 +5,7 @@
 
 const { createRoute } = require("../shared/route");
 const { requireUser } = require("../citations/citation-routes");
+const { checkInstrumentenkoffer } = require("./instrument-format");
 
 function sendImage(res, image) {
   res.setHeader("Content-Type", image.mime_type);
@@ -19,42 +20,33 @@ function mount(app, { requireAuth, resolveUser, getRepository }) {
   const route = createRoute(app, { requireAuth, get: getRepository, failure });
   const userRoute = createRoute(app, { requireAuth: requireUser(resolveUser), get: getRepository, failure });
 
-  route("get", "/api/beleidskompas/templates/:templateId/instruments", async (repository, req, res) => {
-    res.json({ ok: true, instruments: await repository.listInstruments(req.params.templateId) });
+  route("get", "/api/beleidskompas/templates/:templateId/versions/:versionId/instruments", async (repository, req, res) => {
+    await repository.requireVersion(req.params.templateId, req.params.versionId);
+    res.json({ ok: true, instruments: await repository.versionInstruments(req.params.versionId) });
   });
-  route("post", "/api/beleidskompas/templates/:templateId/instruments", async (repository, req, res) => {
-    res.status(201).json({ ok: true, instrument: await repository.addInstrument(req.params.templateId, req.body) });
+  route("get", "/api/beleidskompas/templates/:templateId/versions/:versionId/instrument-images", async (repository, req, res) => {
+    await repository.requireVersion(req.params.templateId, req.params.versionId);
+    res.json({ ok: true, images: await repository.versionImages(req.params.versionId) });
   });
-  route("put", "/api/beleidskompas/templates/:templateId/instruments/order", async (repository, req, res) => {
-    await repository.setOrder(req.params.templateId, req.body?.ids);
-    res.json({ ok: true });
+  route("get", "/api/beleidskompas/templates/:templateId/versions/:versionId/instruments/export", async (repository, req, res) => {
+    await repository.requireVersion(req.params.templateId, req.params.versionId);
+    const file = await repository.exportInstrumentenkoffer(req.params.versionId);
+    res.setHeader("Content-Disposition", 'attachment; filename="instrumentenkoffer.json"');
+    res.json(file);
   });
-  route("post", "/api/beleidskompas/templates/:templateId/instruments/import", async (repository, req, res) => {
-    res.json({ ok: true, ...await repository.importLibrary(req.params.templateId, req.body) });
+  route("post", "/api/beleidskompas/instruments/check", async (_repository, req, res) => {
+    const { instruments } = checkInstrumentenkoffer({ instruments: req.body?.instruments || [] });
+    res.json({ ok: true, instruments });
   });
   route("get", "/api/beleidskompas/instruments/:id", async (repository, req, res) => {
     res.json({ ok: true, instrument: await repository.getInstrument(req.params.id) });
   });
-  route("put", "/api/beleidskompas/instruments/:id", async (repository, req, res) => {
-    res.json({ ok: true, instrument: await repository.replaceInstrument(req.params.id, req.body) });
-  });
-  route("delete", "/api/beleidskompas/instruments/:id", async (repository, req, res) => {
-    await repository.removeInstrument(req.params.id);
-    res.json({ ok: true });
-  });
 
-  route("get", "/api/beleidskompas/templates/:templateId/instrument-images", async (repository, req, res) => {
-    res.json({ ok: true, images: await repository.listImages(req.params.templateId) });
-  });
   route("post", "/api/beleidskompas/templates/:templateId/instrument-images", async (repository, req, res) => {
     res.status(201).json({ ok: true, image: await repository.uploadImage(req.params.templateId, req.body || {}) });
   });
   route("get", "/api/beleidskompas/instrument-images/:id/file", async (repository, req, res) => {
     sendImage(res, await repository.getImage(req.params.id));
-  });
-  route("delete", "/api/beleidskompas/instrument-images/:id", async (repository, req, res) => {
-    await repository.removeImage(req.params.id);
-    res.json({ ok: true });
   });
 
   userRoute("get", "/api/beleidskompas/my/instruments/:id", async (repository, req, res) => {

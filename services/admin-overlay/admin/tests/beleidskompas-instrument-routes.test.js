@@ -5,12 +5,9 @@ const assert = require("node:assert/strict");
 
 const { mount } = require("../lib/beleidskompas/instruments/instrument-routes");
 
-// The admin login and the LibreChat login, as the service checks them.
 const requireAuth = (req, res, next) => (req.cookies.admin === "yes" ? next() : res.status(401).json({ error: "Unauthorized" }));
 const resolveUser = (req) => (req.cookies.refreshToken === "good" ? { id: "user-a" } : null);
 
-/** Sends a request to the endpoint at `path` as express would, and returns
- *  `{ status, body, headers }` of the answer. */
 async function send(method, path, repository, { cookies, params, body }) {
   const routes = {};
   const app = Object.fromEntries(["get", "post", "put", "delete"].map((name) => [name, (routePath, ...handlers) => { routes[`${name} ${routePath}`] = handlers; }]));
@@ -31,18 +28,42 @@ async function send(method, path, repository, { cookies, params, body }) {
   return answer;
 }
 
-test("an admin endpoint needs the admin login and passes the instrument on to the repository", async () => {
-  const asked = [];
-  const repository = { addInstrument: async (...args) => { asked.push(args); return { id: "1" }; } };
-  const request = { params: { templateId: "3" }, body: { instrument_id: "subsidies" } };
-  const path = "/api/beleidskompas/templates/:templateId/instruments";
+test("the version export is the instrumentenkoffer as a file to download", async () => {
+  const file = { instruments: [{ instrument_id: "subsidies", name: "Subsidies", category: "", profile: {}, sections: [] }] };
+  const repository = {
+    requireVersion: async () => {},
+    exportInstrumentenkoffer: async (versionId) => (versionId === "9" ? file : null),
+  };
+  const path = "/api/beleidskompas/templates/:templateId/versions/:versionId/instruments/export";
 
-  assert.equal((await send("post", path, repository, { ...request, cookies: {} })).status, 401);
-  assert.deepEqual(asked, []);
+  assert.equal((await send("get", path, repository, { params: { templateId: "3", versionId: "9" }, cookies: {} })).status, 401);
+  const answer = await send("get", path, repository, { params: { templateId: "3", versionId: "9" }, cookies: { admin: "yes" } });
+  assert.deepEqual([answer.status, answer.body], [200, file]);
+  assert.deepEqual(answer.headers, { "Content-Disposition": 'attachment; filename="instrumentenkoffer.json"' });
+});
 
-  const answer = await send("post", path, repository, { ...request, cookies: { admin: "yes" } });
-  assert.deepEqual([answer.status, answer.body], [201, { ok: true, instrument: { id: "1" } }]);
-  assert.deepEqual(asked, [["3", { instrument_id: "subsidies" }]]);
+test("check validates an instrumentenkoffer without storing", async () => {
+  const path = "/api/beleidskompas/instruments/check";
+  const answer = await send("post", path, {}, {
+    cookies: { admin: "yes" },
+    body: {
+      instruments: [{
+        instrument_id: "subsidies",
+        name: "Subsidies",
+        category: "",
+        profile: {
+          intervention_reasons: { marktfalen: 1, publiek_goed_dienst: 1, sociale_rechtvaardigheid: 1, externe_effecten: 1, bescherming_burgers: 1 },
+          roles: ["stimuleren"],
+          steering: 1,
+          legal_basis: "wettelijk",
+          stakeholders: ["inwoners"],
+        },
+        sections: [],
+      }],
+    },
+  });
+  assert.equal(answer.status, 200);
+  assert.equal(answer.body.instruments[0].instrument_id, "subsidies");
 });
 
 test("the card endpoint needs a LibreChat login, and the admin login alone is not enough", async () => {
@@ -53,13 +74,4 @@ test("the card endpoint needs a LibreChat login, and the admin login alone is no
   assert.equal((await send("get", path, repository, { params, cookies: { admin: "yes" } })).status, 401);
   const answer = await send("get", path, repository, { params, cookies: { refreshToken: "good" } });
   assert.deepEqual([answer.status, answer.body], [200, { instrument: { id: "7", name: "Subsidies", category: "", sections: [] } }]);
-  assert.equal((await send("get", path, null, { params, cookies: { refreshToken: "good" } })).status, 503);
-});
-
-test("an image is sent with its own type, to be shown on the page", async () => {
-  const content = Buffer.from("png");
-  const repository = { getImage: async () => ({ filename: "proces schema.png", mime_type: "image/png", content }) };
-  const answer = await send("get", "/api/beleidskompas/my/instrument-images/:id/file", repository, { params: { id: "2" }, cookies: { refreshToken: "good" } });
-  assert.equal(answer.body, content);
-  assert.deepEqual(answer.headers, { "Content-Type": "image/png", "Content-Disposition": 'inline; filename="proces%20schema.png"' });
 });

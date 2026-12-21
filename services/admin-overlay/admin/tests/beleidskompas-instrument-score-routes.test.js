@@ -4,13 +4,13 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const defaultInstruments = require("../lib/beleidskompas/instruments/default-instruments.json");
-const { checkLibrary } = require("../lib/beleidskompas/instruments/instrument-format");
+const { checkInstrumentenkoffer } = require("../lib/beleidskompas/instruments/instrument-format");
 const { mount } = require("../lib/beleidskompas/instruments/score-routes");
 
 const TOKEN = "store-secret";
 
 // The default instruments as liveProfiles of instrument-repository.js gives them.
-const PROFILES = checkLibrary(defaultInstruments).instruments.map(({ instrument_id, name, category, profile }, index) => ({
+const PROFILES = checkInstrumentenkoffer(defaultInstruments).instruments.map(({ instrument_id, name, category, profile }, index) => ({
   id: String(index + 1), has_description: index === 0, instrument_id, instrument: name, category, ...profile,
 }));
 

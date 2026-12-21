@@ -1,11 +1,13 @@
 // Instrumentenkoffer: the template's instruments, which the Instrumentenkiezer scores and whose description the user reads,
 // and the images those descriptions show.
 import * as api from "../api.js";
+import { selectedVersion, template } from "../app.js";
+import { kofferOverview, kofferText, withImageIds } from "../koffer.js";
 import { h, icon, card, field, bound, toast, askText, formatBytes } from "../dom.js";
 import { toggle } from "../components/toggle.js";
+import { dropdown } from "../components/dropdown.js";
 import { sectionTree, IMAGE_LIST } from "../components/instrument-sections.js";
 
-// The words of a profile, as the scoring uses them, and how they show.
 const REASONS = {
   marktfalen: "Marktfalen",
   publiek_goed_dienst: "Publiek goed of dienst",
@@ -17,19 +19,33 @@ const ROLES = { faciliteren: "Faciliteren", stimuleren: "Stimuleren", regisseren
 const LEGAL_BASES = { wettelijk: "Wettelijk", bovenwettelijk: "Bovenwettelijk", beide: "Beide" };
 const STAKEHOLDERS = { inwoners: "Inwoners", bedrijven_instellingen: "Bedrijven en instellingen", gemeenten_overheden: "Gemeenten en overheden" };
 
-const notice = () =>
-  h("p", { class: "notice notice-info" }, icon("info", 14), "Instrumenten en afbeeldingen horen bij het template, niet bij een versie. Wijzigingen gelden direct; er komt geen nieuwe versie.");
-
-// Loads the selected template's instruments and images; an answer for a template that is no longer selected is dropped.
-async function load(store) {
-  const templateId = store.templateId;
-  const lists = await Promise.all([api.listInstruments(templateId), api.listInstrumentImages(templateId)]);
-  if (templateId === store.templateId) [store.instruments, store.instrumentImages] = lists;
+async function loadKoffer(store) {
+  const tpl = template();
+  if (!tpl) return;
+  const ver = selectedVersion(tpl);
+  const templateId = tpl.id;
+  const versionId = ver.id;
+  const [list, images, exportData] = await Promise.all([
+    api.listInstruments(templateId, versionId),
+    api.listInstrumentImages(templateId, versionId),
+    fetch(api.instrumentsExportUrl(templateId, versionId), { credentials: "same-origin" }).then(async (r) => {
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(data.error || `HTTP ${r.status}`);
+      return data;
+    }),
+  ]);
+  if (store.templateId !== templateId || selectedVersion(template())?.id !== versionId) return;
+  store.kofferInstruments = list.map((row, i) => ({ id: row.id, ...exportData.instruments[i] }));
+  store.kofferImageIds = images.map((image) => image.id);
+  store.instrumentImages = images;
+  store.kofferSaved = kofferText(store);
+  store.instruments = list;
 }
 
 async function refresh(store, render) {
   try {
-    await load(store);
+    await loadKoffer(store);
+    store.instrumentsError = null;
   } catch (err) {
     toast(`Vernieuwen mislukt: ${err.message}`, "error");
   }
@@ -37,158 +53,227 @@ async function refresh(store, render) {
 }
 
 export function renderInstruments(ctx) {
-  const { store, render } = ctx;
-  if (!store.instruments) {
-    load(store)
+  const { store, render, markDirty } = ctx;
+  if (!store.kofferInstruments) {
+    loadKoffer(store)
       .then(() => { store.instrumentsError = null; render(); })
-      .catch((err) => { store.instruments = []; store.instrumentImages = []; store.instrumentsError = err.message; render(); });
+      .catch((err) => {
+        store.kofferInstruments = [];
+        store.kofferImageIds = [];
+        store.instrumentImages = [];
+        store.kofferSaved = kofferText(store);
+        store.instruments = [];
+        store.instrumentsError = err.message;
+        render();
+      });
     return { content: h("p", { class: "muted" }, "Instrumenten laden…") };
   }
-  return store.ui.instrument ? instrumentEditor(ctx) : instrumentList(ctx);
+  return store.ui.instrument ? instrumentEditor(ctx) : instrumentList({ ...ctx, markDirty });
 }
 
-function instrumentList({ store, render }) {
-  const instruments = store.instruments;
+function instrumentList({ store, render, markDirty }) {
+  const tpl = template();
+  const ver = selectedVersion(tpl);
   const templateId = store.templateId;
+  const { pending, stable } = kofferOverview(store);
 
-  const open = async (id) => {
-    try {
-      store.ui.instrument = await api.getInstrument(id);
-      render();
-    } catch (err) {
-      toast(`Openen mislukt: ${err.message}`, "error");
-    }
+  const open = (id) => {
+    const found = store.kofferInstruments.find((ins) => ins.id === id);
+    store.ui.instrument = structuredClone(found || { id });
+    render();
   };
 
-  // The new order shows at once and is saved at once.
-  const moveTo = async (i, delta) => {
-    instruments.splice(i + delta, 0, ...instruments.splice(i, 1));
+  const openDraft = (ins) => {
+    store.ui.instrument = structuredClone(ins);
     render();
-    try {
-      await api.orderInstruments(templateId, instruments.map((ins) => ins.id));
-    } catch (err) {
-      toast(`Volgorde opslaan mislukt: ${err.message}`, "error");
-      await refresh(store, render);
-    }
+  };
+
+  const moveInList = (list, i, delta) => {
+    list.splice(i + delta, 0, ...list.splice(i, 1));
+    store.kofferInstruments = list;
+    markDirty();
+    render();
   };
 
   const remove = async (ins) => {
-    if ((await askText({ title: "Instrument verwijderen?", message: `Weet je zeker dat je “${ins.name}” wilt verwijderen? De beschrijving gaat mee.`, confirm: "Verwijderen" })) === null) return;
-    try {
-      await api.deleteInstrument(ins.id);
-      toast(`Instrument “${ins.name}” verwijderd.`, "success");
-    } catch (err) {
-      toast(`Verwijderen mislukt: ${err.message}`, "error");
-    }
-    await refresh(store, render);
+    if (ins._unsaved === "removed") return;
+    const label = ins.name || ins.instrument_id || "dit instrument";
+    if ((await askText({ title: "Instrument verwijderen?", message: `Weet je zeker dat je “${label}” uit deze versie wilt halen?`, confirm: "Verwijderen" })) === null) return;
+    store.kofferInstruments = store.kofferInstruments.filter((row) => row.id !== ins.id && row !== ins);
+    markDirty();
+    render();
   };
 
-  const libraryInput = h("input", { type: "file", hidden: true, accept: ".json,application/json" });
-  libraryInput.addEventListener("change", async () => {
-    const file = libraryInput.files?.[0];
-    libraryInput.value = "";
+  const importInput = h("input", { type: "file", hidden: true, accept: ".json,application/json" });
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files?.[0];
+    importInput.value = "";
     if (!file) return;
-    let library;
+    let parsed;
     try {
-      library = JSON.parse(await file.text());
+      parsed = JSON.parse(await file.text());
     } catch (err) {
       toast(`“${file.name}” is geen geldige JSON: ${err.message}`, "error");
       return;
     }
     try {
-      const { added, replaced, missing_images: missing = [] } = await api.importInstruments(templateId, library);
-      const todo = missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : "";
-      toast(`Bibliotheek geïmporteerd: ${added} toegevoegd, ${replaced} vervangen.${todo}`, missing.length ? "warning" : "success");
+      const instruments = await api.checkInstruments(parsed.instruments || []);
+      const byKey = new Map(store.kofferInstruments.filter((i) => i.id).map((i) => [i.instrument_id, i.id]));
+      store.kofferInstruments = instruments.map((ins) => ({ ...(byKey.has(ins.instrument_id) ? { id: byKey.get(ins.instrument_id) } : {}), ...ins }));
+      const files = [...new Set(instruments.flatMap((ins) => imageFilenames(ins.sections || [])))];
+      const have = new Set(store.instrumentImages.map((i) => i.filename));
+      const missing = files.filter((f) => f && !have.has(f));
+      toast(
+        `Instrumentenkoffer geïmporteerd (${instruments.length} instrumenten).${missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : ""}`,
+        missing.length ? "warning" : "success",
+      );
+      markDirty();
+      render();
     } catch (err) {
       toast(`Importeren mislukt: ${err.message}`, "error");
     }
-    await refresh(store, render);
   });
 
   const controls = [
-    h("button", { class: "btn btn-secondary", title: "Een JSON-bestand met { instruments: [...] }; een instrument met dezelfde sleutel wordt vervangen", onClick: () => libraryInput.click() }, icon("upload", 14), "Bibliotheek uploaden"),
-    libraryInput,
+    h("a", { class: "btn btn-secondary", href: api.instrumentsExportUrl(templateId, ver.id), download: "instrumentenkoffer.json", title: "Exporteert de instrumentenkoffer als JSON-bestand, zonder de afbeeldingen" }, icon("download", 14), "Exporteren"),
+    h("button", { class: "btn btn-secondary", title: "Importeert een instrumentenkoffer uit een JSON-bestand als niet-opgeslagen wijzigingen", onClick: () => importInput.click() }, icon("upload", 14), "Importeren"),
+    importInput,
     h("button", { class: "btn btn-primary", onClick: () => { store.ui.instrument = newInstrument(); render(); } }, icon("plus", 14), "Instrument toevoegen"),
   ];
 
-  const list = instruments.length
-    ? h(
-        "table",
-        { class: "table" },
-        h("thead", {}, h("tr", {}, h("th", {}, "Naam"), h("th", {}, "Categorie"), h("th", {}, "Sleutel"), h("th", {}, "Beschrijving"), h("th", {}))),
-        h(
-          "tbody",
+  const ui = store.ui;
+  const categories = [...new Set(stable.map((ins) => ins.category).filter(Boolean))];
+  if (!categories.includes(ui.insCategory)) ui.insCategory = "all";
+  const search = h("input", { class: "input ins-search", type: "search", placeholder: "Zoek op naam…", "aria-label": "Zoek een instrument op naam" });
+  search.value = ui.insQuery;
+  search.addEventListener("input", () => { ui.insQuery = search.value; showRows(); });
+
+  const filters = h(
+    "div",
+    { class: "filter-bar" },
+    search,
+    dropdown({
+      label: "Categorie",
+      value: ui.insCategory,
+      options: [{ value: "all", label: "Alle categorieën" }, ...categories.map((c) => ({ value: c, label: c }))],
+      onChange: (v) => { ui.insCategory = v; showRows(); },
+    }),
+  );
+
+  const tbody = h("tbody");
+  const shownList = h("div");
+  const empty = h("p", { class: "empty" }, "Geen instrumenten voor deze filters.");
+
+  function showRows() {
+    const q = ui.insQuery.trim().toLowerCase();
+    const filtered = Boolean(q) || ui.insCategory !== "all";
+    const shown = stable.filter((ins) => ins.name.toLowerCase().includes(q) && (ui.insCategory === "all" || ins.category === ui.insCategory));
+    const moveTitle = (title) => (filtered ? "Zet de filters uit om de volgorde te wijzigen" : title);
+    const order = store.kofferInstruments;
+    tbody.replaceChildren(
+      ...shown.map((ins) => {
+        const i = order.findIndex((row) => row.id === ins.id);
+        return h(
+          "tr",
           {},
-          instruments.map((ins, i) =>
+          h("td", {}, h("button", { class: "ins-name", title: "Bewerken", onClick: () => open(ins.id) }, ins.name)),
+          h("td", {}, ins.category),
+          h("td", {}, ins.has_description ? "Ja" : h("span", { class: "muted" }, "Nee")),
+          h(
+            "td",
+            {},
             h(
-              "tr",
-              {},
-              h("td", {}, h("button", { class: "ins-name", title: "Bewerken", onClick: () => open(ins.id) }, ins.name)),
-              h("td", {}, ins.category),
-              h("td", {}, h("code", {}, ins.instrument_id)),
-              h("td", {}, ins.has_description ? "Ja" : h("span", { class: "muted" }, "Nee")),
+              "div",
+              { class: "ins-tools" },
+              h("button", { class: "icon-btn", title: moveTitle("Omhoog"), disabled: filtered || i <= 0, onClick: () => moveInList(order, i, -1) }, icon("up", 16)),
+              h("button", { class: "icon-btn", title: moveTitle("Omlaag"), disabled: filtered || i >= order.length - 1, onClick: () => moveInList(order, i, 1) }, icon("down", 16)),
+              h("button", { class: "icon-btn is-danger", title: "Verwijderen", onClick: () => remove(ins) }, icon("trash", 16)),
+            ),
+          ),
+        );
+      }),
+    );
+    shownList.replaceChildren(shown.length ? h("table", { class: "table" }, h("thead", {}, h("tr", {}, h("th", {}, "Naam"), h("th", {}, "Categorie"), h("th", {}, "Beschrijving"), h("th", {}))), tbody) : empty);
+  }
+
+  const pendingBlock = pending.length
+    ? card(
+        "Niet-opgeslagen wijzigingen",
+        h(
+          "table",
+          { class: "table" },
+          h("thead", {}, h("tr", {}, h("th", {}, "Naam"), h("th", {}, "Categorie"), h("th", {}, "Status"), h("th", {}))),
+          h(
+            "tbody",
+            {},
+            pending.map((ins) =>
               h(
-                "td",
+                "tr",
                 {},
-                h(
-                  "div",
-                  { class: "ins-tools" },
-                  h("button", { class: "icon-btn", title: "Omhoog", "aria-label": "Instrument omhoog", disabled: i === 0, onClick: () => moveTo(i, -1) }, icon("up", 16)),
-                  h("button", { class: "icon-btn", title: "Omlaag", "aria-label": "Instrument omlaag", disabled: i === instruments.length - 1, onClick: () => moveTo(i, 1) }, icon("down", 16)),
-                  h("button", { class: "icon-btn is-danger", title: "Verwijderen", "aria-label": "Instrument verwijderen", onClick: () => remove(ins) }, icon("trash", 16)),
-                ),
+                h("td", {}, ins._unsaved === "removed" ? ins.name : h("button", { class: "ins-name", onClick: () => openDraft(ins) }, ins.name)),
+                h("td", {}, ins.category || ""),
+                h("td", {}, ins._unsaved === "new" ? "Nieuw" : ins._unsaved === "removed" ? "Verwijderd" : "Gewijzigd"),
+                h("td", {}, ins._unsaved !== "removed" ? h("button", { class: "btn btn-small btn-secondary", onClick: () => openDraft(ins) }, "Bewerken") : null),
               ),
             ),
           ),
         ),
       )
-    : h("p", { class: "empty" }, "Nog geen instrumenten. Upload een bibliotheek of voeg een instrument toe.");
+    : null;
+
+  const list = stable.length
+    ? [filters, shownList]
+    : h("p", { class: "empty" }, "Nog geen instrumenten. Importeer een instrumentenkoffer of voeg een instrument toe.");
+  if (stable.length) showRows();
 
   return {
-    notice: notice(),
     controls,
     content: h(
       "div",
       { class: "stack" },
       store.instrumentsError ? h("p", { class: "notice notice-error" }, h("span", {}, `Laden mislukt: ${store.instrumentsError}`)) : null,
+      pendingBlock,
       card("Instrumenten", list),
-      imagesCard({ store, render }),
+      imagesCard({ store, render, markDirty }),
     ),
   };
 }
 
-function imagesCard({ store, render }) {
-  const images = store.instrumentImages;
+function imagesCard({ store, render, markDirty }) {
+  const shown = store.instrumentImages.filter((image) => store.kofferImageIds.includes(image.id));
 
   const uploadInput = h("input", { type: "file", multiple: true, hidden: true, accept: "image/png,image/jpeg,image/gif,image/webp" });
   uploadInput.addEventListener("change", async () => {
     try {
       const files = [...(uploadInput.files || [])];
-      for (const file of files) await api.uploadInstrumentImage(store.templateId, file);
-      if (files.length) toast("Afbeelding(en) geüpload", "success");
+      for (const file of files) {
+        const image = await api.uploadInstrumentImage(store.templateId, file);
+        store.instrumentImages = [...store.instrumentImages.filter((i) => i.id !== image.id), image].sort((a, b) => a.filename.localeCompare(b.filename));
+        if (!store.kofferImageIds.includes(image.id)) store.kofferImageIds.push(image.id);
+      }
+      if (files.length) {
+        toast("Afbeelding(en) geüpload", "success");
+        markDirty();
+      }
     } catch (err) {
       toast(`Uploaden mislukt: ${err.message}`, "error");
     } finally {
       uploadInput.value = "";
     }
-    await refresh(store, render);
+    render();
   });
 
-  const remove = async (image) => {
-    if ((await askText({ title: "Afbeelding verwijderen?", message: `Weet je zeker dat je “${image.filename}” wilt verwijderen?`, confirm: "Verwijderen" })) === null) return;
-    try {
-      await api.deleteInstrumentImage(image.id);
-      toast(`Afbeelding “${image.filename}” verwijderd.`, "success");
-    } catch (err) {
-      toast(`Verwijderen mislukt: ${err.message}`, "error");
-    }
-    await refresh(store, render);
+  const unlink = async (image) => {
+    if ((await askText({ title: "Afbeelding uit deze versie halen?", message: `“${image.filename}” blijft in de database maar hoort niet meer bij de volgende opslag van deze versie.`, confirm: "Uit versie halen" })) === null) return;
+    store.kofferImageIds = store.kofferImageIds.filter((id) => id !== image.id);
+    markDirty();
+    render();
   };
 
   return card(
     "Afbeeldingen",
-    h("p", { class: "field-hint" }, "Een beschrijving toont een afbeelding via de bestandsnaam. Een upload met dezelfde bestandsnaam vervangt de afbeelding."),
-    images.length
+    h("p", { class: "field-hint" }, "Een beschrijving toont een afbeelding via de bestandsnaam. Een upload wordt direct opgeslagen en hoort bij deze versie zodra je opslaat als nieuwe versie."),
+    shown.length
       ? h(
           "table",
           { class: "table" },
@@ -196,32 +281,30 @@ function imagesCard({ store, render }) {
           h(
             "tbody",
             {},
-            images.map((image) =>
+            shown.map((image) =>
               h(
                 "tr",
                 {},
                 h("td", {}, h("img", { class: "ins-thumb", src: api.instrumentImageUrl(image.id), alt: image.filename, loading: "lazy" })),
                 h("td", {}, image.filename),
                 h("td", {}, formatBytes(image.size)),
-                h("td", { class: "cell-right" }, h("button", { class: "icon-btn is-danger", title: "Verwijderen", "aria-label": "Afbeelding verwijderen", onClick: () => remove(image) }, icon("trash", 16))),
+                h("td", { class: "cell-right" }, h("button", { class: "icon-btn is-danger", title: "Uit versie halen", onClick: () => unlink(image) }, icon("trash", 16))),
               ),
             ),
           ),
         )
-      : h("p", { class: "muted" }, "Nog geen afbeeldingen."),
+      : h("p", { class: "muted" }, "Nog geen afbeeldingen in deze versie."),
     h("div", { class: "card-actions" }, h("button", { class: "btn btn-secondary", onClick: () => uploadInput.click() }, icon("upload", 14), "Afbeeldingen uploaden"), uploadInput),
   );
 }
 
 const newInstrument = () => ({
-  instrument_id: "",
   name: "",
   category: "",
   profile: { intervention_reasons: {}, roles: [], stakeholders: [] },
   sections: [],
 });
 
-// A number from 0 to 100 bound to obj[key]; left empty, the key is missing, so the server names it.
 function points(obj, key) {
   const el = h("input", { class: "input", type: "number", min: 0, max: 100 });
   el.value = obj[key] ?? "";
@@ -232,7 +315,6 @@ function points(obj, key) {
   return el;
 }
 
-// One or more of options, kept in the order of options.
 const checks = (obj, key, options) =>
   h(
     "div",
@@ -242,22 +324,50 @@ const checks = (obj, key, options) =>
     ),
   );
 
-function instrumentEditor({ store, render }) {
+function imageFilenames(sections) {
+  return sections.flatMap((section) => [
+    ...section.pieces.filter((piece) => piece.type === "image").map((piece) => piece.file),
+    ...imageFilenames(section.sections || []),
+  ]);
+}
+
+async function showVoorbeeld(ins, images) {
+  const { instrumentDescriptionHTML } = await import("/beleidskompas-admin/overlay/beleidskompas/format/instrument-description.js");
+  const sections = withImageIds(ins.sections || [], images);
+  const body = instrumentDescriptionHTML(sections, { imageHref: (id) => api.instrumentImageUrl(id) });
+  const modal = h(
+    "div",
+    { class: "ins-preview-modal", onClick: (e) => { if (e.target === modal) modal.remove(); } },
+    h(
+      "div",
+      { class: "ins-preview-dialog gc-bk-instrument", role: "dialog", "aria-modal": "true" },
+      h("div", { class: "ins-preview-head" }, h("button", { class: "btn btn-small btn-secondary", onClick: () => modal.remove() }, "Sluiten")),
+      h("div", { class: "ins-preview-body is-rich", innerHTML: body }),
+    ),
+  );
+  document.body.appendChild(modal);
+}
+
+function instrumentEditor({ store, render, markDirty }) {
   const ins = store.ui.instrument;
   const profile = ins.profile;
 
   const save = async () => {
-    const { id, ...body } = ins;
     try {
-      if (id) await api.updateInstrument(id, body);
-      else await api.addInstrument(store.templateId, body);
+      const payload = ins.id ? ins : { ...ins };
+      const { id, template_id, ...body } = payload;
+      const [checked] = await api.checkInstruments([body]);
+      const merged = ins.id ? { ...checked, id: ins.id } : checked;
+      const index = ins.id ? store.kofferInstruments.findIndex((row) => row.id === ins.id) : -1;
+      if (index >= 0) store.kofferInstruments[index] = merged;
+      else store.kofferInstruments.push(merged);
+      toast(`Instrument “${merged.name}” bewaard als niet-opgeslagen wijziging.`, "success");
+      store.ui.instrument = null;
+      markDirty();
+      render();
     } catch (err) {
       toast(`Opslaan mislukt: ${err.message}`, "error");
-      return;
     }
-    toast(`Instrument “${ins.name}” opgeslagen.`, "success");
-    store.ui.instrument = null;
-    await refresh(store, render);
   };
 
   const legalBasis = h(
@@ -273,7 +383,6 @@ function instrumentEditor({ store, render }) {
   ];
 
   return {
-    notice: notice(),
     controls,
     content: h(
       "div",
@@ -284,7 +393,6 @@ function instrumentEditor({ store, render }) {
           "div",
           { class: "form-grid" },
           field("Naam", bound(ins, "name")),
-          field("Sleutel", bound(ins, "instrument_id"), "Uniek binnen het template, bijv. subsidies."),
           field("Categorie", bound(ins, "category"), "Bijv. Financieel."),
         ),
       ),
@@ -305,6 +413,7 @@ function instrumentEditor({ store, render }) {
       card(
         "Beschrijving",
         h("p", { class: "field-hint" }, "Secties met een titel en een optioneel label (bijv. A), in de volgorde waarin de gebruiker ze leest. Een sectie bevat tekst, lijsten, tabellen, afbeeldingen en opmerkingen, en kan subsecties hebben. Zonder secties heeft het instrument geen beschrijving."),
+        h("div", { class: "card-actions" }, h("button", { class: "btn btn-secondary", type: "button", onClick: () => showVoorbeeld(ins, store.instrumentImages) }, "Voorbeeld")),
         sectionTree({ sections: ins.sections, onChange: render }),
         h("datalist", { id: IMAGE_LIST }, store.instrumentImages.map((image) => h("option", { value: image.filename }))),
       ),
