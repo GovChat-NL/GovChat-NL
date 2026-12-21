@@ -153,7 +153,7 @@ function registerOfficeRoutes(app, { store, datasets = null, token, extractToken
   // ── Administration ─────────────────────────────────────────────────
   app.get("/office-editor", requireAdminPage, (req, res) => {
     res.set("X-Content-Type-Options", "nosniff");
-    res.set("Content-Security-Policy", "default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+    res.set("Content-Security-Policy", "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
     sendView(res, "office-editor.html");
   });
 

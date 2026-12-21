@@ -16,6 +16,9 @@ interface:
   agents: true
   contextUsage: false
   contextCost: false
+  # Uit: de knop "Code uitvoeren" bij een codeblok vraagt de code-interpreter van
+  # LibreChat aan. Die is in GovChat-NL niet ingericht, dus de knop gaf alleen "Mislukt".
+  runCode: false
 
 # Modelkeuze voor de orkestrator. Elke spec wijst naar hetzelfde endpoint; de
 # bridge (bridge/models.json) stuurt de keuze als ?model=<naam> naar n8n, waar

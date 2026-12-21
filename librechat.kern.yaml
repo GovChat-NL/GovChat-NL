@@ -24,6 +24,8 @@ interface:
   agents: false
   contextUsage: false
   contextCost: false
+  # De code-interpreter van LibreChat is niet ingericht; zonder dit toont elk codeblok een knop die mislukt.
+  runCode: false
 
 # Dezelfde namen als in de volledige stack, zodat gebruikers niets nieuws hoeven te leren.
 modelSpecs:

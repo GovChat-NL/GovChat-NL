@@ -401,7 +401,12 @@ def _hits(text: str) -> list[tuple[int, int, str]]:
     hits += [(start, end, "email") for start, end in _emails_written_out(text)]
     hits += [(m.start(), m.end(), "naam") for m in _MENTION.finditer(text) if len(m.group()) > 3]
     names = {start for start, _, kind in hits if kind == "naam"} | {end for _, end, kind in hits if kind == "naam"}
+    spans = [(start, end) for start, end, kind in hits if kind == "naam"]
     for m in _reversed(text):
+        # "Verzoeker, Kees Bakker": the name runs on after the given name, so the word before the
+        # comma is not a surname. As a reversed name it would hide "Verzoeker, Kees" and leave "Bakker" readable.
+        if m.group(3) and any(start == m.start(3) and end > m.end() for start, end in spans):
+            continue
         # A given name alone is only proof when it was recognised as a name itself.
         if m.group(2) or m.group(4) or m.group(5) or m.start(3) in names or m.end(3) in names:
             hits.append((m.start(1), m.end(), "naam"))
