@@ -13,6 +13,8 @@ const CHAT_MIN_WIDTH = 300;
 const COLLAPSED_WIDTH = 44;
 const KEY_STEP = 16;
 const LABELS = { left: "het menu", chat: "het gesprek", right: "de uitwerking" };
+// The panel that opens when the last open panel folds in.
+const NEIGHBOUR = { left: "chat", chat: "right", right: "chat" };
 
 // A saved layout as stored; anything missing or broken falls back to the
 // default (no width = the width from the stylesheet).
@@ -141,9 +143,9 @@ export function setupLayout() {
 
   for (const side of Object.keys(toggles)) {
     toggles[side].addEventListener("click", () => {
-      // At least one panel stays open: the last open one doesn't fold in.
+      // At least one panel stays open: when the last open one folds in, its neighbour opens.
       const open = Object.keys(toggles).filter((p) => !layout[`${p}Collapsed`]);
-      if (open.length === 1 && open[0] === side) return;
+      if (open.length === 1 && open[0] === side) layout[`${NEIGHBOUR[side]}Collapsed`] = false;
       layout[`${side}Collapsed`] = !layout[`${side}Collapsed`];
       apply();
       save();
