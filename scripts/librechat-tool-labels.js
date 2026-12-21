@@ -127,6 +127,11 @@ const LABELS = {
   govchat_chart_tool: args => make('Grafiek', quoted(requestOf(args).titel || requestOf(args).title)),
   govchat_diagram_tool: args => make('Procesdiagram', quoted(requestOf(args).titel || requestOf(args).title)),
   govchat_wetten_tool: () => pair('Wettekst opzoeken', 'Wettekst opgezocht'),
+  govchat_lokale_regelgeving_tool: args => {
+    const action = requestOf(args).action;
+    if (action === 'artikel' || action === 'doorzoeken') return pair('Lokale regeling lezen', 'Lokale regeling gelezen');
+    return pair('Lokale regelgeving zoeken', 'Lokale regelgeving gezocht');
+  },
   govchat_overheidsorganisaties_tool: args => search('het Register van Overheidsorganisaties', quoted(requestOf(args).query)),
   govchat_algoritmeregister_tool: args => {
     const request = requestOf(args);

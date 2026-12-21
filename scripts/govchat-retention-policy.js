@@ -29,22 +29,47 @@ const OVERRIDE_ENV = Object.freeze({
   imagesDays: 'GOVCHAT_GENERATED_IMAGE_RETENTION_DAYS',
 });
 
+/**
+ * De keuzes uit het beheerpaneel. Geen bestand: null, dan gelden de omgevingsvariabelen.
+ * Een bestand dat er wel is maar niet te lezen is of een ongeldige termijn bevat, geeft een
+ * fout: de ronde vernietigt dan niets. Terugvallen op de omgevingsvariabelen zou een langere
+ * termijn uit het paneel ongemerkt kunnen vervangen door een kortere, en vernietigen is niet
+ * terug te draaien. Het paneel schrijft het bestand in één keer en alleen met geldige waarden.
+ */
 async function readArchiveSettings(directory, logger = console) {
   if (!directory) return null;
+  let raw;
   try {
-    const stored = JSON.parse(await fs.readFile(path.join(directory, 'instellingen.json'), 'utf8'));
-    if (!stored || stored.version !== 1) throw new Error('unknown version');
+    raw = await fs.readFile(path.join(directory, 'instellingen.json'), 'utf8');
+  } catch (error) {
+    if (error.code === 'ENOENT') return null;
+    logger.warn('[govchat-retention] Archive settings unreadable; nothing is destroyed this round');
+    throw archiveSettingsError();
+  }
+  try {
+    const stored = JSON.parse(raw);
+    if (!stored || typeof stored !== 'object' || stored.version !== 1) throw new Error('unknown version');
+    const terms = stored.bewaartermijnen ?? {};
+    if (typeof terms !== 'object' || Array.isArray(terms)) throw new Error('invalid terms');
     const overrides = {};
     for (const [key, name] of Object.entries(OVERRIDE_ENV)) {
-      const value = stored.bewaartermijnen?.[key];
-      if (Number.isSafeInteger(value) && value > 0) overrides[name] = String(value);
+      const value = terms[key];
+      if (value === undefined || value === null) continue;
+      if (!Number.isSafeInteger(value) || value <= 0) throw new Error('invalid term');
+      overrides[name] = String(value);
     }
     const text = (value) => (typeof value === 'string' ? value.slice(0, 200) : '');
     return { overrides, selectielijst: text(stored.selectielijst), categorie: text(stored.categorie) };
-  } catch (error) {
-    if (error.code !== 'ENOENT') logger.warn('[govchat-retention] Archive settings unreadable; using environment values');
-    return null;
+  } catch {
+    logger.warn('[govchat-retention] Archive settings invalid; nothing is destroyed this round');
+    throw archiveSettingsError();
   }
+}
+
+function archiveSettingsError() {
+  const error = new Error('Archive settings are unreadable or invalid');
+  error.name = 'ArchiveSettingsUnreadable';
+  return error;
 }
 
 function readRetentionConfig(env = process.env, logger = console, overrides = {}) {
@@ -423,7 +448,14 @@ function startGovChatRetentionPolicy({ db, mongoose, runAsSystem, appConfig, loa
         const now = new Date();
         acquired = await lock.acquire(now, 4 * 60 * 60 * 1000);
         if (!acquired) return;
-        const archive = await readArchiveSettings(archiveDir, logger);
+        let archive;
+        try {
+          archive = await readArchiveSettings(archiveDir, logger);
+        } catch (error) {
+          // De ronde staat als mislukt in de verantwoording, zodat het beheerpaneel het toont.
+          record = { version: 1, ronde: crypto.randomUUID(), gestart: now.toISOString(), afgerond: null, resultaat: 'mislukt', selectielijst: '', categorie: '', onderdelen: [] };
+          throw error;
+        }
         config = readRetentionConfig(env, logger, archive?.overrides);
         reschedule(config.sweepIntervalMinutes);
         const parts = reportParts(config, now);

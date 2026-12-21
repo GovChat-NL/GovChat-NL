@@ -1,0 +1,28 @@
+# LiteLLM-configuratie voor de demo (docs/demo.md).
+#
+# De modellen van de kern (govchat-default, govchat-terra, govchat-sol) wijzen
+# allemaal naar dezelfde bestemming. Standaard is dat het nepmodel in de demo;
+# met DEMO_MODEL_URL wijst het naar een eigen OpenAI-compatibel model, zoals
+# Ollama op je laptop. Er staat hier bewust geen adres, sleutel of modelnaam.
+
+model_list:
+  - model_name: govchat-default
+    litellm_params:
+      model: os.environ/DEMO_UPSTREAM_MODEL
+      api_base: os.environ/DEMO_UPSTREAM_API_BASE
+      api_key: os.environ/DEMO_UPSTREAM_API_KEY
+  - model_name: govchat-terra
+    litellm_params:
+      model: os.environ/DEMO_UPSTREAM_MODEL
+      api_base: os.environ/DEMO_UPSTREAM_API_BASE
+      api_key: os.environ/DEMO_UPSTREAM_API_KEY
+  - model_name: govchat-sol
+    litellm_params:
+      model: os.environ/DEMO_UPSTREAM_MODEL
+      api_base: os.environ/DEMO_UPSTREAM_API_BASE
+      api_key: os.environ/DEMO_UPSTREAM_API_KEY
+
+litellm_settings:
+  drop_params: true
+  # Geen inhoud van verzoeken of antwoorden in de log.
+  turn_off_message_logging: true

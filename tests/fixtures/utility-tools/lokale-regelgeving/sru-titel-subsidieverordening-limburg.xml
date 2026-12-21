@@ -1,0 +1,2078 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<searchRetrieveResponse xmlns="http://docs.oasis-open.org/ns/search-ws/sruResponse"
+                        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                        xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/sruResponse http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/sruResponse.xsd">
+   <version>2.0</version>
+   <numberOfRecords>38</numberOfRecords>
+   <records>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR614316_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 Subsidieverordening Natuur- en Landschapsbeheer Limburg &amp; Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2020-05-02</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2020-2659">prb-2020-2659</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit SVNL 2018</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR603426/CVDR603426_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2020-04-21</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2020-05-02</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Wijziging aanhef, titel, artikel 3</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB 030-2020</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2018-11-15</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR614316/2/xml/CVDR614316_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR614316/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR614316</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>1</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR603426_17</dcterms:identifier>
+                        <dcterms:title>Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">algemeen verbindend voorschrift (verordening)</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2026-10-27</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2026-18124">prb-2026-18124</dcterms:isFormatOf>
+                        <dcterms:alternative>Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;artikel=105&amp;g=2017-07-01">artikel 105 van de Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;artikel=143&amp;g=2017-07-01">artikel 143 van de Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;artikel=145&amp;g=2017-07-01">artikel 145 van de Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR364362/1">Delegatiebesluit regelgevende bevoegdheid Natuur en Plattelandsontwikkeling</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2026-10-13</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2026-10-27</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>artikel 2.4, 2.9, 3.12a, bijlage 1, 2, 4</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt; &lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>verordening</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR603426/17/xml/CVDR603426_17.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR603426/17</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR603426</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>2</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR687720_1</dcterms:identifier>
+                        <dcterms:title>Algemene Subsidieverordening Provincie Limburg 2023 e.v.</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2023-01-01</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-15280">prb-2022-15280</dcterms:isFormatOf>
+                        <dcterms:alternative>Algemene Subsidieverordening Provincie Limburg 2023 e.v.</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;g=2022-10-01">Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;artikel=145&amp;g=2022-07-01">artikel 145 van de Provinciewet</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">provinciale staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2022-12-16</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2023-01-01</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Deze regeling vervangt de Algemene Subsidieverordening Provincie Limburg 2017 e.v.&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR687720/1/xml/CVDR687720_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR687720/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR687720</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>3</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR381353_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2015 Subsidieverordening Natuur- en Landschapsbeheer Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2016-11-29</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="">Provinciaal Blad, 2015, 7441</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2015 SVNL</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">Subsidieverordening Natuur- en Landschapsbeheer Limburg</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2015-11-03</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2015-11-11</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>onbekend</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>Milieu, agrarische sector, subsidies</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Geen&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:gedelegeerdeRegelgeving>&lt;al&gt;Geen&lt;/al&gt;</overheidrg:gedelegeerdeRegelgeving>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR381353/1/xml/CVDR381353_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR381353/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR381353</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>4</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR602725_7</dcterms:identifier>
+                        <dcterms:title>Subsidieverordening inrichting landelijk gebied Limburg 2015 e.v.</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-03-15</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-2521">prb-2022-2521</dcterms:isFormatOf>
+                        <dcterms:alternative>Subsidieverordening inrichting landelijk gebied Limburg 2015 e.v.</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2017-07-01">wet Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;g=2018-09-19">wet Algemene bestuursrecht</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2022-02-22</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-03-15</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>bijlage 1</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 047-2020</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR602725/7/xml/CVDR602725_7.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR602725/7</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR602725</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>5</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR655994_2</dcterms:identifier>
+                        <dcterms:title>Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-10-25</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-12051">prb-2022-12051</dcterms:isFormatOf>
+                        <dcterms:alternative>Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2021-01-01">Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="">https://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/364362/CVDR364362_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2022-10-04</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-10-25</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>paragraaf 6, artikel 3.6.1, 3.6.2, 3.6.3, 3.6.4, 3.6.5, 3.6.6</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR655994/2/xml/CVDR655994_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR655994/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR655994</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>6</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR425305_4</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2016 Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2019-03-26</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2019-2241">prb-2019-2241</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2016 SVNL 2016</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR603426/CVDR603426_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2019-03-19</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2019-03-27</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Wijziging art. 3</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 17-2019</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 17-2019</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2017-11-14</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR425305/4/xml/CVDR425305_4.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR425305/4</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR425305</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>7</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR663286_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2022 Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-10-06</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-11757">prb-2022-11757</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2022 Subsidieverordening Natuur- en Landschapsbeheer 2016</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">https://lokaleregelgeving.overheid.nl/CVDR603426/6</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2022-09-27</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-10-06</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>artikel 3</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 062-2021</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2021-10-23</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR663286/2/xml/CVDR663286_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR663286/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR663286</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>8</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR412841_1</dcterms:identifier>
+                        <dcterms:title>Subsidieplafonds 2016 Subsidieverordening inrichting landelijk gebied Limburg 2015 e.v.</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2016-11-29</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="">Provinciaal Blad, 2016, 4330</dcterms:isFormatOf>
+                        <dcterms:alternative>Subsidieplafonds 2016 Subsidieverordening inrichting landelijk gebied Limburg 2015 e.v.</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">Subsidieverordening inrichting landelijk gebied Limburg 2015 e.v., Provincie</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2016-07-19</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2016-08-15</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>onbekend</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>natuur en landschap, subsidies</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt; Geen&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:gedelegeerdeRegelgeving>&lt;al&gt; Geen&lt;/al&gt;</overheidrg:gedelegeerdeRegelgeving>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR412841/1/xml/CVDR412841_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR412841/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR412841</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>9</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR601219_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit paragraaf 3.3. Subsidieverordening Plattelandsontwikkelingsprogramma 2014–2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2017-04-26</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2017-1892">prb-2017-1892</dcterms:isFormatOf>
+                        <dcterms:alternative/>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR398001/CVDR398001_2.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2017-04-18</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2017-04-27</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Wijziging</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 036-2017</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 036-2017</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Voor besluiten die zijn genomen vóór de inwerkingtreding van deze wijzigingen blijven de bepalingen van het openstellingsbesluit paragraaf 3.3. Subsidieverordening Plattelandsontwikkelings-programma 2014–2020 (POP3) Limburg (Pb. 2016, nr. 7084) van kracht zoals die golden vóór deinwerkingtreding van deze wijzigingen, ook voor de volgende stappen in het subsidietraject. &lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR601219/2/xml/CVDR601219_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR601219/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR601219</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>10</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR602645_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit paragraaf 4 Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2010 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2017-08-01</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2017-3442">prb-2017-3442</dcterms:isFormatOf>
+                        <dcterms:alternative/>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR364362/CVDR364362_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2017-07-18</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2017-09-18</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 56-2017</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR602645/1/xml/CVDR602645_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR602645/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR602645</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>11</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR682003_3</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2023 Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel natuur- en landschapsbeheer</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">ander besluit van algemene strekking</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2024-08-29</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2024-13068">prb-2024-13068</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2023 Subsidieverordening Natuur- en Landschapsbeheer 2016, onderdeel natuur- en landschapsbeheer</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/7">Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2023-04-01">Provinciewet</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2024-08-20</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2024-08-29</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>artikel 3</overheidrg:betreft>
+                        <overheidrg:kenmerk>DOS-00049676</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2022-10-06</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR682003/3/xml/CVDR682003_3.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR682003/3</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR682003</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>12</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR700837_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2024 Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel natuur- en landschapsbeheer</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2023-09-20</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2023-10909">prb-2023-10909</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2024 Subsidieverordening Natuur- en Landschapsbeheer 2016, onderdeel natuur- en landschapsbeheer</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2023-04-01">Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/9">Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2023-09-12</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2023-09-20</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR700837/1/xml/CVDR700837_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR700837/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR700837</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>13</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR600742_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit paragraaf 6 niet-productieve investeringen water: Subsidieverordening Plattelandsontwikkelingsprogramma 2014–2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2016-12-20</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2016-6815">prb-2016-6815</dcterms:isFormatOf>
+                        <dcterms:alternative/>
+                        <dcterms:source resourceIdentifier="">N.v.t.</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2016-11-29</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2016-12-21</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 139-2016</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2016-10-10</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR600742/1/xml/CVDR600742_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR600742/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR600742</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>14</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR602087_3</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2017 paragraaf 2 fysieke investeringen duurzame innovaties subsidieverordening Plattelandsontwikkelingsprogramma 2014–2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2017-11-10</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2017-5159">prb-2017-5159</dcterms:isFormatOf>
+                        <dcterms:alternative>Wijzigingsbesluit Openstellingsbesluit 2017 paragraaf 2 fysieke investeringen duurzame innovaties Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR600894"/>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2017-07-01">wet Provinciewet</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2017-11-07</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2017-11-11</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>wijzigingsregeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 102-2017</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR602087/3/xml/CVDR602087_3.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR602087/3</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR602087</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>15</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR607761_3</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Hoofdstuk 3, paragraaf 3 (Uitvoering LEADER projecten) Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2020-11-25</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2020-8702">prb-2020-8702</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit Hoofdstuk 3, paragraaf 3 (Uitvoering LEADER projecten) Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A27&amp;g=2018-01-01">artikel 4:27 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=3%3A42&amp;g=2018-01-01">artikel 3:42 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="">https://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2020-11-17</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2020-11-25</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Art. 1 en art. 11</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 086-2020</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR607761/3/xml/CVDR607761_3.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR607761/3</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR607761</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>16</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR609732_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 7 ‘Samenwerking voor innovaties’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-04-30</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-3117">prb-2018-3117</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 7 “Samenwerking voor innovaties” Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2018-04-03</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-05-14</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 027-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR609732/1/xml/CVDR609732_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR609732/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR609732</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>17</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR656295_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 7 Samenwerking voor innovaties 2021’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2021-05-05</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2021-3403">prb-2021-3403</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 7 Samenwerking voor innovaties 2021’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">https://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/655994/CVDR655994_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2021-04-20</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2021-05-05</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Artikel 4</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 031-2021</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2021-04-30</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR656295/2/xml/CVDR656295_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR656295/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR656295</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>18</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR663379_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 6 niet-productieve investeringen water’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2021-11-12</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2021-10031">prb-2021-10031</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 6 niet-productieve investeringen water’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">https://lokaleregelgeving.overheid.nl/CVDR655994/1</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2021-10-12</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2021-11-12</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 066-2021</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR663379/1/xml/CVDR663379_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR663379/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR663379</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>19</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR679993_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 6 niet-productieve investeringen water’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2023-03-16</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2023-2871">prb-2023-2871</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 6 niet-productieve investeringen water’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR655994">Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A27&amp;g=2022-05-01">artikel 4:27 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=3%3A42&amp;g=2022-05-01">artikel 3:42 van de Algemene wet bestuursrecht</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2023-03-07</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2023-03-16</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>aanhef, artikel 5, toelichting</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>Openstelling ‘Paragraaf 6 niet-productieve investeringen water’ POP3 </overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Looptijd regeling van 15 augustus 2022 tot einde POP3 periode.&lt;/al&gt;&lt;al&gt;De aanhef van deze regeling is gewijzigd.&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR679993/2/xml/CVDR679993_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR679993/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR679993</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>20</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR727330_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2024 (beheerjaar 2025) Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel natuur- en landschapsbeheer</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">ander besluit van algemene strekking</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2025-06-13</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2025-9467">prb-2025-9467</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2024 (beheerjaar 2025) Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel natuur- en landschapsbeheer</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A25&amp;g=2024-09-01">artikel 4:25 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/11">Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2025-06-03</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2025-06-13</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>artikel 3</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:terugwerkendekrachtDatum>2024-11-26</overheidrg:terugwerkendekrachtDatum>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR727330/2/xml/CVDR727330_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR727330/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR727330</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>21</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR745959_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2025 (beheerjaar 2026) Subsidieverordening Natuur- en landschapsbeheer Limburg 2016, onderdeel natuur- en landschapsbeheer</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">ander besluit van algemene strekking</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2025-10-29</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2025-17672">prb-2025-17672</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2025 (beheerjaar 2026) Subsidieverordening Natuur- en Landschapsbeheer 2016, onderdeel natuur- en landschapsbeheer</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2025-02-12">Provinciewet</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/12#artikel_1.2">Artikel 1.2 van de Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2025-10-21</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2025-10-29</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR745959/1/xml/CVDR745959_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR745959/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR745959</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>22</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR658528_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Hoofdstuk 3, paragraaf 3 Uitvoering LEADER projecten, Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-12-16</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-14835">prb-2022-14835</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit Hoofdstuk 3, paragraaf 3 Uitvoering LEADER projecten Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/655994/CVDR655994_1.html">Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>bestuur en recht</dcterms:subject>
+                        <dcterms:issued>2022-12-06</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-12-16</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>onderdeel II, artikel 10</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 034-2021</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR658528/2/xml/CVDR658528_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR658528/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR658528</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>23</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR672644_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 7 Samenwerking voor innovaties 2022’ Subsidieverordening Plattelands-ontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-05-02</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-1590">prb-2022-1590</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 7 Samenwerking voor innovaties 2022’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3) </dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A27&amp;g=2022-01-28">artikel 4:27 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=3%3A42&amp;g=2022-01-28">artikel 3:42 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR655994/1">Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>bestuur en recht</dcterms:subject>
+                        <dcterms:issued>2022-02-01</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-05-02</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR672644/1/xml/CVDR672644_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR672644/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR672644</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>24</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR684338_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2023-2028</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-11-25</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-13879">prb-2022-13879</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2023-2028</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/7">Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A25&amp;g=2022-11-05">artikel 4:25 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A25&amp;g=2022-11-05">artikel 4:25 van de Algemene wet bestuursrecht</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:subject>ruimtelijke ordening, verkeer en vervoer</dcterms:subject>
+                        <dcterms:issued>2022-11-08</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-11-25</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging>&lt;al&gt;Deze regeling bevat de vroegst mogelijke datum inwerkingtreding.&lt;/al&gt;</overheidrg:redactioneleToevoeging>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR684338/1/xml/CVDR684338_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR684338/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR684338</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>25</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR746646_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2026-2028</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">ander besluit van algemene strekking</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2025-11-13</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2025-18570">prb-2025-18570</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2026-2028</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A25&amp;g=2025-09-01">artikel 4:25 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/13#artikel_1.2">Artikel 1.2 Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2025-11-04</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2025-11-13</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR746646/1/xml/CVDR746646_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR746646/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR746646</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>26</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR768370_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2027-2028</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:type scheme="overheidop:Rubriek">algemeen verbindend voorschrift (verordening)</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2026-10-27</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2026-18125">prb-2026-18125</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit Subsidieverordening Natuur- en Landschapsbeheer Limburg 2016, onderdeel Agrarisch Natuur- en Landschapsbeheer, beheerjaren 2027-2028</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR603426/16#artikel_1.2">artikel 1.2 en 1.3 van de Subsidieverordening Natuur- en Landschapsbeheer 2016</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2026-09-29</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2026-10-27</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>verordening</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR768370/1/xml/CVDR768370_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR768370/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR768370</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>27</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR609709_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 1 “Trainingen, Workshops, Ondernemerscoaching en Demonstraties” Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-04-26</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-3088">prb-2018-3088</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 1 “Trainingen, Workshops, Ondernemerscoaching en Demonstraties” Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2018-04-03</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-05-14</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 026-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 026-2018</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR609709/1/xml/CVDR609709_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR609709/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR609709</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>28</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR608901_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 5 niet-productieve investeringen voor hydrologische maatregelen PAS Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-03-21</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-2091">prb-2018-2091</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 5 niet-productieve investeringen voor hydrologische maatregelen PAS Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR602092/CVDR602092_2.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2018-03-06</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-04-03</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 015-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 015-2018</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR608901/1/xml/CVDR608901_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR608901/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR608901</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>29</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR657534_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 1 Trainingen, workshops, ondernemerscoaching en demonstraties (kennisoverdracht) 2021’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2021-05-17</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2021-3661">prb-2021-3661</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 1 Trainingen, workshops, ondernemerscoaching en demonstraties (kennisoverdracht) 2021’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">https://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/655994/CVDR655994_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2021-04-28</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2021-05-17</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 032-2021</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR657534/1/xml/CVDR657534_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR657534/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR657534</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>30</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR615557_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 5 niet-productieve investeringen voor hydrologische maatregelen PAS Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-12-10</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-9160">prb-2018-9160</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 5 niet-productieve investeringen voor hydrologische maatregelen PAS Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2018-12-04</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-12-13</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 128-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 128-2018</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR615557/1/xml/CVDR615557_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR615557/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR615557</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>31</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR672646_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit ‘Paragraaf 1 Trainingen, workshops, ondernemerscoaching en demonstraties (kennisoverdracht) 2022’ Subsidieverordening Plattelands-ontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2022-05-02</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2022-1591">prb-2022-1591</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 1 Trainingen, workshops, ondernemerscoaching en demonstraties (kennisoverdracht) 2022’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=4%3A27&amp;g=2022-01-28">artikel 4:27 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005537&amp;artikel=3%3A42&amp;g=2022-01-28">artikel 3:42 van de Algemene wet bestuursrecht</dcterms:source>
+                        <dcterms:source resourceIdentifier="">https://lokaleregelgeving.overheid.nl/CVDR655994</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2022-02-01</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2022-05-02</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR672646/1/xml/CVDR672646_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR672646/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR672646</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>32</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR607447_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit paragraaf 2 Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen 2018 Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 (POP3) Limburg</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-05-02</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-3214">prb-2018-3214</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit paragraaf 2 Fysieke investeringen 2018</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR602092/CVDR602092_2.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2018-04-24</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-05-03</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Wijziging art. 2</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 032</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 032</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR607447/2/xml/CVDR607447_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR607447/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR607447</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>33</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR621988_2</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2019 paragraaf 2 Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2019-07-11</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2019-4933">prb-2019-4933</dcterms:isFormatOf>
+                        <dcterms:alternative>Paragraaf 2 Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)  </dcterms:alternative>
+                        <dcterms:source resourceIdentifier="">http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2019-07-02</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2019-07-11</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Wijziging art. 2</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB34-2019</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR621988/2/xml/CVDR621988_2.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR621988/2</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR621988</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>34</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR682022_6</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit Paragraaf 2a Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen 2022 Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2023-06-17</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2023-6822">prb-2023-6822</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit ‘Paragraaf 2a Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen 2022’ Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="https://lokaleregelgeving.overheid.nl/CVDR655994">Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2022 Provincie Limburg (POP3)</dcterms:source>
+                        <dcterms:source resourceIdentifier="1.0:c:BWBR0005645&amp;g=2023-01-01">Provinciewet</dcterms:source>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2023-06-13</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2023-06-17</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>aanhef</overheidrg:betreft>
+                        <overheidrg:kenmerk>Onbekend.</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR682022/6/xml/CVDR682022_6.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR682022/6</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR682022</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>35</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR613007_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 4 “Investeringen in infrastructuur voor ontwikkeling, modernisering of aanpassing van landbouwbedrijven” Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-10-02</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-7226">prb-2018-7226</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 4 “Investeringen in infrastructuur voor ontwikkeling, modernisering of aanpassing van landbouwbedrijven” Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2018-09-25</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-11-05</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 066-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp>PB no. 066-2018</overheidrg:onderwerp>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR613007/1/xml/CVDR613007_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR613007/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR613007</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>36</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR609735_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2018 paragraaf 2 Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen (onderdeel emissie naar grondwater) Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2018-04-30</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2018-3118">prb-2018-3118</dcterms:isFormatOf>
+                        <dcterms:alternative>Openstellingsbesluit 2018 paragraaf 2 Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen (onderdeel emissie naar grondwater)  Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR609187/CVDR609187_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:issued>2018-04-03</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2018-05-14</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB no. 028-2018</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR609735/1/xml/CVDR609735_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR609735/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR609735</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>37</recordPosition>
+      </record>
+      <record>
+         <recordSchema>http://standaarden.overheid.nl/sru/</recordSchema>
+         <recordPacking>xml</recordPacking>
+         <recordData>
+            <gzd xmlns="http://standaarden.overheid.nl/sru"
+                 xmlns:dcterms="http://purl.org/dc/terms/"
+                 xmlns:overheid="http://standaarden.overheid.nl/owms/terms/"
+                 xsi:schemaLocation="http://standaarden.overheid.nl/sru https://standaarden.overheid.nl/sru/gzd.xsd">
+               <originalData>
+                  <overheidrg:meta xmlns:overheidrg="http://standaarden.overheid.nl/cvdr/terms/">
+                     <owmskern>
+                        <dcterms:identifier>CVDR621920_1</dcterms:identifier>
+                        <dcterms:title>Openstellingsbesluit 2019 paragraaf 2 (Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen, onderdeel emissie naar grondwater) Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)</dcterms:title>
+                        <dcterms:language>nl</dcterms:language>
+                        <dcterms:type scheme="overheid:Informatietype">regeling</dcterms:type>
+                        <dcterms:creator scheme="overheid:Provincie">Limburg</dcterms:creator>
+                        <dcterms:modified>2019-02-28</dcterms:modified>
+                     </owmskern>
+                     <owmsmantel>
+                        <dcterms:isFormatOf resourceIdentifier="https://zoek.officielebekendmakingen.nl/prb-2019-1491">prb-2019-1491</dcterms:isFormatOf>
+                        <dcterms:alternative>Paragraaf 2 (Fysieke investeringen voor innovatie en modernisering van agrarische ondernemingen, onderdeel emissie naar grondwater) Subsidieverordening Plattelandsontwikkelingsprogramma 2014-2020 Provincie Limburg (POP3)  </dcterms:alternative>
+                        <dcterms:source resourceIdentifier="http://decentrale.regelgeving.overheid.nl/cvdr/xhtmloutput/Historie/Limburg/CVDR602090/CVDR602090_1.html"/>
+                        <overheid:isRatifiedBy scheme="overheid:BestuursorgaanProvincie">gedeputeerde staten</overheid:isRatifiedBy>
+                        <dcterms:subject>financiën en economie</dcterms:subject>
+                        <dcterms:subject>milieu</dcterms:subject>
+                        <dcterms:issued>2019-02-19</dcterms:issued>
+                     </owmsmantel>
+                     <cvdripm>
+                        <overheidrg:inwerkingtredingDatum>2019-03-18</overheidrg:inwerkingtredingDatum>
+                        <overheidrg:uitwerkingtredingDatum/>
+                        <overheidrg:betreft>Nieuwe regeling</overheidrg:betreft>
+                        <overheidrg:kenmerk>PB 07-2019</overheidrg:kenmerk>
+                        <overheidrg:onderwerp/>
+                        <overheidrg:redactioneleToevoeging/>
+                        <overheidrg:alternatieveIdentifier/>
+                        <overheidrg:opvolgerVan/>
+                        <overheidrg:externeBijlage>exb-2019-10987</overheidrg:externeBijlage>
+                        <overheidrg:indeling>overig</overheidrg:indeling>
+                        <overheidrg:omgevingswet>nee</overheidrg:omgevingswet>
+                     </cvdripm>
+                  </overheidrg:meta>
+               </originalData>
+               <enrichedData>
+                  <organisatietype>Provincie</organisatietype>
+                  <publicatieurl_xml>https://repository.officiele-overheidspublicaties.nl/cvdr/CVDR621920/1/xml/CVDR621920_1.xml</publicatieurl_xml>
+                  <preferred_url>https://lokaleregelgeving.overheid.nl/CVDR621920/1</preferred_url>
+                  <preferred_work_url>https://lokaleregelgeving.overheid.nl/CVDR621920</preferred_work_url>
+               </enrichedData>
+            </gzd>
+         </recordData>
+         <recordPosition>38</recordPosition>
+      </record>
+   </records>
+   <extraResponseData>
+      <facetedResults>
+         <datasource xmlns="http://docs.oasis-open.org/ns/search-ws/facetedResults"
+                     xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+            <datasourceDisplayLabel>CVDR</datasourceDisplayLabel>
+            <datasourceDescription>regelgeving van decentrale overheden</datasourceDescription>
+            <baseURL>https://zoekservice.overheid.nl/sru/Search</baseURL>
+            <facets>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Uitgever</facetDisplayLabel>
+                  <facetDescription>Het type organisatie dat de regeling vaststelt.</facetDescription>
+                  <index>organisatietype</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Provincie</actualTerm>
+                        <query>organisatietype = "Provincie" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=organisatietype%20%3D%20%22Provincie%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>38</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Uitgever</facetDisplayLabel>
+                  <facetDescription>De naam van de organisatie die de regeling vaststelt.</facetDescription>
+                  <index>dcterms.creator</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Limburg</actualTerm>
+                        <query>dcterms.creator = "Limburg" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.creator%20%3D%20%22Limburg%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>38</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Onderwerp</facetDisplayLabel>
+                  <facetDescription>Het onderwerp (categorie) van de regeling.</facetDescription>
+                  <index>dcterms.subject</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>bestuur en recht</actualTerm>
+                        <query>dcterms.subject = "bestuur en recht" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.subject%20%3D%20%22bestuur%20en%20recht%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>2</count>
+                     </term>
+                     <term>
+                        <actualTerm>financiën en economie</actualTerm>
+                        <query>dcterms.subject = "financiën en economie" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.subject%20%3D%20%22financi%C3%ABn%20en%20economie%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>28</count>
+                     </term>
+                     <term>
+                        <actualTerm>milieu</actualTerm>
+                        <query>dcterms.subject = "milieu" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.subject%20%3D%20%22milieu%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>22</count>
+                     </term>
+                     <term>
+                        <actualTerm>ruimtelijke ordening, verkeer en vervoer</actualTerm>
+                        <query>dcterms.subject = "ruimtelijke ordening, verkeer en vervoer" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=dcterms.subject%20%3D%20%22ruimtelijke%20ordening%2C%20verkeer%20en%20vervoer%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>1</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Gemeente</facetDisplayLabel>
+                  <facetDescription>De naam van de gemeente die de regeling vaststelt.</facetDescription>
+                  <index>gemeente</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Provincie</facetDisplayLabel>
+                  <facetDescription>De naam van de provincie die de regeling vaststelt.</facetDescription>
+                  <index>provincie</index>
+                  <relation>=</relation>
+                  <terms>
+                     <term>
+                        <actualTerm>Limburg</actualTerm>
+                        <query>provincie = "Limburg" AND (dcterms.title all "subsidieverordening" and dcterms.creator=="Limburg" and organisatietype=="provincie" and overheidrg.inwerkingtredingDatum&lt;=2026-12-18) not overheidrg.uitwerkingtredingDatum&lt;=2026-12-18</query>
+                        <requestUrl>https://zoekservice.overheid.nl/sru/Search?version=2.0&amp;operation=searchRetrieve&amp;x-connection=cvdr&amp;query=provincie%20%3D%20%22Limburg%22%20AND%20%28dcterms.title%20all%20%22subsidieverordening%22%20and%20dcterms.creator%3D%3D%22Limburg%22%20and%20organisatietype%3D%3D%22provincie%22%20and%20overheidrg.inwerkingtredingDatum%3C%3D2026-12-18%29%20not%20overheidrg.uitwerkingtredingDatum%3C%3D2026-12-18</requestUrl>
+                        <count>38</count>
+                     </term>
+                  </terms>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Waterschap</facetDisplayLabel>
+                  <facetDescription>De naam van het waterschap dat de regeling vaststelt.</facetDescription>
+                  <index>waterschap</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Regionaal samenwerkingsorgaan</facetDisplayLabel>
+                  <facetDescription>De naam van het regionaal samenwerkingsorgaan dat de regeling vaststelt.</facetDescription>
+                  <index>regionaalsamenwerkingsorgaan</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+               <facet xsi:schemaLocation="http://docs.oasis-open.org/ns/search-ws/facetedResults http://docs.oasis-open.org/search-ws/searchRetrieve/v1.0/os/schemas/facetedResults.xsd">
+                  <facetDisplayLabel>Caribisch openbaar lichaam</facetDisplayLabel>
+                  <facetDescription>De naam van het caribische openbare lichaam die de regeling vaststelt.</facetDescription>
+                  <index>caribischopenbaarlichaam</index>
+                  <relation>=</relation>
+                  <terms/>
+               </facet>
+            </facets>
+         </datasource>
+      </facetedResults>
+   </extraResponseData>
+</searchRetrieveResponse>
+

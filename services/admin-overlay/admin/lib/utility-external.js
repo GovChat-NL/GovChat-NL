@@ -62,6 +62,31 @@ function plainTerms(value, label = "zoekterm", maximum = 200) {
   return cleaned;
 }
 
+// Het antwoord lezen tot de groottelimiet. Een bron die geen lengte meldt (chunked), wordt bij het
+// overschrijden afgebroken in plaats van eerst helemaal in het geheugen geladen.
+async function readLimited(response, maxBytes, label) {
+  const tooLarge = () => new ToolError("SOURCE_TOO_LARGE", `${label} gaf een te groot antwoord`, 502);
+  const reader = response.body?.getReader?.();
+  if (!reader) {
+    const whole = Buffer.from(await response.arrayBuffer());
+    if (whole.byteLength > maxBytes) throw tooLarge();
+    return whole;
+  }
+  const chunks = [];
+  let bytes = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    bytes += value.byteLength;
+    if (bytes > maxBytes) {
+      await reader.cancel().catch(() => {});
+      throw tooLarge();
+    }
+    chunks.push(Buffer.from(value));
+  }
+  return Buffer.concat(chunks);
+}
+
 // Eén verbinding met één bron: tijdslimiet, groottelimiet, korte cache, geen redirects en duidelijke foutmeldingen.
 function createSourceRequest({ label, fetchImpl = globalThis.fetch, now = () => Date.now(), timeoutMs = 15000, maxBytes = 4 * 1024 * 1024, cacheTtlMs = 5 * 60 * 1000, cacheEntries = 64 }) {
   const cache = new Map();
@@ -90,8 +115,7 @@ function createSourceRequest({ label, fetchImpl = globalThis.fetch, now = () => 
         await response.body?.cancel?.();
         throw new ToolError("SOURCE_TOO_LARGE", `${label} gaf een te groot antwoord`, 502);
       }
-      const raw = Buffer.from(await response.arrayBuffer());
-      if (raw.byteLength > maxBytes) throw new ToolError("SOURCE_TOO_LARGE", `${label} gaf een te groot antwoord`, 502);
+      const raw = await readLimited(response, maxBytes, label);
       let data = raw.toString("utf8");
       if (format === "json") {
         try { data = JSON.parse(data); } catch { throw new ToolError("SOURCE_INVALID_RESPONSE", `${label} gaf geen geldige JSON`, 502); }

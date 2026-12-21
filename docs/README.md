@@ -20,6 +20,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 
 | Document | Waarvoor |
 | --- | --- |
+| [Demo zonder sleutels](demo.md) | Met `make demo` binnen tien minuten rondkijken op je laptop, zonder modelaanbieder, sleutels of `.env`; niet voor productie |
 | [README](../README.md#snel-starten) | Snel starten: van lege server naar een werkende chat |
 | [Containers](services.md) | Welke containers er draaien, en welke optioneel zijn |
 | [Kubernetes (Haven)](kubernetes.md) | GovChat-NL met de Helm-chart installeren op een Kubernetes-cluster, met dezelfde instellingen als bij Docker Compose |
@@ -61,6 +62,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Uitwijkmodel](uitwijkmodel.md) | Een ander model laten invallen als een model niet reageert of een limiet bereikt, met de afweging voor privacy en contracten |
 | [Masterprompt](orchestrator-prompt-management.md) | De inhoudelijke instructie van de assistent beheren |
 | [Hulpmiddelen](orchestrator-utility-tools.md) | Rekenmachine, nieuws, feestdagen, tijd, grafieken, diagrammen, wetten, de registertools en de externe koppelingen aan- of uitzetten |
+| [Tools combineren](orchestrator-tools-combineren.md) | Meerdere hulpmiddelen na elkaar in één bericht, en het maximale aantal stappen instellen |
 | [Beschrijvingen van hulpmiddelen](tool-description-overrides.md) | De tekst aanpassen waarmee de assistent een hulpmiddel kiest |
 | [Live aanroepen van hulpmiddelen](live-tool-calling.md) (Engels) | Hoe de kaarten van hulpmiddelen in de chat werken |
 
@@ -72,12 +74,15 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Persoonsgegevens verbergen](persoonsgegevens-verbergen.md) | Namen en nummers als placeholder naar het taalmodel, met de echte waarden in beeld |
 | [Procesdiagrammen en beslisbomen](procesdiagrammen-in-de-chat.md) | Een proces laten tekenen |
 | [Wetten en regelingen opzoeken](wetten-opzoeken.md) | De geldende tekst van een wetsartikel, met link en datum |
+| [Lokale regelgeving opzoeken](lokale-regelgeving.md) | Verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen, met link en datum |
 | [CBS-cijfers opzoeken](cbs-statline.md) | Officiële cijfers uit CBS StatLine, hybride zoeken, nachtelijke sync en doorgeven aan grafiek of Excel |
 | [Overheidsorganisaties opzoeken](overheidsorganisaties.md) | Adressen en registerlink van een overheidsorganisatie, en organisaties per soort en provincie |
 | [Zoeken in het Algoritmeregister](algoritmeregister.md) | Registraties van algoritmes van andere overheden zoeken en lezen |
 | [Voertuiggegevens opzoeken bij de RDW](rdw-voertuiggegevens.md) | Openbare gegevens bij een kenteken, zoals brandstof en emissieklasse |
 | [Wettenindex](wettenindex.md) | Wetsartikelen vinden zonder de wet te kennen: de nachtelijke index, kosten, toets en meting |
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
+| [Adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) | Adressen, postcodes, gemeenten, wijken, buurten en percelen opzoeken in de Locatieserver van het Kadaster |
+| [Omgevingsloket (DSO)](omgevingsloket.md) | Omgevingsdocumenten en regels op een locatie opzoeken in het Digitaal Stelsel Omgevingswet, met eigen API-sleutel |
 | [Externe koppelingen](externe-koppelingen.md) | Overzicht van Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed en TED: sleutels, uitgaand verkeer, aanzetten en het besluit per leefomgevingsbron |
 | [Uitspraken opzoeken bij de Rechtspraak](rechtspraak.md) | Uitspraken van de Raad van State en andere hoogste rechters, met ECLI en link |
 | [KVK Handelsregister](kvk-handelsregister.md) | Rechtsvorm en activiteiten op KVK-nummer uit de open dataset; zoeken op naam met eigen sleutel; persoonsgegevens en doelbinding |

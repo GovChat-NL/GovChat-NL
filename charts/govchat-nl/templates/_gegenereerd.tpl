@@ -2078,6 +2078,12 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_MAX_READ_CHARS" "op" ":-" "default" "20000")) | quote }}
 - name: N8N_BEKENDMAKINGEN_CACHE_SECONDS
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_BEKENDMAKINGEN_CACHE_SECONDS" "op" ":-" "default" "300")) | quote }}
+- name: N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_LOKALE_REGELGEVING" "op" ":-" "default" "false")) | quote }}
+- name: N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_LOKALE_REGELGEVING_OWN_ORGANISATIONS" "op" ":-" "default" "")) | quote }}
+- name: N8N_LOKALE_REGELGEVING_DEFAULT_OWN
+  value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_LOKALE_REGELGEVING_DEFAULT_OWN" "op" ":-" "default" "true")) | quote }}
 - name: N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET
   value: {{ (include "govchat.var" (dict "root" $ "name" "N8N_ORCHESTRATOR_ENABLE_OMGEVINGSLOKET" "op" ":-" "default" "false")) | quote }}
 - name: OMGEVINGSLOKET_DEFAULT_AUTHORITY

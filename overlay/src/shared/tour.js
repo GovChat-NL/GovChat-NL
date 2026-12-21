@@ -11,7 +11,7 @@
 import { librechatFetch } from './librechat-api.js';
 import { loadLearningLinks, learningListNode } from './learning-links.js?v=20261216-1';
 import { loadTourFeatures } from './tour-features.js?v=20261217-1';
-import { TOUR_STEPS, WHATS_NEW, START_STEPS, START_CHOICE, START_DONE_ID, APP_TOURS, appTourId, appPageId, parseTourConfig, parseProgress, mergeProgress, unseenSteps, unseenWhatsNew, whatsNewAvailable, whatsNewId, seenAfterTour, shouldAutoStart, shouldShowNew, shouldStartPageTour, shouldStartAppTour, startChoiceSeen, fillText, placePopover } from './tour-content.js?v=20261218-1';
+import { TOUR_STEPS, WHATS_NEW, START_STEPS, START_CHOICE, START_DONE_ID, APP_TOURS, appTourId, appPageId, parseTourConfig, parseProgress, mergeProgress, unseenSteps, unseenWhatsNew, whatsNewAvailable, whatsNewId, seenAfterTour, shouldAutoStart, shouldShowNew, shouldStartPageTour, shouldStartAppTour, startChoiceSeen, fillText, placePopover } from './tour-content.js?v=20261218-2';
 
 const CONFIG_URL = '/govchat-overlay/tour.json';
 const PROGRESS_URL = '/govchat-api/tour-progress';

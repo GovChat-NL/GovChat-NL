@@ -22,6 +22,8 @@ test('tools met een JSON-string als request krijgen een zin op basis van de acti
   assert.equal(describeToolCall('govchat_calculator_tool', { input: '12 * 7' }, 'done'), 'Berekend: 12 * 7');
   assert.equal(describeToolCall('govchat_wetten_tool', { request: '{"action":"article","law":"Woo","article":"5.1"}' }, 'running'), 'Wettekst opzoeken');
   assert.equal(describeToolCall('govchat_wetten_tool', {}, 'done'), 'Wettekst opgezocht');
+  assert.equal(describeToolCall('govchat_lokale_regelgeving_tool', { request: '{"action":"zoeken","titel":"subsidieverordening"}' }, 'running'), 'Lokale regelgeving zoeken');
+  assert.equal(describeToolCall('govchat_lokale_regelgeving_tool', { request: '{"action":"artikel","regeling":"CVDR687720","artikel":"18"}' }, 'done'), 'Lokale regeling gelezen');
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"zoeken","vraag":"inwoners per gemeente"}' }, 'running'), 'Zoeken in CBS StatLine naar “inwoners per gemeente”');
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"cijfers","tabel_id":"03759ned"}' }, 'done'), 'Cijfers opgehaald bij CBS StatLine');
   assert.equal(describeToolCall('govchat_cbs_statline_tool', { request: '{"action":"codes"}' }, 'running'), 'Tabel bekijken in CBS StatLine');

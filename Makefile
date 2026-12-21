@@ -3,7 +3,7 @@
 
 COMPOSE := docker compose
 
-.PHONY: help env controleer-config up up-kern opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit ronde ronde-inloggen test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
+.PHONY: help env controleer-config up up-kern demo demo-stop demo-wissen opruimen-uitgezet up-n8n down logs referentie reload-workflows reload-workflows-gericht check-projects check-compose-files migraties migraties-controleren rebuild-admin check lint publiccode eval-static eval-orchestrator e2e e2e-unit ronde ronde-inloggen test-beleidskompas generate-stap1 changelog release-voorbereiden release-volgende images-controleren backup restore backup-controleren hersteltest
 
 help: ## Show this help
 	@grep -E '^[a-zA-Z0-9_-]+:.*## ' $(MAKEFILE_LIST) | sed -E 's/:.*## /: /' | sort
@@ -23,6 +23,15 @@ up: env ## Start the full stack (checks .env first; CONFIG_NEGEREN=1 starts anyw
 
 up-kern: env ## Start alleen de kern: chat via LiteLLM, zonder n8n en bridge (zie docs/kern-en-profielen.md)
 	COMPOSE_PROFILES= LIBRECHAT_CONFIG_PATH=./librechat.kern.yaml $(COMPOSE) up -d
+
+demo: ## Demo in tien minuten: kern met nepmodel en verzonnen gebruiker, zonder .env of sleutels; niet voor productie (zie docs/demo.md)
+	scripts/demo.sh start
+
+demo-stop: ## Stop de demo; gesprekken en het demo-account blijven bewaard
+	scripts/demo.sh stop
+
+demo-wissen: ## Stop de demo en verwijder al zijn gegevens en geheimen
+	scripts/demo.sh wissen
 
 opruimen-uitgezet: ## Toon containers van uitgezette profielen; met UITVOEREN=ja stoppen en verwijderen
 	UITVOEREN="$(UITVOEREN)" scripts/opruimen-uitgezet.sh "$(COMPOSE)"
