@@ -2,6 +2,8 @@
 
 De hoofdconfiguratie staat in [`docker-compose.yml`](../docker-compose.yml). Met `COMPOSE_PROFILES='volledig'` (de standaard in `.env.example`) start Compose de containers hieronder. Zonder profiel start alleen de kern; welke containers dat zijn en welke profielen er zijn, staat in [Kern en profielen](kern-en-profielen.md).
 
+De demo (`make demo`) start de kern plus één extra container, `govchat-demo-model`: een nepmodel met vaste voorbeeldantwoorden. Die staat in `demo/docker-compose.demo.yml` en draait nooit in een echte installatie. Zie [Demo zonder sleutels](demo.md).
+
 ## Standaard gestart (profiel `volledig`)
 
 | Container | Functie |

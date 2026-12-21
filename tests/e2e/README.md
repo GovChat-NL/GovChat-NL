@@ -59,6 +59,14 @@ node tests/e2e/run.js kern    # kern starten, vraag stellen, controleren, verwij
 
 Dit start de stack zoals een beheerder de [kern](../../docs/kern-en-profielen.md) instelt: zonder profiel en met `librechat.kern.yaml`. De test stelt een vraag en controleert dat het antwoord rechtstreeks via LiteLLM van het model komt, niet via n8n. Daarna controleert hij dat er voor n8n, de bridge, Tika, Qdrant, de statistiekdienst, de beheerpanelen en Anonimiseren geen container bestaat, en dat de kernonderdelen draaien zonder te herstarten. Het verslag staat in `kern.md`. In CI is dit de job *Kern zonder n8n en bridge*.
 
+### De demo
+
+```sh
+node tests/e2e/demo.js    # make demo, inloggen, vraag stellen, herstarten, wissen
+```
+
+Dit doet wat een bezoeker van de [demo](../../docs/demo.md) doet: `scripts/demo.sh start` zonder `.env` en zonder sleutels, inloggen met het demo-account en een vraag stellen. De test controleert dat het antwoord van het nepmodel komt, dat alleen de kern en het nepmodel draaien, dat alle poorten alleen op `127.0.0.1` luisteren en dat de demo binnen tien minuten klaar is. Met Playwright geïnstalleerd logt hij ook via het formulier in op een laptop- en een telefoonscherm, opent het gesprek en controleert dat de melding *niet voor productie* zichtbaar is; schermafbeeldingen staan in `<DEMO_MAP>-rapport/schermafbeeldingen`. Daarna stopt hij de demo, start hem opnieuw, stelt een vervolgvraag in hetzelfde gesprek en wist alles. Het wachtwoord uit de uitvoer van het script gaat door het geheimenfilter. `DEMO_MAP` bepaalt de werkmap; het verslag staat in `<DEMO_MAP>-rapport/demo.md`. In CI is dit de job *Demo zonder sleutels*.
+
 Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`; op een GitHub-runner in de tijdelijke map van de runner): `rapport.md` en `rapport.json`, en bij een mislukte run met het nepmodel ook de gefilterde logboeken van de containers.
 
 | Variabele | Standaard | Betekenis |
@@ -142,6 +150,7 @@ De unittests in `e2e-unit.test.js` bevatten een lektest met een verzonnen sleute
 | Bestand | Doel |
 |---|---|
 | `run.js` | Start de stack, draait de scenario's, schrijft het rapport |
+| `demo.js` | Ketentest voor `make demo` (zie [De demo](#de-demo)) |
 | `make-env.js` | Maakt het wegwerp-envbestand met willekeurige geheimen |
 | `docker-compose.e2e.yml` | Voegt het nepmodel toe en wijst LiteLLM naar de testconfiguratie |
 | `litellm.e2e.yaml` | LiteLLM-configuratie met één model, `e2e-orchestrator` |

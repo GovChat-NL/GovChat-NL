@@ -8,7 +8,7 @@
 
 GovChat-NL is een open-source AI-platform voor en door Nederlandse overheidsorganisaties. Medewerkers chatten met een assistent die documenten en openbare bronnen kan raadplegen, en ze gebruiken aparte apps voor één taak, zoals een brief vereenvoudigen, een document vertalen, een vergadering notuleren of een document lakken voor de Woo. De organisatie draait het in haar eigen omgeving en kiest zelf welke taalmodellen ze aansluit.
 
-🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 👀 **[Zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit)** · 🧰 **[Alle tools en apps](https://govchat-nl.github.io/docs/functies/alle-tools-en-apps)** · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 🚀 **[Snel starten](#snel-starten)** · 📚 **[Alle documentatie](docs/README.md)**
+🌐 **Website:** [govchat-nl.github.io](https://govchat-nl.github.io/) · 👀 **[Zo ziet het eruit](https://govchat-nl.github.io/docs/functies/zo-ziet-het-eruit)** · 🧰 **[Alle tools en apps](https://govchat-nl.github.io/docs/functies/alle-tools-en-apps)** · 🗺️ **[Roadmap](https://govchat-nl.github.io/docs/visie/roadmap)** · 🧪 **[Probeer het](#eerst-even-proberen)** · 🚀 **[Snel starten](#snel-starten)** · 📚 **[Alle documentatie](docs/README.md)**
 
 <p>
   <img alt="Het startscherm met begroeting, vraagveld, apps en Wat is er nieuw" src="https://govchat-nl.github.io/img/home/startscherm.png" width="62%" />
@@ -178,6 +178,17 @@ Welke containers er draaien en waarvoor, staat in het [containeroverzicht](docs/
 ## Hoe installeer je het?
 
 GovChat-NL draait met Docker Compose, op een eigen server of in een cloudomgeving. Draait jouw organisatie Kubernetes volgens Haven, gebruik dan de Helm-chart; zie [GovChat-NL op Kubernetes](docs/kubernetes.md). De stappen hieronder brengen je van een lege machine naar een werkende chat met Docker Compose. Voor productie komt daar een aantal keuzes bij; die staan onder [Voordat je in productie gaat](#voordat-je-in-productie-gaat).
+
+### Eerst even proberen?
+
+Met alleen Docker zie je de chat binnen tien minuten werken op je eigen laptop, zonder modelaanbieder, sleutels of `.env`:
+
+```sh
+git clone https://github.com/govchat-nl/govchat-nl.git && cd govchat-nl
+make demo
+```
+
+Dit start de kern met een nepmodel dat vaste voorbeeldantwoorden geeft en één verzonnen gebruiker. Het is niet voor productie en niet voor echte gegevens. Stoppen doe je met `make demo-stop`, alles opruimen met `make demo-wissen`. Zie [Demo zonder sleutels](docs/demo.md).
 
 ### Snel starten
 
