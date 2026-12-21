@@ -20,7 +20,7 @@ const sqlOf = async (call) => {
 
 test("the library routes that work on an id only reach library documents", async () => {
   const calls = {
-    updateDocument: (repository) => repository.updateDocument("1", "naam.txt"),
+    updateDocument: (repository) => repository.updateDocument("1", { filename: "naam.txt" }),
     getDocument: (repository) => repository.getDocument("1"),
     deleteDocument: (repository) => repository.deleteDocument("1"),
     requeue: (repository) => repository.requeue("1"),

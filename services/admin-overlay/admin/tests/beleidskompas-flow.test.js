@@ -35,12 +35,12 @@ test("moved substeps are saved and published in their new order, with their own 
 test("the public config holds only what the Beleidskompas page reads", () => {
   const flow = normalizeBeleidskompasFlow({
     rules: "r",
-    steps: [{ id: "stap1", title: "T", description: "D", prompt: "P", document_ids: ["d1"], substeps: [{ id: "1.1", title: "S", prompt: "p", answer_format: "a" }] }],
+    steps: [{ id: "stap1", title: "T", description: "D", info: "## I", prompt: "P", document_ids: ["d1"], substeps: [{ id: "1.1", title: "S", prompt: "p", answer_format: "a" }] }],
   });
   const pub = publicBeleidskompasConfig(flow, "v7");
   assert.deepEqual(Object.keys(pub), ["version_id", "title", "disclaimer", "steps"]);
   assert.equal(pub.version_id, "v7");
-  assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", substeps: [{ id: "1.1", title: "S" }] });
+  assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", info: "## I", substeps: [{ id: "1.1", title: "S" }] });
   assert.equal(pub.steps.length, 1);
   // What nginx serves for the default flow.
   const published = JSON.stringify(publicBeleidskompasConfig(normalizeBeleidskompasFlow({}), "1"));
@@ -70,7 +70,7 @@ test("the seed has no prompts, so an empty prompt stays empty; the steps are the
   });
   assert.equal(flow.rules, seed.rules);
   assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
-  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", prompt: "", doc_tags: [], document_ids: undefined, substeps: [] });
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", doc_tags: [], document_ids: undefined, substeps: [] });
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);

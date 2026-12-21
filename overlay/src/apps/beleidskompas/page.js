@@ -11,6 +11,7 @@ import { createStore } from "./store.js";
 import { setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
 import { setupTooltips } from "./tooltip.js";
+import { startTour, tourSeen } from "./tour.js";
 import { setupStepper } from "./panels/stepper.js";
 import { setupStepCard } from "./panels/step-card.js";
 import { setupOverview } from "./panels/overview.js";
@@ -84,7 +85,7 @@ function openBeleidskompas(config, help) {
   });
   // The manual can be opened from this page too; the overlay's floating help
   // button is not shown here.
-  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId });
+  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId, onTour: tour });
   // What the card of the word "casus" in a start message says; a click on
   // the word opens the manual on the tab chosen for it in the admin.
   const caseHint = String(help.data.casus || "").trim();
@@ -110,6 +111,8 @@ function openBeleidskompas(config, help) {
 
   store.changed("chat", "steps", "conversation", "view");
   container.hidden = false;
+  const tour = () => startTour(store.setView);
+  if (!tourSeen()) tour();
 
   if (store.state.conversationId) {
     openCase(store.state.conversationId).catch((err) => {

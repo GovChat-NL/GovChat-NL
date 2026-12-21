@@ -1,0 +1,98 @@
+[
+  {
+    "element": "#gc-bk-overview",
+    "view": "overview",
+    "popover": {
+      "title": "Casusoverzicht",
+      "description": "Dit is je startpagina. Hier staan al je casussen, en je ziet per casus welke stappen al zijn uitgewerkt."
+    }
+  },
+  {
+    "element": "#gc-bk-new-case",
+    "view": "overview",
+    "popover": {
+      "title": "Nieuwe casus",
+      "description": "Klik hier om een nieuwe casus te beginnen. Je komt dan in de werkruimte, waar je de casus beschrijft."
+    }
+  },
+  {
+    "element": "#gc-bk-case-columns",
+    "view": "overview",
+    "popover": {
+      "title": "Stappen per casus",
+      "description": "Onder elke stap staat per casus een blokje voor elke deelstap. De kleur toont de status, zodat je ziet wat al is uitgewerkt."
+    }
+  },
+  {
+    "element": "#gc-bk-cases",
+    "view": "overview",
+    "popover": {
+      "title": "Je casussen",
+      "description": "Klik op een casus om die te openen. Met de ster zet je een casus bovenaan bij je favorieten, en met de prullenbak verwijder je hem."
+    }
+  },
+  {
+    "element": "#gc-bk-view-toggle",
+    "view": "overview",
+    "popover": {
+      "title": "Wisselen",
+      "description": "Met deze knop wissel je tussen het casusoverzicht en de werkruimte van je casus."
+    }
+  },
+  {
+    "element": "#gc-bk-workspace",
+    "popover": {
+      "title": "Werkruimte",
+      "description": "Hier werk je een casus uit. Links staan de stappen, in het midden het gesprek en rechts de uitwerking van de open deelstap."
+    }
+  },
+  {
+    "element": "#gc-bk-chat-input",
+    "popover": {
+      "title": "Beschrijf je casus",
+      "description": "Klik hier en beschrijf je casus. Het Beleidskompas gebruikt je beschrijving bij elke deelstap, zodat de uitwerkingen over jouw situatie gaan."
+    }
+  },
+  {
+    "element": "#gc-bk-attach",
+    "popover": {
+      "title": "Document toevoegen",
+      "description": "Klik hier om een document bij je casus te voegen. Het Beleidskompas leest het mee, zodat de uitwerkingen ook op je eigen stukken steunen."
+    }
+  },
+  {
+    "element": "#gc-bk-new-chat",
+    "popover": {
+      "title": "Nieuw gesprek",
+      "description": "Klik hier om een nieuwe casus te beginnen. Je huidige casus blijft bewaard in het casusoverzicht."
+    }
+  },
+  {
+    "element": "#gc-bk-step-groups",
+    "popover": {
+      "title": "Stappen",
+      "description": "Klik op een deelstap om die te openen. De uitwerking van die deelstap komt rechts te staan, zodat je het Beleidskompas stap voor stap doorloopt."
+    }
+  },
+  {
+    "element": "#gc-bk-step-card",
+    "popover": {
+      "title": "Uitwerking",
+      "description": "Klik onderaan op 'Deze deelstap uitwerken'. Het Beleidskompas schrijft dan de uitwerking van de open deelstap, zodat je die hier kunt lezen. De i bovenaan geeft de toelichting bij de stap. Onder de uitwerking staan de bronnen, en met de duimpjes geef je aan of de uitwerking klopt."
+    }
+  },
+  {
+    "element": "#gc-bk-general-feedback",
+    "popover": {
+      "title": "Feedback",
+      "description": "Klik hier om feedback over het Beleidskompas te sturen, zodat we het kunnen verbeteren."
+    }
+  },
+  {
+    "element": "#gc-bk-help",
+    "popover": {
+      "title": "Handleiding",
+      "description": "Klik hier om de handleiding te openen. Daar start je ook deze rondleiding opnieuw, zodat je hem later nog eens kunt doorlopen."
+    }
+  }
+]

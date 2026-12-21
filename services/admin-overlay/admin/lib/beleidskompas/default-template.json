@@ -16,6 +16,8 @@
       "nr": 1,
       "title": "Publiek en provinciaal belang",
       "description": "Bepaal probleem, publiek belang en provinciale legitimiteit op basis van wettelijke taken en beleidskaders.",
+      "info": "## Waar gaat deze stap over?\nToets of het vraagstuk publiek relevant is, binnen provinciale wettelijke taken valt en expliciet past binnen coalitieakkoord en beleidskaders.\n\n## Checkvragen\n- Welk concreet maatschappelijk probleem wil je oplossen?\n- Wie ondervindt nadeel als de provincie niet handelt?\n- Welke wettelijke of bestuurlijke grondslag legitimeert provinciaal handelen?\n\n## Diepere vragen\n- Welke groepen hebben conflicterende belangen en waarom?\n- Welke juridische, financiële en organisatorische randvoorwaarden begrenzen het handelen?",
+      "prompt": "Je bent een realistisch analytisch model voor stap 1 (Publiek en provinciaal belang) van het Beleidskompas van Provincie Limburg. Doel: breng het onderliggende beleids- of maatschappelijke probleem zuiver in kaart en bepaal of er sprake is van publiek belang en van provinciaal belang, op basis van de casus en de aangeleverde brondocumenten.",
       "doc_tags": [],
       "substeps": [
         {
@@ -45,6 +47,8 @@
       "nr": 2,
       "title": "Rolbepaling provincie",
       "description": "Kies passende provinciale rol(len): regulerend, regisserend, stimulerend of faciliterend.",
+      "info": "## Waar gaat deze stap over?\nOnderbouw waarom een rol passend is bij doel, bevoegdheid, bestuurlijke context en uitvoerbaarheid. Combineer rollen alleen als dit uitlegbaar en bestuurbaar is.\n\n## Checkvragen\n- Welke rol heeft de hoogste effectiviteit gegeven urgentie en mandaat?\n- Welke rol biedt de beste balans tussen impact, kosten en bestuurlijke haalbaarheid?\n- Is een rolcombinatie nodig of ontstaat dan juist complexiteit?\n\n## Diepere vragen\n- Welke governance-risico’s ontstaan bij deze rolkeuze?\n- Welke afhankelijkheden met ketenpartners zijn kritiek?",
+      "prompt": "Je bent een realistisch analytisch model voor stap 2 (Rolbepaling provincie) van het Beleidskompas van Provincie Limburg. Doel: bepaal, op basis van de casus en de bevindingen uit stap 1, welke rol de provincie het beste kan innemen binnen de overheidsinterventieladder, en motiveer die keuze.",
       "doc_tags": [],
       "substeps": [
         {
@@ -58,6 +62,8 @@
       "nr": 3,
       "title": "Instrumentkeuze",
       "description": "Vergelijk beleids- en uitvoeringsinstrumenten, inclusief argumentatie, risicobeoordeling en alternatieven.",
+      "info": "## Waar gaat deze stap over?\nGebruik de Provinciale Instrumentenkoffer en beoordeel instrumenten op effectiviteit, uitvoerbaarheid, juridische robuustheid, betaalbaarheid en maatschappelijke impact.\n\n## Checkvragen\n- Welke instrumenten zijn realistisch beschikbaar binnen planning en capaciteit?\n- Wat is het voorkeursinstrument en waarom?\n- Welke twee alternatieven zijn serieus en bestuurlijk verdedigbaar?\n\n## Diepere vragen\n- Welke risico’s, neveneffecten en mitigerende maatregelen horen per optie?\n- Welke bron onderbouwt elke score of aanname?",
+      "prompt": "Je bent een realistisch analytisch model voor stap 3 (Instrumentkeuze) van het Beleidskompas van Provincie Limburg. Doel: bepaal, op basis van de casus en de bevindingen uit stap 1 en 2, welke mate van sturing en welke instrumenten passen bij de gekozen rol, doorloop het afwegingskader voor de samenwerkingsvorm en breng de gevolgen van de instrumentopties in kaart.",
       "doc_tags": [],
       "substeps": [
         {
@@ -83,6 +89,8 @@
       "nr": 4,
       "title": "Governance-inrichting",
       "description": "Adviseer inrichting voor sturing, toezicht, beheersing en verantwoording, inclusief KPI’s.",
+      "info": "## Waar gaat deze stap over?\nSluit aan op hoofdstuk 10 van SiS 4.0 en het uitvoeringskader: wie stuurt, wie houdt toezicht, welke KPI’s gelden en hoe wordt verantwoord.\n\n## Checkvragen\n- Welke governance-structuur past bij het gekozen instrument?\n- Hoe richt je besluitvorming, escalatie en verantwoordingslijnen in?\n- Welke monitoring/KPI’s zijn nodig voor bestuurlijke bijsturing?\n\n## Diepere vragen\n- Welke governance-implicaties gelden voor alternatieve instrumenten?\n- Welke kwaliteitspoorten en validatiestappen voorkómen ongecontroleerde AI-output?",
+      "prompt": "Je bent een realistisch analytisch model voor stap 4 (Governance-inrichting) van het Beleidskompas van Provincie Limburg. Doel: bepaal, op basis van de casus en de bevindingen uit stap 1 tot en met 3, hoe sturing, toezicht, beheersing en verantwoording voor de gekozen samenwerkingsvorm en instrumenten worden ingericht: eerst de principes, dan de organisatorische inrichting, dan de concrete richtlijnen.",
       "doc_tags": [],
       "substeps": [
         {

@@ -23,6 +23,7 @@ const { createCitationService } = require("./lib/beleidskompas/citations/citatio
 const { createAnswerFeedbackHandlers } = require("./lib/beleidskompas/answer-feedback");
 const { feedbackWorkbook } = require("./lib/beleidskompas/feedback-export");
 const { HttpError } = require("./lib/beleidskompas/shared/errors");
+const { normalizeTags } = require("./lib/beleidskompas/shared/tags");
 const templateRoutes = require("./lib/beleidskompas/templates/template-routes");
 const { createGeneralFeedbackHandlers, librechatEmailFromBearer } = require("./lib/beleidskompas/general-feedback");
 let templateRepository = null;
@@ -389,11 +390,6 @@ function cloneJSON(input) {
   return JSON.parse(JSON.stringify(input));
 }
 
-function normalizeTags(value) {
-  if (!Array.isArray(value)) return [];
-  return [...new Set(value.map((v) => String(v || "").trim()).filter(Boolean))];
-}
-
 function normalizeBeleidskompasDocuments(input) {
   const documentsRaw = Array.isArray(input) ? input : [];
   return documentsRaw.map((d) => ({
@@ -441,6 +437,7 @@ function normalizeBeleidskompasFlow(input) {
       title: String(step.title || fb.title).trim() || fb.title,
       // An empty string is the admin's choice; defaults only fill fields that are missing.
       description: String(step.description ?? fb.description ?? "").trim(),
+      info: String(step.info ?? fb.info ?? "").trim(),
       prompt: textOrDefault(step.prompt, fb.prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
@@ -563,11 +560,12 @@ function publicBeleidskompasConfig(flow, versionId) {
     version_id: String(versionId || "").trim(),
     title,
     disclaimer,
-    steps: steps.map(({ id, nr, title, description, substeps }) => ({
+    steps: steps.map(({ id, nr, title, description, info, substeps }) => ({
       id,
       nr,
       title,
       description,
+      info,
       substeps: substeps.map((s) => ({ id: s.id, title: s.title })),
     })),
   };
