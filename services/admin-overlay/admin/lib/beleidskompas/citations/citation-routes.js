@@ -39,4 +39,4 @@ function mount(app, { resolveUser, getRepository, getDocuments }) {
   });
 }
 
-module.exports = { mount };
+module.exports = { mount, requireUser };

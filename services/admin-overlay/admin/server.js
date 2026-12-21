@@ -15,8 +15,10 @@ const documentRoutes = require("./lib/beleidskompas/documents/document-routes");
 const { createReadableDocuments } = require("./lib/beleidskompas/documents/readable-documents");
 const { createDocumentSearch } = require("./lib/beleidskompas/documents/search");
 const searchRoutes = require("./lib/beleidskompas/documents/search-routes");
-const { readInstrumentProfiles } = require("./lib/beleidskompas/instruments/instrument-profiles");
 const instrumentScoreRoutes = require("./lib/beleidskompas/instruments/score-routes");
+const { createInstrumentRepository } = require("./lib/beleidskompas/instruments/instrument-repository");
+const instrumentRoutes = require("./lib/beleidskompas/instruments/instrument-routes");
+const defaultInstruments = require("./lib/beleidskompas/instruments/default-instruments.json");
 const { createCitationRepository } = require("./lib/beleidskompas/citations/citation-repository");
 const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
 const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
@@ -31,6 +33,7 @@ let documentRepository = null;
 let documentSearch = null;
 let citationRepository = null;
 let citationService = null;
+let instrumentRepository = null;
 let beleidskompasPool = null;
 
 const app = express();
@@ -2253,8 +2256,9 @@ templateRoutes.mount(app, {
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
-instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getProfiles: readInstrumentProfiles });
+instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository });
 citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
+instrumentRoutes.mount(app, { requireAuth, resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => instrumentRepository });
 
 // ── Beleidskompas feedback ───────────────────────────────────────
 //
@@ -2750,8 +2754,12 @@ if (require.main === module) {
       documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository });
       citationRepository = createCitationRepository(pool);
       citationService = createCitationService({ readableDocuments, documents: documentRepository, citations: citationRepository });
+      instrumentRepository = createInstrumentRepository(pool);
       createDocumentIndexer(documentRepository).start();
-      ensureLiveBeleidskompasTemplate().catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err));
+      ensureLiveBeleidskompasTemplate()
+        .catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err))
+        .then(() => instrumentRepository.loadDefaults(defaultInstruments))
+        .catch((err) => console.error("[govchat-admin] Could not load the default instruments:", err));
     },
   });
   server.listen(PORT, "0.0.0.0", () => {

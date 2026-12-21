@@ -112,24 +112,32 @@ function nameOnCard(instrument, instruments) {
 }
 
 /** One instrument: its place in the order, its name and its score, and
- *  behind a click how well it fits each answer.
+ *  behind a click how well it fits each answer. An instrument with a
+ *  description in the Instrumentenkoffer also gets its name as a button
+ *  there, which opens the description. Scores stored before the
+ *  Instrumentenkoffer have no `id` and no `has_description`.
  *
  *  - `index` is the place of the instrument in the list, starting at 0.
  *  - `shown` is how many instruments the card shows. */
 function instrumentHTML(instrument, index, shown, scores) {
+  const name = escapeHTML(nameOnCard(instrument, scores.instruments));
   const points = answersByWeight(scores.weights)
     .filter((answer) => Number.isFinite(instrument.points?.[answer.name]))
     .map((answer) => pointsHTML(answer, instrument, scores))
     .join("");
+  const description = instrument.id != null && instrument.has_description === true
+    ? `<button type="button" class="gc-bk-score-describe" data-open-instrument="${escapeAttr(String(instrument.id))}">${name}</button>`
+    : "";
   return `
     <li${index < shown ? "" : " hidden"}>
       <details class="gc-bk-score">
         <summary>
           <span class="gc-bk-score-place">${index + 1}</span>
-          <span class="gc-bk-score-name">${escapeHTML(nameOnCard(instrument, scores.instruments))}</span>
+          <span class="gc-bk-score-name">${name}</span>
           <progress class="gc-bk-score-bar" max="100" value="${instrument.score}" aria-hidden="true"></progress>
           <span class="gc-bk-score-value">${instrument.score}</span>
         </summary>
+        ${description}
         <dl class="gc-bk-score-points">${points}</dl>
       </details>
     </li>`;

@@ -334,6 +334,23 @@ export function caseDocumentFileUrl(caseId, documentId) {
   return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}/file`;
 }
 
+/** An instrument of the Instrumentenkoffer with its description:
+ *  `{ id, name, category, sections }`. Throws with the text the panel shows
+ *  when the instrument cannot be read, for example because it was removed
+ *  after the scores were calculated. */
+export async function fetchInstrument(id) {
+  const resp = await fetch(`${STORE_URL}/instruments/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (resp.status === 404) throw new Error("De beschrijving van dit instrument is niet meer beschikbaar.");
+  if (!resp.ok) throw new Error(`Kon de beschrijving van het instrument niet ophalen (HTTP ${resp.status}).`);
+  const { instrument } = await resp.json();
+  return instrument;
+}
+
+/** The address of an image in the description of an instrument. */
+export function instrumentImageUrl(imageId) {
+  return `${STORE_URL}/instrument-images/${encodeURIComponent(imageId)}/file`;
+}
+
 /** Turns the state from the store into what the screen works with: the
  *  report per substep (`results`, in the shape of the step cards), the
  *  chat messages and the substep with the newest report

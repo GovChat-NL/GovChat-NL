@@ -91,6 +91,24 @@ test("the name of an instrument is shown as text, not as HTML", () => {
   assert.ok(!card.includes("<b>Subsidies</b>"));
 });
 
+test("an opened instrument shows its name as a button to its description, only when it has one and carries its id", () => {
+  const card = cardOf([
+    { ...instrument("Subsidies", 89), id: 12, has_description: true },
+    { ...instrument("Heffingen", 80), id: 13, has_description: false },
+    { ...instrument("Convenant", 70), has_description: true },
+  ]);
+
+  assert.match(card, /<button type="button" class="gc-bk-score-describe" data-open-instrument="12">Subsidies<\/button>\s*<dl class="gc-bk-score-points">/);
+  assert.equal(card.match(/data-open-instrument/g).length, 1);
+});
+
+test("an instrument stored before it had an id and a description shows no button", () => {
+  const card = cardOf([instrument("Subsidies", 89)]);
+
+  assert.ok(!card.includes("data-open-instrument"));
+  assert.match(card, /<\/summary>\s*<dl class="gc-bk-score-points">/);
+});
+
 test("below an instrument, each answer has its points and says in a tooltip how heavily it counts", () => {
   const card = cardOf([instrument("Subsidies", 89)]);
 

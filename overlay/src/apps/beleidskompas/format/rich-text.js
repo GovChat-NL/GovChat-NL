@@ -38,7 +38,7 @@ function listHTML(list) {
  *  The model's line breaks must be kept, but the whitespace of the
  *  surrounding HTML templates must not, so pre-wrap is set only on this
  *  .gc-bk-pre and not on the containers around it. */
-function richTextHTML(text) {
+export function richTextHTML(text) {
   const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
   if (!lines.some((line) => LIST_ITEM.test(line))) {
     return `<span class="gc-bk-pre">${formatInline(lines.join("\n"))}</span>`;

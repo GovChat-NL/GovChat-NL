@@ -8,6 +8,7 @@ import { renderGeneral } from "./pages/general.js";
 import { renderEditor } from "./pages/editor.js";
 import { renderDocuments } from "./pages/documents.js";
 import { renderFlow } from "./pages/flow.js";
+import { renderInstruments } from "./pages/instruments.js";
 import { renderDeploy } from "./pages/deploy.js";
 import { renderFeedback } from "./pages/feedback.js";
 
@@ -17,6 +18,7 @@ const ROUTES = {
   // gated: only open once a template is selected in the Editor.
   "editor/documents": { title: "Documentenbibliotheek", page: renderDocuments, editor: true, gated: true },
   "editor/flow": { title: "Flow builder", page: renderFlow, editor: true, gated: true },
+  "editor/instruments": { title: "Instrumentenkoffer", page: renderInstruments, editor: true, gated: true },
   deploy: { title: "Deploy live", page: renderDeploy },
   feedback: { title: "Feedback", page: renderFeedback },
 };
@@ -33,9 +35,11 @@ export const store = {
     return this.flow !== null && flowText() !== this.saved;
   },
   documents: [],
+  instruments: null, // the selected template's instruments, loaded by the Instrumentenkoffer page
+  instrumentImages: null,
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, stepId: null, instrument: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
@@ -113,6 +117,9 @@ export async function selectTemplate(id, versionId = null) {
   store.saved = flowText();
   store.ui.stepId = null;
   store.ui.docId = null;
+  store.ui.instrument = null;
+  store.instruments = null;
+  store.instrumentImages = null;
   await loadDocuments();
   render();
 }
