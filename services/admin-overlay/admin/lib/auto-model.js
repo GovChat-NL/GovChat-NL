@@ -244,5 +244,33 @@ function createAutoModelStore({ dataDir, publishDir, env = process.env, now = ()
   return { read, save, reset, record, summary, flush, filename, publicFilename, countsFilename };
 }
 
-module.exports = { AUTO, DEFAULTS, RULES, LEVELS, PUBLIC_FILENAME, PRIVATE_FILENAME, COUNTS_FILENAME, validateSettings, environmentDefaults,
+// Welk model Auto voor het laatste antwoord in een gesprek koos, zodat de chat dat onder het
+// antwoord kan tonen. Alleen in het geheugen en kort: het gespreksnummer van LibreChat, de
+// keuze en het tijdstip. Geen gebruiker, geen tekst, niets op schijf.
+const CHAT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function createAutoChoiceMemory({ now = () => Date.now(), ttlMs = 12 * 3_600_000, max = 5000 } = {}) {
+  const choices = new Map();
+  function remember(chat, slot) {
+    if (typeof chat !== "string" || !CHAT_ID.test(chat) || !SLOTS.includes(slot)) return false;
+    const key = chat.toLowerCase();
+    choices.delete(key);
+    choices.set(key, { slot, at: now() });
+    // Oudste eerst: een Map onthoudt de volgorde van invoegen.
+    for (const [id, entry] of choices) {
+      if (choices.size <= max && now() - entry.at <= ttlMs) break;
+      choices.delete(id);
+    }
+    return true;
+  }
+  function get(chat) {
+    if (typeof chat !== "string" || !CHAT_ID.test(chat)) return null;
+    const entry = choices.get(chat.toLowerCase());
+    if (!entry) return null;
+    if (now() - entry.at > ttlMs) { choices.delete(chat.toLowerCase()); return null; }
+    return { ...entry };
+  }
+  return { remember, get, size: () => choices.size };
+}
+
+module.exports = { AUTO, CHAT_ID, createAutoChoiceMemory, DEFAULTS, RULES, LEVELS, PUBLIC_FILENAME, PRIVATE_FILENAME, COUNTS_FILENAME, validateSettings, environmentDefaults,
   publicMetadata, validatePublicMetadata, normalizeSignals, classify, chooseSlot, createAutoModelStore };

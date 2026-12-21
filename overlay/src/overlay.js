@@ -21,6 +21,7 @@ import "./shared/diagrams.js?v=20261215-1";
 import "./shared/announcement.js?v=20261216-1";
 import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
 import { initializeFeedbackSuggestions } from "./shared/feedback-suggestion.js?v=20261218-1";
+import { initializeAutoModelNote } from "./shared/auto-model-note.js?v=20261221-1";
 import { initializeChatMask } from "./shared/chat-mask.js?v=20261218-2";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
@@ -39,6 +40,8 @@ initializeFilePreview();
   if (!launcherMount) initializeChatErrorReferences();
   // Voorgestelde feedback onder een antwoord dat niet goed ging; doet niets als de beheerder het niet aanzette.
   if (!launcherMount) void initializeFeedbackSuggestions();
+  // Regel onder een antwoord met het model dat Auto koos; doet niets als Auto uit staat.
+  if (!launcherMount) void initializeAutoModelNote();
   // Schakelaar "Persoonsgegevens verbergen" boven het invoerveld; doet niets als de beheerder hem niet aanzet.
   if (!launcherMount) initializeChatMask();
   const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);

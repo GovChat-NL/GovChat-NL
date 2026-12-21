@@ -4,7 +4,7 @@ const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const { resolveModel, SLOTS } = require("./orchestrator-models");
 const { checkModels, describeMissing } = require("./litellm-model-catalog");
-const { AUTO, RULES, chooseSlot, validateSettings } = require("./auto-model");
+const { AUTO, RULES, chooseSlot, validateSettings, createAutoChoiceMemory } = require("./auto-model");
 
 // Admin: GET/POST/DELETE /api/orchestrator/models (admin session, same-origin writes).
 // Runtime (n8n): GET /api/internal/orchestrator/models?model=<slot> (bearer token) →
@@ -12,7 +12,7 @@ const { AUTO, RULES, chooseSlot, validateSettings } = require("./auto-model");
 // With a LiteLLM catalog, saving a model LiteLLM does not serve is refused and the
 // admin view reports missing models. Without a catalog (or when LiteLLM is down)
 // nothing is blocked; the check then reports "unavailable".
-function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, extractToken, catalog, log = console }) {
+function registerModelRoutes(app, { store, auto = null, isAuthenticated, requireUser = null, choices = createAutoChoiceMemory(), token, extractToken, catalog, log = console }) {
   async function modelCheck(config, fresh = false) {
     if (!catalog) return checkModels(config, null);
     try { return checkModels(config, await catalog.list({ fresh })); }
@@ -57,6 +57,19 @@ function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, 
     message: { error: "Te veel verzoeken; probeer het zo opnieuw" } };
   const adminLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 60 });
   const runtimeLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 1200 });
+  // De chat vraagt welk model Auto voor het laatste antwoord in dit gesprek koos. Alleen voor
+  // ingelogde gebruikers; het antwoord is de naam van de keuze, nooit het LiteLLM-model.
+  if (auto && requireUser) {
+    const choiceLimit = rateLimit({ ...limits, windowMs: 60_000, limit: 600 });
+    app.get("/api/orchestrator/auto-choice", choiceLimit, noStore, requireUser, (req, res) => {
+      const found = choices.get(typeof req.query.chat === "string" ? req.query.chat : "");
+      if (!found) return res.json({ slot: null });
+      let label = "";
+      try { const config = store.read(); if (config.models[found.slot].visible) label = config.models[found.slot].label; } catch { /* zonder naam geen regel */ }
+      if (!label) return res.json({ slot: null });
+      res.json({ slot: found.slot, label, at: found.at });
+    });
+  }
   app.use(adminPath, adminLimit, noStore, adminAuth);
   app.use(runtimePath, runtimeLimit, noStore, runtimeAuth);
   app.get(adminPath, async (req, res) => {
@@ -77,6 +90,8 @@ function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, 
         if (settings?.enabled) {
           const chosen = chooseSlot(config, settings, req.query);
           auto.record(chosen);
+          // Het gespreksnummer gaat alleen mee om de keuze onder het antwoord te kunnen tonen.
+          choices.remember(typeof req.query.chat === "string" ? req.query.chat : "", chosen.slot);
           return res.json({ slot: chosen.slot, litellm_model: config.models[chosen.slot].litellm_model, auto: true });
         }
       }

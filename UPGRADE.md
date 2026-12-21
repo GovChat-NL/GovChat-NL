@@ -1,3 +1,14 @@
+# Onder een antwoord staat welk model Auto koos (december 2026)
+
+Kiest een gebruiker **Auto** in de modelkiezer, dan staat onder het antwoord welk
+model het gaf, bijvoorbeeld *Auto koos Sol voor dit antwoord.* Daarvoor stuurt de
+orkestrator het gespreksnummer mee naar GovChat Admin, dat per gesprek alleen de
+laatste keuze kort in het geheugen houdt. Er is niets in te stellen en niets in
+te vullen op de server. Na de update het beheerpaneel opnieuw bouwen en de
+workflows opnieuw importeren (de orkestrator is gewijzigd). Zonder die import
+werkt Auto zoals voorheen, alleen zonder de regel onder het antwoord. Zie
+[docs/orchestrator-model-choice.md](docs/orchestrator-model-choice.md#wat-de-gebruiker-ziet).
+
 # Auto in de modelkiezer (december 2026)
 
 De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het

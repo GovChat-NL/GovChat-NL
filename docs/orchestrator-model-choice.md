@@ -126,13 +126,29 @@ Admin bewaart per dag hoe vaak Auto welk model koos, zonder vragen en zonder geb
 (`private/orchestrator-auto-counts.json`, 400 dagen). Die aantallen staan onder het blok Auto in
 het beheerpaneel.
 
+Om onder een antwoord te kunnen tonen welk model Auto koos, stuurt n8n ook het gespreksnummer
+van LibreChat mee. GovChat Admin onthoudt per gesprek alleen de laatste keuze, hooguit twaalf
+uur en alleen in het geheugen: geen gebruiker, geen tekst, niets op schijf. Na een herstart van
+het beheerpaneel is dat geheugen leeg.
+
 ### Wat de gebruiker ziet
 
 In de modelkiezer staat Auto bovenaan, met de naam en omschrijving die je instelt. De kosten
 per model komen van LiteLLM en vallen dus bij het model dat Auto koos. LibreChat bewaart bij het
 gesprek de keuze *Auto*, niet het gekozen model; verwacht in overzichten die per keuze uit de
-gesprekkendatabase tellen daarom een eigen regel voor Auto. Welk model een antwoord gaf, staat
-nog niet bij het antwoord in de chat.
+gesprekkendatabase tellen daarom een eigen regel voor Auto.
+
+Onder een antwoord dat met Auto is gemaakt, staat welk model het gaf, bijvoorbeeld *Auto koos
+Sol voor dit antwoord.* De naam is die uit de modelkiezer, nooit de modelnaam van LiteLLM.
+
+![Een gesprek met onder het laatste antwoord de regel dat Auto het model Sol koos](img/modelkeuze-auto-chat.png)
+
+De chat vraagt de keuze op zodra het antwoord klaar is (`/govchat-api/orchestrator/auto-choice`,
+alleen voor ingelogde gebruikers) en onthoudt de regel daarna in de browser, zodat hij blijft
+staan als je terugbladert. Open je het gesprek later in een andere browser, dan staat de regel
+er niet meer bij eerdere antwoorden. Bij een antwoord met een vaste keuze (Luna, Terra of Sol)
+komt er geen regel: het model staat dan al in de kiezer. Staat Auto uit, dan vraagt de chat
+niets op.
 
 ### Controleren
 
@@ -191,9 +207,10 @@ Bestaande gesprekken met model `govchat-orchestrator` blijven werken en gebruike
 - `services/admin-overlay/admin/lib/orchestrator-models.js`: validatie, opslag, publicatie, resolutie.
 - `services/admin-overlay/admin/lib/orchestrator-model-routes.js`: admin- en runtime-API.
 - `services/admin-overlay/admin/lib/auto-model.js` en `auto-model-signals.js`: instellingen, regels en tellingen van Auto.
+- `overlay/src/shared/auto-model-note.js` en `auto-model-note-core.js`: de regel onder een antwoord met het model dat Auto koos.
 - `scripts/orchestrator-auto-model-workflow.js`: zet het blok voor de modelkeuze, met de kenmerken voor Auto, in de orkestrator-workflow.
 - `services/admin-overlay/admin/lib/litellm-model-catalog.js`: controle van de modelnamen bij LiteLLM.
 - `scripts/n8n-processEventStream.patched.js`: leesbare melding in de chat als het taalmodel faalt.
 - `services/admin-overlay/admin/views/orchestrator-editor.html`: sectie Modelkeuze.
 - `scripts/librechat-orchestrator-name.js`: LibreChat-overlay (naam + modelkeuze).
-- `tests/orchestrator/model-store.test.js`, `tests/orchestrator-model-choice.test.js`, `tests/orchestrator/model-auto.test.js`.
+- `tests/orchestrator/model-store.test.js`, `tests/orchestrator-model-choice.test.js`, `tests/orchestrator/model-auto.test.js`, `tests/overlay/auto-model-note.test.js` en de browsercontrole `tests/overlay/auto-model-note-browser.cjs`.
