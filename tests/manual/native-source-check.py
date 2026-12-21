@@ -29,6 +29,17 @@ RELEASES = {
                  ['overrideFiles == null', 'overrideManualSkills ??', 'overrideQuotes ??',
                   'overrideReasoning === undefined']),
     },
+    # Upstream release branch, prepared ahead of the release (no image yet).
+    'v0.9.0-rc1': {
+        'patch': 'overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch',
+        'harnesses': 'tests/manual/v0.9.0-rc1',
+        # The autosave switch effect keeps the v0.8.9 contract.
+        'autosave_harnesses': 'tests/manual/v0.8.9',
+        'chat': ('packages/chat/src/react/chat/turns.ts',
+                 '339ffe4a8b8087274e5df07844d24507aea5a4c32722c316fd669f43df471644',
+                 ['overrideFiles == null', 'overrideManualSkills ??', 'overrideQuotes ??',
+                  'overrideReasoning === undefined']),
+    },
 }
 
 
@@ -107,7 +118,8 @@ console.log('PASS native TypeScript/TSX syntax (not full typecheck)');''', args.
     match = re.search(r'useEffect\(\(\) => \{\n(    // This useEffect is responsible for saving the current conversation\'s draft and[\s\S]*?)\n  \}, \[', autosave)
     assert match, 'Autosave switch-effect anchor changed'
     node_program('const SWITCH = ' + json.dumps(match.group(1)) + ';\n' +
-                 (harnesses / 'native-autosave-harness.cjs').read_text(encoding='utf-8'), args.node_image)
+                 (ROOT / RELEASES[args.release].get('autosave_harnesses', RELEASES[args.release]['harnesses']) /
+                  'native-autosave-harness.cjs').read_text(encoding='utf-8'), args.node_image)
 
 
 if __name__ == '__main__':

@@ -10,6 +10,10 @@ LIBRECHAT_NATIVE_RELEASE=v0.8.9 docker compose -f docker-compose.yml -f docker-c
 
 This builds `govchat-manual-native:v0.8.9`. Use it for the opt-in route with `LIBRECHAT_V089_IMAGE=govchat-manual-native:v0.8.9`.
 
+## Prepared for v0.9.0
+
+LibreChat v0.9.0 is not released yet. Both patch helpers already carry a source contract for the upstream release branch `v0.9.0-rc1` (`preparedByRelease`), with its own [composer patch](ChatForm.manual-composer.v0.9.0-rc1.patch). It follows v0.8.9 except that the failed-turn card moved to `@librechat/chat`, so the marker now wraps the re-export in the client. There is no image for that branch, so the Dockerfile has no stage for it and it cannot be built yet. The contract is replayed against a source checkout only; see [the look-ahead](../../docs/librechat-vooruitblik.md). When the release is published, record its fingerprints as a new release and add the digest-pinned stage.
+
 ## Patch sequence
 
 1. [patch-manual-native.js](../../scripts/patch-manual-native.js) validates exact upstream sources and installs footer/menu/mobile entrypoints and failed-turn markers.

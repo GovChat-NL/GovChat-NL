@@ -194,12 +194,77 @@ export default Error;`],
     ],
   },
 ];
+// v0.9.0-rc1 is the upstream release branch, prepared ahead of the release: there is no
+// published image for it yet, so manual-native.Dockerfile has no stage for it. The set
+// follows v0.8.9 except where upstream moved code: the failed-turn card now lives in
+// @librechat/chat and the client file only re-exports it.
+const overrideV090rc1 = {
+  'client/src/components/Nav/AccountSettings.tsx': { sha256: '831964f5d9b4fe7d1d01930a34f7c0b5da0b073b8b2fb5e568988fb0158175fe' },
+  'client/src/components/Auth/ErrorMessage.tsx': { sha256: '667ef695bf21945da6e4afc381298a09ba8b53503308a0bbcba1354bd5f9d375' },
+  'client/src/components/Messages/Content/Error/index.tsx': {
+    sha256: 'e852551890c16598bad061e1b74a9b4c1d83d36b15d896f6807ceced18b60af7',
+    changes: [
+      ["export { ErrorText as default } from '@librechat/chat/components';", `import type { ComponentProps } from 'react';
+import { parseLangChainErrorCode } from 'librechat-data-provider';
+import { ErrorText } from '@librechat/chat/components';
+import { extractJson, isJson } from '~/utils/json';
+
+const readObject = (value: unknown, key: string): unknown =>
+  value != null && typeof value === 'object' ? (value as Record<string, unknown>)[key] : undefined;
+const readString = (value: unknown, key: string): string | undefined => {
+  const found = readObject(value, key);
+  return typeof found === 'string' && found.length > 0 ? found : undefined;
+};
+
+// Marker wraps only the pinned failed-turn renderer, never generated chat.
+const Error = (props: ComponentProps<typeof ErrorText>) => {
+  let code: string | undefined = parseLangChainErrorCode(props.text) ?? undefined;
+  let message: string | undefined;
+  try {
+    const jsonString = extractJson(props.text);
+    if (isJson(jsonString)) {
+      const json: unknown = JSON.parse(jsonString);
+      const envelope = readObject(json, 'error');
+      code = readString(json, 'code') ?? readString(json, 'type') ??
+        readString(envelope, 'code') ?? readString(envelope, 'type') ?? code;
+      message = readString(envelope, 'message') ?? readString(json, 'message');
+    } else {
+      message = props.text;
+    }
+  } catch { /* Native renderer retains its own error behavior. */ }
+  return (
+    <div data-govchat-manual-error="message" data-govchat-error-code={code} data-govchat-error-message={message}>
+      <ErrorText {...props} />
+      <span data-govchat-manual-error-actions="" />
+    </div>
+  );
+};
+
+export default Error;`],
+    ],
+  },
+  'client/src/components/Chat/Input/ChatForm.tsx': {
+    sha256: '740f55a6c18c930f61f0f0cb53ab61069e8fbc3f9363059230ed0d119470beda',
+    replaceAnchor: ["import { useGetStartupConfig } from '~/data-provider';", "import { useFileExclusionPending, useGetStartupConfig } from '~/data-provider';"],
+  },
+};
+const patchesV090rc1 = patchesV089.map(patch => {
+  const override = overrideV090rc1[patch.file];
+  if (!override) return patch;
+  const [oldAnchor, newAnchor] = override.replaceAnchor || [];
+  const changes = override.changes || patch.changes.map(([from, to]) =>
+    from === oldAnchor ? [newAnchor, to.replace(oldAnchor, newAnchor)] : [from, to]);
+  return { file: patch.file, sha256: override.sha256, changes };
+});
 const patchesByRelease = { 'v0.8.8': patchesV088, 'v0.8.9': patchesV089 };
+// Prepared ahead of a release: a complete source contract, but no image to build on yet.
+const preparedByRelease = { 'v0.9.0-rc1': patchesV090rc1 };
 const patches = patchesByRelease[DEFAULT_RELEASE];
 
 function patchesFor(release = DEFAULT_RELEASE) {
-  if (!Object.hasOwn(patchesByRelease, release)) throw new Error(`Unsupported LibreChat release: ${release}`);
-  return patchesByRelease[release];
+  if (Object.hasOwn(patchesByRelease, release)) return patchesByRelease[release];
+  if (Object.hasOwn(preparedByRelease, release)) return preparedByRelease[release];
+  throw new Error(`Unsupported LibreChat release: ${release}`);
 }
 
 function replaceOnce(text, from, to, filename) {
@@ -230,7 +295,7 @@ function patchManualNative(root, release = DEFAULT_RELEASE) {
   return staged.map(entry => path.relative(root, entry.filename)).concat(helperPath);
 }
 
-module.exports = { patchManualNative, patches, patchesFor, patchesByRelease, DEFAULT_RELEASE, helper, helperPath };
+module.exports = { patchManualNative, patches, patchesFor, patchesByRelease, preparedByRelease, DEFAULT_RELEASE, helper, helperPath };
 if (require.main === module) {
   if (![3, 4].includes(process.argv.length)) throw new Error('Usage: node patch-manual-native.js LIBRECHAT_SOURCE_ROOT [RELEASE]');
   patchManualNative(path.resolve(process.argv[2]), process.argv[3] || DEFAULT_RELEASE);

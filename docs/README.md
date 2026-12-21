@@ -32,6 +32,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [DPIA van de Provincie Limburg](dpia.md) | Een vastgestelde DPIA voor GovChat-NL met LibreChat en n8n, als voorbeeld voor je eigen beoordeling |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
+| [Vooruitblik op een nieuwe LibreChat](librechat-vooruitblik.md) | Vóór een release al zien welke aanpassingen van GovChat-NL op de komende LibreChat niet meer passen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
 | [Back-up en herstel](back-up-en-herstel.md) | Met `make backup` alles veiligstellen en met `make restore` een complete installatie terugzetten, inplannen en versleutelen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
