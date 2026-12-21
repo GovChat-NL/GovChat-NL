@@ -67,6 +67,8 @@ function createAlertRules({ alerts, settings, audit, geoLookup = null, now = () 
       else if (signal.id === 'budget') fire({ rule: 'budget', key: `${signal.month}|${signal.state}`, once: true, severity: signal.state === 'info' ? 'info' : signal.state, title: signal.state === 'ernstig' ? 'Het maandbudget voor de taalmodellen is op' : 'Het maandbudget voor de taalmodellen wordt waarschijnlijk overschreden', text: signal.detail });
       else if (signal.id === 'traag') fire({ rule: 'traag', key: `${day}|${(signal.items || []).join(',')}`, once: true, severity: signal.state, title: 'Een model is trager dan normaal', text: signal.detail });
       else if (signal.id === 'apps') fire({ rule: 'apps', key: day, once: true, severity: signal.state, title: 'Veel mislukte taken in een app', text: signal.detail });
+      else if (signal.id === 'hulpmiddelen') fire({ rule: 'hulpmiddelen', key: day, once: true, severity: signal.state, title: 'Veel mislukte aanroepen van een hulpmiddel', text: signal.detail });
+      else if (signal.id === 'aanvallen') fire({ rule: 'aanvallen', key: (signal.items || []).join(','), once: true, severity: signal.state, title: signal.state === 'ernstig' ? 'Mogelijke aanval: aanmelding gelukt na raden of ernstig patroon' : 'Mogelijke aanval op GovChat-NL', text: `${signal.detail} Zie het blok Mogelijke aanvallen op het dashboard in GovChat Admin.` });
       else if (signal.id === 'backup') fire({ rule: 'backup', key: day, once: true, severity: signal.state, title: 'De back-up is niet recent', text: signal.detail });
     }
   }
