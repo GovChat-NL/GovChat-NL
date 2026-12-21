@@ -62,6 +62,7 @@ endpoints:
           - luna
           - terra
           - sol
+          - auto
           - govchat-orchestrator
         # Niet ophalen bij de bridge: die kent ook app-routes (zoals Beleidskompas),
         # en apps lopen via de orkestrator, niet via de modelkiezer.

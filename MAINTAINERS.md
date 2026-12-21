@@ -1,8 +1,8 @@
 # Maintainers
 
-Wie welk onderdeel van GovChat-NL onderhoudt, en voor welke organisatie. Wat een maintainer doet en hoe je het wordt, staat in [GOVERNANCE.md](GOVERNANCE.md#rollen). Het bestand [`.github/CODEOWNERS`](.github/CODEOWNERS) volgt deze lijst: GitHub vraagt bij een pull request automatisch een review van de maintainers van de onderdelen die hij raakt.
+Wie welk onderdeel van GovChat-NL onderhoudt, en voor welke organisatie. Wat een maintainer doet en hoe je het wordt, staat in [GOVERNANCE.md](GOVERNANCE.md#rollen). In [`.github/CODEOWNERS`](.github/CODEOWNERS) staat wie van hen bij elke pull request automatisch een reviewverzoek van GitHub krijgt. Dat zijn alleen de maintainers die dat willen; de anderen vraag je zelf om een review als je die nodig hebt. Zo krijgt niet iedere maintainer een melding bij elke pull request en elke release naar `main`.
 
-Een wijziging in deze lijst gaat via een gewone pull request, die ook `CODEOWNERS` bijwerkt.
+Een wijziging in deze lijst gaat via een gewone pull request. Stopt iemand als maintainer, haal de naam dan in dezelfde pull request uit `CODEOWNERS`.
 
 ## Maintainers
 
@@ -29,7 +29,7 @@ Elk onderdeel heeft zo minstens twee maintainers, van twee organisaties. Wil je 
 | CI, beveiliging en werkregels | `.github/`, `security/`, `AGENTS.md`, `SECURITY.md`, `GOVERNANCE.md`, `MAINTAINERS.md` |
 | Documentatie | `docs/`, `README.md` |
 
-Voor de [website](https://github.com/GovChat-NL/GovChat-NL.github.io) gelden dezelfde maintainers als voor de documentatie. Krijgt een onderdeel eigen maintainers, dan komt hier een kolom bij en een regel in `CODEOWNERS`.
+Voor de [website](https://github.com/GovChat-NL/GovChat-NL.github.io) gelden dezelfde maintainers als voor de documentatie. Krijgt een onderdeel eigen maintainers, dan komt hier een kolom bij.
 
 ## Oud-maintainers
 

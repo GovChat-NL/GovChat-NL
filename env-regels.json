@@ -1252,6 +1252,21 @@
     "GOVCHAT_MODEL_SOL_VISIBLE": {
       "soort": "tekst"
     },
+    "GOVCHAT_MODEL_AUTO_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MODEL_AUTO_DEFAULT": {
+      "soort": "janee"
+    },
+    "GOVCHAT_MODEL_AUTO_MODELS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_AUTO_LABEL": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_MODEL_AUTO_DESCRIPTION": {
+      "soort": "tekst"
+    },
     "N8N_ORCHESTRATOR_IMAGE_DATA_URL_MAX_CHARS": {
       "soort": "getal"
     },

@@ -4,6 +4,7 @@ const crypto = require("node:crypto");
 const rateLimit = require("express-rate-limit");
 const { resolveModel, SLOTS } = require("./orchestrator-models");
 const { checkModels, describeMissing } = require("./litellm-model-catalog");
+const { AUTO, RULES, chooseSlot, validateSettings } = require("./auto-model");
 
 // Admin: GET/POST/DELETE /api/orchestrator/models (admin session, same-origin writes).
 // Runtime (n8n): GET /api/internal/orchestrator/models?model=<slot> (bearer token) →
@@ -11,7 +12,7 @@ const { checkModels, describeMissing } = require("./litellm-model-catalog");
 // With a LiteLLM catalog, saving a model LiteLLM does not serve is refused and the
 // admin view reports missing models. Without a catalog (or when LiteLLM is down)
 // nothing is blocked; the check then reports "unavailable".
-function registerModelRoutes(app, { store, isAuthenticated, token, extractToken, catalog, log = console }) {
+function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, extractToken, catalog, log = console }) {
   async function modelCheck(config, fresh = false) {
     if (!catalog) return checkModels(config, null);
     try { return checkModels(config, await catalog.list({ fresh })); }
@@ -66,9 +67,42 @@ function registerModelRoutes(app, { store, isAuthenticated, token, extractToken,
   });
   app.get(runtimePath, (req, res) => {
     const requested = typeof req.query.model === "string" ? req.query.model.slice(0, 32) : "";
-    try { res.json(resolveModel(store.read(), requested)); }
-    catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar" }); }
+    try {
+      const config = store.read();
+      // Keuze Auto: n8n stuurt kenmerken van het gesprek mee (alleen getallen), GovChat Admin
+      // kiest het model. Staat Auto uit of is de instelling onleesbaar, dan de standaardkeuze.
+      if (auto && requested.trim().toLowerCase() === AUTO && config.enabled) {
+        let settings = null;
+        try { settings = auto.read(); } catch (error) { log.error(`[models] ${error.message}`); }
+        if (settings?.enabled) {
+          const chosen = chooseSlot(config, settings, req.query);
+          auto.record(chosen);
+          return res.json({ slot: chosen.slot, litellm_model: config.models[chosen.slot].litellm_model, auto: true });
+        }
+      }
+      res.json(resolveModel(config, requested));
+    } catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar" }); }
   });
+  // Auto: instellingen en hoe vaak Auto welk model koos (alleen tellingen per dag).
+  if (auto) {
+    const describe = () => ({ ...auto.read(), rules: RULES, usage: auto.summary({ days: 30 }) });
+    app.get(`${adminPath}/auto`, (req, res) => {
+      try { res.json(describe()); }
+      catch { res.status(503).json({ error: "Instellingen van Auto ongeldig of onbereikbaar; herstel of reset vereist" }); }
+    });
+    app.post(`${adminPath}/auto`, (req, res) => {
+      try { validateSettings(req.body); }
+      catch (error) { return res.status(400).json({ error: error.message }); }
+      try { auto.save(req.body); res.json(describe()); }
+      catch { res.status(503).json({ error: "Instellingen van Auto konden niet veilig worden opgeslagen of gepubliceerd" }); }
+    });
+    app.delete(`${adminPath}/auto`, (req, res) => {
+      try { auto.reset(); res.json(describe()); }
+      catch { res.status(503).json({ error: "Reset mislukt; controleer opslag en omgeving" }); }
+    });
+    // Publiceer de instelling voordat LibreChat ernaar vraagt.
+    try { auto.read(); } catch (error) { log.error(`[models] ${error.message}`); }
+  }
   app.post(adminPath, async (req, res) => {
     const { validateConfig } = require("./orchestrator-models");
     let config;

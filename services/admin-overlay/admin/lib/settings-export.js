@@ -30,7 +30,7 @@ const SECTIONS = [
   { id: "orkestrator", files: ["orchestrator-config.json"] },
   { id: "orkestrator-prompt", files: ["private/orchestrator-prompt.json"] },
   { id: "orkestrator-naam", files: ["private/orchestrator-name.json"] },
-  { id: "modelkeuze", files: ["private/orchestrator-models.json"] },
+  { id: "modelkeuze", files: ["private/orchestrator-models.json", "private/orchestrator-auto.json"] },
   { id: "uitwijkmodel", files: ["private/model-fallbacks.json"] },
   { id: "apps", files: ["apps.json"] },
   { id: "functionaliteiten", files: ["private/functionaliteiten.json"] },

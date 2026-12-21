@@ -39,7 +39,7 @@ Deze gedragscode geldt in alle ruimtes van het project: de repository, issues, p
 
 ## Melden
 
-Ongepast gedrag meld je vertrouwelijk bij de beheerders van de repository. Zij staan in [`.github/CODEOWNERS`](.github/CODEOWNERS). Je kunt een bijdrage ook via **Report content** in het menu bij die bijdrage aan GitHub melden. Meld het niet in een openbaar issue.
+Ongepast gedrag meld je vertrouwelijk bij de beheerders van de repository. Zij staan in [MAINTAINERS.md](MAINTAINERS.md). Je kunt een bijdrage ook via **Report content** in het menu bij die bijdrage aan GitHub melden. Meld het niet in een openbaar issue.
 
 Elke melding wordt snel en eerlijk bekeken en onderzocht. De beheerders gaan vertrouwelijk om met de privacy en veiligheid van wie iets meldt. Gaat een melding over een beheerder, dan behandelt die beheerder haar niet zelf.
 
