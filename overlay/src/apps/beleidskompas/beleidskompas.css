@@ -411,7 +411,7 @@
   height: 9px;
   background: #ececf0;
   border-radius: 5px;
-  transition: transform 0.12s ease;
+  transition: flex-grow 0.2s ease-out, filter 0.2s ease-out;
 }
 
 .gc-bk-case .gc-bk-case-block.is-yes {
@@ -446,11 +446,18 @@
   }
 }
 
-/* The block under the pointer grows. */
+/* The block under the pointer gets wider and a shade darker, and the other
+   blocks of its step make room. The only block of a step already has the
+   full width, so the keyboard focus also shows as an outline. */
 .gc-bk-case-block:hover,
 .gc-bk-case-block:focus-visible {
-  outline: none;
-  transform: scale(1.06, 1.9);
+  flex-grow: 1.5;
+  filter: brightness(0.88);
+}
+
+.gc-bk-case-block:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .dark #gc-bk-favorites {
@@ -477,6 +484,12 @@
 
 .dark .gc-bk-case:not(.is-open) .gc-bk-case-title {
   color: #9ca3af;
+}
+
+/* On the dark background a darker block would fade away. */
+.dark .gc-bk-case-block:hover,
+.dark .gc-bk-case-block:focus-visible {
+  filter: brightness(1.3);
 }
 
 .dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy, .is-new) {
