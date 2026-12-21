@@ -7,12 +7,14 @@ const path = require("node:path");
 const { once } = require("node:events");
 const { connectionSettings, applyMigrations } = require("../db/connection");
 const { createTemplateRepository } = require("../lib/beleidskompas/templates/template-repository");
+const { createInstrumentRepository } = require("../lib/beleidskompas/instruments/instrument-repository");
 const { createTemplateService } = require("../lib/beleidskompas/templates/template-service");
 const { createDocumentRepository } = require("../lib/beleidskompas/documents/document-repository");
 const { createDocumentIndexer, INDEX_VERSION } = require("../lib/beleidskompas/documents/index-documents");
 const documentRoutes = require("../lib/beleidskompas/documents/document-routes");
 const { mount } = require("../lib/beleidskompas/templates/template-routes");
 
+const NO_KOFFER = { instruments: [], image_ids: [] }; // A version is always saved with its instrumentenkoffer.
 const enabled = process.env.BELEIDSKOMPAS_DB_TEST === "true" && connectionSettings().host;
 
 test("admin template API persists UI actions in PostgreSQL", { skip: !enabled && "requires test PostgreSQL" }, async (t) => {
@@ -42,7 +44,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   mount(app, {
     requireAuth,
     getRepository: () => repository,
-    getService: () => createTemplateService({ pool, templates: repository, documents: documentRepository }),
+    getService: () => createTemplateService({ pool, templates: repository, documents: documentRepository, instruments: createInstrumentRepository(pool) }),
     normalizeFlow: (flow) => structuredClone(flow), defaultFlow,
     publishLive: async (flow) => {
       if (failPublication) throw new Error("publication unavailable");
@@ -94,7 +96,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     document = (await uploaded.json()).document;
     assert.equal((await api.listDocuments())[0].preview_text, content.toString());
     const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
-    saved = (await api.saveVersion(first.id, flow, "An edit")).version;
+    saved = (await api.saveVersion(first.id, flow, "An edit", NO_KOFFER)).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow);
     repository = createTemplateRepository(pool, { retention_days: 365 }); // Fresh instance, no browser/in-memory state.
@@ -109,19 +111,28 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
 
   await t.test("concurrent saves receive distinct sequential version numbers", async () => {
-    const results = await Promise.all([api.saveVersion(first.id, defaultFlow(), "A"), api.saveVersion(first.id, defaultFlow(), "B")]);
+    const results = await Promise.all([api.saveVersion(first.id, defaultFlow(), "A", NO_KOFFER), api.saveVersion(first.id, defaultFlow(), "B", NO_KOFFER)]);
     assert.deepEqual(results.map((r) => r.version.version).sort(), [3, 4]);
     const before = (await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n;
     await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ document_ids: ["999999"] }] }), /bestaat niet meer/);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n, before, "failed creation rolls back the template too");
   });
 
+  await t.test("saving a version without the instruments and images of the version is refused", async () => {
+    const count = async () => (await pool.query("SELECT count(*)::int AS n FROM template_versions WHERE template_id = $1", [first.id])).rows[0].n;
+    const before = await count();
+    for (const koffer of [undefined, { instruments: [] }, { image_ids: [] }]) {
+      await assert.rejects(api.saveVersion(first.id, defaultFlow(), "Zonder koffer", koffer), /vereist de instrumenten en afbeeldingen van de versie/);
+    }
+    assert.equal(await count(), before);
+  });
+
   await t.test("deploy validates ownership and leaves exactly one global live version", async () => {
     await assert.rejects(api.deployVersion(second, saved.id), /niet gevonden voor dit template/);
     await assert.rejects(api.deployVersion(first, first.versions[0].id), /geen stappen/);
-    const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps")).version; // saving is allowed at this stage, deployment is not
+    const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps", NO_KOFFER)).version; // saving is allowed at this stage, deployment is not
     await assert.rejects(api.deployVersion(first, bare.id), /zonder deelstappen/);
-    const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions")).version;
+    const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions", NO_KOFFER)).version;
     await assert.rejects(api.deployVersion(first, noPrompt.id), /deelstappen zonder instructies/);
     assert.equal(published, null, "a refused deploy publishes nothing");
     await api.deployVersion(first, saved.id);
@@ -178,7 +189,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: "own.md", mime_type: "text/markdown", content_base64: Buffer.from("# Only first").toString("base64") }),
     })).json();
-    await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.document.id] }] }, "Own document");
+    await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.document.id] }] }, "Own document", NO_KOFFER);
     await pool.query("INSERT INTO cases (id, user_id) VALUES ('conv-1', 'user-1')");
     await pool.query("INSERT INTO answer_feedback (rating, version_id) VALUES ('up', $1)", [saved.id]);
     const versionIds = (await pool.query("SELECT id FROM template_versions WHERE template_id = $1", [first.id])).rows.map((r) => r.id);

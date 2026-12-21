@@ -25,17 +25,19 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
     res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
   });
-  const koffer = (body = {}) => ({
-    instruments: Array.isArray(body.instruments) ? body.instruments : [],
-    image_ids: Array.isArray(body.image_ids) ? body.image_ids : [],
-  });
+  // A new template may come without an instrumentenkoffer. A new version has to bring the one of the
+  // version, so a save can never drop it by leaving the lists out.
+  const koffer = ({ instruments, image_ids } = {}, required = false) => {
+    if (required && !(Array.isArray(instruments) && Array.isArray(image_ids))) throw new HttpError(400, "Een versie opslaan vereist de instrumenten en afbeeldingen van de versie");
+    return { instruments: Array.isArray(instruments) ? instruments : [], image_ids: Array.isArray(image_ids) ? image_ids : [] };
+  };
 
   repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
     const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), koffer(req.body));
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {
-    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note, koffer(req.body));
+    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note, koffer(req.body, true));
     res.status(201).json({ ok: true, version });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/deploy", async (repository, req, res) => {

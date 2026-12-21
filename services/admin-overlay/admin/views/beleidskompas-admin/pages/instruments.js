@@ -2,7 +2,7 @@
 // and the images those descriptions show.
 import * as api from "../api.js";
 import { selectedVersion, template } from "../app.js";
-import { kofferOverview, kofferText, withImageIds } from "../koffer.js";
+import { kofferOverview, kofferText, mergeImport, withImageIds } from "../koffer.js";
 import { h, icon, card, field, bound, toast, askText, formatBytes } from "../dom.js";
 import { toggle } from "../components/toggle.js";
 import { dropdown } from "../components/dropdown.js";
@@ -104,6 +104,22 @@ function instrumentList({ store, render, markDirty }) {
     render();
   };
 
+  // Puts an unsaved change back to the saved state: a new instrument goes, a changed one returns as saved,
+  // a removed one returns after the instrument that came before it in the saved list.
+  const restore = (ins) => {
+    const saved = JSON.parse(store.kofferSaved).instruments;
+    const list = store.kofferInstruments;
+    if (ins._unsaved === "new") list.splice(ins._at, 1);
+    else if (ins._unsaved === "edited") list[ins._at] = structuredClone(saved.find((s) => s.id === ins.id));
+    else {
+      const k = saved.findIndex((s) => s.id === ins.id);
+      const before = saved.slice(0, k).reverse().find((s) => list.some((row) => row.id === s.id));
+      list.splice(before ? list.findIndex((row) => row.id === before.id) + 1 : 0, 0, structuredClone(saved[k]));
+    }
+    markDirty();
+    render();
+  };
+
   const importInput = h("input", { type: "file", hidden: true, accept: ".json,application/json" });
   importInput.addEventListener("change", async () => {
     const file = importInput.files?.[0];
@@ -118,13 +134,13 @@ function instrumentList({ store, render, markDirty }) {
     }
     try {
       const instruments = await api.checkInstruments(parsed.instruments || []);
-      const byKey = new Map(store.kofferInstruments.filter((i) => i.id).map((i) => [i.instrument_id, i.id]));
-      store.kofferInstruments = instruments.map((ins) => ({ ...(byKey.has(ins.instrument_id) ? { id: byKey.get(ins.instrument_id) } : {}), ...ins }));
+      const merged = mergeImport(store.kofferInstruments, instruments);
+      store.kofferInstruments = merged.instruments;
       const files = [...new Set(instruments.flatMap((ins) => imageFilenames(ins.sections || [])))];
       const have = new Set(store.instrumentImages.map((i) => i.filename));
       const missing = files.filter((f) => f && !have.has(f));
       toast(
-        `Instrumentenkoffer geïmporteerd (${instruments.length} instrumenten).${missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : ""}`,
+        `Instrumentenkoffer geïmporteerd: ${merged.added} toegevoegd, ${merged.replaced} vervangen.${missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : ""}`,
         missing.length ? "warning" : "success",
       );
       markDirty();
@@ -213,7 +229,16 @@ function instrumentList({ store, render, markDirty }) {
                 h("td", {}, ins._unsaved === "removed" ? ins.name : h("button", { class: "ins-name", onClick: () => openDraft(ins) }, ins.name)),
                 h("td", {}, ins.category || ""),
                 h("td", {}, ins._unsaved === "new" ? "Nieuw" : ins._unsaved === "removed" ? "Verwijderd" : "Gewijzigd"),
-                h("td", {}, ins._unsaved !== "removed" ? h("button", { class: "btn btn-small btn-secondary", onClick: () => openDraft(ins) }, "Bewerken") : null),
+                h(
+                  "td",
+                  {},
+                  h(
+                    "div",
+                    { class: "ins-tools" },
+                    ins._unsaved !== "removed" ? h("button", { class: "btn btn-small btn-secondary", onClick: () => openDraft(ins) }, "Bewerken") : null,
+                    h("button", { class: "btn btn-small btn-secondary", onClick: () => restore(ins) }, "Terugzetten"),
+                  ),
+                ),
               ),
             ),
           ),
@@ -332,9 +357,11 @@ function imageFilenames(sections) {
 }
 
 async function showVoorbeeld(ins, images) {
-  const { instrumentDescriptionHTML } = await import("/beleidskompas-admin/overlay/beleidskompas/format/instrument-description.js");
+  const { instrumentDescriptionHTML } = await import("/beleidskompas-admin/overlay/apps/beleidskompas/format/instrument-description.js");
   const sections = withImageIds(ins.sections || [], images);
   const body = instrumentDescriptionHTML(sections, { imageHref: (id) => api.instrumentImageUrl(id) });
+  const content = h("div", { class: "ins-preview-body is-rich" });
+  content.innerHTML = body;
   const modal = h(
     "div",
     { class: "ins-preview-modal", onClick: (e) => { if (e.target === modal) modal.remove(); } },
@@ -342,7 +369,7 @@ async function showVoorbeeld(ins, images) {
       "div",
       { class: "ins-preview-dialog gc-bk-instrument", role: "dialog", "aria-modal": "true" },
       h("div", { class: "ins-preview-head" }, h("button", { class: "btn btn-small btn-secondary", onClick: () => modal.remove() }, "Sluiten")),
-      h("div", { class: "ins-preview-body is-rich", innerHTML: body }),
+      content,
     ),
   );
   document.body.appendChild(modal);
@@ -361,12 +388,12 @@ function instrumentEditor({ store, render, markDirty }) {
       const index = ins.id ? store.kofferInstruments.findIndex((row) => row.id === ins.id) : -1;
       if (index >= 0) store.kofferInstruments[index] = merged;
       else store.kofferInstruments.push(merged);
-      toast(`Instrument “${merged.name}” bewaard als niet-opgeslagen wijziging.`, "success");
+      toast(`Wijziging van “${merged.name}” overgenomen. Ze wordt bewaard met Opslaan als nieuwe versie.`, "success");
       store.ui.instrument = null;
       markDirty();
       render();
     } catch (err) {
-      toast(`Opslaan mislukt: ${err.message}`, "error");
+      toast(`Overnemen mislukt: ${err.message}`, "error");
     }
   };
 
@@ -379,7 +406,7 @@ function instrumentEditor({ store, render, markDirty }) {
 
   const controls = [
     h("button", { class: "btn btn-secondary", onClick: () => { store.ui.instrument = null; render(); } }, "Annuleren"),
-    h("button", { class: "btn btn-primary", onClick: save }, "Instrument opslaan"),
+    h("button", { class: "btn btn-primary", onClick: save }, "Wijziging overnemen"),
   ];
 
   return {
@@ -413,7 +440,11 @@ function instrumentEditor({ store, render, markDirty }) {
       card(
         "Beschrijving",
         h("p", { class: "field-hint" }, "Secties met een titel en een optioneel label (bijv. A), in de volgorde waarin de gebruiker ze leest. Een sectie bevat tekst, lijsten, tabellen, afbeeldingen en opmerkingen, en kan subsecties hebben. Zonder secties heeft het instrument geen beschrijving."),
-        h("div", { class: "card-actions" }, h("button", { class: "btn btn-secondary", type: "button", onClick: () => showVoorbeeld(ins, store.instrumentImages) }, "Voorbeeld")),
+        h("div", { class: "card-actions" }, h("button", {
+          class: "btn btn-secondary",
+          type: "button",
+          onClick: () => showVoorbeeld(ins, store.instrumentImages).catch((err) => toast(`Voorbeeld mislukt: ${err.message}`, "error")),
+        }, "Voorbeeld")),
         sectionTree({ sections: ins.sections, onChange: render }),
         h("datalist", { id: IMAGE_LIST }, store.instrumentImages.map((image) => h("option", { value: image.filename }))),
       ),

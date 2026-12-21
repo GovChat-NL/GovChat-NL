@@ -39,9 +39,9 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return versionView(rows[0]);
   }
 
-  /** Stores a template with its first version and returns the id of the
-   *  template. `db` is a client inside a transaction. */
-  async function insertTemplate(db, name, flow, koffer = {}) {
+  /** Stores the row of a new template and returns its id. `db` is a client
+   *  inside a transaction. */
+  async function insertTemplateRow(db, name) {
     const base = String(name || "").trim();
     if (!base) throw new HttpError(400, "Naam van het template is verplicht");
     // A name that is taken gets the first free number, so the picker can tell the templates apart.
@@ -49,7 +49,6 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     let title = base;
     for (let n = 2; taken.has(title); n++) title = `${base} (${n})`;
     const { rows } = await db.query("INSERT INTO templates (name) VALUES ($1) RETURNING id", [title]);
-    await insertVersion(db, rows[0].id, flow, "Eerste versie", koffer);
     return String(rows[0].id);
   }
 
@@ -100,7 +99,11 @@ function createTemplateRepository(pool, defaultSettings = {}) {
   }
 
   async function createTemplate(name, flow, koffer = {}) {
-    const templateId = await inTransaction(pool, (db) => insertTemplate(db, name, flow, koffer));
+    const templateId = await inTransaction(pool, async (db) => {
+      const id = await insertTemplateRow(db, name);
+      await insertVersion(db, id, flow, "Eerste versie", koffer);
+      return id;
+    });
     return getTemplate(templateId);
   }
 
@@ -148,7 +151,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplate, saveVersion, deployVersion, deleteTemplate, saveSettings };
+  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplateRow, insertVersion, saveVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
 module.exports = { createTemplateRepository };

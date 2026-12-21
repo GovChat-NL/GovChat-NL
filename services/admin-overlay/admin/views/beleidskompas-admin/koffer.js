@@ -30,13 +30,14 @@ export function kofferOverview(store) {
   const savedById = new Map(saved.filter((s) => s.id).map((s) => [s.id, s]));
   const nowById = new Map(store.kofferInstruments.filter((i) => i.id).map((i) => [i.id, i]));
   const pending = [];
-  for (const ins of store.kofferInstruments) {
+  // _at is the place in the working copy, for putting a change back.
+  for (const [_at, ins] of store.kofferInstruments.entries()) {
     if (!ins.id) {
-      pending.push({ ...ins, _unsaved: "new" });
+      pending.push({ ...ins, _unsaved: "new", _at });
       continue;
     }
     const was = savedById.get(ins.id);
-    if (!was || !instrumentSame(was, ins)) pending.push({ ...ins, _unsaved: "edited" });
+    if (!was || !instrumentSame(was, ins)) pending.push({ ...ins, _unsaved: "edited", _at });
   }
   for (const was of saved) {
     if (was.id && !nowById.has(was.id)) pending.push({ id: was.id, name: was.name, category: was.category, has_description: was.sections?.length > 0, _unsaved: "removed" });
@@ -50,6 +51,25 @@ export function kofferOverview(store) {
       has_description: (ins.sections || []).length > 0,
     }));
   return { pending, stable };
+}
+
+/** Merge imported instruments into the working copy: same instrument_id replaces in place (keeping its id), others are added at the end. */
+export function mergeImport(current, imported) {
+  const next = [...current];
+  let replaced = 0;
+  let added = 0;
+  for (const ins of imported) {
+    const at = next.findIndex((c) => c.instrument_id === ins.instrument_id);
+    if (at < 0) {
+      next.push(ins);
+      added++;
+    } else {
+      const { id } = next[at];
+      next[at] = { ...(id ? { id } : {}), ...ins };
+      replaced++;
+    }
+  }
+  return { instruments: next, added, replaced };
 }
 
 export function withImageIds(sections, images) {

@@ -74,6 +74,17 @@ test("an image that was not uploaded shows its caption and says the image is mis
   assert.ok(html.includes("<figcaption>Het proces</figcaption>"));
 });
 
+test("the image address comes from the imageHref function that is given, and a piece without image_id still says the image is missing", () => {
+  const html = instrumentDescriptionHTML(
+    [{ title: "Proces", pieces: [{ type: "image", file: "a.png", image_id: "7", caption: "A" }, { type: "image", file: "b.png", caption: "B" }], sections: [] }],
+    { imageHref: (id) => `/admin/images/${id}` },
+  );
+
+  assert.ok(html.includes('<img src="/admin/images/7"'));
+  assert.ok(!html.includes("/govchat-api/"));
+  assert.equal(html.split("Afbeelding ontbreekt.").length - 1, 1);
+});
+
 test("a note piece is marked", () => {
   const html = descriptionWith({ type: "note", text: "Let op." });
 
