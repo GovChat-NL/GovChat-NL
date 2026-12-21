@@ -72,8 +72,8 @@ const NO_RETRY = ['store_missing', 'unknown_step'];
 
 // The tool with which the orchestrator refers the user to the kennisteam.
 // The model passes what the user needs help with, in a few words.
-// The referral is stored as a turn of its own with this name as its step,
-// which is how the page knows the turn (REFERRAL_AGENT in panels/chat.js).
+// The referral is stored as a turn of its own with this name as its kind,
+// which is how the page knows the turn (REFERRAL_KIND in panels/chat.js).
 const REFERRAL_TOOL = 'kennisteam';
 
 // The tool with which the orchestrator says that the message of the user

@@ -20,7 +20,7 @@ const PROFILES_CSV =
 const PROFILES = parseInstrumentProfiles(PROFILES_CSV);
 
 function scoresById(answers) {
-  return Object.fromEntries(scoreInstruments(PROFILES, answers).map((scored) => [scored.instrument_id, scored.score]));
+  return Object.fromEntries(scoreInstruments(PROFILES, answers).instruments.map((scored) => [scored.instrument_id, scored.score]));
 }
 
 // The expected scores come from the scoring code of the original
@@ -47,8 +47,9 @@ test("an instrument scores higher the better its profile fits the answers", () =
   // Without answers every instrument is scored as neutral.
   assert.deepEqual(scoresById({}), { subsidies: 66, participatie_inspraak: 64, onteigenen: 55 });
 
-  assert.equal(scoreInstruments(PROFILES, lightTouch)[0].instrument_id, "subsidies");
-  assert.deepEqual(scoreInstruments(PROFILES, lightTouch)[0].points, {
+  const [best] = scoreInstruments(PROFILES, lightTouch).instruments;
+  assert.equal(best.instrument_id, "subsidies");
+  assert.deepEqual(best.points, {
     intervention_reasons: 85,
     legal_basis: 100,
     role: 100,
@@ -65,8 +66,8 @@ test("a profile with a value the scoring does not know is refused", () => {
 });
 
 test("the profiles file can be read and scored", () => {
-  const scored = scoreInstruments(readInstrumentProfiles(), { role: "stimuleren" });
+  const { instruments } = scoreInstruments(readInstrumentProfiles(), { role: "stimuleren" });
 
-  assert.ok(scored.length > 0);
-  assert.ok(scored.every(({ score }) => score >= 0 && score <= 100));
+  assert.ok(instruments.length > 0);
+  assert.ok(instruments.every(({ score }) => score >= 0 && score <= 100));
 });

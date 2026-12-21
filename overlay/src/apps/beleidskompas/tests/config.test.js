@@ -35,14 +35,14 @@ test("the steps and substeps come from steps.json; the texts around a step from 
   assert.equal(defaults[0].title, "Publiek en provinciaal belang");
   assert.deepEqual(defaults[0].substeps, [{ id: "1.1", label: "1.1", title: "Probleemdefinitie" }, { id: "1.2", label: "1.2", title: "Overheidsinterventie" }]);
   assert.ok(defaults[0].short.length > 0);
-  assert.ok(defaults[0].help.length > 0);
+  assert.equal(defaults[0].info, "");
 
   const [first, second] = buildConfig(
     null,
     {
       steps: [
         { id: "stap2", description: "Korte omschrijving van twee", prompt: "De volledige instructie" },
-        { id: "stap1", title: "Een eigen titel telt niet", description: "Korte omschrijving van een" },
+        { id: "stap1", title: "Een eigen titel telt niet", description: "Korte omschrijving van een", info: " ## Kop\n- punt " },
       ],
     },
     STEPS_DATA,
@@ -51,11 +51,10 @@ test("the steps and substeps come from steps.json; the texts around a step from 
   // Matched on id, not on position; the title stays the one from steps.json.
   assert.equal(first.title, "Publiek en provinciaal belang");
   assert.equal(first.short, "Korte omschrijving van een");
-  assert.equal(first.info, "Korte omschrijving van een");
+  assert.equal(first.info, "## Kop\n- punt");
   assert.equal(second.short, "Korte omschrijving van twee");
   // The prompt of a step is not public, so it never shows on the page.
-  assert.equal(second.info, "Korte omschrijving van twee");
-  assert.deepEqual(second.help, defaults[1].help);
+  assert.equal(second.info, "");
 });
 
 test("without steps.json the page cannot be built", () => {
@@ -81,7 +80,6 @@ test("the published configuration with steps and substeps wins over steps.json",
     ["stap2", 2, "Twee", [{ id: "2.9", label: "2.1", title: "Nieuw" }]],
   ]);
   assert.equal(config.steps[0].short, "Eigen omschrijving");
-  assert.ok(config.steps[0].help.length > 0);
   // steps.json is not needed then.
   assert.equal(buildConfig(null, { steps: [{ id: "stap1", substeps: [{ id: "1.1", title: "A" }] }] }, null).steps.length, 1);
   // Steps without substeps still come from steps.json.

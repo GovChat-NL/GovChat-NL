@@ -27,7 +27,7 @@ async function post({ token, body }) {
   return answer;
 }
 
-test("the score endpoint needs the store token and returns the best fitting instruments", async () => {
+test("the score endpoint needs the store token and returns every instrument, the best fit first", async () => {
   const answers = { intervention_reasons: ["marktfalen"], role: "stimuleren", steering: "passief" };
 
   assert.equal((await post({ body: answers })).status, 401);
@@ -35,11 +35,17 @@ test("the score endpoint needs the store token and returns the best fitting inst
   const { status, body } = await post({ token: TOKEN, body: answers });
   const scores = body.instruments.map((instrument) => instrument.score);
   assert.equal(status, 200);
-  assert.equal(body.instrument_count, readInstrumentProfiles().length);
-  assert.equal(body.instruments.length, 10);
+  assert.equal(body.instruments.length, readInstrumentProfiles().length);
+  assert.deepEqual(body.instruments.slice(0, 3).map((instrument) => instrument.rank), [1, 2, 3]);
+  // The answers come back as the scoring worked with them. An answer that was not given is left out or empty.
+  assert.deepEqual(body.answers, { ...answers, legal_basis: undefined, stakeholders: [] });
+  // The scoring assumes an answer about steering when that answer was not given.
+  assert.deepEqual(body.assumed_answers, {});
+  assert.deepEqual((await post({ token: TOKEN, body: { role: "stimuleren" } })).body.assumed_answers, { steering: "neutraal" });
+  // The weights are percentages, one for each answer an instrument has points for.
+  assert.deepEqual(Object.keys(body.weights).sort(), Object.keys(body.instruments[0].points).sort());
+  assert.equal(Object.values(body.weights).reduce((sum, weight) => sum + weight, 0), 100);
   assert.deepEqual(scores, [...scores].sort((a, b) => b - a));
-
-  assert.equal((await post({ token: TOKEN, body: { ...answers, limit: 3 } })).body.instruments.length, 3);
 
   // A value the scoring does not know comes back with the values to choose from.
   const refused = await post({ token: TOKEN, body: { role: "loslaten" } });

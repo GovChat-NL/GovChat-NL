@@ -24,6 +24,15 @@ function requireText(value, name) {
   return text;
 }
 
+// A report `r` is behind when the user gave new information about its substep after it was written.
+const BEHIND = "EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at)";
+
+// A report `r` is new when it was written after the user last had its substep on the screen.
+const NEW = "NOT EXISTS (SELECT 1 FROM substeps_seen s WHERE s.case_id = r.case_id AND s.substep_id = r.substep_id AND s.seen_at >= r.created_at)";
+
+// The percentage in the line "Voortgang: N%" of a report `r`, or null without that line; the page reads the same line in format/advice.js.
+const PROGRESS = "substring(r.text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%')";
+
 function createCaseRepository(query) {
   if (typeof query !== "function") throw new Error("createCaseRepository needs a query function");
 
@@ -43,11 +52,12 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET updated_at = now() WHERE id = $1", [caseId]);
   }
 
-  /** Creates the case when it does not exist yet, and returns it. */
+  /** Creates the case when it does not exist yet, and returns it. A new
+   *  case records the template version that is live. */
   async function ensureCase({ id, userId }) {
     const caseId = requireText(id, "case id");
     const owner = requireText(userId, "user id");
-    await query("INSERT INTO cases (id, user_id) VALUES ($1, $2) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
+    await query("INSERT INTO cases (id, user_id, template_version_id) VALUES ($1, $2, (SELECT version_id FROM live WHERE key = 'live')) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
     const row = await ownedCase(caseId, owner);
     if (!row) throw new HttpError(403, "This case id belongs to another user");
     return row;
@@ -95,20 +105,31 @@ function createCaseRepository(query) {
    *  (role "user") or what a step answered (role "assistant", with the step
    *  in `stepId`). `askedFrom` is the substep the user was in.
    *  `newInformation` are the substeps the user gave new information about
-   *  in this turn. Creates the
+   *  in this turn. `kind` says what kind of turn it is, for a turn the page
+   *  draws in a way of its own, and `data` is what such a turn holds besides
+   *  its text, as an object. Creates the
    *  case when needed: a conversation in LibreChat's own chat starts with a
    *  question, not with a case text. */
-  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, text }) {
+  async function addTurn({ caseId, userId, role, stepId, askedFrom, newInformation, kind, data, text }) {
     const content = requireText(text, "turn text");
     const who = requireText(role, "role");
     if (who !== "user" && who !== "assistant") throw new HttpError(400, 'role must be "user" or "assistant"');
     const { id } = await ensureCase({ id: caseId, userId });
     const { rows } = await withOneRetry(() =>
       query(
-        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information)
-         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6 FROM conversation_turns WHERE case_id = $1
+        `INSERT INTO conversation_turns (case_id, seq, role, step_id, asked_from, text, new_information, kind, data)
+         SELECT $1, COALESCE(MAX(seq), 0) + 1, $2, $3, $4, $5, $6, $7, $8::jsonb FROM conversation_turns WHERE case_id = $1
          RETURNING seq`,
-        [id, who, String(stepId || "").trim() || null, String(askedFrom || "").trim() || null, content, Array.isArray(newInformation) ? newInformation.map(String) : []],
+        [
+          id,
+          who,
+          String(stepId || "").trim() || null,
+          String(askedFrom || "").trim() || null,
+          content,
+          Array.isArray(newInformation) ? newInformation.map(String) : [],
+          String(kind || "").trim() || null,
+          data && typeof data === "object" ? JSON.stringify(data) : null,
+        ],
       ),
     );
     await touch(id);
@@ -118,6 +139,26 @@ function createCaseRepository(query) {
   async function setTitle({ caseId, userId, title }) {
     const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     await query("UPDATE cases SET title = $2 WHERE id = $1", [id, String(title || "").trim() || null]);
+  }
+
+  /** Stars a case or takes its star away. The time the case was last worked on stays as it is. */
+  async function setStarred({ caseId, userId, starred }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("UPDATE cases SET starred = $2 WHERE id = $1", [id, Boolean(starred)]);
+  }
+
+  /** Records that the user looks at the case now and, with `substepId`,
+   *  that this substep is the one on the screen. */
+  async function markSeen({ caseId, userId, substepId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("UPDATE cases SET seen_at = now() WHERE id = $1", [id]);
+    if (substepId) await query("INSERT INTO substeps_seen (case_id, substep_id) VALUES ($1, $2) ON CONFLICT (case_id, substep_id) DO UPDATE SET seen_at = now()", [id, String(substepId)]);
+  }
+
+  /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
+  async function deleteCase({ caseId, userId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("DELETE FROM cases WHERE id = $1", [id]);
   }
 
   /** The state of a case: the case row, the newest case text, the newest
@@ -130,14 +171,12 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        // A report is behind when the user gave new information about its substep after it was written.
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at,
-                EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at) AS behind
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new, ${PROGRESS} AS progress
          FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
       query(
-        `SELECT seq, role, step_id, asked_from, text, created_at FROM (
+        `SELECT seq, role, step_id, asked_from, text, kind, data, created_at FROM (
            SELECT * FROM conversation_turns WHERE case_id = $1 ORDER BY seq DESC LIMIT $2
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
@@ -153,6 +192,8 @@ function createCaseRepository(query) {
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
         behind: Boolean(r.behind),
+        new: Boolean(r.new),
+        progress: r.progress,
       };
     }
     return {
@@ -164,19 +205,37 @@ function createCaseRepository(query) {
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
       documents: documents.rows,
-      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, created_at: t.created_at })),
+      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, kind: t.kind || null, data: t.data || null, created_at: t.created_at })),
     };
   }
 
-  /** The cases of a user, newest first. */
+  /** The cases of a user: the starred ones first, and then the one that was
+   *  worked on last first. `new_substeps` are the substeps with an answer in
+   *  the chat that came in after the user last looked at the case ("" for
+   *  an answer that belongs to no substep), and the substeps with a report
+   *  the user did not have on the screen yet. Each case has the template version
+   *  it started on and, for every substep with a report, how far that
+   *  report is: `{ progress, behind }`. `progress` is the percentage in the
+   *  line "Voortgang: N%" of the newest report, or null without that line;
+   *  the page reads the same line in format/advice.js. */
   async function listCases({ userId, limit }) {
     const owner = requireText(userId, "user id");
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
-    const { rows } = await query("SELECT id, title, created_at, updated_at FROM cases WHERE user_id = $1 ORDER BY updated_at DESC LIMIT $2", [owner, max]);
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at }));
+    const { rows } = await query(
+      `SELECT id, title, created_at, updated_at, starred, template_version_id,
+              ARRAY(SELECT DISTINCT coalesce(t.asked_from, '') FROM conversation_turns t WHERE t.case_id = cases.id AND t.role = 'assistant' AND t.created_at > cases.seen_at
+                    UNION SELECT r.substep_id FROM reports r WHERE r.case_id = cases.id AND ${NEW}) AS new_substeps,
+              (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
+                 SELECT DISTINCT ON (substep_id) substep_id, ${PROGRESS} AS progress, ${BEHIND} AS behind
+                 FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
+               ) newest) AS reports
+       FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,
+      [owner, max],
+    );
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

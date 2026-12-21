@@ -14,8 +14,8 @@
  * is then the same code as in the source files, which the tests cover.
  *
  * The workflows hold no prompts. They read the template the admin published
- * when a message comes in. The files in prompts/ and steps/ are what the
- * admin starts with.
+ * when a message comes in. The files in steps/ are what the admin starts
+ * with; the prompts are in the database.
  *
  * Run this script after you change the source, then reload the workflows in
  * n8n with `make reload-workflows`.
@@ -406,6 +406,12 @@ function stepAgentWorkflowName(step) {
  *   n8n expression for its value. The function gets the `step` of the agent,
  *   and `substepId` and `caseId`: the expressions for the substep and the
  *   case the agent works on.
+ * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
+ *   kind of the turn in which the outcome is stored.
+ * - `outputAsText`, optional for such a tool: a function that gets what the
+ *   tool returned and returns it as text. The agents read that text back in
+ *   the conversation. The function is copied into a Code node, so it uses
+ *   nothing from outside itself.
  */
 const TOOLS = {
   document_search: require('./tools/document-search'),
@@ -434,16 +440,73 @@ function toolNode(toolName, step, position) {
   });
 }
 
+/** The names in TOOLS of the tools of a step. */
+function stepToolNames(step) {
+  return [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
+}
+
+/** The files of the tools of a step. */
+function stepTools(step) {
+  return stepToolNames(step).map((toolName) => TOOLS[toolName]).filter(Boolean);
+}
+
 /** The nodes of the tools of a step, one below the other on the canvas. */
 function stepToolNodes(step) {
-  const toolNames = [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
-  return toolNames.map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
+  return stepToolNames(step).map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
+}
+
+/** The three nodes that show in the chat what `tool` returned. They sit
+ *  next to each other on the canvas, starting at `column`:
+ *  - `lookUp` finds what the tool returned the last time the agent called it
+ *  - `found` asks whether there is something to show
+ *  - `store` stores it as a turn of its own */
+function shownToolNodes(tool, agentName, column) {
+  const lookUp = codeNode(`Uitkomst voor de chat (${tool.name})`, at(column, 0), {
+    constants: { TOOL: { name: tool.name, shownInChatAs: tool.shownInChatAs } },
+    functions: ['readToolOutput', 'buildToolOutputForChat'],
+    run: [
+      `const tool = { ...TOOL, outputAsText: ${tool.outputAsText ? `(${tool.outputAsText.toString()})` : 'null'} };`,
+      `return [{ json: buildToolOutputForChat({ assignment: ${outputOf('Opdracht opbouwen')}, agent: ${outputOf(agentName)}, tool }) }];`,
+    ].join('\n'),
+  });
+
+  // What the tool returned can have another form than this node expects, for
+  // example when the admin is older than the workflow. The node then fails.
+  // The workflow goes on without the turn for the chat, so that the answer
+  // of the step is not lost.
+  lookUp.onError = 'continueRegularOutput';
+
+  return {
+    lookUp,
+
+    found: ifNode(`Uitkomst gevonden? (${tool.name})`, at(column + 1, 0), '$json.found === true'),
+
+    store: storeNode(`Uitkomst opslaan (${tool.name})`, at(column + 2, -1), {
+      method: 'POST',
+      caseId: '$json.case_id',
+      casePath: '/turns',
+      body: { user_id: '$json.user_id', role: "'assistant'", step_id: '$json.step_id', asked_from: '$json.asked_from', kind: '$json.kind', text: '$json.text', data: '$json.data' },
+    }),
+  };
 }
 
 function buildStepAgentWorkflow(step) {
   const agentName = `AI Agent Stap ${step.nr}`;
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
   const toolNodes = stepToolNodes(step);
+
+  // The tools of the step that say that what they return is shown in the
+  // chat. Each gets three nodes, between the reply of the agent and the
+  // report.
+  const shownTools = stepTools(step).filter((tool) => tool.shownInChatAs);
+  const COLUMN_AFTER_REPLY = 6;
+  const COLUMNS_PER_SHOWN_TOOL = 3;
+  const shown = shownTools.map((tool, i) => shownToolNodes(tool, agentName, COLUMN_AFTER_REPLY + i * COLUMNS_PER_SHOWN_TOOL));
+  const reportColumn = COLUMN_AFTER_REPLY + shownTools.length * COLUMNS_PER_SHOWN_TOOL;
+
+  // The nodes for the report read the reply from its own node, because the
+  // nodes of a tool that is shown in the chat can sit in between.
+  const reply = outputOf('Antwoord verwerken');
 
   const nodes = [
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
@@ -469,22 +532,24 @@ function buildStepAgentWorkflow(step) {
       run: `return [{ json: processReply({ assignment: ${outputOf('Opdracht opbouwen')}, agent: $json }) }];`,
     }),
 
-    ifNode('Rapport gemaakt?', at(6, 0), '$json.save === true'),
+    ...shown.flatMap(({ lookUp, found, store }) => [lookUp, found, store]),
 
-    storeNode('Rapport opslaan', at(7, 0), {
+    ifNode('Rapport gemaakt?', at(reportColumn, 0), `${reply}.save === true`),
+
+    storeNode('Rapport opslaan', at(reportColumn + 1, 0), {
       method: 'POST',
-      caseId: '$json.case_id',
+      caseId: `${reply}.case_id`,
       casePath: '/reports',
-      body: { user_id: '$json.user_id', step_id: '$json.step_id', substep_id: '$json.substep_id', text: '$json.report_text' },
+      body: { user_id: `${reply}.user_id`, step_id: `${reply}.step_id`, substep_id: `${reply}.substep_id`, text: `${reply}.report_text` },
     }),
 
-    codeNode('Resultaat voor de orchestrator', at(8, 1), {
+    codeNode('Resultaat voor de orchestrator', at(reportColumn + 2, 1), {
       functions: ['buildResult'],
       run: [
         `const assignment = ${outputOf('Opdracht opbouwen')};`,
         '',
         '// The agent did not run for an invalid assignment, so there is no reply then.',
-        `const reply = assignment.valid ? ${outputOf('Antwoord verwerken')} : null;`,
+        `const reply = assignment.valid ? ${reply} : null;`,
         '',
         '// Only after a report was stored does this node get the answer of the store.',
         'const saved = reply && reply.save ? $json : null;',
@@ -503,7 +568,20 @@ function buildStepAgentWorkflow(step) {
     attachToAgent(connections, 'ai_tool', toolNode.name, agentName);
   }
   connect(connections, agentName, 'Antwoord verwerken');
-  connect(connections, 'Antwoord verwerken', 'Rapport gemaakt?');
+
+  // After the reply, the workflow runs the nodes of each tool that is shown
+  // in the chat, and then the nodes of the report. `firstNodes` holds the
+  // name of the node that each of those starts with.
+  const firstNodes = [...shown.map(({ lookUp }) => lookUp.name), 'Rapport gemaakt?'];
+  connect(connections, 'Antwoord verwerken', firstNodes[0]);
+  shown.forEach(({ lookUp, found, store }, i) => {
+    const next = firstNodes[i + 1];
+    connect(connections, lookUp.name, found.name);
+    // When there is something to show, the turn is stored first. The workflow goes on either way.
+    connectIf(connections, found.name, { whenTrue: store.name, whenFalse: next });
+    connect(connections, store.name, next);
+  });
+
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });
   connect(connections, 'Rapport opslaan', 'Resultaat voor de orchestrator');
 
@@ -776,7 +854,7 @@ function buildOrchestratorWorkflow(steps) {
       method: 'POST',
       caseId: `${answer}.case_id`,
       casePath: '/turns',
-      body: { user_id: `${answer}.user_id`, role: "'assistant'", step_id: JSON.stringify(orchestrator.REFERRAL_TOOL), asked_from: `${answer}.asked_from`, text: `${answer}.referral` },
+      body: { user_id: `${answer}.user_id`, role: "'assistant'", asked_from: `${answer}.asked_from`, kind: JSON.stringify(orchestrator.REFERRAL_TOOL), text: `${answer}.referral` },
     }),
   );
 

@@ -113,10 +113,14 @@ export function bound(obj, key, { multiline = false, rows = 3, type = "text", on
 
 // Small modal asking for one line of text. Resolves to the text, or null when cancelled.
 // value prefills the input, with the cursor at the start. Without label it only shows message and resolves to "".
-export function askText({ title, label, message, placeholder = "", value = "", confirm = "OK", required = false }) {
+// content is shown above the input.
+export function askText({ title, label, message, content, placeholder = "", value = "", confirm = "OK", required = false }) {
   return new Promise((resolve) => {
     const input = h("input", { class: "input", type: "text", placeholder, "aria-label": label, required });
     input.value = value;
+    // A required field keeps the confirm button disabled until it holds text, instead of the browser tooltip.
+    const ok = h("button", { class: "btn btn-primary", value: "ok", disabled: required && !value.trim() }, confirm);
+    input.addEventListener("input", () => { ok.disabled = required && !input.value.trim(); });
     const dialog = h(
       "dialog",
       { class: "dialog" },
@@ -125,13 +129,14 @@ export function askText({ title, label, message, placeholder = "", value = "", c
         { method: "dialog" },
         h("h2", {}, title),
         message ? h("p", {}, message) : null,
+        content,
         label ? h("label", { class: "field" }, h("span", { class: "field-label" }, label), input) : null,
         h(
           "div",
           { class: "dialog-actions" },
           // type "button": Enter submits with the first submit button, which must be the confirm button.
           h("button", { class: "btn btn-secondary", type: "button", onClick: () => dialog.close("cancel") }, "Annuleren"),
-          h("button", { class: "btn btn-primary", value: "ok" }, confirm),
+          ok,
         ),
       ),
     );
@@ -145,11 +150,11 @@ export function askText({ title, label, message, placeholder = "", value = "", c
   });
 }
 
-/** Shows a message for 4 seconds; a repeated message replaces the one showing */
+/** Shows a message for 4 seconds, an error for 10; a repeated message replaces the one showing */
 export function toast(message, kind = "info") {
   const box = document.getElementById("toasts");
   const el = h("div", { class: `toast toast-${kind}`, role: "status" }, message);
   [...box.children].find((t) => t.className === el.className && t.textContent === message)?.remove();
   box.append(el);
-  setTimeout(() => el.remove(), 4000);
+  setTimeout(() => el.remove(), kind === "error" ? 10000 : 4000);
 }

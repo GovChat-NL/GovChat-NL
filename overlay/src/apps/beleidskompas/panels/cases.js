@@ -1,15 +1,11 @@
-// Earlier cases: resuming one, the list in the side bar and the title above
-// the chat. The list and the title redraw themselves when the open
-// conversation changes.
+// The open case: resuming one and the title above the chat. The list of
+// cases is on the overview (panels/overview.js).
 
-import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, listBeleidskompasCases, readCaseState, renameCase } from "../beleidskompas-api.js";
-import { formatRelativeCaseDate } from "../format/dates.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase } from "../beleidskompas-api.js";
 
 export function setupCases(store, { showError }) {
   const { state } = store;
-  const recentCasesListEl = requireElement("gc-bk-recent-cases-list");
   const convoTitleEl = requireElement("gc-bk-convo-title");
 
   /** Puts the reports as the store has them on the screen. Called after every answer, so the cards show what is stored
@@ -21,29 +17,40 @@ export function setupCases(store, { showError }) {
     const { results, messages } = readCaseState(caseState);
     // The user may have opened another case while the answer was under way.
     if (state.conversationId !== conversationId) return [];
+    // Beleidskompas names a case after its first message.
+    setConversationTitle(caseState.title);
     store.replaceResults(results, citations);
     return messages;
   }
 
   /** Opens a case from the store - shared by the "resume on reopen" path
-   *  and clicking an entry in "Eerdere casussen". The chat shows the
+   *  and clicking a case on the overview. The chat shows the
    *  conversation, the reports go to their substeps, and the substep with
    *  the newest report becomes the active one, so the case continues where
-   *  it was left. */
+   *  it was left. Returns the last message of the case in LibreChat. */
   async function resumeConversation(conversationId) {
-    const [caseState, citations, lastMessageId] = await Promise.all([
+    const [caseState, citations, last] = await Promise.all([
       fetchCaseState(conversationId),
       fetchCaseCitations(conversationId),
-      fetchLastMessageId(conversationId),
+      fetchLastMessage(conversationId),
     ]);
     const { results, messages, lastReportSubstepId } = readCaseState(caseState);
     store.leaveCase();
     store.setConversationId(conversationId);
-    store.setLastMessageId(lastMessageId);
+    setConversationTitle(caseState.title);
+    store.setLastMessageId(last.id);
     store.replaceMessages([{ role: "assistant", text: "Casus geopend. Stel een vraag of werk een deelstap uit.", notice: true }, ...messages]);
     if (lastReportSubstepId) store.setActiveSubstep(store.substeps.findIndex((s) => s.id === lastReportSubstepId));
     store.replaceResults(results, citations);
+    return last;
   }
+
+  // What the user has on the screen is no longer new: the chat of the open
+  // case and the report of the open substep. The store of the cases hears it
+  // whenever that changes.
+  store.subscribe("screen", () => {
+    if (state.view === "workspace" && state.conversationId) markCaseSeen(state.conversationId, store.activeSubstep().id);
+  });
 
   /** The heading of the chat card: the case title Beleidskompas gives
    *  the case, once there is one, otherwise "Nieuw gesprek". */
@@ -71,42 +78,9 @@ export function setupCases(store, { showError }) {
     if (!title || title === titleBefore) return;
     try {
       setConversationTitle(await renameCase(state.conversationId, title));
-      renderRecentCases();
     } catch (err) {
       setConversationTitle(titleBefore);
       showError(`De naam van het gesprek is niet gewijzigd: ${String(err?.message || err)}`);
-    }
-  });
-
-  async function renderRecentCases() {
-    try {
-      const cases = await listBeleidskompasCases(8);
-      if (!cases.length) {
-        recentCasesListEl.innerHTML = '<div class="gc-bk-recent-cases-empty">Nog geen eerdere casussen.</div>';
-        return;
-      }
-      const current = cases.find((c) => c.conversationId === state.conversationId);
-      if (current) setConversationTitle(current.title);
-      recentCasesListEl.innerHTML = cases
-        .map((c) => {
-          const isActive = c.conversationId === state.conversationId;
-          return `<button type="button" class="gc-bk-recent-case-link ${isActive ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}" data-tip="${escapeAttr(c.title)}">${escapeHTML(formatRelativeCaseDate(c.updatedAt))} · ${escapeHTML(c.title.slice(0, 60))}</button>`;
-        })
-        .join("");
-    } catch (err) {
-      recentCasesListEl.innerHTML = '<div class="gc-bk-recent-cases-empty">Kon casuslijst niet laden.</div>';
-    }
-  }
-
-  // The list is redrawn as a whole, so one click listener on the list itself.
-  recentCasesListEl.addEventListener("click", async (e) => {
-    const link = e.target.closest("[data-conversation-id]");
-    const conversationId = link?.getAttribute("data-conversation-id");
-    if (!conversationId || conversationId === state.conversationId) return;
-    try {
-      await resumeConversation(conversationId);
-    } catch (err) {
-      showError(`Kon deze casus niet laden: ${String(err?.message || err)}`);
     }
   });
 
@@ -114,7 +88,6 @@ export function setupCases(store, { showError }) {
     if (!state.conversationId) setConversationTitle("");
     // Only a case that exists has a name to change.
     convoTitleEl.contentEditable = state.conversationId ? "plaintext-only" : "false";
-    renderRecentCases();
   });
 
   return { resumeConversation, refreshState };

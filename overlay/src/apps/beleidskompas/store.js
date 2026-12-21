@@ -1,12 +1,15 @@
-// The state of the Beleidskompas screen: the case, the messages, the active
+// The state of the Beleidskompas screen: the view (the overview of the
+// cases or the workspace of one case), the case, the messages, the active
 // substep, the open conversation and the report per substep. Every change goes
 // through a method here, which tells the parts of the screen that show it to
 // redraw (subscribe/changed), so code that changes the state does not need
-// to know which parts show it.
+// to know which parts show it. The topic "screen" says that what the user has
+// in front of them changed: the view, the open substep or the reports.
 
 import { citationsInText } from "./format/citations.js";
 
 const CONVERSATION_STORAGE_KEY = "gc_bk_conversation_id";
+const VIEW_STORAGE_KEY = "gc_bk_view";
 
 function emptyResult() {
   return { report_text: "", retrieval_trace: null, updated_at: "", behind: false };
@@ -24,6 +27,8 @@ function emptyResults(substeps) {
 // carry the substep the user was in (substepId); other messages carry
 // none. An answer also says which step gave it (agent), which can be
 // another step than the substep's when the question was about that step.
+// A message the page draws in a way of its own says what kind it is
+// (kind), and can hold more than text (data).
 // A notice is what the page itself says, like a greeting or that the
 // cards are not updated. It is not an answer.
 function createMessage(role, text, meta = {}) {
@@ -33,6 +38,8 @@ function createMessage(role, text, meta = {}) {
     ts: meta.ts || new Date().toISOString(),
     retrieval_trace: meta.retrieval_trace || null,
     agent: meta.agent ? String(meta.agent) : null,
+    kind: meta.kind ? String(meta.kind) : null,
+    data: meta.data || null,
     substepId: String(meta.substepId || ""),
   };
   if (meta.pending) message.pending = true;
@@ -40,9 +47,9 @@ function createMessage(role, text, meta = {}) {
   return message;
 }
 
-function readStoredConversationId() {
+function readStored(key) {
   try {
-    return String(sessionStorage.getItem(CONVERSATION_STORAGE_KEY) || "").trim() || null;
+    return String(sessionStorage.getItem(key) || "").trim() || null;
   } catch (_) {
     return null;
   }
@@ -53,7 +60,11 @@ export function createStore(steps) {
   // screen can walk through them with one index.
   const substeps = steps.flatMap((step) => step.substeps.map((substep) => ({ ...substep, step })));
 
+  const conversationId = readStored(CONVERSATION_STORAGE_KEY);
   const state = {
+    // A new session starts on the overview. With a case open, a reload
+    // comes back to the view the user was on.
+    view: conversationId && readStored(VIEW_STORAGE_KEY) !== "overview" ? "workspace" : "overview",
     activeSubstep: 0,
     // The id of the substep a request to Beleidskompas is under way for, or
     // "" when none is; no second request starts until it is answered.
@@ -66,7 +77,7 @@ export function createStore(steps) {
     // an answer that arrives after the user moved on is not put on the
     // screen of another case.
     session: 0,
-    conversationId: readStoredConversationId(),
+    conversationId,
     lastMessageId: null,
     messages: [createMessage("assistant", "Hallo! Ik ben je beleidsassistent. Beschrijf je casus en ik help je stap voor stap.", { notice: true })],
     results: emptyResults(substeps),
@@ -83,7 +94,18 @@ export function createStore(steps) {
   }
 
   function changed(...topics) {
+    // With the workspace on the screen, the user sees the report of the open substep.
+    if (state.view === "workspace") substepResult(activeSubstep().id).isNew = false;
     topics.forEach((topic) => (listeners.get(topic) || []).forEach((listener) => listener()));
+  }
+
+  // Also remembered in sessionStorage, so a reload comes back to the same view.
+  function setView(view) {
+    state.view = view;
+    try {
+      sessionStorage.setItem(VIEW_STORAGE_KEY, view);
+    } catch (_) {}
+    changed("view", "steps", "screen");
   }
 
   function activeSubstep() {
@@ -96,7 +118,7 @@ export function createStore(steps) {
 
   function setActiveSubstep(index) {
     state.activeSubstep = Math.max(0, Math.min(substeps.length - 1, Number(index) || 0));
-    changed("steps");
+    changed("steps", "screen");
   }
 
   /** Opens a step at its first substep. */
@@ -111,11 +133,6 @@ export function createStore(steps) {
 
   function substepDone(substepId) {
     return Boolean(String(substepResult(substepId).report_text || "").trim());
-  }
-
-  function stepDone(stepId) {
-    const step = steps.find((s) => s.id === stepId);
-    return Boolean(step && step.substeps.length && step.substeps.every((s) => substepDone(s.id)));
   }
 
   /**
@@ -136,7 +153,7 @@ export function createStore(steps) {
     }
 
     state.citations = citations;
-    changed("steps");
+    changed("steps", "screen");
   }
 
   /** The citations `text` points to with its markers, in the order of the
@@ -172,6 +189,21 @@ export function createStore(steps) {
   function addMessage(role, text, meta) {
     const message = createMessage(role, text, meta);
     state.messages.push(message);
+    changed("chat");
+    return message;
+  }
+
+  /** Adds a message in front of `before`, a message that is already in the
+   *  chat. Without `before` the message comes last.
+   *
+   *  addMessage always adds at the end. That is the wrong place for a
+   *  message that was stored earlier than a message the chat already shows:
+   *  the chat would then have another order than the stored conversation,
+   *  and the order would change when the user opens the case again. */
+  function addMessageBefore(before, role, text, meta) {
+    const message = createMessage(role, text, meta);
+    const index = state.messages.indexOf(before);
+    state.messages.splice(index === -1 ? state.messages.length : index, 0, message);
     changed("chat");
     return message;
   }
@@ -240,13 +272,13 @@ export function createStore(steps) {
     substeps,
     subscribe,
     changed,
+    setView,
     activeSubstep,
     activeStep,
     setActiveSubstep,
     setActiveStep,
     substepResult,
     substepDone,
-    stepDone,
     replaceResults,
     citationsOf,
     setAsking,
@@ -254,6 +286,7 @@ export function createStore(steps) {
     caseStarted,
     behindSubsteps,
     addMessage,
+    addMessageBefore,
     replaceMessages,
     removeMessages,
     updateMessage,

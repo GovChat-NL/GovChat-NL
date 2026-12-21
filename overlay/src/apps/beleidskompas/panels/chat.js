@@ -7,8 +7,9 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { addCaseDocument, composePrompt, fetchCaseState, removeCaseDocument, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { addCaseDocument, composePrompt, fetchCaseState, listenForAnswer, removeCaseDocument, runningRequest, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
+import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, showInstrumentsOnClick } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openSourceDocument } from "../popups.js";
 
@@ -47,9 +48,9 @@ const CHART_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
 
 // A referral to the kennisteam is a message of its own: the store keeps it
-// as a turn with this name where an answer has its step (REFERRAL_TOOL in
+// as a turn of this kind (REFERRAL_TOOL in
 // agents/beleidskompas/orchestrator.js).
-const REFERRAL_AGENT = "kennisteam";
+const REFERRAL_KIND = "kennisteam";
 
 const HELP_ICON =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
@@ -63,7 +64,9 @@ function messageHTML(m, idx, stepLabel, caseHint) {
   const isUser = m.role === "user";
   const label = !isUser && m.agent ? stepLabel(m.agent) : "";
   // A referral is a card that asks the user something, not an answer.
-  const isReferral = m.agent === REFERRAL_AGENT;
+  const isReferral = m.kind === REFERRAL_KIND;
+  // The scores of the instruments are a card too, drawn from what the message holds besides its text.
+  const scores = readInstrumentScores(m);
   return `
     <div class="gc-bk-msg-row ${isUser ? "is-user" : "is-assistant"}${isReferral ? " is-help" : ""}">
       <div class="gc-bk-msg-col">
@@ -80,9 +83,11 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               ? '<span class="gc-bk-typing-dots"><span></span><span></span><span></span></span>'
               : m.notice && caseHint
               ? formatRichText(m.text).replace(" casus", () => ` <button type="button" class="gc-bk-term" data-open-help data-tip="${escapeAttr(`${caseHint} Klik voor meer uitleg.`)}">casus</button>`)
+              : scores
+              ? `<div data-scores-for="${idx}">${instrumentScoresHTML(scores, m.instrumentsShown)}</div>`
               : formatRichText(m.text)
           }</div>
-          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -232,15 +237,9 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     }
   }
 
-  /** Sends one composed message to the orchestrator and waits for the
-   *  answer. */
-  async function requestOrchestrator(text) {
-    const result = await sendBeleidskompasChatMessage({
-      text,
-      conversationId: state.conversationId,
-      parentMessageId: state.lastMessageId,
-    });
-
+  /** The answer of the orchestrator as the page shows it. Throws when the
+   *  answer is a failure. */
+  function readAnswer(result) {
     if (!result.text) throw new Error("Beleidskompas gaf geen antwoord terug");
     // The orchestrator ends the text of a failure with this line and the code of the failure: it goes to the notice, not the chat.
     const at = failureMarker ? result.text.lastIndexOf(failureMarker) : -1;
@@ -261,6 +260,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     if (notices.some((n) => n.session !== state.session)) showFailure(null);
     // While a request is under way the user can type on, and send after it.
     sendBtn.disabled = Boolean(state.asking);
+    autoGrowInput();
   }
 
   /** Sends a request about `substep` to Beleidskompas.
@@ -277,7 +277,8 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
    *  The user may start a new session or open another case while the
    *  request is under way. Its answer then belongs to a case that is no
    *  longer on the screen, so it is dropped here; the store keeps it with
-   *  its own case. */
+   *  its own case, and the request is followed again when that case is
+   *  opened (see followRunning). */
   async function ask(substep, message) {
     if (state.asking) return;
     // The disclaimer under the message box is for the start of a chat.
@@ -285,6 +286,34 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     showFailure(null);
     const text = composePrompt({ substep, message });
     const userMessage = message ? store.addMessage("user", message, { substepId: substep.id }) : null;
+    // A new case gets its id when its first request starts, so a reload finds the case again.
+    const session = state.session;
+    const onStart = (caseId) => state.session === session && store.setConversationId(caseId);
+    await follow(substep, message, userMessage, sendBeleidskompasChatMessage({ text, conversationId: state.conversationId, parentMessageId: state.lastMessageId }, { onStart }));
+  }
+
+  /** Follows the request that is running in the open case, when there is
+   *  one: the user comes back to the case, or reloaded the page. Without
+   *  one, a failure of the last request that the page did not see is
+   *  shown. `last` is the last message of the case in LibreChat. */
+  async function followRunning(last) {
+    const caseId = state.conversationId;
+    const request = await runningRequest(caseId).catch(() => null);
+    if (state.conversationId !== caseId || state.asking) return;
+    const { substep_id: substepId, message = "" } = request || last.request || {};
+    const substep = store.substeps.find((s) => s.id === substepId) || store.activeSubstep();
+    const userMessage = message ? state.messages.findLast((m) => m.role === "user" && m.text === message) : null;
+    if (request) return follow(substep, message, userMessage, listenForAnswer(caseId, true));
+    try {
+      if (last.text) readAnswer(last);
+    } catch (err) {
+      showFailure({ substep, message, reason: reasonOf(err), session: state.session, noRetry: failureNoRetry.includes(err.code) });
+    }
+  }
+
+  /** Shows that a request about `substep` is under way and handles its
+   *  answer, which `answered` resolves to. */
+  async function follow(substep, message, userMessage, answered) {
     // Without text, the answer bubble shows typing dots until the answer
     // arrives.
     const pendingMessage = message ? store.addMessage("assistant", "", { pending: true, substepId: substep.id }) : null;
@@ -293,7 +322,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     const session = state.session;
     const stillOpen = () => state.session === session;
     try {
-      const result = await requestOrchestrator(text);
+      const result = readAnswer(await answered);
       if (!stillOpen()) {
         // The answer stays off the screen, but its case may be new or has
         // just changed, so the list of cases is refreshed.
@@ -309,6 +338,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       if (state.conversationId === conversationIdBefore) store.changed("conversation");
       const answer = String(result.text || "").trim();
       if (pendingMessage) store.updateMessage(pendingMessage, { pending: false, text: answer });
+
       // When the store cannot be read, only the cards are behind, so that
       // is a notice of its own and not an error in place of the answer.
       let stored = [];
@@ -317,16 +347,29 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
       } catch (err) {
         if (stillOpen()) showFailure({ text: `De kaarten zijn niet bijgewerkt: ${reasonOf(err)}. Open de casus opnieuw om ze bij te werken.`, session });
       }
+
       // Only text comes back with the answer. Which step gave it, the store
       // knows.
       const turn = stored.findLast((m) => m.role === "assistant" && m.text === answer);
       const agent = turn ? turn.agent : null;
+
+      // When the agent calculated the scores of the instruments for this
+      // answer, the stored conversation has two new messages: first the
+      // scores, then the answer. The chat on the screen only has the answer
+      // so far. The message with the scores is added here, in front of the
+      // answer.
+      const beforeAnswer = turn ? stored[stored.indexOf(turn) - 1] : null;
+      if (stillOpen() && beforeAnswer && beforeAnswer.kind === INSTRUMENT_SCORES_KIND) {
+        store.addMessageBefore(pendingMessage, beforeAnswer.role, beforeAnswer.text, beforeAnswer);
+      }
+
       if (pendingMessage) store.updateMessage(pendingMessage, { agent });
       else if (stillOpen() && answer) store.addMessage("assistant", answer, { agent });
+
       // A referral to the kennisteam was stored right after the answer.
       const referral = stored.at(-1);
-      if (stillOpen() && referral && referral.agent === REFERRAL_AGENT && stored.indexOf(turn) < stored.length - 1) {
-        store.addMessage("assistant", referral.text, { agent: REFERRAL_AGENT });
+      if (stillOpen() && referral && referral.kind === REFERRAL_KIND && stored.indexOf(turn) < stored.length - 1) {
+        store.addMessage("assistant", referral.text, { kind: REFERRAL_KIND });
       }
     } catch (err) {
       if (!stillOpen()) return;
@@ -356,8 +399,11 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
 
   /** The field grows with its text, up to the CSS max-height. */
   function autoGrowInput() {
+    const typed = chatInputEl.value;
+    chatInputEl.value = typed || chatInputEl.placeholder; // empty: fit the placeholder
     chatInputEl.style.height = "auto";
     chatInputEl.style.height = `${chatInputEl.scrollHeight + 2}px`;
+    chatInputEl.value = typed;
   }
 
   newChatBtn.addEventListener("click", () => {
@@ -406,6 +452,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
     addDocuments([...e.dataTransfer.files]);
   });
   chatInputEl.addEventListener("input", autoGrowInput);
+  new ResizeObserver(autoGrowInput).observe(chatInputEl);
   chatInputEl.addEventListener("keydown", (e) => {
     // Shift+Enter inserts a newline; Enter sends.
     if (e.key === "Enter" && !e.shiftKey && !e.isComposing) {
@@ -416,6 +463,15 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   chatLogEl.addEventListener("click", (e) => {
     // The word "casus" in a start message opens the manual.
     if (e.target.closest("[data-open-help]")) return openHelp();
+    const instrumentsShown = showInstrumentsOnClick(e.target);
+    if (instrumentsShown) {
+      // The message keeps how many instruments its card shows, so the card
+      // shows as many when the chat is drawn again. store.updateMessage
+      // would draw the chat again now and scroll away from the card.
+      const scoresCard = e.target.closest("[data-scores-for]");
+      state.messages[Number(scoresCard.getAttribute("data-scores-for"))].instrumentsShown = instrumentsShown;
+      return;
+    }
     const feedbackRow = e.target.closest("[data-feedback-for]");
     if (!feedbackRow) return;
     const message = state.messages[Number(feedbackRow.getAttribute("data-feedback-for"))];
@@ -444,6 +500,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   /** The buttons in step-card.js call this to ask for the report of a
    *  substep. */
   return {
+    followRunning,
     requestReport: (substep) => ask(substep, ""),
     // Shows an error of another panel in the notice above the text field.
     showError: (text) => showFailure({ text, session: state.session }),

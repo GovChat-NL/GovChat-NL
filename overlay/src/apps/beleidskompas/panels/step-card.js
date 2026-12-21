@@ -217,7 +217,7 @@ export function setupStepCard(store, { requestReport }) {
   reportBodyEl.addEventListener("click", (e) => {
     const at = citationAt(e);
     if (!at) return;
-    hideCitationCard();
+    hideTip();
     openCitation(at.citation, state.conversationId, sourceOfCitation(at.citation, at.cited));
   });
 

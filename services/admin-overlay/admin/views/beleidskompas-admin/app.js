@@ -32,10 +32,10 @@ export const store = {
   get dirty() {
     return this.flow !== null && flowText() !== this.saved;
   },
-  documents: [],
+  documents: [], // the documents of the library of the selected template
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, docQuery: "", docTag: "", stepId: null, fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
@@ -89,9 +89,8 @@ function flowOf(tpl) {
   return tpl ? structuredClone(selectedVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
-// Also without a selected template: Deploy checks the versions against the library.
 async function loadDocuments() {
-  store.documents = await api.listDocuments();
+  store.documents = store.templateId ? await api.listDocuments(store.templateId) : [];
 }
 
 export async function reload() {
@@ -113,6 +112,7 @@ export async function selectTemplate(id, versionId = null) {
   store.saved = flowText();
   store.ui.stepId = null;
   store.ui.docId = null;
+  store.ui.docQuery = "";
   await loadDocuments();
   render();
 }
@@ -134,7 +134,10 @@ async function saveVersion() {
     const { version } = await api.saveVersion(tpl.id, store.flow, note);
     store.versionId = version.id;
     await reload();
-    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. Live zetten doe je via Deploy live.`, "success");
+    // Same rules as deployVersion on the server; saving is still allowed.
+    const steps = version.snapshot.steps || [];
+    const problem = !steps.length ? "deze versie heeft geen stappen en kan nog niet live" : steps.some((s) => !s.substeps?.length) ? "deze versie heeft een stap zonder deelstappen en kan nog niet live" : steps.some((s) => s.substeps.some((sub) => !String(sub.prompt || "").trim())) ? "er zijn deelstappen zonder instructies; deze versie kan nog niet live" : "";
+    toast(`Opgeslagen als ${versionLabel(template(), version.id)}. ${problem ? `Let op: ${problem}.` : "Live zetten doe je via Deploy live."}`, problem ? "warning" : "success");
     render();
   } catch (err) {
     toast(`Opslaan mislukt: ${err.message}`, "error");
@@ -143,14 +146,14 @@ async function saveVersion() {
 
 async function saveAsNewTemplate() {
   const base = template();
-  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`;
+  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}, en met een kopie van zijn Documentenbibliotheek.`;
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
-    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow);
+    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow, base?.id);
     await reload();
     await selectTemplate(tpl.id);
-    toast(`Template “${name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
+    toast(`Template “${tpl.name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
   } catch (err) {
     toast(`Aanmaken mislukt: ${err.message}`, "error");
   }
