@@ -14,8 +14,8 @@
  * is then the same code as in the source files, which the tests cover.
  *
  * The workflows hold no prompts. They read the template the admin published
- * when a message comes in. The files in prompts/ and steps/ are what the
- * admin starts with.
+ * when a message comes in. The files in steps/ are what the admin starts
+ * with; the prompts are in the database.
  *
  * Run this script after you change the source, then reload the workflows in
  * n8n with `make reload-workflows`.

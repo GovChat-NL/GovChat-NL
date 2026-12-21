@@ -6,10 +6,11 @@ const fs = require('node:fs');
 
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
 const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
-const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
+const { stepFromTemplate } = require('../template');
+const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
-  DEFAULT_TEMPLATE.steps.flatMap((step) => stepFromTemplate(DEFAULT_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
+  TEST_TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEST_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
 
 
 const orchestrator = buildOrchestratorWorkflow(STEPS)[0];
@@ -199,7 +200,7 @@ const env = { N8N_WEBHOOK_TOKEN: 'geheim', BELEIDSKOMPAS_STORE_URL: 'http://stor
 const pageMessage = (request) => `Zichtbaar\n\n[${REQUEST_META_LABEL}]: data:application/json;base64,${Buffer.from(JSON.stringify(request), 'utf8').toString('base64')}`;
 const webhook = (body) => ({ headers: { authorization: 'Bearer geheim' }, body: { sessionId: 'c1', userId: 'u1', ...body } });
 // What the admin answers: the published template and its settings.
-const live = { version_id: 'v1', flow: DEFAULT_TEMPLATE, settings: { default_model: 'een-model' } };
+const live = { version_id: 'v1', flow: TEST_TEMPLATE, settings: { default_model: 'een-model' } };
 const state = { id: 'c1', reports: { [idOf('1.1')]: { version: 1, text: '### Probleemdefinitie\n**Probleem:** x\n\n---\nDisclaimer' } }, turns: [] };
 
 test('a request for a report passes through the Code nodes of the orchestrator and a step agent', () => {

@@ -29,6 +29,10 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
   const client = await pool.connect();
   try { await applyMigrations((sql, params) => client.query(sql, params)); } finally { client.release(); }
+  // Migration 0013 puts a seed template live, its prompts in their own table; the tests below start from an empty database.
+  const { rows: [seeded] } = await pool.query("SELECT v.snapshot->'steps'->0->'substeps'->0 AS substep, (SELECT count(*) FROM prompts WHERE version_id = v.id)::int AS prompts FROM live JOIN template_versions v ON v.id = live.version_id");
+  assert.ok(seeded.prompts > 0 && Number.isInteger(seeded.substep.prompt_id) && !("prompt" in seeded.substep));
+  await pool.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");
 
   let repository = createTemplateRepository(pool, { retention_days: 365 });
   let failPublication = false;
@@ -253,6 +257,17 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await api.saveVersion(second.id, { title: "Fourth", steps: [{ id: "one", document_ids: [kader.id] }] }); // Second is no longer live.
     await api.deleteDocument(kader.id);
     assert.deepEqual(await chunks(), [], "a delete removes the chunks, also when the row stays");
+  });
+
+  await t.test("a version keeps its prompts in their own table and gives them back inline", async () => {
+    const flow = { rules: "Regel.", steps: [{ id: "one", document_ids: [], prompt: "Rol", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
+    const saved = await api.saveAsNewTemplate("Prompts", flow);
+    const versionId = saved.versions[0].id;
+    const { rows: [row] } = await pool.query("SELECT snapshot FROM template_versions WHERE id = $1", [versionId]);
+    assert.deepEqual([row.snapshot.rules, row.snapshot.steps[0].prompt, row.snapshot.steps[0].substeps[0].answer_format], [undefined, undefined, undefined]);
+    const { rows } = await pool.query("SELECT text FROM prompts WHERE version_id = $1", [versionId]);
+    assert.deepEqual(rows.map((r) => r.text).sort(), ["### Kop", "Regel.", "Rol", "Werk uit"]);
+    assert.deepEqual((await api.getState()).state.templates.find((tpl) => tpl.id === saved.id).versions[0].snapshot, flow);
   });
 });
 
