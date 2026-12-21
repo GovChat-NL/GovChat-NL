@@ -1,7 +1,7 @@
 'use strict';
 
 // The default template with short prompts for the tests; the real prompts are in the admin's database.
-const { DEFAULT_TEMPLATE } = require('../template');
+const { DEFAULT_TEMPLATE } = require('../../template');
 
 const TEST_TEMPLATE = {
   ...DEFAULT_TEMPLATE,
