@@ -29,6 +29,44 @@ function readModels({ filename = process.env.GOVCHAT_ORCHESTRATOR_MODELS_FILE ||
   }
 }
 
+const AUTO = "auto";
+const UNSAFE_TEXT = /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}<>]/u;
+/**
+ * Published "Auto" choice from GovChat Admin (lib/auto-model.js), or null when the file is
+ * absent or Auto is off. Validated here so LibreChat needs no extra module from the panel.
+ */
+function readAuto({ filename = process.env.GOVCHAT_ORCHESTRATOR_AUTO_FILE || "/app/govchat-public/orchestrator-auto.json" } = {}) {
+  let value;
+  try {
+    value = JSON.parse(fs.readFileSync(filename, { encoding: "utf8", flag: fs.constants.O_RDONLY | fs.constants.O_NOFOLLOW }));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw new Error("Publieke Auto-metadata ongeldig of onleesbaar");
+    return null;
+  }
+  const plain = (text, max) => typeof text === "string" && text.trim() && text.length <= max && !UNSAFE_TEXT.test(text);
+  if (!value || typeof value !== "object" || Array.isArray(value) || value.version !== 1) throw new Error("Publieke Auto-metadata ongeldig of onleesbaar");
+  if (value.enabled === false && Object.keys(value).sort().join() === "enabled,version") return null;
+  if (value.enabled !== true || Object.keys(value).sort().join() !== "default,description,enabled,label,version" ||
+      typeof value.default !== "boolean" || !plain(value.label, 40) || !plain(value.description, 200)) {
+    throw new Error("Publieke Auto-metadata ongeldig of onleesbaar");
+  }
+  return { default: value.default, label: value.label.trim(), description: value.description.trim() };
+}
+
+/**
+ * The Auto choice in the selector: first in the list when GovChat Admin has it on and the
+ * selector is shown, absent otherwise (also when a YAML file lists it). As default it
+ * replaces the default of the three fixed choices.
+ */
+function applyAuto(list, models, auto) {
+  const isAuto = spec => spec.preset?.endpoint === ENDPOINT && spec.preset?.model === AUTO;
+  const rest = list.filter(spec => !isAuto(spec));
+  if (!auto || !models || !models.enabled) return rest;
+  const spec = { ...(list.find(isAuto) || { name: AUTO, iconURL: "/assets/logo.svg", preset: { endpoint: ENDPOINT, model: AUTO } }),
+    label: auto.label, description: auto.description, order: 0, default: auto.default };
+  return [spec, ...(auto.default ? rest.map(item => (item.preset?.endpoint === ENDPOINT ? { ...item, default: false } : item)) : rest)];
+}
+
 /**
  * Orchestrator specs for every published slot, so the choice also appears when the
  * LibreChat YAML in use has no (or not all) Luna/Terra/Sol specs. YAML specs win.
@@ -57,16 +95,19 @@ function applyModels(list, models) {
   });
 }
 
-function overlayAppConfig(config, name, models = null) {
+function overlayAppConfig(config, name, models = null, auto = null) {
   if (!config || typeof config !== "object") return config;
   const result = { ...config };
   if (Array.isArray(config.endpoints?.custom)) {
     result.endpoints = { ...config.endpoints, custom: config.endpoints.custom.map(endpoint =>
-      endpoint.name === ENDPOINT ? { ...endpoint, modelDisplayLabel: name } : endpoint) };
+      endpoint.name !== ENDPOINT ? endpoint : { ...endpoint, modelDisplayLabel: name,
+        // The endpoint must know the model "auto", also with a YAML file from before this choice existed.
+        ...(auto && models?.enabled && Array.isArray(endpoint.models?.default) && !endpoint.models.default.includes(AUTO)
+          ? { models: { ...endpoint.models, default: [...endpoint.models.default, AUTO] } } : {}) }) };
   }
   const source = config.modelSpecs?.list || (models ? [] : null);
   if (source) {
-    const list = applyModels(source, models);
+    const list = applyAuto(applyModels(source, models), models, auto);
     // One orchestrator spec is "the assistant" and carries its public name. Several
     // orchestrator specs are a model choice (e.g. Luna/Terra/Sol): keep their own labels
     // in the selector.
@@ -93,7 +134,7 @@ function installNameOverlay() {
   const original = Module._load;
   const wrapped = new WeakSet();
   const targets = new Map([
-    ["/app/api/server/services/Config/app.js", ["getAppConfig", (config, name) => overlayAppConfig(config, name, readModels())]],
+    ["/app/api/server/services/Config/app.js", ["getAppConfig", (config, name) => overlayAppConfig(config, name, readModels(), readAuto())]],
     ["/app/api/server/services/Config/getEndpointsConfig.js", ["getEndpointsConfig", overlayEndpoints]],
   ]);
   Module._load = function loadWithName(request, parent, isMain) {
@@ -110,4 +151,4 @@ function installNameOverlay() {
   };
 }
 
-module.exports = { readName, readModels, ensureModelSpecs, applyModels, overlayAppConfig, overlayEndpoints, installNameOverlay };
+module.exports = { readName, readModels, readAuto, ensureModelSpecs, applyModels, applyAuto, overlayAppConfig, overlayEndpoints, installNameOverlay };

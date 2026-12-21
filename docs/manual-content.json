@@ -961,7 +961,7 @@
       {
         "id": "model-keuze",
         "title": "Modelkeuze",
-        "content": "<p>Gebruik het keuzemenu bij het gesprek als je een ander model of een andere assistent mag selecteren. Een model genereert het antwoord; een assistent kan daarnaast eigen instructies en tools hebben. Kies op basis van je taak en de informatie die je mag verwerken, niet alleen op basis van de naam.</p><p>Niet elke keuze ondersteunt dezelfde bijlagen of tools. Controleer dit voordat je een opdracht verstuurt. Begin bij een overstap naar een andere casus of werkwijze liever een nieuw gesprek, zodat oude instructies en bestanden niet onbedoeld meespelen.</p>",
+        "content": "<p>Gebruik het keuzemenu bij het gesprek als je een ander model of een andere assistent mag selecteren. Een model genereert het antwoord; een assistent kan daarnaast eigen instructies en tools hebben. Kies op basis van je taak en de informatie die je mag verwerken, niet alleen op basis van de naam.</p><p>Staat er een keuze <strong>Auto</strong> in het menu, dan kiest {{APP_NAME}} per vraag zelf het model dat past: een licht model voor een korte vraag en een zwaarder model voor schrijfwerk, lange teksten of een analyse. Binnen een gesprek stapt Auto alleen over naar een zwaarder model, niet terug. Weet je niet welk model je nodig hebt, kies dan Auto. Je kunt altijd zelf een model kiezen.</p><p>Niet elke keuze ondersteunt dezelfde bijlagen of tools. Controleer dit voordat je een opdracht verstuurt. Begin bij een overstap naar een andere casus of werkwijze liever een nieuw gesprek, zodat oude instructies en bestanden niet onbedoeld meespelen.</p>",
         "requires": [
           "models"
         ],

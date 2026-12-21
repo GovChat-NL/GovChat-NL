@@ -52,7 +52,7 @@ Gebruikers praten met één assistent. Die kiest zelf welk hulpmiddel hij nodig 
 
 | Functie | Wat de gebruiker ermee doet | Meer informatie |
 | --- | --- | --- |
-| Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig | [modelkeuze](docs/orchestrator-model-choice.md) |
+| Modelkeuze | Kiezen tussen Luna, Terra en Sol: snel, gebalanceerd of krachtig. Met Auto kiest GovChat per vraag het passende model | [modelkeuze](docs/orchestrator-model-choice.md) |
 | Uitwijkmodel | Reageert een model niet of zit het aan zijn limiet, dan gebruikt LiteLLM een vooraf gekozen ander model, zodat de chat en de apps blijven werken (standaard uit, instelbaar via `LITELLM_FALLBACKS` en GovChat Admin) | [uitwijkmodel](docs/uitwijkmodel.md) |
 | Grafieken en kerncijfers | Cijfers laten tekenen, met tabel en download | [grafieken in de chat](docs/grafieken-in-de-chat.md) |
 | Procesdiagrammen | Een beschreven proces of beslisboom laten tekenen | [procesdiagrammen in de chat](docs/procesdiagrammen-in-de-chat.md) |

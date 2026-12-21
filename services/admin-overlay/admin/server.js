@@ -14,6 +14,7 @@ const { createAppAccess, createAppAccessStore, createTokenVerifier, strategyCook
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
 const { createModelStore } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
+const { createAutoModelStore } = require("./lib/auto-model");
 const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
 const {
   blockDisabledApi, createFunctionaliteitenStore, filterApps, loadManifests, registerFunctionaliteitenRoutes,
@@ -2914,8 +2915,12 @@ registerDisabledWorkflowRoutes(app, {
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
 });
+// Keuze Auto in de modelkiezer (docs/orchestrator-model-choice.md); tellingen bewaren bij afsluiten.
+const autoModelStore = createAutoModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => autoModelStore.flush());
 registerModelRoutes(app, {
   store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  auto: autoModelStore,
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
