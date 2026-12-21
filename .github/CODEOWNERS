@@ -1,10 +1,12 @@
-# Volgt MAINTAINERS.md: wie een onderdeel onderhoudt, krijgt automatisch een reviewverzoek.
-# Werk dit bestand bij in dezelfde pull request als MAINTAINERS.md. Zie GOVERNANCE.md.
+# Wie hier staat, krijgt van GitHub bij elke pull request automatisch een reviewverzoek en een melding.
+# Dat zijn alleen de maintainers die dat willen. Wie maintainer is, staat in MAINTAINERS.md; de andere
+# maintainers vraag je zelf om een review als je die nodig hebt. Hier staan alleen maintainers uit
+# MAINTAINERS.md. Zie GOVERNANCE.md.
 #
 # De laatste regel die op een pad past, wint. Daarom staat de standaard bovenaan.
 
 # Standaard: alle onderdelen
-*                    @jeannotdamoiseaux @kvand137 @marjoleinverp
+*                    @jeannotdamoiseaux
 
 # CI, beveiliging, werkregels en governance vragen altijd een review van deze maintainers.
 /.github/            @jeannotdamoiseaux

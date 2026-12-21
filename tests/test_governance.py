@@ -58,7 +58,7 @@ class GovernanceTest(unittest.TestCase):
                 with self.subTest(onderdeel=cells[0], pad=pattern):
                     self.assertTrue(list(ROOT.glob(pattern.rstrip("/"))), f"MAINTAINERS.md noemt {pattern}, maar dat bestaat niet")
 
-    def test_maintainers_match_codeowners(self):
+    def test_codeowners_default_lists_only_maintainers(self):
         text = (ROOT / "MAINTAINERS.md").read_text(encoding="utf-8")
         section = text.split("## Maintainers", 1)[1].split("\n## ", 1)[0]
         logins = re.findall(r"\[@([A-Za-z0-9-]+)\]", section)
@@ -71,7 +71,10 @@ class GovernanceTest(unittest.TestCase):
         default = re.search(r"(?m)^\*\s+(.+)$", owners)
         self.assertIsNotNone(default, "CODEOWNERS heeft geen standaardregel")
         listed = {o.lstrip("@").lower() for o in default.group(1).split()}
-        self.assertEqual(listed, {l.lower() for l in logins}, "de standaardregel in CODEOWNERS en MAINTAINERS.md noemen andere maintainers")
+        # Niet iedere maintainer wil bij elke pull request een reviewverzoek. De standaardregel noemt
+        # daarom een deel van de maintainers, maar nooit iemand die geen maintainer is.
+        self.assertTrue(listed, "de standaardregel in CODEOWNERS noemt niemand")
+        self.assertLessEqual(listed, {l.lower() for l in logins}, "de standaardregel in CODEOWNERS noemt iemand die niet in MAINTAINERS.md staat")
 
     def test_codeowners_cover_governance(self):
         owners = (ROOT / ".github" / "CODEOWNERS").read_text(encoding="utf-8")
