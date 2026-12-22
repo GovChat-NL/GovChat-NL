@@ -1,5 +1,7 @@
 "use strict";
 
+const { logActivity } = require("../shared/activity");
+
 /**
  * The repository for cases: reading and writing the state of a case. The
  * tables are described in db/migrations (at the root of the service).
@@ -57,7 +59,8 @@ function createCaseRepository(query) {
   async function ensureCase({ id, userId }) {
     const caseId = requireText(id, "case id");
     const owner = requireText(userId, "user id");
-    await query("INSERT INTO cases (id, user_id, template_version_id) VALUES ($1, $2, (SELECT version_id FROM live WHERE key = 'live')) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
+    const inserted = await query("INSERT INTO cases (id, user_id, template_version_id) VALUES ($1, $2, (SELECT version_id FROM live WHERE key = 'live')) ON CONFLICT (id) DO NOTHING", [caseId, owner]);
+    if (inserted.rowCount === 1) logActivity("case.created", "user", { actor_id: owner, case_id: caseId });
     const row = await ownedCase(caseId, owner);
     if (!row) throw new HttpError(403, "This case id belongs to another user");
     return row;
@@ -157,8 +160,10 @@ function createCaseRepository(query) {
 
   /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
   async function deleteCase({ caseId, userId }) {
-    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
-    await query("DELETE FROM cases WHERE id = $1", [id]);
+    const result = await query("DELETE FROM cases WHERE id = $1 AND user_id = $2 RETURNING id", [
+      requireText(caseId, "case id"), requireText(userId, "user id"),
+    ]);
+    if (!result.rows.length) throw new HttpError(404, "Unknown case");
   }
 
   /** The state of a case: the case row, the newest case text, the newest

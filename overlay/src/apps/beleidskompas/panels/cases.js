@@ -30,7 +30,7 @@ export function setupCases(store, { showError }) {
    *  it was left. Returns the last message of the case in LibreChat. */
   async function resumeConversation(conversationId) {
     const [caseState, citations, last] = await Promise.all([
-      fetchCaseState(conversationId),
+      fetchCaseState(conversationId, { opened: true }),
       fetchCaseCitations(conversationId),
       fetchLastMessage(conversationId),
     ]);

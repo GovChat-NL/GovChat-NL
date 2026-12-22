@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { markCaseSeen, recordNewCaseOpened, deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -133,6 +133,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   viewToggleBtn.addEventListener("click", () => store.setView(state.view === "overview" ? "workspace" : "overview"));
   requireElement("gc-bk-new-case").addEventListener("click", () => {
     store.startNewSession();
+    recordNewCaseOpened().catch(console.error);
     store.setView("workspace");
   });
   // In a row: the star keeps the case at the top and a block opens the case on that substep.
@@ -161,6 +162,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
         drawCases();
       } else {
         if (conversationId !== state.conversationId) await resumeConversation(conversationId);
+        else markCaseSeen(conversationId, block?.dataset.substepId || store.activeSubstep().id, true);
         if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));
         store.setView("workspace");
       }

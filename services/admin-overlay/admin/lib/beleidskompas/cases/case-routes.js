@@ -1,5 +1,7 @@
 "use strict";
 
+const { logActivity } = require("../shared/activity");
+
 /**
  * The HTTP endpoints of the Beleidskompas store.
  *
@@ -77,12 +79,18 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     // The live template for the orchestrator, read from the template tables.
     live: (req) => Promise.resolve(refuseToken(req.headers) || answer(async () => (typeof getLive === "function" ? getLive() : {}))),
 
+    newCaseOpened: (req) => handleMine(req, (userId) => {
+      logActivity("case.opened", "user", { actor_id: userId });
+      return { ok: true };
+    }),
+
     myCases: (req) => handleMine(req, (userId) => repository.listCases({ userId, limit: q(req).limit })),
 
     myCase: (req) =>
       handleMine(req, async (userId) => {
         const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: q(req).max_turns });
         if (!state) throw new HttpError(404, "Unknown case");
+        if (q(req).view === "open") logActivity("case.selected", "user", { actor_id: userId, case_id: state.id });
         return state;
       }),
 
@@ -94,6 +102,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         const title = String(b(req).title || "").replace(/\s+/g, " ").trim().slice(0, 60).trim();
         if (!title) throw new HttpError(400, "Title is required");
         await repository.setTitle({ caseId: p(req).id, userId, title });
+        logActivity("case.renamed", "user", { actor_id: userId, case_id: p(req).id });
         return { title };
       }),
 
@@ -106,10 +115,15 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
       }),
 
     // The user looks at a case, on the substep `substep_id`: the chat and the report of that substep are no longer new.
-    setMySeen: (req) => handleMine(req, async (userId) => (await repository.markSeen({ caseId: p(req).id, userId, substepId: b(req).substep_id }), { ok: true })),
+    setMySeen: (req) => handleMine(req, async (userId) => {
+      await repository.markSeen({ caseId: p(req).id, userId, substepId: b(req).substep_id });
+      if (b(req).selected === true) logActivity("case.selected", "user", { actor_id: userId, case_id: p(req).id });
+      return { ok: true };
+    }),
     deleteMyCase: (req) =>
       handleMine(req, async (userId) => {
         await repository.deleteCase({ caseId: p(req).id, userId });
+        logActivity("case.deleted", "user", { actor_id: userId, case_id: p(req).id });
         return { ok: true };
       }),
 
@@ -119,12 +133,15 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
       handleMine(req, async (userId) => {
         const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
         if (!state) throw new HttpError(404, "Unknown case");
-        return getDocuments().uploadDocument({ ...b(req), case_id: state.id });
+        const document = await getDocuments().uploadDocument({ ...b(req), case_id: state.id });
+        logActivity("case.document_added", "user", { actor_id: userId, case_id: state.id, document_id: document.id });
+        return document;
       }),
 
     removeMyDocument: (req) =>
       handleMine(req, async (userId) => {
         await getDocuments().deleteCaseDocument({ caseId: p(req).id, userId, documentId: p(req).docId });
+        logActivity("case.document_removed", "user", { actor_id: userId, case_id: p(req).id, document_id: p(req).docId });
         return { ok: true };
       }),
 
@@ -135,6 +152,9 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     getCase: (req) =>
       handle(req, async () => {
         const state = await repository.getState({ caseId: p(req).id, userId: userOf(req), maxTurns: q(req).max_turns });
+        if (q(req).report_substep) {
+          logActivity("report.requested", "user", { actor_id: userOf(req), case_id: p(req).id, substep_id: q(req).report_substep });
+        }
         return state || { id: p(req).id, case_text: null, reports: {}, turns: [] };
       }),
 
@@ -153,10 +173,21 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
       handle(req, async () => {
         const caseId = p(req).id;
         const userId = userOf(req);
-        // A citation belongs to a case, so the case has to be there first.
-        await repository.ensureCase({ id: caseId, userId });
-        const cited = await storeCitations({ caseId, stepId: b(req).step_id, substepId: b(req).substep_id, text: b(req).text });
-        const saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
+        const ids = { case_id: caseId, case_owner_id: userId, substep_id: b(req).substep_id };
+        let cited, saved;
+        try {
+          // A citation belongs to a case, so the case has to be there first.
+          await repository.ensureCase({ id: caseId, userId });
+          cited = await storeCitations({ caseId, stepId: b(req).step_id, substepId: b(req).substep_id, text: b(req).text });
+          saved = await repository.addReport({ caseId, userId, substepId: b(req).substep_id, text: cited.text, retrievalTrace: b(req).retrieval_trace });
+        } catch (error) {
+          logActivity("report.save_failed", "service", ids);
+          throw error;
+        }
+        const event = { ...ids, version: saved.version };
+        logActivity("report.saved", "service", event);
+        // The workspace considers a substep done once its first report exists.
+        if (saved.version === 1) logActivity("substep.completed", "service", event);
         return { ...saved, text: cited.text };
       }),
 
@@ -187,6 +218,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
       res.status(answer.status).json(answer.body),
     );
   app.get("/api/beleidskompas/live", route(handlers.live));
+  app.post("/api/beleidskompas/my/cases/opened", route(handlers.newCaseOpened));
   app.get("/api/beleidskompas/my/cases", route(handlers.myCases));
   app.get("/api/beleidskompas/my/cases/:id", route(handlers.myCase));
   app.put("/api/beleidskompas/my/cases/:id/title", route(handlers.setMyTitle));
