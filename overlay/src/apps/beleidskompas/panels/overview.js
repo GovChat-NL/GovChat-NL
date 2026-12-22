@@ -27,8 +27,9 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   const overviewEl = requireElement("gc-bk-overview");
   const favoritesEl = requireElement("gc-bk-favorites");
   const casesEl = requireElement("gc-bk-cases");
-  const workspaceEl = requireElement("gc-bk-workspace");
+  const layoutEl = requireElement("gc-bk-layout");
   const viewToggleBtn = requireElement("gc-bk-view-toggle");
+  const viewToggleLabel = viewToggleBtn.querySelector(".gc-bk-nav-label");
   // The closed rows the user opened by hand, by case.
   const opened = new Set();
   // The cases in which a request is running, each with the substep it is about.
@@ -123,9 +124,8 @@ export function setupOverview(store, { versionId, resumeConversation }) {
 
   store.subscribe("view", () => {
     const isOverview = state.view === "overview";
-    overviewEl.hidden = !isOverview;
-    workspaceEl.hidden = isOverview;
-    viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
+    layoutEl.classList.toggle("is-overview", isOverview);
+    viewToggleLabel.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
     viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
     if (isOverview) loadCases();
   });

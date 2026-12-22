@@ -40,7 +40,7 @@
     }
   },
   {
-    "element": "#gc-bk-workspace",
+    "element": "#gc-bk-layout",
     "popover": {
       "title": "Werkruimte",
       "description": "Hier werk je een casus uit. Links staan de stappen, in het midden het gesprek en rechts de uitwerking van de open deelstap."
@@ -79,6 +79,13 @@
     "popover": {
       "title": "Uitwerking",
       "description": "Klik onderaan op 'Deze deelstap uitwerken'. Het Beleidskompas schrijft dan de uitwerking van de open deelstap, zodat je die hier kunt lezen. De i bovenaan geeft de toelichting bij de stap. Onder de uitwerking staan de bronnen, en met de duimpjes geef je aan of de uitwerking klopt."
+    }
+  },
+  {
+    "element": "#gc-bk-apps",
+    "popover": {
+      "title": "Andere apps",
+      "description": "Klik hier om naar de chat, het startscherm of een andere app te gaan."
     }
   },
   {

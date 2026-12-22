@@ -18,35 +18,37 @@
 </head>
 <body>
   <div id="gc-bk" hidden>
-  <div class="gc-bk-head">
-    <div class="gc-mini-head-left">
-      <button id="gc-bk-back" class="gc-mini-nav-btn" type="button">← Chat</button>
-      <strong id="gc-bk-title">Beleidskompas</strong>
-    </div>
-    <div class="gc-mini-head-left">
-      <button id="gc-bk-help" class="gc-mini-nav-btn" type="button">Handleiding</button>
-      <button id="gc-bk-general-feedback" class="gc-mini-nav-btn" type="button">Feedback</button>
-      <button id="gc-bk-view-toggle" class="gc-mini-nav-btn" type="button" aria-pressed="false">Casusoverzicht</button>
-    </div>
-  </div>
-
-  <div id="gc-bk-overview" class="gc-bk-overview" hidden>
-    <button id="gc-bk-new-case" type="button">Nieuwe casus</button>
-    <div class="gc-bk-overview-head">
-      <span>Casus</span>
-      <div id="gc-bk-case-columns" class="gc-bk-case-steps"></div>
-    </div>
-    <div id="gc-bk-favorites" class="gc-bk-cases"></div>
-    <div id="gc-bk-cases" class="gc-bk-cases"></div>
-  </div>
-
-  <div id="gc-bk-workspace" class="gc-bk-grid">
-    <aside id="gc-bk-stepper" class="gc-bk-stepper" aria-label="Processtappen">
-      <button id="gc-bk-left-toggle" class="gc-bk-head-btn gc-bk-panel-toggle" type="button" aria-controls="gc-bk-stepper" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="gc-bk-arrow" d="M16 9l-4 3 4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/></svg><span class="gc-bk-panel-toggle-label">Stappen</span></button>
-      <div id="gc-bk-step-groups" class="gc-bk-step-groups"></div>
+  <div id="gc-bk-layout" class="gc-bk-grid">
+    <aside id="gc-bk-nav" class="gc-bk-nav" aria-label="Menu">
+      <div class="gc-bk-nav-top">
+        <div class="gc-bk-nav-head">
+          <strong id="gc-bk-title">Beleidskompas</strong>
+          <button id="gc-bk-left-toggle" class="gc-bk-head-btn gc-bk-panel-toggle" type="button" aria-controls="gc-bk-nav" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/><path class="gc-bk-arrow" d="M16 9l-4 3 4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
+        </div>
+        <button id="gc-bk-view-toggle" class="gc-bk-nav-link" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="gc-bk-nav-label">Casusoverzicht</span></button>
+      </div>
+      <button id="gc-bk-new-case" class="gc-bk-nav-link" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg><span class="gc-bk-nav-label">Nieuwe casus</span></button>
+      <div class="gc-bk-stepper">
+        <h2>Stappen</h2>
+        <div id="gc-bk-step-groups" class="gc-bk-step-groups"></div>
+      </div>
+      <div class="gc-bk-nav-foot">
+        <button id="gc-bk-apps" class="gc-bk-nav-link" type="button"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="4" height="4" rx="0.8"/><rect x="10" y="3" width="4" height="4" rx="0.8"/><rect x="17" y="3" width="4" height="4" rx="0.8"/><rect x="3" y="10" width="4" height="4" rx="0.8"/><rect x="10" y="10" width="4" height="4" rx="0.8"/><rect x="17" y="10" width="4" height="4" rx="0.8"/><rect x="3" y="17" width="4" height="4" rx="0.8"/><rect x="10" y="17" width="4" height="4" rx="0.8"/><rect x="17" y="17" width="4" height="4" rx="0.8"/></svg><span class="gc-bk-nav-label">Andere apps</span></button>
+        <button id="gc-bk-help" class="gc-bk-nav-link" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 21V5M9 8h6"/></svg><span class="gc-bk-nav-label">Handleiding</span></button>
+        <button id="gc-bk-general-feedback" class="gc-bk-nav-link" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.5A8 8 0 1121 12z"/></svg><span class="gc-bk-nav-label">Feedback geven</span></button>
+      </div>
     </aside>
 
-    <div id="gc-bk-left-resizer" class="gc-bk-resizer" role="separator" aria-orientation="vertical" aria-controls="gc-bk-stepper" aria-label="Breedte van de stappen" tabindex="0"></div>
+    <div id="gc-bk-left-resizer" class="gc-bk-resizer" role="separator" aria-orientation="vertical" aria-controls="gc-bk-nav" aria-label="Breedte van het menu" tabindex="0"></div>
+
+    <div id="gc-bk-overview" class="gc-bk-overview">
+      <div class="gc-bk-overview-head">
+        <span>Casus</span>
+        <div id="gc-bk-case-columns" class="gc-bk-case-steps"></div>
+      </div>
+      <div id="gc-bk-favorites" class="gc-bk-cases"></div>
+      <div id="gc-bk-cases" class="gc-bk-cases"></div>
+    </div>
 
     <section id="gc-bk-chat" class="gc-bk-card gc-bk-chat">
       <div class="gc-bk-card-head">
