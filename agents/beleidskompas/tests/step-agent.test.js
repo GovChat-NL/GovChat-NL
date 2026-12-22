@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DISCLAIMER } = require('../shared');
-const { CITING_INSTRUCTION, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
+const { CITING_INSTRUCTION, SEARCH_LEVELS, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { STEPS } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
@@ -102,6 +102,19 @@ test('the agent is told how to cite for a report, and not for a question', () =>
 
   assert.ok(report.system_prompt.endsWith(CITING_INSTRUCTION));
   assert.ok(!question.system_prompt.includes(CITING_INSTRUCTION));
+});
+
+test('a search level adds its text to its own substep only; without one, or at level 2, the substep reads as before', () => {
+  const [first, second, ...rest] = TEST_TEMPLATE.steps[0].substeps;
+  const withLevels = (one, two) => ({ ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [{ ...first, search_level: one }, { ...second, search_level: two }, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] });
+  const question = (template) => buildAssignment({ input: { ...input, substep_label: '', assignment: 'Vraag', template: templateFor(step1, template) } }).system_prompt;
+  const before = `Deelstap 1.1: ${first.title}\n${first.prompt}\n\nDeelstap 1.2: ${second.title}\n${second.prompt}\n\nDeelstap 1.3:`;
+
+  assert.ok(question(TEST_TEMPLATE).includes(before));
+  assert.equal(question(withLevels(2, undefined)), question(TEST_TEMPLATE));
+  const leveled = question(withLevels(undefined, 4));
+  assert.ok(leveled.includes(`Deelstap 1.2: ${second.title}\n${second.prompt}\n${SEARCH_LEVELS[4]}\n\nDeelstap 1.3:`));
+  assert.equal(leveled.split(SEARCH_LEVELS[4]).length, 2);
 });
 
 test('the model names a moved substep by its new label, and the report is stored under its id', () => {

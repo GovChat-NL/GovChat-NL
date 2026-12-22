@@ -127,6 +127,7 @@ function stepFromTemplate(template, stepId) {
       title: String(substep.title || ''),
       instruction: String(substep.prompt || ''),
       format: String(substep.answer_format || ''),
+      search_level: Number(substep.search_level) || 2,
     })),
   };
 }
