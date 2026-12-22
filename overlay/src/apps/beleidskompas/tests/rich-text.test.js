@@ -49,8 +49,8 @@ test("formatRichText draws a table, with a marker in a cell as a button", () => 
   const kader = { number: 3 };
   assert.equal(
     richHTML("| Gevolg | Bron |\n|---|---|\n| Kosten | Kader [^3] |", [kader]),
-    "<table><thead><tr><th>Gevolg</th><th>Bron</th></tr></thead>" +
-      '<tbody><tr><td>Kosten</td><td>Kader<button type="button" class="gc-bk-ref" data-citation="3">1</button></td></tr></tbody></table>',
+    '<div class="gc-bk-table-scroll"><table><thead><tr><th>Gevolg</th><th>Bron</th></tr></thead>' +
+      '<tbody><tr><td>Kosten</td><td>Kader<button type="button" class="gc-bk-ref" data-citation="3">1</button></td></tr></tbody></table></div>',
   );
 });
 

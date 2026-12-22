@@ -1,6 +1,6 @@
 // The text of a report or an answer as HTML. Does not touch the page.
 
-import { Marked } from "../../../vendor/marked/marked.esm.js";
+import { Marked, Renderer } from "../../../vendor/marked/marked.esm.js";
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { markersAsButtons } from "./citations.js";
 
@@ -70,6 +70,11 @@ const markdown = new Marked({
     // An image is not drawn. Only its description is shown.
     image({ text }) {
       return escapeHTML(text);
+    },
+    // A table as marked draws it, in a box that scrolls sideways when the
+    // table does not fit.
+    table(token) {
+      return `<div class="gc-bk-table-scroll">${Renderer.prototype.table.call(this, token)}</div>`;
     },
   },
 });

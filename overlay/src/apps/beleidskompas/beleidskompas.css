@@ -894,7 +894,7 @@
 /* --- The text of a report or an answer (see formatRichText) ------------ */
 
 /* One line of space between the parts of the text. */
-.gc-bk-rich :is(p, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote, pre, hr) {
+.gc-bk-rich :is(p, h1, h2, h3, h4, h5, h6, ul, ol, .gc-bk-table-scroll, blockquote, pre, hr) {
   margin: 1.5em 0 0;
 }
 
@@ -926,12 +926,15 @@
   padding-left: 2px;
 }
 
-/* A table wider than the text around it scrolls sideways on its own. */
-.gc-bk-rich table {
-  display: block;
-  width: max-content;
+/* A table that does not fit scrolls sideways inside its own box. The box
+   scrolls and not the table, because a table with another display is no
+   longer a table to a screen reader. */
+.gc-bk-table-scroll {
   max-width: 100%;
   overflow-x: auto;
+}
+
+.gc-bk-rich table {
   border-collapse: collapse;
 }
 
