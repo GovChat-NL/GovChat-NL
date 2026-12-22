@@ -1,89 +1,94 @@
 // The text of a report or an answer as HTML. Does not touch the page.
 
-import { escapeHTML } from "../../../shared/html.js";
+import { Marked, Renderer } from "../../../vendor/marked/marked.esm.js";
+import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { markersAsButtons } from "./citations.js";
 
-// A line of a list: "- item", "* item", "• item" or "1. item", "1) item".
-// At most two digits, so a sentence that starts with a year stays text.
-const LIST_ITEM = /^\s*(?:([-*•])|(\d{1,2})[.)])\s+(.*)$/;
+// The start of a link the page may open, for example "https://" or "mailto:".
+const OPENABLE_LINK = /^(https?|mailto):/i;
 
-/** Headings and bold within a piece of text, after escaping it. */
-function formatInline(text) {
-  return escapeHTML(text)
-    .replace(/^#{1,6}\s*(.+)$/gm, '<span class="gc-bk-rich-h">$1</span>')
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-}
+// A line that starts with a number of three or more digits and a "." or ")",
+// for example "2024. Een jaar."
+const LINE_STARTING_WITH_YEAR = /^ {0,3}\d{3,}[.)]/;
 
-/** Text between lists, with its own line breaks. Blank lines at its edges
- *  are dropped, because the margins of the lists already space them. */
-function textBlockHTML(lines) {
-  const text = lines.join("\n").replace(/^\s*\n|\n\s*$/g, "");
-  return text.trim() ? `<span class="gc-bk-pre">${formatInline(text)}</span>` : "";
-}
+// The "•" that starts a line, with the indent before the "•", for example
+// "  • item".
+const BULLET_AT_LINE_START = /^(\s*)•(?=\s)/gm;
 
-function listHTML(list) {
-  const items = list.items.map((item) => `<li>${formatInline(item)}</li>`).join("");
-  if (list.ordered) {
-    const start = list.start === 1 ? "" : ` start="${list.start}"`;
-    return `<ol class="gc-bk-list"${start}>${items}</ol>`;
+/** `href` as the value of an href attribute, or null when the page may not
+ *  open the link. Encoding the link also keeps a marker like "[^3]" in a
+ *  link from becoming a button inside the attribute. */
+function openableHref(href) {
+  if (!OPENABLE_LINK.test(href)) return null;
+  try {
+    // encodeURI also encodes the "%" of a link that is already encoded, for
+    // example "%20" becomes "%2520". The replace puts that "%" back.
+    return escapeAttr(encodeURI(href).replace(/%25/g, "%"));
+  } catch {
+    return null;
   }
-  return `<ul class="gc-bk-list">${items}</ul>`;
 }
 
-/** Beleidskompas returns plain text with "## heading" lines, **bold** and
- *  lists. That light markup is converted, so the report reads as text
- *  instead of raw markdown. A list becomes a real list, so a long item
- *  wraps under its own text instead of under the dash.
- *
- *  The model's line breaks must be kept, but the whitespace of the
- *  surrounding HTML templates must not, so pre-wrap is set only on this
- *  .gc-bk-pre and not on the containers around it. */
-function richTextHTML(text) {
-  const lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
-  if (!lines.some((line) => LIST_ITEM.test(line))) {
-    return `<span class="gc-bk-pre">${formatInline(lines.join("\n"))}</span>`;
-  }
+// Reads the markdown of a text. Beleidskompas writes its reports and answers
+// as markdown, with tables and nested lists.
+//
+// A tokenizer below returns undefined to say the text is not that kind of
+// block, and false to leave the decision to marked.
+const markdown = new Marked({
+  gfm: true,
+  // A line break in the text is a line break on the page.
+  breaks: true,
+  tokenizer: {
+    // Indented text stays text. Markdown would make it a code block.
+    code() {
+      return undefined;
+    },
+    // A line of dashes under a sentence is a rule. Markdown would make the
+    // sentence a heading.
+    lheading() {
+      return undefined;
+    },
+    // A sentence that starts with a year stays text. Markdown would make it
+    // a numbered list that starts at that year.
+    list(src) {
+      return LINE_STARTING_WITH_YEAR.test(src) ? undefined : false;
+    },
+  },
+  renderer: {
+    // HTML in the text is shown as text, so the page never runs it.
+    html({ text, block }) {
+      const shown = escapeHTML(text.trim());
+      return block ? `<p>${shown}</p>` : shown;
+    },
+    link({ href, tokens }) {
+      const text = this.parser.parseInline(tokens);
+      const openable = openableHref(href);
+      if (!openable) return text;
 
-  const blocks = [];
-  let textLines = [];
-  let list = null;
-  const closeList = () => {
-    if (list) blocks.push(listHTML(list));
-    list = null;
-  };
-  lines.forEach((line, idx) => {
-    const item = LIST_ITEM.exec(line);
-    if (item) {
-      const ordered = !item[1];
-      if (list && list.ordered !== ordered) closeList();
-      if (!list) {
-        blocks.push(textBlockHTML(textLines));
-        textLines = [];
-        list = { ordered, start: ordered ? Number(item[2]) : 1, items: [] };
-      }
-      list.items.push(item[3]);
-    } else if (list && !line.trim()) {
-      // A blank line between two items of the same list keeps the list
-      // going; anywhere else it ends the list.
-      const next = lines.slice(idx + 1).find((l) => l.trim());
-      const nextItem = next && LIST_ITEM.exec(next);
-      if (!nextItem || !nextItem[1] !== list.ordered) closeList();
-    } else if (list && /^\s+\S/.test(line)) {
-      // An indented line under an item continues that item.
-      list.items[list.items.length - 1] += `\n${line.trim()}`;
-    } else {
-      closeList();
-      textLines.push(line);
-    }
-  });
-  closeList();
-  blocks.push(textBlockHTML(textLines));
-  return `<div class="gc-bk-rich">${blocks.join("")}</div>`;
+      return `<a href="${openable}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+    },
+    // An image is not drawn. Only its description is shown.
+    image({ text }) {
+      return escapeHTML(text);
+    },
+    // A table as marked draws it, in a box that scrolls sideways when the
+    // table does not fit.
+    table(token) {
+      return `<div class="gc-bk-table-scroll">${Renderer.prototype.table.call(this, token)}</div>`;
+    },
+  },
+});
+
+/** `text` with "-" in place of every "•" that starts a line, so markdown
+ *  reads those lines as a list. */
+function withDashBullets(text) {
+  return text.replace(BULLET_AT_LINE_START, "$1-");
 }
 
-/** The text of a report or an answer as HTML: its light markup converted
- *  (see richTextHTML), and its markers as buttons. `cited` are the
- *  citations of the whole text, as citationsInText gives them. */
+/** The text of a report or an answer as HTML: its markdown converted, and
+ *  its markers as buttons. `cited` are the citations of the whole text, as
+ *  citationsInText gives them. */
 export function formatRichText(text, cited = []) {
-  return markersAsButtons(richTextHTML(text), cited);
+  const html = markdown.parse(withDashBullets(String(text || "")));
+  return markersAsButtons(`<div class="gc-bk-rich">${html}</div>`, cited);
 }
