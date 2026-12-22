@@ -898,6 +898,9 @@
   margin: 1.5em 0 0;
 }
 
+/* No space above the first part of the text, of a list item or of a quote.
+   A list with blank lines between its items has a paragraph in every item,
+   and without this rule every item would get a line of space above it. */
 .gc-bk-rich > :first-child,
 .gc-bk-rich :is(li, blockquote) > :first-child {
   margin-top: 0;
