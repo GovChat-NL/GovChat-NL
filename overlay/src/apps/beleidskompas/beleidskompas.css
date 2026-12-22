@@ -891,26 +891,113 @@
   overflow-wrap: anywhere;
 }
 
-.gc-bk-pre {
-  display: block;
-  white-space: pre-wrap;
+/* --- The text of a report or an answer (see formatRichText) ------------ */
+
+/* One line of space between the parts of the text. */
+.gc-bk-rich :is(p, h1, h2, h3, h4, h5, h6, ul, ol, .gc-bk-table-scroll, blockquote, pre, hr) {
+  margin: 1.5em 0 0;
 }
 
-/* Lists in the text of a report or an answer (see formatRichText). */
-.gc-bk-list {
-  margin: 4px 0 1.5em;
+/* No space above the first part of the text, of a list item or of a quote.
+   A list with blank lines between its items has a paragraph in every item,
+   and without this rule every item would get a line of space above it. */
+.gc-bk-rich > :first-child,
+.gc-bk-rich :is(li, blockquote) > :first-child {
+  margin-top: 0;
+}
+
+/* A heading has the size of the text around it. */
+.gc-bk-rich :is(h1, h2, h3, h4, h5, h6) {
+  font-size: inherit;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+/* The text under a heading and a list under its introduction stay close. */
+.gc-bk-rich :is(h1, h2, h3, h4, h5, h6) + *,
+.gc-bk-rich p + :is(ul, ol) {
+  margin-top: 4px;
+}
+
+.gc-bk-rich :is(ul, ol) {
   padding-left: 20px;
   list-style: revert;
 }
 
-.gc-bk-list:last-child {
-  margin-bottom: 0;
-}
-
-.gc-bk-list li {
+.gc-bk-rich li {
   margin: 4px 0;
   padding-left: 2px;
-  white-space: pre-wrap;
+}
+
+/* A table that does not fit scrolls sideways inside its own box. The box
+   scrolls and not the table, because a table with another display is no
+   longer a table to a screen reader. */
+.gc-bk-table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.gc-bk-rich table {
+  border-collapse: collapse;
+}
+
+.gc-bk-rich :is(th, td) {
+  padding: 4px 8px;
+  border: 1px solid #e5e7eb;
+  vertical-align: top;
+  /* Only break a word that does not fit, so a column keeps a readable width. */
+  overflow-wrap: break-word;
+}
+
+.gc-bk-rich th {
+  font-weight: 700;
+  background: #f3f4f6;
+}
+
+.gc-bk-rich th:not([align]) {
+  text-align: left;
+}
+
+.gc-bk-rich hr {
+  border: 0;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-rich blockquote {
+  padding-left: 10px;
+  border-left: 3px solid #e5e7eb;
+}
+
+.gc-bk-rich a {
+  color: #2563eb;
+  text-decoration: underline;
+}
+
+.gc-bk-rich pre {
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-radius: 6px;
+  background: #f3f4f6;
+}
+
+.gc-bk-rich code {
+  font-size: 12px;
+}
+
+.dark .gc-bk-rich :is(h1, h2, h3, h4, h5, h6) {
+  color: #f9fafb;
+}
+
+.dark .gc-bk-rich :is(th, td, hr, blockquote) {
+  border-color: #374151;
+}
+
+.dark .gc-bk-rich :is(th, pre) {
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.dark .gc-bk-rich a {
+  color: #93c5fd;
 }
 
 .gc-bk-msg-time {
@@ -1682,16 +1769,6 @@
   margin-top: 8px;
 }
 
-/* "## heading" lines from the Beleidskompas report (see formatRichText). */
-.gc-bk-rich-h {
-  font-weight: 700;
-  color: #0f172a;
-}
-
-.dark .gc-bk-rich-h {
-  color: #f9fafb;
-}
-
 /* --- Report per step: sections with a verdict (see parseAdvice) -------- */
 
 .gc-bk-advice {
@@ -2177,11 +2254,12 @@
   white-space: normal;
 }
 
-.gc-bk-doc-body.is-rich p {
+.gc-bk-doc-body.is-rich > p {
   margin: 0 0 4px;
 }
 
 .gc-bk-doc-passage {
+  margin: 0 0 4px;
   /* A passage keeps the line ends of its document. */
   white-space: pre-wrap;
 }

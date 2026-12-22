@@ -6,33 +6,61 @@ import assert from "node:assert/strict";
 
 import { formatRichText } from "../format/rich-text.js";
 
-test("formatRichText turns headings and bold into HTML and escapes everything else", () => {
-  const html = formatRichText("## Kop\n**vet** en <b>html</b>");
-  assert.ok(html.includes('<span class="gc-bk-rich-h">Kop</span>'));
-  assert.ok(html.includes("<strong>vet</strong>"));
-  assert.ok(html.includes("&lt;b&gt;html&lt;/b&gt;"));
+/** The HTML of `text` without the element around it and without the line
+ *  breaks marked puts between elements. */
+function richHTML(text, cited) {
+  return formatRichText(text, cited)
+    .replace(/^<div class="gc-bk-rich">|<\/div>$/g, "")
+    .replace(/\n/g, "");
+}
+
+test("formatRichText turns headings, bold and paragraphs into HTML", () => {
+  assert.equal(richHTML("## Kop\n**vet** en gewoon\n\nTweede alinea"), "<h2>Kop</h2><p><strong>vet</strong> en gewoon</p><p>Tweede alinea</p>");
+  assert.equal(richHTML("regel een\nregel twee"), "<p>regel een<br>regel twee</p>");
+  assert.equal(richHTML("boven\n\n---\n\nonder"), "<p>boven</p><hr><p>onder</p>");
+  // Dashes right under a sentence are a rule too, not a heading.
+  assert.equal(richHTML("boven\n---\nonder"), "<p>boven</p><hr><p>onder</p>");
 });
 
-test("formatRichText leaves text without a list as it was", () => {
-  assert.equal(formatRichText("Een regel\n\n**vet**"), '<span class="gc-bk-pre">Een regel\n\n<strong>vet</strong></span>');
-});
-
-test("formatRichText turns dash and numbered lines into lists, with the text around them", () => {
-  const html = formatRichText("**Toets:**\n- Marktfalen — **nee**\n- Externe effecten — ja\n\n**Bevoegdheid:** onbekend");
+test("formatRichText turns dash, bullet and numbered lines into lists, with the text around them", () => {
   assert.equal(
-    html,
-    '<div class="gc-bk-rich"><span class="gc-bk-pre"><strong>Toets:</strong></span>' +
-      '<ul class="gc-bk-list"><li>Marktfalen — <strong>nee</strong></li><li>Externe effecten — ja</li></ul>' +
-      '<span class="gc-bk-pre"><strong>Bevoegdheid:</strong> onbekend</span></div>',
+    richHTML("**Toets:**\n- Marktfalen — **nee**\n- Externe effecten — ja\n\n**Bevoegdheid:** onbekend"),
+    "<p><strong>Toets:</strong></p>" +
+      "<ul><li>Marktfalen — <strong>nee</strong></li><li>Externe effecten — ja</li></ul>" +
+      "<p><strong>Bevoegdheid:</strong> onbekend</p>",
   );
-  assert.ok(formatRichText("1. een\n\n2. twee").includes('<ol class="gc-bk-list"><li>een</li><li>twee</li></ol>'));
-  assert.ok(formatRichText("3. drie\n4. vier").includes('<ol class="gc-bk-list" start="3">'));
+  assert.equal(richHTML("• een\n• twee"), "<ul><li>een</li><li>twee</li></ul>");
+  assert.equal(richHTML("3. drie\n4. vier"), '<ol start="3"><li>drie</li><li>vier</li></ol>');
   // An indented line under an item belongs to that item.
-  assert.ok(formatRichText("- punt\n  vervolg").includes("<li>punt\nvervolg</li>"));
+  assert.equal(richHTML("- punt\n  vervolg"), "<ul><li>punt<br>vervolg</li></ul>");
 });
 
-test("formatRichText does not take a year, a rule or bold at the start of a line for a list", () => {
-  for (const text of ["2024. Een jaar.", "---", "**Vet** aan het begin"]) {
-    assert.ok(formatRichText(text).startsWith('<span class="gc-bk-pre">'), text);
-  }
+test("formatRichText keeps a list inside a list", () => {
+  assert.equal(richHTML("- a\n  - b\n- c"), "<ul><li>a<ul><li>b</li></ul></li><li>c</li></ul>");
+});
+
+test("formatRichText does not take a year or bold at the start of a line for a list, or indented text for code", () => {
+  assert.equal(richHTML("2024. Een jaar."), "<p>2024. Een jaar.</p>");
+  assert.equal(richHTML("**Vet** aan het begin"), "<p><strong>Vet</strong> aan het begin</p>");
+  assert.equal(richHTML("    ingesprongen"), "<p>ingesprongen</p>");
+});
+
+test("formatRichText draws a table, with a marker in a cell as a button", () => {
+  const kader = { number: 3 };
+  assert.equal(
+    richHTML("| Gevolg | Bron |\n|---|---|\n| Kosten | Kader [^3] |", [kader]),
+    '<div class="gc-bk-table-scroll"><table><thead><tr><th>Gevolg</th><th>Bron</th></tr></thead>' +
+      '<tbody><tr><td>Kosten</td><td>Kader<button type="button" class="gc-bk-ref" data-citation="3">1</button></td></tr></tbody></table></div>',
+  );
+});
+
+test("formatRichText shows HTML in the text as text", () => {
+  assert.equal(richHTML("een <b>vet</b> woord"), "<p>een &lt;b&gt;vet&lt;/b&gt; woord</p>");
+  assert.equal(richHTML("<script>alert(1)</script>"), "<p>&lt;script&gt;alert(1)&lt;/script&gt;</p>");
+});
+
+test("formatRichText only makes a link of an http, https or mailto address, and draws no image", () => {
+  assert.equal(richHTML("[site](https://example.nl)"), '<p><a href="https://example.nl" target="_blank" rel="noopener noreferrer">site</a></p>');
+  assert.equal(richHTML("[klik](javascript:alert(1))"), "<p>klik</p>");
+  assert.equal(richHTML("![logo](https://example.nl/logo.png)"), "<p>logo</p>");
 });
