@@ -19,13 +19,8 @@
   background: #fff;
 }
 
-/* The head bar shares its styling with the other mini apps (.gc-vs-head). */
-.gc-bk-head {
-  flex-shrink: 0;
-}
-
-/* The overview and the workspace switch via [hidden], which loses to an
-   element's own display value (grid/flex), so it is set explicitly here. */
+/* [hidden] loses to an element's own display value (grid/flex), so it is
+   set explicitly here. */
 #gc-bk [hidden] {
   display: none !important;
 }
@@ -58,10 +53,10 @@
   height: 12px;
 }
 
-/* Steps on the left, then the chat, then the report: the same reading
-   order as the previous Beleidskompas assistant. The side widths come from
-   panels/layout.js once the user resizes or folds in a panel; the 12px
-   columns between the panels are the drag handles. */
+/* The menu with the steps on the left, then the chat, then the report: the
+   same reading order as the previous Beleidskompas assistant. The side
+   widths come from panels/layout.js once the user resizes or folds in a
+   panel; the 12px columns between the panels are the drag handles. */
 .gc-bk-grid {
   display: grid;
   grid-template-columns: var(--gc-bk-left, 210px) 12px var(--gc-bk-chat, minmax(300px, 1fr)) 12px var(--gc-bk-right, minmax(320px, 1.25fr));
@@ -72,10 +67,26 @@
   background: #f3f7fb;
 }
 
+/* The overview of the cases takes the place of the chat and the report. */
+.gc-bk-grid.is-overview {
+  grid-template-columns: var(--gc-bk-overview-left, 210px) 12px minmax(0, 1fr);
+}
+
+.gc-bk-grid.is-overview > :is(.gc-bk-chat, #gc-bk-right-resizer, .gc-bk-step),
+.gc-bk-grid.is-overview .gc-bk-stepper,
+.gc-bk-grid:not(.is-overview) > .gc-bk-overview,
+.gc-bk-grid:not(.is-overview) #gc-bk-new-case {
+  display: none;
+}
+
 @media (max-width: 1200px) {
   .gc-bk-grid {
     grid-template-columns: var(--gc-bk-left, 180px) 10px var(--gc-bk-chat, minmax(260px, 1fr)) 10px var(--gc-bk-right, minmax(280px, 1.2fr));
     gap: 10px 0;
+  }
+
+  .gc-bk-grid.is-overview {
+    grid-template-columns: var(--gc-bk-overview-left, 180px) 10px minmax(0, 1fr);
   }
 }
 
@@ -122,32 +133,7 @@
   user-select: none;
 }
 
-/* The toggle doubles as the "Stappen" title of the left panel. */
-.gc-bk-stepper > .gc-bk-panel-toggle {
-  flex-direction: row-reverse;
-  justify-content: space-between;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-  color: inherit;
-}
-
-.gc-bk-panel-toggle-label {
-  font-size: 13px;
-  font-weight: 700;
-}
-
-.gc-bk-stepper.is-collapsed .gc-bk-panel-toggle-label {
-  display: none;
-}
-
-/* A folded-in panel is a narrow strip with only its toggle button. */
-.gc-bk-stepper.is-collapsed {
-  align-items: center;
-  padding: 8px 4px;
-}
-
-.gc-bk-stepper.is-collapsed > :not(.gc-bk-panel-toggle),
+/* A folded-in chat or report is a narrow strip with only its toggle button. */
 .gc-bk-chat.is-collapsed > :not(.gc-bk-card-head),
 .gc-bk-step.is-collapsed > :not(.gc-bk-card-head) {
   display: none;
@@ -192,10 +178,11 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  flex: 1;
   min-height: 0;
   padding: 14px 24px 0;
   background: #fff;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
 }
 
 /* A case is 8px wider than its text on both sides, for its highlight. */
@@ -223,8 +210,8 @@
 .gc-bk-overview-head,
 .gc-bk-case {
   display: grid;
-  grid-template-columns: minmax(200px, 24%) 44px 44px minmax(0, 1fr);
-  column-gap: 16px;
+  grid-template-columns: minmax(200px, 24%) 32px 32px minmax(0, 1fr);
+  column-gap: 12px;
   align-items: center;
 }
 
@@ -232,24 +219,6 @@
   font-size: 16px;
   font-weight: 600;
   color: #000;
-}
-
-/* The button for a new case stands at the top of the overview, above the head. */
-#gc-bk-new-case {
-  align-self: flex-start;
-  margin-bottom: 14px;
-  padding: 10px 20px;
-  font-size: 13px;
-  font-weight: 600;
-  color: #fff;
-  background: #15803d;
-  border: none;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-#gc-bk-new-case:hover {
-  background: #166534;
 }
 
 /* The starred cases and the others each have a heading; a line stands between the two. */
@@ -406,7 +375,7 @@
   grid-column: 4;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
-  gap: 48px;
+  gap: 24px;
 }
 
 
@@ -442,7 +411,7 @@
   height: 9px;
   background: #ececf0;
   border-radius: 5px;
-  transition: transform 0.12s ease;
+  transition: flex-grow 0.2s ease-out, filter 0.2s ease-out;
 }
 
 .gc-bk-case .gc-bk-case-block.is-yes {
@@ -453,15 +422,42 @@
   background: #ffcc00;
 }
 
-/* The block under the pointer grows. */
-.gc-bk-case-block:hover,
-.gc-bk-case-block:focus-visible {
-  outline: none;
-  transform: scale(1.06, 1.9);
+/* The block of a substep that is being worked on moves in light blue, and
+   stays light blue until the user has seen its answer. It stays still for
+   someone who asked the system for less motion. */
+.gc-bk-case .gc-bk-case-block.is-busy,
+.gc-bk-case .gc-bk-case-block.is-new {
+  background: #7dd3fc;
 }
 
-.dark .gc-bk-overview {
-  background: #0b1220;
+.gc-bk-case .gc-bk-case-block.is-busy {
+  animation: gc-bk-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes gc-bk-busy {
+  from {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gc-bk-case .gc-bk-case-block.is-busy {
+    animation: none;
+  }
+}
+
+/* The block under the pointer gets wider and a shade darker, and the other
+   blocks of its step make room. The only block of a step already has the
+   full width, so the keyboard focus also shows as an outline. */
+.gc-bk-case-block:hover,
+.gc-bk-case-block:focus-visible {
+  flex-grow: 1.5;
+  filter: brightness(0.88);
+}
+
+.gc-bk-case-block:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 2px;
 }
 
 .dark #gc-bk-favorites {
@@ -469,7 +465,7 @@
 }
 
 .dark .gc-bk-case:hover {
-  background: #111827;
+  background: #1f2937;
 }
 
 .dark .gc-bk-overview-head > span,
@@ -490,7 +486,13 @@
   color: #9ca3af;
 }
 
-.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear) {
+/* On the dark background a darker block would fade away. */
+.dark .gc-bk-case-block:hover,
+.dark .gc-bk-case-block:focus-visible {
+  filter: brightness(1.3);
+}
+
+.dark .gc-bk-case .gc-bk-case-block:not(.is-yes, .is-unclear, .is-busy, .is-new) {
   background: #1f2937;
 }
 
@@ -1417,9 +1419,12 @@
   margin-bottom: 0;
 }
 
-/* --- Stepper (left column) ---------------------------------------------- */
+/* --- Menu (left column) -------------------------------------------------- */
 
-.gc-bk-stepper {
+/* The menu is the same in the overview and the workspace, so its buttons
+   stay where they are. Only the middle differs: the button for a new case
+   in the overview, the stepper in the workspace. */
+.gc-bk-nav {
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1428,6 +1433,134 @@
   background: #fff;
   border: 1px solid #e5e7eb;
   border-radius: 12px;
+}
+
+.gc-bk-nav-top {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.gc-bk-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding-left: 6px;
+}
+
+#gc-bk-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gc-bk-nav-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: auto;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.gc-bk-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 6px;
+  font-size: 13px;
+  text-align: left;
+  color: #374151;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.gc-bk-nav-link:hover {
+  color: #111827;
+  background: #f3f4f6;
+}
+
+.gc-bk-nav-link svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+
+/* The arrow points back to the overview, and forward to the workspace. */
+.gc-bk-grid.is-overview #gc-bk-view-toggle svg {
+  transform: scaleX(-1);
+}
+
+#gc-bk-new-case {
+  justify-content: center;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: #fff;
+  background: #15803d;
+  border-radius: 999px;
+}
+
+#gc-bk-new-case:hover {
+  background: #166534;
+}
+
+/* A folded-in menu is a narrow strip with the toggle and the links as
+   icons. The label of a link is its tooltip (tooltip.js). */
+.gc-bk-nav.is-collapsed {
+  padding: 8px 4px;
+}
+
+.gc-bk-nav.is-collapsed #gc-bk-title,
+.gc-bk-nav.is-collapsed .gc-bk-stepper {
+  display: none;
+}
+
+.gc-bk-nav.is-collapsed .gc-bk-nav-head {
+  justify-content: center;
+  padding-left: 0;
+}
+
+.gc-bk-nav.is-collapsed .gc-bk-nav-link {
+  justify-content: center;
+  padding: 8px 0;
+}
+
+.gc-bk-nav.is-collapsed #gc-bk-new-case {
+  padding: 8px 0;
+}
+
+/* Out of sight, but still the name a screen reader reads. */
+.gc-bk-nav.is-collapsed .gc-bk-nav-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Stepper (in the menu) ----------------------------------------------- */
+
+.gc-bk-stepper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 10px;
+  min-height: 0;
+}
+
+.gc-bk-stepper > h2 {
+  margin: 0;
+  padding: 0 6px;
+  font-size: 13px;
+  font-weight: 700;
 }
 
 .gc-bk-step-groups {
@@ -1521,6 +1654,18 @@
 
 .gc-bk-step-link.is-substep.is-done {
   color: #15803d;
+}
+
+/* A substep with a report that is not at Uitstekend yet. */
+.gc-bk-step-link.is-substep.is-ongoing {
+  color: #b45309;
+}
+
+/* A substep with a report the user did not open yet or has to work out again, and the step it is in. */
+.gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.gc-bk-step-link.is-substep.is-new,
+.gc-bk-step-link.is-substep.is-behind {
+  color: #0284c7;
 }
 
 .gc-bk-startup-error {
@@ -2112,20 +2257,6 @@
   color: #94a3b8;
 }
 
-.gc-bk-doc-body h5 {
-  margin: 12px 0 4px;
-  font-size: 12px;
-}
-
-.gc-bk-doc-body h5:first-child {
-  margin-top: 0;
-}
-
-.gc-bk-doc-body ul {
-  margin: 0;
-  padding-left: 18px;
-}
-
 /* --- Dark mode ---------------------------------------------------------- */
 
 .dark #gc-bk {
@@ -2142,9 +2273,24 @@
 }
 
 .dark .gc-bk-card,
-.dark .gc-bk-stepper {
+.dark .gc-bk-nav,
+.dark .gc-bk-overview {
   background: #111827;
   border-color: #374151;
+}
+
+.dark .gc-bk-nav-top,
+.dark .gc-bk-nav-foot {
+  border-color: #374151;
+}
+
+.dark .gc-bk-nav-link {
+  color: #d1d5db;
+}
+
+.dark .gc-bk-nav-link:hover {
+  color: #f9fafb;
+  background: #1f2937;
 }
 
 .dark .gc-bk-card-head {
@@ -2295,6 +2441,16 @@
   color: #4ade80;
 }
 
+.dark .gc-bk-step-link.is-substep.is-ongoing {
+  color: #fbbf24;
+}
+
+.dark .gc-bk-step-group.is-todo .gc-bk-step-group-head,
+.dark .gc-bk-step-link.is-substep.is-new,
+.dark .gc-bk-step-link.is-substep.is-behind {
+  color: #7dd3fc;
+}
+
 .dark .gc-bk-citation-btn,
 .dark .gc-bk-ref {
   color: #93c5fd;
@@ -2378,13 +2534,8 @@
     overflow-y: auto;
   }
 
-  .gc-bk-head,
-  .gc-bk-head .gc-mini-head-left {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .gc-bk-grid {
+  .gc-bk-grid,
+  .gc-bk-grid.is-overview {
     grid-template-columns: minmax(0, 1fr);
     flex: none;
   }
@@ -2393,13 +2544,28 @@
     display: none;
   }
 
-  .gc-bk-stepper.is-collapsed .gc-bk-panel-toggle-label {
+  /* The folded-in menu is a bar with the title and the toggle. */
+  .gc-bk-nav.is-collapsed {
+    padding: 8px 10px;
+  }
+
+  .gc-bk-nav.is-collapsed > :not(.gc-bk-nav-top),
+  .gc-bk-nav.is-collapsed #gc-bk-view-toggle {
+    display: none;
+  }
+
+  .gc-bk-nav.is-collapsed .gc-bk-nav-top {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  .gc-bk-nav.is-collapsed #gc-bk-title {
     display: inline;
   }
 
-  .gc-bk-stepper.is-collapsed {
-    align-items: stretch;
-    padding: 8px 10px;
+  .gc-bk-nav.is-collapsed .gc-bk-nav-head {
+    justify-content: space-between;
+    padding-left: 6px;
   }
 
   .gc-bk-chat.is-collapsed .gc-bk-card-head,
@@ -2477,3 +2643,25 @@
   color: #93c5fd;
 }
 
+/* The card of the tour (vendor/driver) in the font of the page, and dark
+   with the page. Its point is a border of which one side has a colour. */
+.driver-popover {
+  --driver-popover-font-family: inherit;
+}
+
+.dark .driver-popover,
+.dark .driver-popover-footer-btn {
+  color: #e5e7eb;
+  background: #111827;
+  border-color: #374151;
+}
+
+.dark .driver-popover-footer-btn:hover,
+.dark .driver-popover-footer-btn:focus-visible {
+  background: #1f2937;
+}
+
+.dark .driver-popover-arrow-side-top { border-top-color: #111827; }
+.dark .driver-popover-arrow-side-bottom { border-bottom-color: #111827; }
+.dark .driver-popover-arrow-side-left { border-left-color: #111827; }
+.dark .driver-popover-arrow-side-right { border-right-color: #111827; }

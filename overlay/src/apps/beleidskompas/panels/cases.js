@@ -2,7 +2,7 @@
 // cases is on the overview (panels/overview.js).
 
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessageId, readCaseState, renameCase } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase } from "../beleidskompas-api.js";
 
 export function setupCases(store, { showError }) {
   const { state } = store;
@@ -27,22 +27,30 @@ export function setupCases(store, { showError }) {
    *  and clicking a case on the overview. The chat shows the
    *  conversation, the reports go to their substeps, and the substep with
    *  the newest report becomes the active one, so the case continues where
-   *  it was left. */
+   *  it was left. Returns the last message of the case in LibreChat. */
   async function resumeConversation(conversationId) {
-    const [caseState, citations, lastMessageId] = await Promise.all([
+    const [caseState, citations, last] = await Promise.all([
       fetchCaseState(conversationId),
       fetchCaseCitations(conversationId),
-      fetchLastMessageId(conversationId),
+      fetchLastMessage(conversationId),
     ]);
     const { results, messages, lastReportSubstepId } = readCaseState(caseState);
     store.leaveCase();
     store.setConversationId(conversationId);
     setConversationTitle(caseState.title);
-    store.setLastMessageId(lastMessageId);
+    store.setLastMessageId(last.id);
     store.replaceMessages([{ role: "assistant", text: "Casus geopend. Stel een vraag of werk een deelstap uit.", notice: true }, ...messages]);
     if (lastReportSubstepId) store.setActiveSubstep(store.substeps.findIndex((s) => s.id === lastReportSubstepId));
     store.replaceResults(results, citations);
+    return last;
   }
+
+  // What the user has on the screen is no longer new: the chat of the open
+  // case and the report of the open substep. The store of the cases hears it
+  // whenever that changes.
+  store.subscribe("screen", () => {
+    if (state.view === "workspace" && state.conversationId) markCaseSeen(state.conversationId, store.activeSubstep().id);
+  });
 
   /** The heading of the chat card: the case title Beleidskompas gives
    *  the case, once there is one, otherwise "Nieuw gesprek". */

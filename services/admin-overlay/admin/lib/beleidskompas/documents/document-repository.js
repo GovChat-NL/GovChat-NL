@@ -1,11 +1,11 @@
 "use strict";
 
 /**
- * The documents in the database: those of the document library, and those
- * a user added in a chat, which belong to that case (`case_id`). The
- * functions come in five groups:
- * - the library itself: listing, uploading, renaming, downloading and
- *   deleting a document;
+ * The documents in the database: those of the document library of a
+ * template (`template_id`), and those a user added in a chat, which belong
+ * to that case (`case_id`). The functions come in five groups:
+ * - the library itself: listing, uploading, renaming, tagging, downloading
+ *   and deleting a document;
  * - indexing: which document waits, its file, its chunks and its
  *   index_status;
  * - searching: the chunks of given documents that fit a question best;
@@ -22,8 +22,9 @@ const { UPLOAD_FORMATS } = require("./extract");
 const { HttpError } = require("../shared/errors");
 const { isId, requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
+const { normalizeTags } = require("../shared/tags");
 
-const documentColumns = "id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, index_status, index_error, available, created_at AS uploaded_at";
+const documentColumns = "id::text, template_id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, tags, index_status, index_error, available, created_at AS uploaded_at";
 
 // How many chunks each of the two searches of searchChunks hands to the
 // ranking. A chunk outside both lists cannot be found.
@@ -46,13 +47,18 @@ function withoutNul(text) {
 }
 
 function createDocumentRepository(pool) {
-  async function listDocuments() {
-    return (await pool.query(`SELECT ${documentColumns} FROM documents WHERE case_id IS NULL ORDER BY created_at DESC, id DESC`)).rows;
+  /** The documents of the library of a template, or of every library without `templateId`. */
+  async function listDocuments(templateId) {
+    return (await pool.query(
+      `SELECT ${documentColumns} FROM documents WHERE case_id IS NULL AND ($1::int IS NULL OR template_id = $1) ORDER BY created_at DESC, id DESC`,
+      [templateId ? requireId(templateId) : null],
+    )).rows;
   }
 
   /** Stores a file, or returns the document that already holds the same
-   *  file. With `doc.case_id` the document belongs to that case, without it
-   *  to the document library. A deleted document with that file comes back.
+   *  file. With `doc.case_id` the document belongs to that case, with
+   *  `doc.template_id` to the library of that template. A deleted document
+   *  with that file comes back.
    *  Pass `db`, a client inside a transaction, only when the document
    *  has to be part of that transaction. */
   async function uploadDocument(doc, db = pool) {
@@ -67,8 +73,8 @@ function createDocumentRepository(pool) {
     const isText = mime.startsWith("text/") || /\.(md|txt)$/i.test(filename);
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
-      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id) VALUES ($1,$2,$3,$4,$5,$6,$7)
-       ON CONFLICT (sha256, case_id) DO UPDATE SET available = true,
+      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id, template_id, tags) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+       ON CONFLICT (sha256, case_id, template_id) DO UPDATE SET available = true,
          filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
          content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
          content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
@@ -76,15 +82,26 @@ function createDocumentRepository(pool) {
          index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END,
          created_at = CASE WHEN documents.available THEN documents.created_at ELSE now() END
        RETURNING ${documentColumns}`,
-      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null],
+      [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null, doc.template_id ? requireId(doc.template_id) : null, normalizeTags(doc.tags)],
     )).rows[0];
   }
 
-  async function updateDocument(documentId, filename) {
-    if (!String(filename || "").trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
-    const { rows } = await pool.query(`UPDATE documents SET filename = $2 WHERE id = $1 AND case_id IS NULL AND available RETURNING ${documentColumns}`, [requireId(documentId), filename.trim()]);
+  /** Renames a document of the library, or gives it other tags. A field
+   *  that is left out stays as it is. */
+  async function updateDocument(documentId, { filename, tags }) {
+    if (filename !== undefined && !String(filename).trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
+    const { rows } = await pool.query(
+      `UPDATE documents SET filename = COALESCE($2, filename), tags = COALESCE($3, tags) WHERE id = $1 AND case_id IS NULL AND available RETURNING ${documentColumns}`,
+      [requireId(documentId), filename === undefined ? null : String(filename).trim(), tags === undefined ? null : normalizeTags(tags)],
+    );
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
+  }
+
+  /** The documents of the library of a template that are not deleted,
+   *  each with its file in `content`. */
+  async function listFiles(templateId) {
+    return (await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE template_id = $1 AND available ORDER BY id`, [requireId(templateId)])).rows;
   }
 
   /** A document of the library with its file in `content`. */
@@ -293,7 +310,7 @@ function createDocumentRepository(pool) {
   }
 
   return {
-    listDocuments, uploadDocument, updateDocument, getDocument, deleteDocument,
+    listDocuments, uploadDocument, updateDocument, listFiles, getDocument, deleteDocument,
     requeueInterrupted, takePending, getFile, saveChunks, saveSummary, markFailed, requeue, searchChunks, getChunks,
     caseDocumentIds, deleteCaseDocument, getCaseFile,
   };

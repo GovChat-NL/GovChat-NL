@@ -41,12 +41,16 @@ export function progressLevel(progress) {
   return progress === "" ? null : PROGRESS_LEVELS.find((level) => Number(progress) >= level.from);
 }
 
-/** The block of a substep in the list of cases. `report` is its newest report
- *  (`{ progress, behind }`) or nothing; returns `{ look, text }`. */
+/** The state of a substep. `report` is what the store says about its
+ *  newest report (`{ progress, behind, isNew }`), or nothing when there is
+ *  none. Returns `is`: "new" for a report the user did not open yet,
+ *  "behind" for one to work out again, "ongoing" for one below Uitstekend,
+ *  "done" for any other and "" without a report; the `look` of its block
+ *  in the list of cases (green "is-yes", yellow "is-unclear", "" for
+ *  grey); and the `text` that says it in words. */
 export function substepStatus(report) {
-  if (!report) return { look: "", text: "Niet gestart" };
-  if (report.behind) return { look: "is-unclear", text: "Nieuwe informatie nog niet verwerkt" };
+  if (!report) return { is: "", look: "", text: "Niet gestart" };
   const level = progressLevel(report.progress ?? "");
-  if (!level) return { look: "is-yes", text: "Uitgewerkt" };
-  return { look: level.id === "excellent" ? "is-yes" : "is-unclear", text: level.label };
+  const is = report.isNew ? "new" : report.behind ? "behind" : level && level.id !== "excellent" ? "ongoing" : "done";
+  return { is, look: is === "done" ? "is-yes" : "is-unclear", text: report.behind ? "Nieuwe informatie nog niet verwerkt" : level ? level.label : "Uitgewerkt" };
 }

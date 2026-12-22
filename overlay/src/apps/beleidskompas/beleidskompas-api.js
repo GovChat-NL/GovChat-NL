@@ -8,6 +8,8 @@
 // Sending a message takes two calls: POST /api/agents/chat/:endpoint returns
 // a {streamId} at once, and the reply arrives via SSE on
 // GET /api/agents/chat/stream/:streamId (streamId === conversationId).
+// LibreChat keeps a request running when the page stops listening, says
+// which requests are running, and lets a page listen again.
 
 import { getLibreChatAuthToken, librechatFetch, newClientMessageId } from "../../shared/librechat-api.js";
 
@@ -83,6 +85,20 @@ export function composePrompt({ substep, message }) {
   return `${visible}\n\n[${REQUEST_META_LABEL}]: data:application/json;base64,${base64Utf8(JSON.stringify(request))}`;
 }
 
+/** The request in a message composed by composePrompt: `{ substep_id,
+ *  message }`, or null when the text holds none. */
+export function readRequest(text) {
+  const marker = `[${REQUEST_META_LABEL}]: data:application/json;base64,`;
+  const at = String(text || "").lastIndexOf(marker);
+  if (at === -1) return null;
+  try {
+    const bytes = Uint8Array.from(atob(text.slice(at + marker.length).trim()), (c) => c.charCodeAt(0));
+    return JSON.parse(new TextDecoder().decode(bytes));
+  } catch (_) {
+    return null;
+  }
+}
+
 /** btoa only takes bytes, so the text goes through UTF-8 first. */
 function base64Utf8(text) {
   let binary = "";
@@ -112,10 +128,12 @@ function noResponse(err) {
 
 /** Sends one message to the Beleidskompas custom endpoint and waits for
  *  the full reply via SSE. Returns { conversationId, messageId, text }.
- *  `pause(ms)` waits between two tries to start the answer. */
+ *  `pause(ms)` waits between two tries to start the answer. `onStart(id)`
+ *  runs when LibreChat took the message, with the id of the case, which a
+ *  new case gets at that moment. */
 export async function sendBeleidskompasChatMessage(
   { text, conversationId, parentMessageId },
-  { pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)) } = {},
+  { pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)), onStart } = {},
 ) {
   const messageId = newClientMessageId();
   const startAnswer = () => librechatFetch("/api/agents/chat/" + BELEIDSKOMPAS_ENDPOINT, {
@@ -151,9 +169,16 @@ export async function sendBeleidskompasChatMessage(
     );
   }
 
-  const streamId = startData.streamId;
+  if (onStart) onStart(startData.streamId);
+  return listenForAnswer(startData.streamId);
+}
+
+/** Waits for the reply of the request that is running in a case. With
+ *  `resume`, the page listens again to a request it stopped listening to:
+ *  after another case was open, or after a reload. */
+export async function listenForAnswer(streamId, resume = false) {
   const token = await getLibreChatAuthToken(false);
-  const streamResp = await fetch(`/api/agents/chat/stream/${encodeURIComponent(streamId)}`, {
+  const streamResp = await fetch(`/api/agents/chat/stream/${encodeURIComponent(streamId)}${resume ? "?resume=true" : ""}`, {
     method: "GET",
     headers: { Authorization: `Bearer ${token}`, Accept: "text/event-stream" },
   }).catch(noResponse);
@@ -222,19 +247,38 @@ export async function sendBeleidskompasChatMessage(
   };
 }
 
-/** The id of the last message of a LibreChat conversation. LibreChat links
- *  every message to the one before it. The page sends that id along with
- *  the next message; without it, the next message would start a new
- *  branch in the conversation as LibreChat shows it. */
-export async function fetchLastMessageId(conversationId) {
+/** The request that is running in a case, as the page sent it:
+ *  `{ substep_id, message }`. Null when none is running. */
+export async function runningRequest(caseId) {
+  const resp = await librechatFetch(`/api/agents/chat/status/${encodeURIComponent(caseId)}`, { method: "GET" });
+  const status = resp.ok ? await resp.json().catch(() => ({})) : {};
+  return status.active ? readRequest(status.resumeState?.userMessage?.text) || {} : null;
+}
+
+/** The cases of the user in which a request is running, each with the
+ *  substep the request is about: a Map of case id to substep id. */
+export async function runningSubsteps() {
+  const resp = await librechatFetch("/api/agents/chat/active", { method: "GET" });
+  const { activeJobIds = [] } = resp.ok ? await resp.json().catch(() => ({})) : {};
+  const requests = await Promise.all(activeJobIds.map((id) => runningRequest(id).catch(() => null)));
+  return new Map(activeJobIds.map((id, i) => [id, requests[i]?.substep_id || ""]).filter((entry, i) => requests[i]));
+}
+
+/** The last message of a LibreChat conversation: `{ id, text, request }`.
+ *  LibreChat links every message to the one before it. The page sends the
+ *  id along with the next message; without it, the next message would
+ *  start a new branch in the conversation as LibreChat shows it. `text` is
+ *  what Beleidskompas answered last, and `request` the request it
+ *  answered. */
+export async function fetchLastMessage(conversationId) {
   const resp = await librechatFetch(`/api/messages/${encodeURIComponent(conversationId)}`, { method: "GET" });
   if (!resp.ok) throw new Error(`Kon het gesprek niet ophalen (HTTP ${resp.status}).`);
   const messages = await resp.json().catch(() => []);
-  const last = (Array.isArray(messages) ? messages : [])
-    .slice()
-    .sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0))
-    .pop();
-  return (last && last.messageId) || null;
+  const sorted = (Array.isArray(messages) ? messages : []).slice().sort((a, b) => new Date(a.createdAt || 0) - new Date(b.createdAt || 0));
+  const last = sorted.at(-1);
+  if (!last) return { id: null, text: "", request: null };
+  const asked = sorted.find((m) => m.messageId === last.parentMessageId);
+  return { id: last.messageId || null, text: last.isCreatedByUser ? "" : extractMessageText(last), request: readRequest(asked?.text) };
 }
 
 /** Adds a file to the case as a document of this chat. The store reads the
@@ -298,7 +342,7 @@ export function readCaseState(state) {
   let newest = "";
   for (const [substepId, report] of Object.entries(state?.reports || {})) {
     const updatedAt = String(report.created_at || "");
-    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt, behind: Boolean(report.behind) };
+    results[substepId] = { report_text: String(report.text || ""), retrieval_trace: report.retrieval_trace || null, updated_at: updatedAt, behind: Boolean(report.behind), isNew: Boolean(report.new), progress: report.progress ?? "" };
     if (updatedAt >= newest) {
       newest = updatedAt;
       lastReportSubstepId = substepId;
@@ -330,7 +374,9 @@ export async function renameCase(caseId, title) {
 }
 
 /** The user's own cases from the store: the starred ones first, and then
- *  the one that was worked on last first. Each case has
+ *  the one that was worked on last first. `newSubsteps` are the substeps
+ *  with an answer that came in after the user last looked at the case.
+ *  Each case has
  *  the template version it started on (`versionId`) and, per substep with
  *  a report, how far that report is (`reports`, see substepStatus). */
 export async function listBeleidskompasCases() {
@@ -342,6 +388,7 @@ export async function listBeleidskompasCases() {
     title: String(c.title || "").trim() || "Naamloze casus",
     updatedAt: c.updated_at || c.created_at || null,
     starred: Boolean(c.starred),
+    newSubsteps: c.new_substeps || [],
     versionId: String(c.template_version_id ?? ""),
     reports: c.reports || {},
   }));
@@ -357,4 +404,11 @@ export async function deleteCase(caseId) {
 export async function starCase(caseId, starred) {
   const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/star`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ starred }) });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+}
+
+/** Tells the store that the user looks at a case now, so the answers in its
+ *  chat are no longer new and, with `substepId`, neither is the report of
+ *  that substep. */
+export function markCaseSeen(caseId, substepId) {
+  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId }) }).catch(console.error);
 }

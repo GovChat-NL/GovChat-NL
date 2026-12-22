@@ -105,6 +105,8 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return { starred };
       }),
 
+    // The user looks at a case, on the substep `substep_id`: the chat and the report of that substep are no longer new.
+    setMySeen: (req) => handleMine(req, async (userId) => (await repository.markSeen({ caseId: p(req).id, userId, substepId: b(req).substep_id }), { ok: true })),
     deleteMyCase: (req) =>
       handleMine(req, async (userId) => {
         await repository.deleteCase({ caseId: p(req).id, userId });
@@ -189,6 +191,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.get("/api/beleidskompas/my/cases/:id", route(handlers.myCase));
   app.put("/api/beleidskompas/my/cases/:id/title", route(handlers.setMyTitle));
   app.put("/api/beleidskompas/my/cases/:id/star", route(handlers.setMyStar));
+  app.put("/api/beleidskompas/my/cases/:id/seen", route(handlers.setMySeen));
   app.delete("/api/beleidskompas/my/cases/:id", route(handlers.deleteMyCase));
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));

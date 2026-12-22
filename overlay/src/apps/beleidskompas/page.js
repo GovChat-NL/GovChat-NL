@@ -4,6 +4,7 @@
 
 import { getLibreChatAuthToken } from "../../shared/librechat-api.js";
 import { fetchHelpContent, openHelpModal } from "../../shared/help.js";
+import { openAppLauncher } from "../../shared/app-launcher.js";
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { requireElement } from "../../shared/dom.js";
 import { buildConfig } from "./config.js";
@@ -11,6 +12,7 @@ import { createStore } from "./store.js";
 import { setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
 import { setupTooltips } from "./tooltip.js";
+import { startTour, tourSeen } from "./tour.js";
 import { setupStepper } from "./panels/stepper.js";
 import { setupStepCard } from "./panels/step-card.js";
 import { setupOverview } from "./panels/overview.js";
@@ -57,7 +59,7 @@ async function start() {
     showStartupError(String(err?.message || err));
     return;
   }
-  openBeleidskompas(config, { data: helpData, appName });
+  openBeleidskompas(config, { data: helpData, appName }, apps);
 }
 
 function showStartupError(message) {
@@ -66,9 +68,21 @@ function showStartupError(message) {
   container.hidden = false;
 }
 
+/** Opens an app the user chose in the App Launcher.
+ *  - An app with a page of its own opens that page.
+ *  - A link to another site opens in a new tab.
+ *  - Any other app is a window on the chat page. The chat page opens the
+ *    app named in `?app=`. */
+function openApp(app) {
+  const target = app.target || "blank";
+  if (target === "navigate") window.location.href = app.url;
+  else if (target === "blank") window.open(app.url, "_blank", "noopener,noreferrer");
+  else window.location.href = `${CHAT_URL}?app=${encodeURIComponent(app.id)}`;
+}
+
 // `help` holds what the manual needs: its text (`data`) and the name of
-// the installation (`appName`).
-function openBeleidskompas(config, help) {
+// the installation (`appName`). `apps` is the content of apps.json.
+function openBeleidskompas(config, help, apps) {
   const store = createStore(config.steps);
 
   const container = requireElement("gc-bk");
@@ -79,12 +93,9 @@ function openBeleidskompas(config, help) {
   // Hidden until the page is opened again.
   requireElement("gc-bk-note-close").addEventListener("click", () => { requireElement("gc-bk-note").hidden = true; });
 
-  requireElement("gc-bk-back").addEventListener("click", () => {
-    window.location.href = CHAT_URL;
-  });
   // The manual can be opened from this page too; the overlay's floating help
   // button is not shown here.
-  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId });
+  const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId, onTour: tour });
   // What the card of the word "casus" in a start message says; a click on
   // the word opens the manual on the tab chosen for it in the admin.
   const caseHint = String(help.data.casus || "").trim();
@@ -94,23 +105,31 @@ function openBeleidskompas(config, help) {
     openGeneralFeedback();
   });
 
+  const appsBtn = requireElement("gc-bk-apps");
+  appsBtn.hidden = !apps || apps.enabled === false;
+  appsBtn.addEventListener("click", () => openAppLauncher(apps, openApp));
+
   // A case is opened after setupChat ran, so its notice exists by then.
   const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
-  const { requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
+  const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
-  const { setView } = setupOverview(store, { versionId: config.versionId, resumeConversation });
+  // Opening a case also picks up a request that is still running in it. The case is open
+  // once its state is on the screen; the answer of that request comes when it comes.
+  const openCase = async (conversationId) => {
+    followRunning(await resumeConversation(conversationId));
+  };
+  setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
   setupLayout();
   setupTooltips();
 
-  store.changed("chat", "steps", "conversation");
-  // A new session starts on the overview; a resumed case opens straight in
-  // the workspace, so you continue where you left off.
-  setView(store.state.conversationId ? "workspace" : "overview");
+  store.changed("chat", "steps", "conversation", "view");
   container.hidden = false;
+  const tour = () => startTour(store.setView);
+  if (!tourSeen()) tour();
 
   if (store.state.conversationId) {
-    resumeConversation(store.state.conversationId).catch((err) => {
+    openCase(store.state.conversationId).catch((err) => {
       // The stored case is gone or inaccessible (deleted, session expired):
       // forget it, so the next message does not fail on it again.
       store.setConversationId(null);

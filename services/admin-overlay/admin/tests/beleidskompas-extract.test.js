@@ -44,6 +44,17 @@ test("a PDF gives a block per heading and per page, with the words put back toge
   ]);
 });
 
+test("a PDF paragraph from officeparser 8 gets a split word mended and keeps the hyphen before a joining word", async () => {
+  let options;
+  const parseOffice = async (_content, given) => {
+    options = given;
+    return { content: [{ type: "page", metadata: { pageNumber: 1 }, children: [{ type: "paragraph", text: "Een gedetail- leerde rol- en instrumentkeuze." }] }] };
+  };
+  const blocks = await extractText(file("nota.pdf"), { parseOffice });
+  assert.equal(blocks[0].text, "Een gedetailleerde rol- en instrumentkeuze.");
+  assert.equal(options.pdfParserConfig.mergeHyphenatedWords, false);
+});
+
 test("a document without text fails with no_text", async () => {
   const scanned = parsed([{ type: "page", metadata: { pageNumber: 1 }, children: [{ type: "image" }] }]);
   await assert.rejects(extractText(file("scan.pdf"), scanned), { code: "no_text" });
@@ -74,7 +85,7 @@ test("a real Excel file gives a block per row, with its sheet", async () => {
 test("a real PDF gives its heading and the text of every page, with the page", async () => {
   assert.deepEqual(await extractText(fixture("nota.pdf")), [
     { heading: true, text: "Context en aanleiding", location: "pagina 1", page: 1 },
-    { heading: false, text: "De provincie verleent een subsidie.\nDit is de tweede regel.", location: "pagina 1", page: 1 },
+    { heading: false, text: "De provincie verleent een subsidie. Dit is de tweede regel.", location: "pagina 1", page: 1 },
     { heading: false, text: "Vervolg op pagina twee.", location: "pagina 2", page: 2 },
   ]);
 });

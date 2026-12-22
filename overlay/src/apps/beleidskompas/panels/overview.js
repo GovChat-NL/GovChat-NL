@@ -1,9 +1,14 @@
 // The overview of the user's cases, and the switch between the overview
-// and the workspace.
+// and the workspace. A case is a row: its name on the left and, next to
+// it, how far its substeps are; a closed case shows only its name, and so does a case in
+// which nothing is worked out yet. The starred cases stand first and stay
+// in view; the others scroll under them, the one that was worked on last
+// first. The list is read from the store every time the overview
+// opens.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { deleteCase, listBeleidskompasCases, starCase } from "../beleidskompas-api.js";
+import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -22,10 +27,14 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   const overviewEl = requireElement("gc-bk-overview");
   const favoritesEl = requireElement("gc-bk-favorites");
   const casesEl = requireElement("gc-bk-cases");
-  const workspaceEl = requireElement("gc-bk-workspace");
+  const layoutEl = requireElement("gc-bk-layout");
   const viewToggleBtn = requireElement("gc-bk-view-toggle");
+  const viewToggleLabel = viewToggleBtn.querySelector(".gc-bk-nav-label");
   // The closed rows the user opened by hand, by case.
   const opened = new Set();
+  // The cases in which a request is running, each with the substep it is about.
+  let running = new Map();
+  let runningTimer = null;
 
   // The names of the steps stand once, above the blocks of the cases. A click on a name opens the explanation of that step.
   const columnsEl = requireElement("gc-bk-case-columns");
@@ -48,8 +57,11 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       .map((step) => {
         const blocks = step.substeps
           .map((substep) => {
-            const status = outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
-            return `<button type="button" class="gc-bk-case-block ${status.look}" data-substep-id="${escapeAttr(substep.id)}" data-tip="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
+            // The block of the substep that is being worked on moves in light blue.
+            const busy = running.get(c.conversationId) === substep.id;
+            const status = busy ? { look: "is-busy", text: "Bezig" } : outdated(c) ? { look: "", text: "Gemaakt met een eerdere versie van het template" } : substepStatus(c.reports[substep.id]);
+            // A substep with an answer the user did not see yet stays light blue.
+            return `<button type="button" class="gc-bk-case-block ${status.look} ${c.newSubsteps.includes(substep.id) ? "is-new" : ""}" data-substep-id="${escapeAttr(substep.id)}" data-tip="${escapeAttr(`${substep.label} ${substep.title} · ${status.text}`)}" aria-label="${escapeAttr(`${substep.label} ${substep.title}: ${status.text}`)}"></button>`;
           })
           .join("");
         return `<div>${blocks}</div>`;
@@ -77,11 +89,11 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   let cases = [];
 
   function drawCases() {
-    // The starred cases and the first few of the others are open when there is progress to show;
-    // the user opens any other case with a click.
+    // The starred cases and the first few of the others are open when there is progress to show, and so is
+    // a case in which a request is running or that has something new; the user opens any other case with a click.
     const starred = cases.filter((c) => c.starred);
     const others = cases.filter((c) => !c.starred);
-    const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId);
+    const open = (c, first) => (first && hasProgress(c)) || opened.has(c.conversationId) || running.has(c.conversationId) || c.newSubsteps.length > 0;
     favoritesEl.innerHTML = starred.length ? `<h4>Favorieten</h4>${starred.map((c) => caseHTML(c, open(c, true))).join("")}` : "";
     casesEl.innerHTML = cases.length
       ? `<h4>Recent</h4>${others.map((c, i) => caseHTML(c, open(c, i < OPEN_WITHOUT_STAR))).join("")}`
@@ -89,8 +101,11 @@ export function setupOverview(store, { versionId, resumeConversation }) {
   }
 
   async function loadCases() {
+    clearTimeout(runningTimer);
     try {
-      cases = await listBeleidskompasCases();
+      [cases, running] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
+      // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
+      if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
       drawCases();
     } catch (err) {
       favoritesEl.innerHTML = "";
@@ -98,20 +113,30 @@ export function setupOverview(store, { versionId, resumeConversation }) {
     }
   }
 
-  function setView(view) {
-    const isOverview = view === "overview";
-    overviewEl.hidden = !isOverview;
-    workspaceEl.hidden = isOverview;
-    viewToggleBtn.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
-    viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
-    if (isOverview) loadCases();
+  /** Looks whether the running requests changed, and loads the list again only when they did:
+   *  a list that is drawn again loses the pointer's tooltip and the keyboard's place. */
+  async function watchRunning() {
+    if (state.view !== "overview") return;
+    const now = await runningSubsteps().catch(() => running);
+    if (now.size !== running.size || [...now].some(([caseId, substepId]) => running.get(caseId) !== substepId)) return loadCases();
+    runningTimer = setTimeout(watchRunning, 4000);
   }
 
-  viewToggleBtn.addEventListener("click", () => setView(overviewEl.hidden ? "overview" : "workspace"));
+  store.subscribe("view", () => {
+    const isOverview = state.view === "overview";
+    layoutEl.classList.toggle("is-overview", isOverview);
+    viewToggleLabel.textContent = isOverview ? "Naar de uitwerking" : "Casusoverzicht";
+    viewToggleBtn.setAttribute("aria-pressed", isOverview ? "true" : "false");
+    if (isOverview) loadCases();
+  });
+
+  viewToggleBtn.addEventListener("click", () => store.setView(state.view === "overview" ? "workspace" : "overview"));
   requireElement("gc-bk-new-case").addEventListener("click", () => {
     store.startNewSession();
-    setView("workspace");
+    store.setView("workspace");
   });
+  // In a row: the star keeps the case at the top and a block opens the case on that substep.
+  // Any other click shows the progress of a closed row, and opens the case of an open row where it was left.
   overviewEl.addEventListener("click", async (e) => {
     const row = e.target.closest("[data-conversation-id]");
     const conversationId = row?.getAttribute("data-conversation-id");
@@ -137,12 +162,10 @@ export function setupOverview(store, { versionId, resumeConversation }) {
       } else {
         if (conversationId !== state.conversationId) await resumeConversation(conversationId);
         if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));
-        setView("workspace");
+        store.setView("workspace");
       }
     } catch (err) {
       casesEl.insertAdjacentHTML("afterbegin", `<p class="gc-bk-cases-note">Dat lukte niet: ${escapeHTML(String(err?.message || err))}</p>`);
     }
   });
-
-  return { setView };
 }

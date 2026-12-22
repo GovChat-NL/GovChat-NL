@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { once } = require("node:events");
-const { connectionSettings, applyMigrations } = require("../db/connection");
+const { connectionSettings, applyMigrations, listMigrations } = require("../db/connection");
 const { createTemplateRepository } = require("../lib/beleidskompas/templates/template-repository");
 const { createTemplateService } = require("../lib/beleidskompas/templates/template-service");
 const { createDocumentRepository } = require("../lib/beleidskompas/documents/document-repository");
@@ -29,6 +29,10 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
   const client = await pool.connect();
   try { await applyMigrations((sql, params) => client.query(sql, params)); } finally { client.release(); }
+  // Migration 0013 puts a seed template live, its prompts in their own table; the tests below start from an empty database.
+  const { rows: [seeded] } = await pool.query("SELECT v.snapshot->'steps'->0->'substeps'->0 AS substep, (SELECT count(*) FROM prompts WHERE version_id = v.id)::int AS prompts FROM live JOIN template_versions v ON v.id = live.version_id");
+  assert.ok(seeded.prompts > 0 && Number.isInteger(seeded.substep.prompt_id) && !("prompt" in seeded.substep));
+  await pool.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");
 
   let repository = createTemplateRepository(pool, { retention_days: 365 });
   let failPublication = false;
@@ -70,7 +74,11 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     repository = ready;
   });
 
-  let first, second, document, saved;
+  let first, second, document, copy, saved;
+  const upload = async (templateId, filename, text) => (await (await global.fetch(`/api/beleidskompas/templates/${templateId}/documents`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ filename, mime_type: "text/markdown", content_base64: Buffer.from(text).toString("base64") }),
+  })).json()).document;
   await t.test("empty database supports first template creation without deploying it", async () => {
     assert.deepEqual((await api.getState()).state.templates, []);
     first = await api.saveAsNewTemplate("First template", defaultFlow());
@@ -86,24 +94,29 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   await t.test("documents, saved versions and copies persist independently", async () => {
     const content = Buffer.from("# Gebiedsvisie — één provincie", "utf8");
     // uploadDocument reads FileReader in the browser; test that same route with its wire payload.
-    const uploaded = await global.fetch("/api/beleidskompas/documents", {
+    const uploaded = await global.fetch(`/api/beleidskompas/templates/${first.id}/documents`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ filename: "visie.md", mime_type: "text/markdown", content_base64: content.toString("base64") }),
     });
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
-    assert.equal((await api.listDocuments())[0].preview_text, content.toString());
+    assert.deepEqual([(await api.listDocuments(first.id))[0].preview_text, document.template_id], [content.toString(), first.id]);
+    assert.deepEqual((await api.updateDocument(document.id, { tags: [" visie ", "visie", "", "provincie"] })).document.tags, ["visie", "provincie"]);
     const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit")).version;
     assert.equal(saved.version, 2);
-    second = await api.saveAsNewTemplate("Second template", flow);
+    second = await api.saveAsNewTemplate("Second template", flow, first.id);
+    [copy] = await api.listDocuments(second.id);
+    assert.deepEqual([copy.filename, copy.tags, copy.index_status], ["visie.md", ["visie", "provincie"], "pending"], "the new template gets its own copy, which is indexed again");
+    assert.deepEqual(second.versions[0].snapshot.steps[0].document_ids, [copy.id], "and ticks the copy");
+    assert.deepEqual(second.versions[0].snapshot.steps[0].substeps.map((sub) => sub.document_ids), [undefined, []], "a substep keeps its choice");
     repository = createTemplateRepository(pool, { retention_days: 365 }); // Fresh instance, no browser/in-memory state.
     const state = (await api.getState()).state;
     assert.equal(state.templates.length, 2);
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).versions[0].snapshot.title, "Edited");
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents")).rows[0].n, 2);
     assert.equal(published, null, "saving never publishes");
-    await api.updateDocument(document.id, { filename: "renamed.md" });
+    assert.deepEqual((await api.updateDocument(document.id, { filename: "renamed.md" })).document.tags, ["visie", "provincie"], "a rename keeps the tags");
     const download = await global.fetch(api.downloadUrl(document.id));
     assert.equal(await download.text(), content.toString());
   });
@@ -112,8 +125,10 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const results = await Promise.all([api.saveVersion(first.id, defaultFlow(), "A"), api.saveVersion(first.id, defaultFlow(), "B")]);
     assert.deepEqual(results.map((r) => r.version.version).sort(), [3, 4]);
     const before = (await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n;
-    await assert.rejects(api.saveAsNewTemplate("Invalid document", { steps: [{ document_ids: ["999999"] }] }), /bestaat niet meer/);
+    await assert.rejects(api.importState({ name: "Invalid document", flow: { steps: [] }, documents: [{ id: "1", filename: "a.exe", content_base64: "" }] }), /Alleen bestanden/);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM templates")).rows[0].n, before, "failed creation rolls back the template too");
+    await assert.rejects(api.saveVersion(first.id, { steps: [{ id: "one", document_ids: ["999999"] }] }), /niet in de documentenbibliotheek van dit template/);
+    await assert.rejects(api.saveVersion(first.id, { steps: [{ id: "one", document_ids: [copy.id] }] }), /niet in de documentenbibliotheek van dit template/, "a version ticks only documents of its own template");
   });
 
   await t.test("deploy validates ownership and leaves exactly one global live version", async () => {
@@ -131,12 +146,12 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     const state = (await api.getState()).state;
     assert.equal(state.templates.filter((tpl) => tpl.live_version_id).length, 1);
     assert.equal(state.templates.find((tpl) => tpl.id === first.id).live_version_id, null);
-    assert.deepEqual(await repository.getLiveDocumentIds("one"), [document.id]);
+    assert.deepEqual(await repository.getLiveDocumentIds("one"), [copy.id]);
     // A substep uses the documents of its step, or its own choice of them.
-    assert.deepEqual(await repository.getLiveDocumentIds("one", "all"), [document.id]);
+    assert.deepEqual(await repository.getLiveDocumentIds("one", "all"), [copy.id]);
     assert.deepEqual(await repository.getLiveDocumentIds("one", "none"), []);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
-    await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
+    await assert.rejects(api.deleteDocument(copy.id), /live versie van Second template \(v1\)/);
     failPublication = true;
     const errorLog = console.error;
     console.error = () => {};
@@ -153,7 +168,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal((await global.fetch(api.exportUrl(second.id, saved.id))).status, 404); // version of another template
     const imported = (await api.importState({ ...exported, name: "Imported" })).template;
     assert.equal(imported.live_version_id, null);
-    assert.equal(imported.versions[0].snapshot.steps[0].document_ids[0], document.id);
+    assert.deepEqual(exported.documents.map((doc) => doc.tags), [["visie", "provincie"]], "the export holds the tags");
+    const [importedDoc] = await api.listDocuments(imported.id);
+    assert.deepEqual([imported.versions[0].snapshot.steps[0].document_ids, importedDoc.tags], [[importedDoc.id], ["visie", "provincie"]], "an import gets its own copy");
     assert.equal((await api.importState({ ...exported, name: "Imported" })).template.name, "Imported (2)", "a taken name gets a number");
     assert.equal((await api.saveAsNewTemplate("Imported", defaultFlow())).name, "Imported (3)", "the first free number, also from Opslaan als nieuw template");
     await api.saveSettings({ retention_days: 30 });
@@ -170,15 +187,13 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     } finally { repository = current; console.error = errorLog; }
   });
 
-  await t.test("deleting a template removes it and its versions, but keeps its documents, cases and feedback", async () => {
+  await t.test("deleting a template removes it, its versions and the documents of its library with their chunks, but keeps other documents, cases and feedback", async () => {
     await assert.rejects(api.deleteTemplate(second.id), /live template kan niet worden verwijderd/);
     assert.ok((await api.getState()).state.templates.some((tpl) => tpl.id === second.id), "a refused delete removes nothing");
     await assert.rejects(api.deleteTemplate("999999"), /Template niet gevonden/);
-    const own = await (await global.fetch("/api/beleidskompas/documents", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: "own.md", mime_type: "text/markdown", content_base64: Buffer.from("# Only first").toString("base64") }),
-    })).json();
-    await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.document.id] }] }, "Own document");
+    const own = await upload(first.id, "own.md", "# Only first");
+    await documentRepository.saveChunks(own.id, [{ number: 1, heading: "", text: "Only first", location: "", page: null, embedding: Array(3072).fill(0.5), embeddingModel: "test-model" }], INDEX_VERSION);
+    await api.saveVersion(first.id, { title: "Own", steps: [{ id: "one", document_ids: [own.id] }] }, "Own document");
     await pool.query("INSERT INTO cases (id, user_id) VALUES ('conv-1', 'user-1')");
     await pool.query("INSERT INTO answer_feedback (rating, version_id) VALUES ('up', $1)", [saved.id]);
     const versionIds = (await pool.query("SELECT id FROM template_versions WHERE template_id = $1", [first.id])).rows.map((r) => r.id);
@@ -186,45 +201,38 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.ok(!(await api.getState()).state.templates.some((tpl) => tpl.id === first.id));
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM template_versions WHERE template_id = $1", [first.id])).rows[0].n, 0);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM version_documents WHERE version_id = ANY($1)", [versionIds])).rows[0].n, 0);
-    assert.ok((await api.listDocuments()).some((doc) => doc.id === own.document.id), "a document only the deleted template used stays in the library");
-    await api.deleteDocument(own.document.id); // No version links it anymore.
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM documents WHERE id = ANY($1)", [[own.id, document.id]])).rows[0].n, 0, "its documents are gone");
+    assert.equal((await pool.query("SELECT count(*)::int AS n FROM document_chunks WHERE document_id = $1", [own.id])).rows[0].n, 0, "and their chunks");
+    assert.ok((await api.listDocuments(second.id)).some((doc) => doc.id === copy.id), "the documents of another template stay");
     assert.equal((await pool.query("SELECT user_id FROM cases WHERE id = 'conv-1'")).rows[0].user_id, "user-1");
     assert.equal((await pool.query("SELECT rating FROM answer_feedback WHERE version_id = $1", [saved.id])).rows[0].rating, "up");
   });
 
   await t.test("a document outside the live version can be deleted, and a version that used it cannot go live", async () => {
-    const old = await (await global.fetch("/api/beleidskompas/documents", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
-    })).json();
-    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [{ id: "one", document_ids: [old.document.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] });
-    await api.deleteDocument(old.document.id);
-    assert.ok(api.ticksDeletedDocument(third.versions[0], await api.listDocuments()), "the version gets the badge");
-    assert.equal((await api.listDocuments()).find((doc) => doc.id === old.document.id).available, false, "the name stays, marked unavailable");
-    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 0);
-    await assert.rejects(api.deployVersion(third, third.versions[0].id), /verwijst naar een verwijderd document/);
-    const exported = await (await global.fetch(api.exportUrl(third.id, third.versions[0].id))).json();
+    const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [] });
+    const old = await upload(third.id, "old.md", "# Not live");
+    const version = (await api.saveVersion(third.id, { title: "Third", steps: [{ id: "one", document_ids: [old.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] })).version;
+    await api.deleteDocument(old.id);
+    const { templates } = (await api.getState()).state;
+    assert.deepEqual(templates.find((t) => t.id === third.id).versions.find((v) => v.id === version.id).deleted_documents.map((d) => d.filename), ["old.md"], "the version gets the badge");
+    assert.equal((await api.listDocuments(third.id)).find((doc) => doc.id === old.id).available, false, "the name stays, marked unavailable");
+    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.id])).rows[0].n, 0);
+    await assert.rejects(api.deployVersion(third, version.id), /verwijst naar een verwijderd document/);
+    const exported = await (await global.fetch(api.exportUrl(third.id, version.id))).json();
     assert.deepEqual([exported.documents, exported.flow.steps[0].document_ids], [[], []], "export leaves the deleted document out");
-    const back = await (await global.fetch("/api/beleidskompas/documents", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: "old.md", mime_type: "text/markdown", content_base64: Buffer.from("# Not live").toString("base64") }),
-    })).json();
-    assert.deepEqual([back.document.id, back.document.available], [old.document.id, true], "uploading the same file brings it back");
-    assert.equal(back.document.index_status, "pending", "a restored document is indexed again");
-    assert.ok(new Date(back.document.uploaded_at) > new Date(old.document.uploaded_at), "a restored document is dated anew");
-    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.document.id])).rows[0].n, 10, "its file is back");
-    await api.deployVersion(third, third.versions[0].id); // Its version can go live again.
+    const back = await upload(third.id, "old.md", "# Not live");
+    assert.deepEqual([back.id, back.available], [old.id, true], "uploading the same file brings it back");
+    assert.equal(back.index_status, "pending", "a restored document is indexed again");
+    assert.ok(new Date(back.uploaded_at) > new Date(old.uploaded_at), "a restored document is dated anew");
+    assert.equal((await pool.query("SELECT octet_length(content) AS n FROM documents WHERE id = $1", [old.id])).rows[0].n, 10, "its file is back");
+    await api.deployVersion(third, version.id); // Its version can go live again.
   });
 
   await t.test("an uploaded document is stored in chunks, and keeps them when indexing it again fails", async () => {
     const text = "# Doel\n\nEerste alinea.\n\n# Aanpak\n\nTweede alinea.";
-    const uploaded = await global.fetch("/api/beleidskompas/documents", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ filename: "kader.md", mime_type: "text/markdown", content_base64: Buffer.from(text).toString("base64") }),
-    });
-    const kader = (await uploaded.json()).document;
+    const kader = await upload(second.id, "kader.md", text);
     assert.equal(kader.index_status, "pending");
-    const listed = async () => (await api.listDocuments()).find((d) => d.id === kader.id);
+    const listed = async () => (await api.listDocuments(second.id)).find((d) => d.id === kader.id);
     const chunks = async () => (await pool.query(
       "SELECT chunk_number, heading, text, embedding_model, index_version FROM document_chunks WHERE document_id = $1 ORDER BY chunk_number", [kader.id],
     )).rows;
@@ -246,8 +254,59 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await createDocumentIndexer(documentRepository, { embed: failing, log: silent }).indexPending();
     assert.deepEqual(await listed().then((d) => [d.index_status, d.index_error]), ["failed", "model unavailable"]);
     assert.deepEqual(await chunks(), stored);
-    await api.saveAsNewTemplate("Fourth template", { title: "Fourth", steps: [{ id: "one", document_ids: [kader.id] }] });
+    await api.saveVersion(second.id, { title: "Fourth", steps: [{ id: "one", document_ids: [kader.id] }] }); // Second is no longer live.
     await api.deleteDocument(kader.id);
     assert.deepEqual(await chunks(), [], "a delete removes the chunks, also when the row stays");
   });
+
+  await t.test("a version keeps its prompts in their own table and gives them back inline", async () => {
+    const flow = { rules: "Regel.", steps: [{ id: "one", document_ids: [], prompt: "Rol", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
+    const saved = await api.saveAsNewTemplate("Prompts", flow);
+    const versionId = saved.versions[0].id;
+    const { rows: [row] } = await pool.query("SELECT snapshot FROM template_versions WHERE id = $1", [versionId]);
+    assert.deepEqual([row.snapshot.rules, row.snapshot.steps[0].prompt, row.snapshot.steps[0].substeps[0].answer_format], [undefined, undefined, undefined]);
+    const { rows } = await pool.query("SELECT text FROM prompts WHERE version_id = $1", [versionId]);
+    assert.deepEqual(rows.map((r) => r.text).sort(), ["### Kop", "Regel.", "Rol", "Werk uit"]);
+    assert.deepEqual((await api.getState()).state.templates.find((tpl) => tpl.id === saved.id).versions[0].snapshot, flow);
+  });
+});
+
+test("the migration to one library per template gives every template the documents its versions tick", { skip: !enabled && "requires test PostgreSQL" }, async (t) => {
+  const { Pool } = require("pg");
+  const schema = `template_documents_test_${process.pid}_${Date.now()}`;
+  const admin = new Pool(connectionSettings());
+  await admin.query(`CREATE SCHEMA ${schema}`);
+  const pool = new Pool({ ...connectionSettings(), options: `-c search_path=${schema},public`, max: 1 });
+  t.after(async () => {
+    await pool.end();
+    await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+    await admin.end();
+  });
+  const query = (sql, params) => pool.query(sql, params); // max 1: every statement on the same connection.
+  const migrations = listMigrations();
+  await applyMigrations(query, migrations.filter((m) => m.name < "0013"));
+
+  // Both templates tick shared.md, only B ticks the deleted one, and no version ticks loose.md.
+  const { rows: [a, b] } = await pool.query("INSERT INTO templates (name) VALUES ('A'), ('B') RETURNING id");
+  const { rows: [shared, deleted] } = await pool.query(`INSERT INTO documents (sha256, filename, content_type, size, content, available, index_status)
+    VALUES ('1', 'shared.md', 'text/markdown', 1, 'x', true, 'ready'), ('2', 'deleted.md', 'text/markdown', 0, '', false, 'ready'), ('3', 'loose.md', 'text/markdown', 1, 'x', true, 'ready') RETURNING id::text`);
+  const version = async (templateId, ids) => {
+    const snapshot = { steps: [{ id: "one", document_ids: ids, substeps: [{ id: "all" }, { id: "own", document_ids: [ids[0]] }] }] };
+    const { rows: [v] } = await pool.query("INSERT INTO template_versions (template_id, version, snapshot) VALUES ($1, 1, $2) RETURNING id", [templateId, snapshot]);
+    for (const id of ids) await pool.query("INSERT INTO version_documents (version_id, document_id) VALUES ($1, $2)", [v.id, id]);
+    return v.id;
+  };
+  await version(a.id, [shared.id]);
+  const versionOfB = await version(b.id, [shared.id, deleted.id]);
+  await applyMigrations(query, migrations);
+
+  const documents = (await pool.query("SELECT id::text, template_id, filename, index_status FROM documents ORDER BY id")).rows;
+  assert.deepEqual(documents.map((d) => [d.filename, d.template_id]), [["shared.md", a.id], ["deleted.md", b.id], ["shared.md", b.id]], "loose.md is gone");
+  const copy = documents[2];
+  assert.equal(copy.index_status, "pending", "the copy is indexed again");
+  const { rows: [{ snapshot }] } = await pool.query("SELECT snapshot FROM template_versions WHERE id = $1", [versionOfB]);
+  assert.deepEqual(snapshot.steps[0].document_ids, [copy.id, deleted.id]);
+  assert.deepEqual(snapshot.steps[0].substeps.map((sub) => sub.document_ids), [undefined, [copy.id]]);
+  assert.deepEqual((await pool.query("SELECT document_id::text FROM version_documents WHERE version_id = $1 ORDER BY document_id", [versionOfB])).rows.map((r) => r.document_id), [deleted.id, copy.id]);
+  await assert.rejects(pool.query("INSERT INTO documents (sha256, filename, content_type, size, content) VALUES ('4', 'x.md', 'text/markdown', 1, 'x')"), /documents_template_or_case/, "a library document needs a template");
 });

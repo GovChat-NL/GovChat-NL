@@ -27,6 +27,12 @@ function requireText(value, name) {
 // A report `r` is behind when the user gave new information about its substep after it was written.
 const BEHIND = "EXISTS (SELECT 1 FROM conversation_turns t WHERE t.case_id = r.case_id AND r.substep_id = ANY(t.new_information) AND t.created_at > r.created_at)";
 
+// A report `r` is new when it was written after the user last had its substep on the screen.
+const NEW = "NOT EXISTS (SELECT 1 FROM substeps_seen s WHERE s.case_id = r.case_id AND s.substep_id = r.substep_id AND s.seen_at >= r.created_at)";
+
+// The percentage in the line "Voortgang: N%" of a report `r`, or null without that line; the page reads the same line in format/advice.js.
+const PROGRESS = "substring(r.text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%')";
+
 function createCaseRepository(query) {
   if (typeof query !== "function") throw new Error("createCaseRepository needs a query function");
 
@@ -141,6 +147,14 @@ function createCaseRepository(query) {
     await query("UPDATE cases SET starred = $2 WHERE id = $1", [id, Boolean(starred)]);
   }
 
+  /** Records that the user looks at the case now and, with `substepId`,
+   *  that this substep is the one on the screen. */
+  async function markSeen({ caseId, userId, substepId }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    await query("UPDATE cases SET seen_at = now() WHERE id = $1", [id]);
+    if (substepId) await query("INSERT INTO substeps_seen (case_id, substep_id) VALUES ($1, $2) ON CONFLICT (case_id, substep_id) DO UPDATE SET seen_at = now()", [id, String(substepId)]);
+  }
+
   /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
   async function deleteCase({ caseId, userId }) {
     const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
@@ -157,7 +171,7 @@ function createCaseRepository(query) {
     const [texts, reports, turns, documents] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
-        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind
+        `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new, ${PROGRESS} AS progress
          FROM reports r WHERE case_id = $1 ORDER BY substep_id, version DESC`,
         [row.id],
       ),
@@ -178,6 +192,8 @@ function createCaseRepository(query) {
         retrieval_trace: r.retrieval_trace || null,
         created_at: r.created_at,
         behind: Boolean(r.behind),
+        new: Boolean(r.new),
+        progress: r.progress,
       };
     }
     return {
@@ -194,7 +210,10 @@ function createCaseRepository(query) {
   }
 
   /** The cases of a user: the starred ones first, and then the one that was
-   *  worked on last first. Each case has the template version
+   *  worked on last first. `new_substeps` are the substeps with an answer in
+   *  the chat that came in after the user last looked at the case ("" for
+   *  an answer that belongs to no substep), and the substeps with a report
+   *  the user did not have on the screen yet. Each case has the template version
    *  it started on and, for every substep with a report, how far that
    *  report is: `{ progress, behind }`. `progress` is the percentage in the
    *  line "Voortgang: N%" of the newest report, or null without that line;
@@ -204,17 +223,19 @@ function createCaseRepository(query) {
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
     const { rows } = await query(
       `SELECT id, title, created_at, updated_at, starred, template_version_id,
+              ARRAY(SELECT DISTINCT coalesce(t.asked_from, '') FROM conversation_turns t WHERE t.case_id = cases.id AND t.role = 'assistant' AND t.created_at > cases.seen_at
+                    UNION SELECT r.substep_id FROM reports r WHERE r.case_id = cases.id AND ${NEW}) AS new_substeps,
               (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
-                 SELECT DISTINCT ON (substep_id) substep_id, substring(text from '(?in)^\\**Voortgang:?\\**\\s*(\\d{1,3})\\s*%') AS progress, ${BEHIND} AS behind
+                 SELECT DISTINCT ON (substep_id) substep_id, ${PROGRESS} AS progress, ${BEHIND} AS behind
                  FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
                ) newest) AS reports
        FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,
       [owner, max],
     );
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, deleteCase, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

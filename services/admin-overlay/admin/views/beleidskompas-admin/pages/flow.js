@@ -65,7 +65,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", prompt: "", substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
@@ -75,15 +75,14 @@ export function renderFlow({ store, render, markDirty }) {
     renderEditor: (step) => stepEditor(step, { store, markDirty, render }),
   });
 
-  // One list for the whole flow, like rules.md on the agent side ({{rules}} in every step's prompt).
+  // One list for the whole flow ({{rules}} in every step's prompt).
   const rules = card("Opmaakregels", text(flow, "rules", 6, "Eén regel per regel. Gelden voor elke stap."));
 
-  // Named after the prompt files the defaults come from (agents/beleidskompas/prompts/); the label is only text.
   const prompts = card(
     "Prompts",
-    text(flow, "report_prompt", 10, "Prompt voor het stapresultaat; standaard uit prompts/report-prompt.md. Plaatshouders: {{role}} {{substeps}} {{rules}} {{substep_format}}."),
-    text(flow, "conversation_prompt", 10, "Prompt voor de gewone gespreksbeurten in een stap; standaard uit prompts/conversation-prompt.md."),
-    text(flow, "orchestrator_prompt", 6, "De instructie van de orchestrator, de agent die elk bericht ontvangt en de agent van een stap aanroept; standaard uit prompts/orchestrator-prompt.md. Plaatshouder: {{steps}}."),
+    text(flow, "report_prompt", 10, "Prompt voor het stapresultaat. Plaatshouders: {{role}} {{substeps}} {{rules}} {{substep_format}}."),
+    text(flow, "conversation_prompt", 10, "Prompt voor de gewone gespreksbeurten in een stap."),
+    text(flow, "orchestrator_prompt", 6, "De instructie van de orchestrator, de agent die elk bericht ontvangt en de agent van een stap aanroept. Plaatshouder: {{steps}}."),
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
@@ -108,6 +107,7 @@ function stepEditor(step, { store, markDirty, render }) {
     { class: "stack-sm" },
     field("Titel", bound(step, "title", { onInput: markDirty })),
     field("Beschrijving", bound(step, "description", { multiline: true, rows: 2, onInput: markDirty }), "Getoond in het overzicht en de uitleg van de stap op de Beleidskompas-pagina."),
+    field("Toelichting", bound(step, "info", { multiline: true, rows: 6, onInput: markDirty }), "Getoond achter de infoknop van de stap op de Beleidskompas-pagina. Ondersteunt markdown: koppen (##), vet (**tekst**) en lijsten (- of 1.)."),
     field("Instructies", bound(step, "prompt", { multiline: true, rows: 6, onInput: markDirty }), "De rol van het model voor deze stap."),
   );
 
