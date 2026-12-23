@@ -241,6 +241,7 @@ function readStateNode(name, position, source) {
     query: {
       user_id: expression(`${source}.user_id`),
       max_turns: String(orchestrator.MAX_TURNS),
+      report_substep: expression(`${source}.kind === "report" ? ${source}.substep_id : ""`),
     },
   });
 }
@@ -501,7 +502,7 @@ function buildStepAgentWorkflow() {
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
 
     codeNode('Opdracht opbouwen', at(1, 1), {
-      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, SEARCH_LEVELS: stepAgent.SEARCH_LEVELS, TOOL_NAMES },
+      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, CHAT_SOURCES_INSTRUCTION: stepAgent.CHAT_SOURCES_INSTRUCTION, SEARCH_LEVELS: stepAgent.SEARCH_LEVELS, TOOL_NAMES },
       functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readTemplate', 'buildAssignment'],
       run: 'return [{ json: buildAssignment({ input: $json, toolNames: TOOL_NAMES }) }];',
     }),

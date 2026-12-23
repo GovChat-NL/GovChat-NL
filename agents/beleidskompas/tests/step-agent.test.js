@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DISCLAIMER } = require('../shared');
-const { CITING_INSTRUCTION, SEARCH_LEVELS, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
+const { CITING_INSTRUCTION, CHAT_SOURCES_INSTRUCTION, SEARCH_LEVELS, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
 const { TOOL_NAMES } = require('../generate-workflow');
 const STEPS = [require('../steps/step1').STEP, require('../steps/step2').STEP, require('../steps/step3').STEP, require('../steps/step4').STEP];
 const { stepFromTemplate } = require('../template');
@@ -103,25 +103,26 @@ test('any other assignment is a question: about one substep, or about the whole 
   assert.ok(one.system_prompt.includes('Deelstap 1.2:') && !one.system_prompt.includes('Deelstap 1.1:'));
 });
 
-test('the agent is told how to cite for a report, and not for a question', () => {
+test('the agent is told how to cite for a report, and to name sources without passage numbers for a question', () => {
   const report = buildAssignment({ toolNames: TOOL_NAMES, input });
   const question = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, assignment: 'Waarom beperkt?' } });
 
   assert.ok(report.system_prompt.endsWith(CITING_INSTRUCTION));
+  assert.ok(!report.system_prompt.includes(CHAT_SOURCES_INSTRUCTION));
+  assert.ok(question.system_prompt.endsWith(CHAT_SOURCES_INSTRUCTION));
   assert.ok(!question.system_prompt.includes(CITING_INSTRUCTION));
 });
 
-test('a search level adds its text to its own substep only; without one, or at level 2, the substep reads as before', () => {
+test('a search level adds its text to the report of its own substep only; at level 2 the report reads as before', () => {
   const [first, second, ...rest] = TEST_TEMPLATE.steps[0].substeps;
-  const withLevels = (one, two) => ({ ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [{ ...first, search_level: one }, { ...second, search_level: two }, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] });
-  const question = (template) => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, substep_label: '', assignment: 'Vraag', agent_template: templateFor(template) } }).system_prompt;
-  const before = `Deelstap 1.1: ${first.title}\n${first.prompt}\n\nDeelstap 1.2: ${second.title}\n${second.prompt}\n\nDeelstap 1.3:`;
+  const withLevel = (level) => ({ ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [first, { ...second, search_level: level }, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] });
+  const prompt = (template, changes) => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, ...changes, agent_template: templateFor(template) } }).system_prompt;
 
-  assert.ok(question(TEST_TEMPLATE).includes(before));
-  assert.equal(question(withLevels(2, undefined)), question(TEST_TEMPLATE));
-  const leveled = question(withLevels(undefined, 4));
-  assert.ok(leveled.includes(`Deelstap 1.2: ${second.title}\n${second.prompt}\n${SEARCH_LEVELS[4]}\n\nDeelstap 1.3:`));
-  assert.equal(leveled.split(SEARCH_LEVELS[4]).length, 2);
+  assert.equal(prompt(withLevel(2), {}), prompt(TEST_TEMPLATE, {}));
+  assert.ok(prompt(withLevel(4), {}).includes(`Deelstap 1.2: ${second.title}\n${second.prompt}\n${SEARCH_LEVELS[4]}\n\n`));
+  assert.ok(!prompt(withLevel(4), { substep_label: '1.1' }).includes(SEARCH_LEVELS[4]));
+  // The chat does not show citations, so a question gets no search level.
+  assert.ok(!prompt(withLevel(4), { substep_label: '', assignment: 'Vraag' }).includes(SEARCH_LEVELS[4]));
 });
 
 test('the model names a moved substep by its new label, and the report is stored under its id', () => {
