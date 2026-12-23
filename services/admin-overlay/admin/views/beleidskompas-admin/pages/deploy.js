@@ -32,9 +32,7 @@ export function renderDeploy({ store, render, reload }) {
   const isLive = version.id === tpl.live_version_id;
   // The deleted documents of the chosen version, per step; such a version cannot go live.
   const steps = version.snapshot.steps || [];
-  const docsById = new Map(store.documents.map((d) => [d.id, d]));
-  const missing = steps.flatMap((s) =>
-    [...api.stepDocumentIds(s)].map((id) => docsById.get(id)).filter((d) => d && !d.available).map((d) => `${s.title}: ${d.filename}`));
+  const missing = steps.flatMap((s) => version.deleted_documents.filter((d) => api.stepDocumentIds(s).has(d.id)).map((d) => `${s.title}: ${d.filename}`));
   // The chosen steps against the live ones: a new step is marked, a dropped one struck through.
   const liveSteps = live?.snapshot.steps || [];
   const stepItems = [

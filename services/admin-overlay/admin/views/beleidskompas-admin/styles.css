@@ -116,6 +116,9 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .version-badges { display: inline-flex; flex-wrap: wrap; width: max-content; max-width: 150px; gap: 3px 4px; margin-left: 6px; vertical-align: top; }
 .table-versions td > strong { display: inline-block; min-width: 2.2em; } /* wide enough for all version numbers with 2 digits */
 .finder-item .badge { flex: none; }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.tags button { border: 0; cursor: pointer; }
+.tags button[aria-pressed="true"] { background: var(--select); color: #fff; }
 .table { width: 100%; border-collapse: collapse; }
 .table-versions th:nth-child(-n+2), .table-versions td:nth-child(-n+2) { width: 1%; white-space: nowrap; padding-right: 24px; }
 .table th { text-align: left; font-size: 11px; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); }
@@ -169,6 +172,10 @@ textarea.input { resize: vertical; line-height: 1.45; }
 /* ── Finder ───────────────────────────────────────── */
 .finder { display: flex; flex-direction: column; height: calc(100vh - 200px); min-height: 420px; border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .finder-columns { display: grid; grid-template-columns: 280px 1fr; flex: 1; min-height: 0; }
+.finder-side { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); background: #fbfbfc; }
+.finder-filter { display: flex; flex-direction: column; gap: 6px; padding: 6px 6px 0; }
+.finder-filter .tags { margin-top: 6px; }
+.finder-side > .finder-col { flex: 1; border-right: none; }
 .finder-col { list-style: none; overflow-y: auto; padding: 6px; border-right: 1px solid var(--line); background: #fbfbfc; }
 .finder-item { display: flex; align-items: center; gap: 7px; padding: 5px 7px; border-radius: 5px; cursor: pointer; }
 .finder-item > svg:first-child { color: var(--muted); flex: none; }
@@ -210,8 +217,10 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .substep-id { color: var(--muted); font-family: var(--mono); font-size: 12px; }
 .substep-choices { display: flex; flex-wrap: wrap; gap: 8px; }
 .substep-choices > .substep-docs[open] { flex-basis: 100%; }
-.substep-docs > summary { display: inline-flex; list-style: none; }
-.substep-docs > summary::-webkit-details-marker { display: none; }
+.substep-docs > summary, .finder-filter summary { display: inline-flex; list-style: none; }
+.substep-docs > summary::-webkit-details-marker, .finder-filter summary::-webkit-details-marker { display: none; }
+.search-level { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.search-level input { width: 80px; accent-color: var(--muted); }
 
 /* ── Instrumentenkoffer ───────────────────────────── */
 .ins-name { border: none; background: none; padding: 0; color: var(--select); font-weight: 600; text-align: left; cursor: pointer; }

@@ -35,12 +35,12 @@ test("moved substeps are saved and published in their new order, with their own 
 test("the public config holds only what the Beleidskompas page reads", () => {
   const flow = normalizeBeleidskompasFlow({
     rules: "r",
-    steps: [{ id: "stap1", title: "T", description: "D", prompt: "P", document_ids: ["d1"], substeps: [{ id: "1.1", title: "S", prompt: "p", answer_format: "a" }] }],
+    steps: [{ id: "stap1", title: "T", description: "D", info: "## I", prompt: "P", document_ids: ["d1"], substeps: [{ id: "1.1", title: "S", prompt: "p", answer_format: "a" }] }],
   });
   const pub = publicBeleidskompasConfig(flow, "v7");
   assert.deepEqual(Object.keys(pub), ["version_id", "title", "disclaimer", "steps"]);
   assert.equal(pub.version_id, "v7");
-  assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", substeps: [{ id: "1.1", title: "S" }] });
+  assert.deepEqual(pub.steps[0], { id: "stap1", nr: 1, title: "T", description: "D", info: "## I", substeps: [{ id: "1.1", title: "S" }] });
   assert.equal(pub.steps.length, 1);
   // What nginx serves for the default flow.
   const published = JSON.stringify(publicBeleidskompasConfig(normalizeBeleidskompasFlow({}), "1"));
@@ -55,10 +55,9 @@ test("empty contact text of the kennisteam means the default one, so the assista
   assert.equal(normalizeBeleidskompasFlow({ specialist_contact: " team@provincie.nl\n043 123 45 67 " }).specialist_contact, "team@provincie.nl\n043 123 45 67");
 });
 
-test("an empty prompt-like field means the seed text; the steps are the saved ones, in their order", () => {
+test("the seed has no prompts, so an empty prompt stays empty; the steps are the saved ones, in their order", () => {
   const seed = normalizeBeleidskompasFlow({});
-  assert.ok(seed.rules.includes("\n") && seed.report_prompt.includes("{{substeps}}"));
-  assert.ok(seed.steps[0].substeps[0].answer_format.startsWith("###"));
+  assert.deepEqual([seed.rules, seed.report_prompt, seed.steps[0].prompt, seed.steps[0].substeps[0].answer_format], ["", "", "", ""]);
   const firstId = seed.steps[0].substeps[0].id;
   const flow = normalizeBeleidskompasFlow({
     rules: " ",
@@ -71,14 +70,16 @@ test("an empty prompt-like field means the seed text; the steps are the saved on
   });
   assert.equal(flow.rules, seed.rules);
   assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
-  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", prompt: "", doc_tags: [], document_ids: undefined, tools: undefined, substeps: [] });
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", doc_tags: [], document_ids: undefined, tools: undefined, substeps: [] });
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined, tools: undefined });
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined, tools: undefined, search_level: undefined });
   // A substep keeps its own choice of documents, as far as the step still has them.
   const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
   assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
+  const levels = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", substeps: [{ id: "a", search_level: 4 }, { id: "b", search_level: 9 }] }] }).steps[0].substeps;
+  assert.deepEqual(levels.map((s) => s.search_level), [4, undefined]);
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });
 

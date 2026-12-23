@@ -37,16 +37,16 @@ test("a heading never goes deeper than h6", () => {
   assert.match(html, /<h6>Laag 6<\/h6>/);
 });
 
-test("a text piece keeps its bold and its line breaks", () => {
+test("a text piece is markdown: it keeps its bold and its line breaks", () => {
   const html = descriptionWith({ type: "text", text: "Een **vet** woord.\nVolgende regel." });
 
   assert.ok(html.includes("<strong>vet</strong>"));
-  assert.ok(html.includes('<span class="gc-bk-pre">Een <strong>vet</strong> woord.\nVolgende regel.</span>'));
+  assert.ok(html.includes('<div class="gc-bk-rich"><p>Een <strong>vet</strong> woord.<br>Volgende regel.</p>'));
 });
 
 test("a list piece is a numbered or a bulleted list", () => {
-  assert.ok(descriptionWith({ type: "list", ordered: false, items: ["Een", "Twee"] }).includes('<ul class="gc-bk-list"><li>Een</li><li>Twee</li></ul>'));
-  assert.ok(descriptionWith({ type: "list", ordered: true, items: ["Een"] }).includes('<ol class="gc-bk-list"><li>Een</li></ol>'));
+  assert.ok(descriptionWith({ type: "list", ordered: false, items: ["Een", "Twee"] }).includes('<div class="gc-bk-rich"><ul><li>Een</li><li>Twee</li></ul></div>'));
+  assert.ok(descriptionWith({ type: "list", ordered: true, items: ["Een"] }).includes('<div class="gc-bk-rich"><ol><li>Een</li></ol></div>'));
 });
 
 test("a table piece is a table, with a header row when it has one", () => {

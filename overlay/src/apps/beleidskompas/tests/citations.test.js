@@ -51,7 +51,7 @@ test("formatRichText shows a marker as the place of its citation in the text", (
 });
 
 test("formatRichText shows nothing for a marker without a citation", () => {
-  assert.equal(formatRichText("Onbekend [^9].", [kader]), '<span class="gc-bk-pre">Onbekend.</span>');
+  assert.ok(formatRichText("Onbekend [^9].", [kader]).includes("<p>Onbekend.</p>"));
 });
 
 test("sourcesOf puts the citations of a text together per document", () => {

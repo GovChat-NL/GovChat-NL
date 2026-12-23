@@ -34,8 +34,9 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     return { instruments: Array.isArray(instruments) ? instruments : [], image_ids: Array.isArray(image_ids) ? image_ids : [] };
   };
 
-  repositoryRoute("post", "/api/beleidskompas/templates", async (repository, req, res) => {
-    const template = await repository.createTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), koffer(req.body));
+  // "Opslaan als nieuw template"; from_template_id is the template whose library the new one copies.
+  serviceRoute("post", "/api/beleidskompas/templates", async (service, req, res) => {
+    const template = await service.copyTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), req.body?.from_template_id, koffer(req.body));
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {
@@ -71,7 +72,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     res.json(await service.exportTemplate(req.params.templateId, req.query.version));
   });
   serviceRoute("post", "/api/beleidskompas/import", async (service, req, res) => {
-    const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow) });
+    const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow), image_ids: [] });
     res.status(201).json({ ok: true, template });
   });
 }

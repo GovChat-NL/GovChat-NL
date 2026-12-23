@@ -5,6 +5,10 @@ import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
 import { substepChoice } from "../components/substep-choice.js";
 
+// The names of a substep's search levels 1 to 5. What each level tells the agent is SEARCH_LEVELS in
+// agents/beleidskompas/step-agent.js; a substep without a level is level 2.
+const SEARCH_LEVELS = ["Algemeen", "Standaard", "Hoofdpunten", "Meeste uitspraken", "Elke zin"];
+
 // The step's <li> in the rendered list (index in store.flow.steps).
 const stepEl = (idx) => document.querySelectorAll(".flow-list > .flow-step")[idx];
 
@@ -61,7 +65,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", prompt: "", tools: ["document_search"], substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", tools: ["document_search"], substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
@@ -71,15 +75,14 @@ export function renderFlow({ store, render, markDirty }) {
     renderEditor: (step) => stepEditor(step, { store, markDirty, render }),
   });
 
-  // One list for the whole flow, like rules.md on the agent side ({{rules}} in every step's prompt).
+  // One list for the whole flow ({{rules}} in every step's prompt).
   const rules = card("Opmaakregels", text(flow, "rules", 6, "Eén regel per regel. Gelden voor elke stap."));
 
-  // Named after the prompt files the defaults come from (agents/beleidskompas/prompts/); the label is only text.
   const prompts = card(
     "Prompts",
-    text(flow, "report_prompt", 10, "Prompt voor het stapresultaat; standaard uit prompts/report-prompt.md. Plaatshouders: {{role}} {{substeps}} {{rules}} {{substep_format}}."),
-    text(flow, "conversation_prompt", 10, "Prompt voor de gewone gespreksbeurten in een stap; standaard uit prompts/conversation-prompt.md."),
-    text(flow, "orchestrator_prompt", 6, "De instructie van de orchestrator, de agent die elk bericht ontvangt en de agent van een stap aanroept; standaard uit prompts/orchestrator-prompt.md. Plaatshouder: {{steps}}."),
+    text(flow, "report_prompt", 10, "Prompt voor het stapresultaat. Plaatshouders: {{role}} {{substeps}} {{rules}} {{substep_format}}."),
+    text(flow, "conversation_prompt", 10, "Prompt voor de gewone gespreksbeurten in een stap."),
+    text(flow, "orchestrator_prompt", 6, "De instructie van de orchestrator, de agent die elk bericht ontvangt en de agent van een stap aanroept. Plaatshouder: {{steps}}."),
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
@@ -105,6 +108,7 @@ function stepEditor(step, { store, markDirty, render }) {
     { class: "stack-sm" },
     field("Titel", bound(step, "title", { onInput: markDirty })),
     field("Beschrijving", bound(step, "description", { multiline: true, rows: 2, onInput: markDirty }), "Getoond in het overzicht en de uitleg van de stap op de Beleidskompas-pagina."),
+    field("Toelichting", bound(step, "info", { multiline: true, rows: 6, onInput: markDirty }), "Getoond achter de infoknop van de stap op de Beleidskompas-pagina. Ondersteunt markdown: koppen (##), vet (**tekst**) en lijsten (- of 1.)."),
     field("Instructies", bound(step, "prompt", { multiline: true, rows: 6, onInput: markDirty }), "De rol van het model voor deze stap."),
   );
 
@@ -173,6 +177,20 @@ function stepEditor(step, { store, markDirty, render }) {
           field("Titel", bound(sub, "title", { onInput: markDirty })),
           field("Instructies", bound(sub, "prompt", { multiline: true, rows: 3, onInput: markDirty })),
           field("Vereiste antwoordstructuur", bound(sub, "answer_format", { multiline: true, rows: 3, onInput: markDirty })),
+          h(
+            "label",
+            { class: "search-level" },
+            "Zoekintensiteit",
+            h("input", {
+              type: "range", min: 1, max: 5, step: 1, value: sub.search_level ?? 2,
+              onInput: (e) => {
+                sub.search_level = Number(e.target.value);
+                e.target.nextSibling.textContent = SEARCH_LEVELS[sub.search_level - 1];
+                markDirty();
+              },
+            }),
+            h("span", {}, SEARCH_LEVELS[(sub.search_level ?? 2) - 1]),
+          ),
           h(
             "div",
             { class: "substep-choices" },

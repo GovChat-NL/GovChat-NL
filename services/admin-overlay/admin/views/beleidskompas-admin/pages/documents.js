@@ -1,4 +1,4 @@
-// Document library: the template's documents in a Finder list, with a wide preview.
+// Document library: the documents of the template in a Finder list, with a wide preview.
 import * as api from "../api.js";
 import { h, icon, toast, askText, formatDate, formatBytes } from "../dom.js";
 import { finder } from "../components/finder.js";
@@ -38,26 +38,36 @@ function watchIndexing(store, render) {
   refreshTimer = setTimeout(async () => {
     if (!onThisPage()) return;
     const before = statusesOf(store.documents);
-    store.documents = await api.listDocuments().catch(() => store.documents);
+    store.documents = await api.listDocuments(store.templateId).catch(() => store.documents);
     if (statusesOf(store.documents) !== before) render();
     else watchIndexing(store, render);
   }, REFRESH_EVERY_MS);
 }
+
+// Whether the document passes the filter: its name or one of its tags holds `query`, in capitals or
+// not, and it has the tag `tag` when one is chosen.
+const matches = (doc, query, tag) => [doc.filename, ...doc.tags].some((text) => text.toLowerCase().includes(query.trim().toLowerCase())) && (!tag || doc.tags.includes(tag));
 
 export function renderDocuments({ store, render }) {
   const docs = store.documents.filter((d) => d.available);
   const ui = store.ui;
   const selected = docs.find((d) => d.id === ui.docId) || null;
 
+  // The versions come along: which of them tick a deleted document changes with a delete or an upload.
   const reloadDocs = async () => {
-    store.documents = await api.listDocuments();
+    store.documents = await api.listDocuments(store.templateId);
+    store.templates = api.listTemplates((await api.getState()).state);
     render();
   };
 
   // A document that is ready needs no badge in the list.
   const files = docs.map((d) => ({ id: d.id, name: d.filename, badge: d.index_status === "ready" ? null : statusBadge(d) }));
 
-  const preview = selected ? docPreview(selected, { store, reloadDocs }) : emptyPreview();
+  // Every tag of the library.
+  const allTags = [...new Set(docs.flatMap((d) => d.tags))].sort((a, b) => a.localeCompare(b));
+  if (!allTags.includes(ui.docTag)) ui.docTag = "";
+
+  const preview = selected ? docPreview(selected, { store, allTags, reloadDocs }) : emptyPreview();
 
   // `accept` only sets what the file picker shows, so the files are checked too.
   const uploadInput = h("input", { type: "file", multiple: true, hidden: true, accept: UPLOAD_FORMATS.join(",") });
@@ -68,7 +78,7 @@ export function renderDocuments({ store, render }) {
 
     try {
       const uploaded = [];
-      for (const file of chosen.filter(canUpload)) uploaded.push((await api.uploadDocument(file)).document);
+      for (const file of chosen.filter(canUpload)) uploaded.push((await api.uploadDocument(store.templateId, file)).document);
       if (uploaded.length) toast("Document(en) geüpload", "success");
       // Select and preview the (first) uploaded document.
       if (uploaded[0]) ui.docId = uploaded[0].id;
@@ -80,6 +90,22 @@ export function renderDocuments({ store, render }) {
       uploadInput.value = "";
     }
   });
+
+  // Hides the documents that do not match, without a redraw, so the input keeps its focus.
+  const filterList = () => content.querySelectorAll(".finder-item").forEach((item, i) => { item.hidden = !matches(docs[i], ui.docQuery, ui.docTag); });
+  const search = h("input", { class: "input", type: "search", placeholder: "Zoek op naam of tag", "aria-label": "Zoek op naam of tag", value: ui.docQuery,
+    onInput: (e) => { ui.docQuery = e.target.value; filterList(); } });
+
+  // The tags of the library as pills, behind a button that opens. A click on a pill shows the
+  // documents with that tag, and a second click all documents again.
+  const pills = allTags.map((tag) =>
+    h("button", { type: "button", class: "badge badge-waiting", "aria-pressed": String(tag === ui.docTag), onClick: () => {
+      ui.docTag = ui.docTag === tag ? "" : tag;
+      pills.forEach((pill, i) => pill.setAttribute("aria-pressed", String(allTags[i] === ui.docTag)));
+      filterList();
+    } }, tag),
+  );
+  const tagFilter = allTags.length ? h("details", { open: Boolean(ui.docTag) }, h("summary", { class: "btn btn-small btn-secondary" }, "Tags"), h("div", { class: "tags" }, pills)) : null;
 
   const controls = [
     h("button", { class: "btn btn-secondary", title: `Toegestaan: ${UPLOAD_FORMATS.join(", ")}`, onClick: () => uploadInput.click() }, icon("upload", 14), "Uploaden"),
@@ -96,8 +122,10 @@ export function renderDocuments({ store, render }) {
       render();
       document.querySelector(".finder-files").scrollTop = listTop;
     },
+    filter: h("div", { class: "finder-filter" }, search, tagFilter),
     preview,
   });
+  filterList();
 
   watchIndexing(store, render);
 
@@ -141,8 +169,14 @@ function docContent(doc) {
   return viewer;
 }
 
-function docPreview(doc, { store, reloadDocs }) {
-  const usedIn = store.flow.steps.filter((s) => api.stepDocumentIds(s).has(doc.id));
+function docPreview(doc, { store, allTags, reloadDocs }) {
+  // The steps that tick the document, each with its substeps that use it. A substep without a choice of its own uses all documents of its step.
+  const usedIn = store.flow.steps
+    .filter((s) => api.stepDocumentIds(s).has(doc.id))
+    .map((s) => {
+      const subs = (s.substeps || []).filter((sub) => !sub.document_ids || sub.document_ids.map(String).includes(doc.id));
+      return subs.length ? `${s.title} (${subs.map((sub) => sub.title).join(", ")})` : s.title;
+    });
 
   const actions = h(
     "div",
@@ -163,6 +197,31 @@ function docPreview(doc, { store, reloadDocs }) {
         },
       },
       "Hernoemen",
+    ),
+    h(
+      "button",
+      {
+        class: "btn btn-small btn-secondary",
+        onClick: async () => {
+          // The tags of the library as pills, with those of this document on; a click turns a tag on or off.
+          const chosen = new Set(doc.tags);
+          const pills = allTags.map((tag) =>
+            h("button", { type: "button", class: "badge badge-waiting", "aria-pressed": String(chosen.has(tag)), onClick: (e) => {
+              if (!chosen.delete(tag)) chosen.add(tag);
+              e.target.setAttribute("aria-pressed", String(chosen.has(tag)));
+            } }, tag),
+          );
+          const added = await askText({ title: "Tags", content: pills.length ? h("div", { class: "tags" }, pills) : null, label: "Nieuwe tag", placeholder: "Bijv. omgevingswet", confirm: "Opslaan" });
+          if (added === null) return;
+          try {
+            await api.updateDocument(doc.id, { tags: [...chosen, added] });
+            await reloadDocs();
+          } catch (err) {
+            toast(`Tags opslaan mislukt: ${err.message}`, "error");
+          }
+        },
+      },
+      "Tags",
     ),
     h("a", { class: "btn btn-small btn-secondary", href: api.downloadUrl(doc.id), download: doc.filename }, icon("download", 14), "Downloaden"),
     h(
@@ -202,7 +261,8 @@ function docPreview(doc, { store, reloadDocs }) {
       h("dt", {}, "Type"), h("dd", {}, doc.mime_type),
       h("dt", {}, "Grootte"), h("dd", {}, formatBytes(doc.size_bytes)),
       h("dt", {}, "Laatst geüpload"), h("dd", {}, formatDate(doc.uploaded_at)),
-      h("dt", {}, "Gebruikt in"), h("dd", {}, usedIn.length ? usedIn.map((s) => s.title).join(", ") : "geen stappen"),
+      h("dt", {}, "Tags"), h("dd", { class: "tags" }, doc.tags.length ? doc.tags.map((tag) => h("span", { class: "badge badge-waiting" }, tag)) : "geen"),
+      h("dt", {}, "Gebruikt in"), h("dd", {}, usedIn.length ? usedIn.join(", ") : "geen stappen"),
       h("dt", {}, "Status"), h("dd", {}, statusBadge(doc)),
     ),
     doc.index_status === "failed" ? indexFailure(doc, reloadDocs) : null,

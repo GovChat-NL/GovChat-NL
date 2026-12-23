@@ -4,7 +4,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { instrumentImageUrl } from "../beleidskompas-api.js";
-import { richTextHTML } from "./rich-text.js";
+import { formatRichText } from "./rich-text.js";
 
 /** The cells of a row of a table: text, with its line breaks kept by the
  *  stylesheet. */
@@ -12,10 +12,10 @@ const cellsHTML = (cells, tag) => cells.map((cell) => `<${tag}>${escapeHTML(cell
 
 function piecesOf(imageHref) {
   return {
-    text: (piece) => richTextHTML(piece.text),
+    text: (piece) => formatRichText(piece.text),
     list: (piece) => {
       const tag = piece.ordered ? "ol" : "ul";
-      return `<${tag} class="gc-bk-list">${piece.items.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</${tag}>`;
+      return `<div class="gc-bk-rich"><${tag}>${piece.items.map((item) => `<li>${escapeHTML(item)}</li>`).join("")}</${tag}></div>`;
     },
     table: (piece) => {
       const header = piece.header?.length ? `<thead><tr>${cellsHTML(piece.header, "th")}</tr></thead>` : "";
@@ -28,7 +28,7 @@ function piecesOf(imageHref) {
         : `<img src="${escapeAttr(imageHref(piece.image_id))}" alt="${escapeAttr(piece.caption || "")}" loading="lazy">`;
       return `<figure class="gc-bk-instrument-figure">${image}${piece.caption ? `<figcaption>${escapeHTML(piece.caption)}</figcaption>` : ""}</figure>`;
     },
-    note: (piece) => `<div class="gc-bk-instrument-note">${richTextHTML(piece.text)}</div>`,
+    note: (piece) => `<div class="gc-bk-instrument-note">${formatRichText(piece.text)}</div>`,
   };
 }
 

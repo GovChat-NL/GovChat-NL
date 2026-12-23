@@ -6,6 +6,7 @@ import { openDocumentViewer } from "../../shared/document-viewer.js";
 import { escapeAttr, escapeHTML } from "../../shared/html.js";
 import { passageHTML, placeInDocument } from "./format/citations.js";
 import { instrumentDescriptionHTML } from "./format/instrument-description.js";
+import { formatRichText } from "./format/rich-text.js";
 import { caseDocumentFileUrl, fetchInstrument, fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
 /** Shows a citation of case `caseId` in its document: the document viewer
@@ -58,17 +59,12 @@ export function openSourcePreview(source) {
   wireModal(modal);
 }
 
-/** The explanation of a step (info, check questions, deeper questions).
+/** The explanation of a step: its info, the markdown the admin wrote.
  *  Reuses the modal layout of the source preview. */
 export function openStepInfo(step) {
   if (!step) return;
   const existing = document.getElementById("gc-bk-doc-preview");
   if (existing) existing.remove();
-
-  const list = (items) =>
-    Array.isArray(items) && items.length
-      ? `<ul>${items.map((i) => `<li>${escapeHTML(i)}</li>`).join("")}</ul>`
-      : "<p>-</p>";
 
   const modal = document.createElement("div");
   modal.id = "gc-bk-doc-preview";
@@ -82,14 +78,7 @@ export function openStepInfo(step) {
         </div>
         <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
       </div>
-      <div class="gc-bk-doc-body is-rich">
-        ${step.info === step.short ? "" : `<h5>Waar gaat deze stap over?</h5>
-        <p>${escapeHTML(step.info || "-")}</p>`}
-        <h5>Checkvragen</h5>
-        ${list(step.help)}
-        <h5>Diepere vragen</h5>
-        ${list(step.deep)}
-      </div>
+      <div class="gc-bk-doc-body is-rich">${formatRichText(step.info)}</div>
     </div>`;
   document.body.appendChild(modal);
   wireModal(modal);

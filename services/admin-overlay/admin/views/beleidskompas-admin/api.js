@@ -39,12 +39,15 @@ export const deleteTemplate = (templateId) => request("DELETE", `${BASE}/templat
 export const exportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/export?version=${versionId}`;
 export const importState = (json) => request("POST", `${BASE}/import`, json);
 export const listTemplates = (state) => state.templates;
-export const saveAsNewTemplate = (name, flow, koffer) => request("POST", `${BASE}/templates`, { name, flow, ...koffer }).then((data) => data.template);
+// koffer: the instrumentenkoffer of the new template (see kofferBody in app.js).
+// The new template gets a copy of the documents of the library of template fromTemplateId.
+export const saveAsNewTemplate = (name, flow, fromTemplateId, koffer) =>
+  request("POST", `${BASE}/templates`, { name, flow, from_template_id: fromTemplateId, ...koffer }).then((data) => data.template);
 
 // ── Documents ──────────────────────────────────────────────────────
 
-// WIRED: GET /api/beleidskompas/documents (one shared library, without file contents)
-export const listDocuments = () => request("GET", `${BASE}/documents`).then((d) => d.documents || []);
+// WIRED: GET /api/beleidskompas/templates/:id/documents (the library of one template, without file contents)
+export const listDocuments = (templateId) => request("GET", `${BASE}/templates/${templateId}/documents`).then((d) => d.documents || []);
 
 // The body of a file upload: the file sent as base64.
 async function fileBody(file) {
@@ -61,10 +64,10 @@ async function fileBody(file) {
   };
 }
 
-// WIRED: POST /api/beleidskompas/documents (file sent as base64)
-export const uploadDocument = async (file) => request("POST", `${BASE}/documents`, await fileBody(file));
+// WIRED: POST /api/beleidskompas/templates/:id/documents (file sent as base64)
+export const uploadDocument = async (templateId, file) => request("POST", `${BASE}/templates/${templateId}/documents`, await fileBody(file));
 
-// WIRED: PATCH /api/beleidskompas/documents/:id (rename)
+// WIRED: PATCH /api/beleidskompas/documents/:id (rename, tags)
 export const updateDocument = (id, patch) =>
   request("PATCH", `${BASE}/documents/${encodeURIComponent(id)}`, patch);
 
@@ -86,9 +89,6 @@ export const stepDocumentIds = (step) =>
 // All feedback, of both kinds, as one Excel file.
 export const feedbackExportUrl = "/api/beleidskompas-feedback-export";
 
-// A version that ticks a deleted document. It cannot go live, so it is never the live one.
-export const ticksDeletedDocument = (version, documents) =>
-  (version.snapshot.steps || []).some((s) => documents.some((d) => !d.available && stepDocumentIds(s).has(d.id)));
 
 export const listGeneralFeedback = async () => (await request("GET", "/api/beleidskompas-general-feedback")).items || [];
 

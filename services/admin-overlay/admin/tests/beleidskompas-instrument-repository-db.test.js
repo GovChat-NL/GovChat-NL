@@ -76,6 +76,8 @@ test("migration 0015 links what 0014 stored to every version of the template", {
 test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
   const pool = await schemaPool(t, "instruments_test");
   await migrateTo(pool);
+  // Migration 0013 puts a seed template "SiS 4.0" live; the tests below start from an empty database.
+  await pool.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");
 
   const templates = createTemplateRepository(pool);
   const instruments = createInstrumentRepository(pool);
@@ -185,7 +187,7 @@ test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
     const upload = (content) => instruments.uploadImage(tpl.id, { filename: "d.png", mime_type: "image/png", content_base64: base64(content) });
     const [one, two] = [await upload("een"), await upload("twee")];
     const refused = (koffer, message) => assert.rejects(templates.saveVersion(tpl.id, FLOW, "Weigering", koffer), message);
-    await refused({ instruments: [instrument("a"), instrument("a")], image_ids: [] }, /Instrument a staat meer dan één keer in deze versie/);
+    await refused({ instruments: [instrument("a", { name: "Een" }), instrument("a", { name: "Twee" })], image_ids: [] }, /Instrument a staat meer dan één keer in deze versie/);
     await refused({ instruments: [{ id: "999999" }], image_ids: [] }, /Instrument met id 999999 bestaat niet/);
     await refused({ instruments: [instrument("b")], image_ids: [one.id, two.id] }, /Afbeelding d\.png staat meer dan één keer in deze versie/);
     assert.equal((await templates.getTemplate(tpl.id)).versions.length, 1);
@@ -211,7 +213,7 @@ test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
     const renamed = { ...instrument("test_test_1", { name: "Hernoemd" }), category: "Test" };
     await save([renamed, { id: first[1].id }, keyless("Test", "Test")]);
     const second = await instruments.versionInstruments((await templates.getTemplate(tpl.id)).versions[0].id);
-    assert.deepEqual(second.map((i) => [i.name, i.instrument_id]), [["Hernoemd", "test_test_1"], ["ANDER", "ander_test_1"], ["Test", "test_test_2"]]);
+    assert.deepEqual(second.map((i) => [i.name, i.instrument_id]), [["Hernoemd", "test_test_1"], ["Ander", "ander_test_1"], ["Test", "test_test_2"]]);
   });
 
   let source, sourceVersion;

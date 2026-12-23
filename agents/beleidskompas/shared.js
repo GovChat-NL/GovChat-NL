@@ -6,53 +6,7 @@
  * request and reading which tools an agent called. orchestrator.js and
  * step-agent.js build on these; generate-workflow.js copies the functions
  * a workflow needs into its Code nodes.
- *
- * It also reads the files in prompts/, for the template the admin starts
- * with (see template.js).
  */
-
-const fs = require('node:fs');
-const path = require('node:path');
-
-// --- The prompt texts ---
-//
-// The texts the admin starts with live as files in prompts/: the prompt
-// texts, the rules that apply to every step, and per step the role of the
-// model and one instruction per substep. They are read here, in Node, and
-// template.js puts them in the template for the admin. The workflows do
-// not read them: they ask the admin for the template it published.
-
-const PROMPTS_DIR = path.join(__dirname, 'prompts');
-
-/** The text of a file in prompts/, without surrounding whitespace. */
-function readPrompt(relativePath) {
-  return fs.readFileSync(path.join(PROMPTS_DIR, relativePath), 'utf-8').trim();
-}
-
-/** A substep's prompt file: the instruction, and after "Antwoord in deze
- *  vorm:" the answer format, the markdown headings the model answers with.
- *  The answer format goes into the report prompt as it is written. */
-function readSubstepPrompt(relativePath) {
-  const text = readPrompt(relativePath);
-  const match = /\n\s*Antwoord in deze vorm:\s*\n/.exec(text);
-  if (!match) throw new Error(`${relativePath} has no "Antwoord in deze vorm:" before its answer format`);
-  const instruction = text.slice(0, match.index).trim();
-  const format = text.slice(match.index + match[0].length).trim();
-  if (!format) throw new Error(`${relativePath} has no answer format after "Antwoord in deze vorm:"`);
-  return { instruction, format };
-}
-
-const REPORT_PROMPT_TEMPLATE = readPrompt('report-prompt.md');
-const CONVERSATION_PROMPT_TEMPLATE = readPrompt('conversation-prompt.md');
-// The system prompt of the orchestrator agent (prompts/orchestrator-prompt.md):
-// {{steps}} is the list of step agents it can call.
-const ORCHESTRATOR_PROMPT_TEMPLATE = readPrompt('orchestrator-prompt.md');
-
-// One rule per line in rules.md.
-const COMMON_RULES = readPrompt('rules.md')
-  .split('\n')
-  .map((line) => line.trim())
-  .filter(Boolean);
 
 const DISCLAIMER =
   'Dit resultaat is een ondersteunend concept ten behoeve van de voorbereiding van beleidsadvies. ' +
@@ -196,12 +150,6 @@ module.exports = {
   isTitleRequest,
   buildFallbackTitle,
   extractConvoUserText,
-  readPrompt,
-  readSubstepPrompt,
-  REPORT_PROMPT_TEMPLATE,
-  CONVERSATION_PROMPT_TEMPLATE,
-  ORCHESTRATOR_PROMPT_TEMPLATE,
-  COMMON_RULES,
   toolCalls,
   nodeError,
 };

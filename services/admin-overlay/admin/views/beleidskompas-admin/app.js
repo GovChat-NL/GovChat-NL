@@ -35,7 +35,7 @@ export const store = {
   get dirty() {
     return (this.flow !== null && flowText() !== this.saved) || (this.kofferSaved !== null && kofferText(this) !== this.kofferSaved);
   },
-  documents: [],
+  documents: [], // the documents of the library of the selected template
   instruments: null, // summaries while the Instrumentenkoffer tab loads
   instrumentImages: null,
   kofferInstruments: null,
@@ -43,7 +43,7 @@ export const store = {
   kofferSaved: null,
   answerFeedback: null,
   generalFeedback: null,
-  ui: { docId: null, stepId: null, instrument: null, insQuery: "", insCategory: "all", fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
+  ui: { docId: null, docQuery: "", docTag: "", stepId: null, instrument: null, insQuery: "", insCategory: "all", fbTemplate: "all", fbVersion: "all", fbPeriod: "30", fbCategory: "all", fbFrom: "", fbTo: "", depTemplate: null, depVersion: null },
 };
 
 // The working copy as text, compared with the saved version. "" and [] count as missing, as they mean the same,
@@ -98,9 +98,8 @@ function flowOf(tpl) {
   return tpl ? structuredClone(selectedVersion(tpl)?.snapshot || store.state.default_flow) : null;
 }
 
-// Also without a selected template: Deploy checks the versions against the library.
 async function loadDocuments() {
-  store.documents = await api.listDocuments();
+  store.documents = store.templateId ? await api.listDocuments(store.templateId) : [];
 }
 
 export async function reload() {
@@ -128,6 +127,7 @@ export async function selectTemplate(id, versionId = null) {
   store.kofferInstruments = null;
   store.kofferImageIds = [];
   store.kofferSaved = null;
+  store.ui.docQuery = "";
   await loadDocuments();
   render();
 }
@@ -176,12 +176,12 @@ async function saveVersion() {
 
 async function saveAsNewTemplate() {
   const base = template();
-  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}.`;
+  const message = base && `Het nieuwe template begint met ${versionLabel(base, selectedVersion(base).id)} van ${base.name}${store.dirty ? ", inclusief je niet-opgeslagen wijzigingen" : ""}, en met een kopie van zijn Documentenbibliotheek.`;
   const name = await askText({ title: "Opslaan als nieuw template", message, label: "Naam van het nieuwe template", placeholder: "Bijv. SiS 4.0 – Mobiliteit", confirm: "Opslaan", required: true });
   if (!name) return;
   try {
     const koffer = await kofferForSave();
-    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow, koffer);
+    const tpl = await api.saveAsNewTemplate(name, store.flow || store.state.default_flow, base?.id, koffer);
     await reload();
     await selectTemplate(tpl.id);
     toast(`Template “${tpl.name}” opgeslagen. Live zetten doe je via Deploy live.`, "success");
