@@ -71,7 +71,7 @@ test("a document a user adds in a chat belongs to that chat only", { skip: !enab
   // A user opens the file of a library document of the live version from any
   // chat of their own, and the file of a chat document only from the chat it
   // belongs to.
-  const version = await templates.saveVersion(template.id, { steps: [{ id: "stap-1", document_ids: [inLibrary.id], substeps: [{ id: "sub-1", prompt: "Werk uit" }] }] });
+  const version = await templates.saveVersion(template.id, { steps: [{ id: "stap-1", prompt: "Rol", document_ids: [inLibrary.id], substeps: [{ id: "sub-1", prompt: "Werk uit" }] }] });
   await assert.rejects(documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id }), { status: 404 });
   await templates.deployVersion(template.id, version.id, async () => {});
   assert.equal((await documents.getCaseFile({ caseId: "conv-1", userId: "user-a", documentId: inLibrary.id })).filename, "bibliotheek.txt");

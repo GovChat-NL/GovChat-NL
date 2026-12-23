@@ -7,6 +7,16 @@ const { HttpError } = require("../shared/errors");
 const { createRoute } = require("../shared/route");
 const { TOOLS, checkTools } = require("./flow-tools");
 
+/** Refuses ids that are empty or used more than once.
+ *  - `part` names the part in the message for an empty id, like "stap".
+ *  - `label` names the id in the message for a repeated id, like "Stap-id". */
+function checkIds(ids, part, label) {
+  const trimmed = ids.map((id) => String(id || "").trim());
+  if (trimmed.some((id) => !id)) throw new HttpError(400, `Elke ${part} heeft een id nodig`);
+  const duplicate = trimmed.find((id, i) => trimmed.indexOf(id) !== i);
+  if (duplicate) throw new HttpError(400, `${label} ${duplicate} wordt meer dan één keer gebruikt`);
+}
+
 function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive }) {
   const failure = "Template request failed";
   const repositoryRoute = createRoute(app, { requireAuth, get: getRepository, failure });
@@ -14,12 +24,11 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   const flow = (input) => {
     if (!input || typeof input !== "object" || !Array.isArray(input.steps)) throw new HttpError(400, "A template flow with steps is required");
     const normalized = normalizeFlow(input);
-    // Reports and feedback are stored by substep id. The editor gives every substep one, so a
-    // substep without an id comes from a hand-edited import.
-    const ids = input.steps.flatMap((step) => (step?.substeps || []).map((sub) => String(sub?.id || "").trim()));
-    if (ids.some((id) => !id)) throw new HttpError(400, "Elke substap heeft een id nodig");
-    const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
-    if (duplicate) throw new HttpError(400, `Substap-id ${duplicate} wordt meer dan één keer gebruikt`);
+    // The orchestrator names a step by its id, and reports and feedback are stored by substep id.
+    // The editor gives every step and substep an id, so a missing or repeated id comes from a
+    // hand-edited import.
+    checkIds(input.steps.map((step) => step?.id), "stap", "Stap-id");
+    checkIds(input.steps.flatMap((step) => (step?.substeps || []).map((sub) => sub?.id)), "substap", "Substap-id");
     checkTools(input);
     return normalized;
   };
