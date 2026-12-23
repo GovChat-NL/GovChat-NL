@@ -1,0 +1,25 @@
+'use strict';
+
+/**
+ * The tool with which an agent reads the stored information of one policy
+ * instrument. The admin answers from the live instrumentenkoffer; the
+ * model fills in the name of the instrument.
+ */
+
+module.exports = {
+  name: 'Instrumentinfo',
+
+  description: [
+    'Geeft de opgeslagen informatie (de beschrijving) van één beleidsinstrument uit de Instrumentenkoffer van de provincie, op naam.',
+    'Gebruik deze tool als de gebruiker of je opdracht naar een bepaald instrument vraagt.',
+    'Vul de naam van het instrument in.',
+    'Is found false, dan staan in names de instrumenten die er wel zijn. Roep de tool dan opnieuw aan met een van die namen.',
+    'De informatie is geen document. Noem haar dus niet als bron met een nummer.',
+  ].join(' '),
+
+  address: '/instruments/info',
+
+  body: () => ({
+    name: "$fromAI('instrument', 'De naam van het instrument, zoals de gebruiker of de opdracht die noemt', 'string')",
+  }),
+};

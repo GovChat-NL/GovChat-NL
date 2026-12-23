@@ -32,3 +32,41 @@ test("an empty file changes nothing", async () => {
   assert.deepEqual(r.instruments, current);
   assert.equal(r.added + r.replaced, 0);
 });
+
+test("instrumentFile makes a one-instrument koffer file without working-copy marks and names it after the key", async () => {
+  const { instrumentFile } = await load();
+  const f = instrumentFile({ id: 5, _unsaved: "new", ...ins("subsidies", "Subsidies") });
+  assert.equal(f.filename, "subsidies.json");
+  const parsed = JSON.parse(f.text);
+  assert.deepEqual(Object.keys(parsed), ["instruments"]);
+  assert.deepEqual(Object.keys(parsed.instruments[0]), ["instrument_id", "name", "category", "profile", "sections"]);
+});
+
+test("instrumentFile makes the key from the name when the instrument has none", async () => {
+  const { instrumentFile } = await load();
+  const f = instrumentFile({ name: "Één Subsidie!", category: "c", profile: {}, sections: [] });
+  assert.equal(f.filename, "een_subsidie.json");
+  assert.equal("instrument_id" in JSON.parse(f.text).instruments[0], false);
+});
+
+test("an imported instrument without a key is added, it does not replace a working-copy entry without a key", async () => {
+  const { mergeImport } = await load();
+  const current = [ins(undefined, "A", 1)];
+  const r = mergeImport(current, [ins(undefined, "B")]);
+  assert.deepEqual(r.instruments.map((i) => i.name), ["A", "B"]);
+  assert.equal(r.added, 1);
+  assert.equal(r.replaced, 0);
+});
+
+test("names are compared without case, accents and extra spaces", async () => {
+  const { plainName, nameTaken, doubleName } = await load();
+  assert.equal(plainName("  Financiële   PRIKKEL "), plainName("financiele prikkel"));
+  const list = [ins("a", "Coöperatie"), ins("b", "Leningen")];
+  assert.equal(nameTaken(list, " cooperatie "), true);
+  assert.equal(nameTaken(list, "Subsidies"), false);
+  // The instrument that is edited does not count against itself.
+  assert.equal(nameTaken(list, "Leningen", 1), false);
+  assert.equal(nameTaken(list, "Leningen", 0), true);
+  assert.equal(doubleName(list), undefined);
+  assert.equal(doubleName([...list, ins("c", "LENINGEN ")]), "LENINGEN ");
+});

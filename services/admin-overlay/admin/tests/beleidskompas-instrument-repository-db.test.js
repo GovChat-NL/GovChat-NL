@@ -98,6 +98,30 @@ test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
     assert.equal(profiles[0].instrument, defaultInstruments.instruments[0].name);
   });
 
+  await t.test("liveInstrumentInfo matches on the name, and lists the names of the live version when nothing matches", async () => {
+    const names = defaultInstruments.instruments.map((i) => i.name);
+    const exact = await instruments.liveInstrumentInfo("  FINANCIELE prikkel ");
+    assert.deepEqual(exact.instruments.map((i) => i.name), ["Financiële prikkel"]);
+    assert.ok(exact.found && exact.instruments[0].text);
+    assert.equal("profile" in exact.instruments[0], false);
+
+    // A name that is part of a name; an exact match wins over a longer name that contains it.
+    assert.deepEqual((await instruments.liveInstrumentInfo("cooperatie")).instruments.map((i) => i.name), ["Coöperatie en onderlinge waarborgmaatschappij"]);
+    assert.deepEqual((await instruments.liveInstrumentInfo("Subsidie")).instruments.map((i) => i.name), ["Subsidies"]);
+    assert.deepEqual((await instruments.liveInstrumentInfo("Subsidies")).instruments.map((i) => i.name), ["Subsidies"]);
+    // A name that contains the name of an instrument.
+    assert.deepEqual((await instruments.liveInstrumentInfo("de subsidies van de provincie")).instruments.map((i) => i.name), ["Subsidies"]);
+    // Two instruments have a name that contains "uitgifte" and none has exactly that name: both come back.
+    assert.equal((await instruments.liveInstrumentInfo("uitgifte")).instruments.length, 2);
+
+    assert.deepEqual(await instruments.liveInstrumentInfo("bestaat niet"), { found: false, names });
+
+    // An instrument that only a later, not live version has is not found, and not listed.
+    const saved = await templates.saveVersion(sis.id, FLOW, "Niet live", { instruments: [instrument("alleen-later", { name: "Alleen later" })], image_ids: [] });
+    assert.ok(saved.id);
+    assert.deepEqual(await instruments.liveInstrumentInfo("Alleen later"), { found: false, names });
+  });
+
   await t.test("saveVersion links unchanged instruments and adds new rows for changes", async () => {
     const versionId = sis.versions[0].id;
     const first = await instruments.versionInstruments(versionId);
@@ -166,6 +190,28 @@ test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
     await refused({ instruments: [instrument("b")], image_ids: [one.id, two.id] }, /Afbeelding d\.png staat meer dan één keer in deze versie/);
     assert.equal((await templates.getTemplate(tpl.id)).versions.length, 1);
     assert.equal((await pool.query("SELECT count(*)::int AS n FROM instruments WHERE template_id = $1", [tpl.id])).rows[0].n, 0, "the rows of a refused save are rolled back");
+  });
+
+  await t.test("a save refuses two instruments with the same name, and a new instrument gets a key made from its name, category and a number", async () => {
+    const tpl = await templates.createTemplate("Namen", FLOW);
+    const save = (list) => templates.saveVersion(tpl.id, FLOW, "Namen", { instruments: list, image_ids: [] });
+    const keyless = (name, category = "") => {
+      const { instrument_id, ...body } = instrument("x", { name });
+      return { ...body, category };
+    };
+    await assert.rejects(save([keyless("Test"), keyless(" TEST ")]), /Er staan twee instrumenten met de naam "TEST" in de instrumentenkoffer/);
+    await assert.rejects(save([instrument("a", { name: "Test" }), instrument("b", { name: "Test" })]), /Er staan twee instrumenten met de naam "Test"/);
+
+    await save([keyless("Test", "Test"), keyless("Ander", "Test")]);
+    const first = await instruments.versionInstruments((await templates.getTemplate(tpl.id)).versions[0].id);
+    assert.deepEqual(first.map((i) => i.instrument_id), ["test_test_1", "ander_test_1"]);
+
+    // A stored row and a new instrument with the same name are refused too; a rename keeps the key.
+    await assert.rejects(save([{ id: first[0].id }, keyless("test")]), /Er staan twee instrumenten met de naam "test"/);
+    const renamed = { ...instrument("test_test_1", { name: "Hernoemd" }), category: "Test" };
+    await save([renamed, { id: first[1].id }, keyless("Test", "Test")]);
+    const second = await instruments.versionInstruments((await templates.getTemplate(tpl.id)).versions[0].id);
+    assert.deepEqual(second.map((i) => [i.name, i.instrument_id]), [["Hernoemd", "test_test_1"], ["ANDER", "ander_test_1"], ["Test", "test_test_2"]]);
   });
 
   let source, sourceVersion;

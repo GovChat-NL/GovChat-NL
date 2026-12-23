@@ -53,13 +53,25 @@ export function kofferOverview(store) {
   return { pending, stable };
 }
 
-/** Merge imported instruments into the working copy: same instrument_id replaces in place (keeping its id), others are added at the end. */
+/** A name without case, accents and surrounding spaces, a run of spaces counting as one; the rule of the server (instrument-format.js). */
+export const plainName = (name) => String(name ?? "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+/** The name of the first instrument in `list` that an earlier one has too, or undefined. */
+export function doubleName(list) {
+  const names = list.map((ins) => plainName(ins.name));
+  return list[names.findIndex((name, i) => names.indexOf(name) !== i)]?.name;
+}
+
+/** Whether an instrument of `list`, other than the one at place `except`, has this name. */
+export const nameTaken = (list, name, except) => list.some((ins, at) => at !== except && plainName(ins.name) === plainName(name));
+
+/** Merge imported instruments into the working copy: same instrument_id replaces in place (keeping its id), others (also those without a key) are added at the end. */
 export function mergeImport(current, imported) {
   const next = [...current];
   let replaced = 0;
   let added = 0;
   for (const ins of imported) {
-    const at = next.findIndex((c) => c.instrument_id === ins.instrument_id);
+    const at = next.findIndex((c) => ins.instrument_id && c.instrument_id === ins.instrument_id);
     if (at < 0) {
       next.push(ins);
       added++;
@@ -70,6 +82,16 @@ export function mergeImport(current, imported) {
     }
   }
   return { instruments: next, added, replaced };
+}
+
+/** The editor's instrument as a one-instrument koffer file; the key is made from the name (same rule as the server) when it has none yet. */
+export function instrumentFile(ins) {
+  const { instrument_id, name, category, profile, sections } = ins;
+  const key = instrument_id
+    || String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")
+    || "instrument";
+  const body = { instrument_id: instrument_id || undefined, name, category, profile, sections };
+  return { filename: `${key}.json`, text: JSON.stringify({ instruments: [body] }, null, 2) };
 }
 
 export function withImageIds(sections, images) {

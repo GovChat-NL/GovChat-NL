@@ -2,7 +2,7 @@
 // and the images those descriptions show.
 import * as api from "../api.js";
 import { selectedVersion, template } from "../app.js";
-import { kofferOverview, kofferText, mergeImport, withImageIds } from "../koffer.js";
+import { doubleName, instrumentFile, kofferOverview, kofferText, mergeImport, nameTaken, withImageIds } from "../koffer.js";
 import { h, icon, card, field, bound, toast, askText, formatBytes } from "../dom.js";
 import { toggle } from "../components/toggle.js";
 import { dropdown } from "../components/dropdown.js";
@@ -135,10 +135,10 @@ function instrumentList({ store, render, markDirty }) {
     try {
       const instruments = await api.checkInstruments(parsed.instruments || []);
       const merged = mergeImport(store.kofferInstruments, instruments);
+      const double = doubleName(merged.instruments);
+      if (double) throw new Error(`er bestaat al een instrument met de naam "${double}".`);
       store.kofferInstruments = merged.instruments;
-      const files = [...new Set(instruments.flatMap((ins) => imageFilenames(ins.sections || [])))];
-      const have = new Set(store.instrumentImages.map((i) => i.filename));
-      const missing = files.filter((f) => f && !have.has(f));
+      const missing = missingImages(instruments, store.instrumentImages);
       toast(
         `Instrumentenkoffer geïmporteerd: ${merged.added} toegevoegd, ${merged.replaced} vervangen.${missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : ""}`,
         missing.length ? "warning" : "success",
@@ -356,6 +356,13 @@ function imageFilenames(sections) {
   ]);
 }
 
+// Image files the descriptions name that the working copy has no image for.
+function missingImages(instruments, images) {
+  const files = [...new Set(instruments.flatMap((ins) => imageFilenames(ins.sections || [])))];
+  const have = new Set(images.map((i) => i.filename));
+  return files.filter((f) => f && !have.has(f));
+}
+
 async function showVoorbeeld(ins, images) {
   const { instrumentDescriptionHTML } = await import("/beleidskompas-admin/overlay/apps/beleidskompas/format/instrument-description.js");
   const sections = withImageIds(ins.sections || [], images);
@@ -379,14 +386,25 @@ function instrumentEditor({ store, render, markDirty }) {
   const ins = store.ui.instrument;
   const profile = ins.profile;
 
+  // The place in the working copy of the instrument being edited: by its stored id, or, for one that is
+  // not saved yet, by the place _at that the overview gave it. A new instrument has none.
+  const at = ins.id ? store.kofferInstruments.findIndex((row) => row.id === ins.id) : ins._at ?? -1;
+  const nameError = h("span", { class: "field-hint", style: "color: var(--red)" }, "Er bestaat al een instrument met deze naam.");
+  const saveButton = h("button", { class: "btn btn-primary", onClick: () => save() }, "Wijziging overnemen");
+  const checkName = () => {
+    const taken = nameTaken(store.kofferInstruments, ins.name, at);
+    nameError.hidden = !taken;
+    saveButton.disabled = taken;
+  };
+  const nameInput = bound(ins, "name", { onInput: checkName });
+  checkName();
+
   const save = async () => {
     try {
-      const payload = ins.id ? ins : { ...ins };
-      const { id, template_id, ...body } = payload;
+      const { id, template_id, ...body } = ins;
       const [checked] = await api.checkInstruments([body]);
       const merged = ins.id ? { ...checked, id: ins.id } : checked;
-      const index = ins.id ? store.kofferInstruments.findIndex((row) => row.id === ins.id) : -1;
-      if (index >= 0) store.kofferInstruments[index] = merged;
+      if (at >= 0) store.kofferInstruments[at] = merged;
       else store.kofferInstruments.push(merged);
       toast(`Wijziging van “${merged.name}” overgenomen. Ze wordt bewaard met Opslaan als nieuwe versie.`, "success");
       store.ui.instrument = null;
@@ -404,9 +422,52 @@ function instrumentEditor({ store, render, markDirty }) {
     Object.entries(LEGAL_BASES).map(([value, label]) => h("option", { value, selected: value === profile.legal_basis }, label)),
   );
 
+  const exportFile = () => {
+    const { filename, text } = instrumentFile(ins);
+    const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+    const link = h("a", { href: url, download: filename });
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Replaces the content of this instrument with the one in the file; the working copy only changes with "Wijziging overnemen".
+  const importInput = h("input", { type: "file", hidden: true, accept: ".json,application/json" });
+  importInput.addEventListener("change", async () => {
+    const file = importInput.files?.[0];
+    importInput.value = "";
+    if (!file) return;
+    let parsed;
+    try {
+      parsed = JSON.parse(await file.text());
+    } catch (err) {
+      toast(`“${file.name}” is geen geldige JSON: ${err.message}`, "error");
+      return;
+    }
+    if (!Array.isArray(parsed?.instruments) || parsed.instruments.length !== 1) {
+      toast("Importeren mislukt: het bestand moet precies één instrument bevatten.", "error");
+      return;
+    }
+    try {
+      const [checked] = await api.checkInstruments(parsed.instruments);
+      const { name, category, profile, sections } = checked;
+      Object.assign(ins, { name, category, profile, sections });
+      const missing = missingImages([checked], store.instrumentImages);
+      toast(
+        `Inhoud geladen. Ze wordt bewaard met “Wijziging overnemen”.${missing.length ? ` Nog te uploaden afbeeldingen: ${missing.join(", ")}.` : ""}`,
+        missing.length ? "warning" : "success",
+      );
+      render();
+    } catch (err) {
+      toast(`Importeren mislukt: ${err.message}`, "error");
+    }
+  });
+
   const controls = [
+    h("button", { class: "btn btn-secondary", title: "Exporteert dit instrument zoals het nu in de editor staat als JSON-bestand, zonder de afbeeldingen", onClick: exportFile }, icon("download", 14), "Exporteren"),
+    h("button", { class: "btn btn-secondary", title: "Laadt de inhoud van een JSON-bestand met één instrument in deze editor", onClick: () => importInput.click() }, icon("upload", 14), "Importeren"),
+    importInput,
     h("button", { class: "btn btn-secondary", onClick: () => { store.ui.instrument = null; render(); } }, "Annuleren"),
-    h("button", { class: "btn btn-primary", onClick: save }, "Wijziging overnemen"),
+    saveButton,
   ];
 
   return {
@@ -419,7 +480,7 @@ function instrumentEditor({ store, render, markDirty }) {
         h(
           "div",
           { class: "form-grid" },
-          field("Naam", bound(ins, "name")),
+          h("div", {}, field("Naam", nameInput), nameError),
           field("Categorie", bound(ins, "category"), "Bijv. Financieel."),
         ),
       ),

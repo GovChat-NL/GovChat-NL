@@ -13,7 +13,8 @@
  *
  * checkInstrument and checkInstrumentenkoffer give the stored form, without
  * the fields the format does not know, or answer 400 with what is wrong. An
- * instrument without a key gets one made from its name (instrumentKey).
+ * instrument without a key stays without one; linkVersion makes it when the
+ * instrument is stored. A name occurs once in an instrumentenkoffer.
  */
 
 const { HttpError } = require("../shared/errors");
@@ -36,17 +37,26 @@ const instrumentKey = (name) =>
     ? name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "")
     : "";
 
-/** Whether `input` gives its own instrument_id; without one, checkInstrument
- *  makes it from the name. */
+/** A name without case, accents and surrounding spaces, a run of spaces
+ *  counting as one, to compare names. */
+const plain = (name) => String(name).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim().replace(/\s+/g, " ");
+
+/** Answers 400 when two of `instruments` have the same name (see plain). */
+function checkUniqueNames(instruments) {
+  const names = instruments.map((instrument) => plain(instrument.name));
+  const at = names.findIndex((name, i) => names.indexOf(name) !== i);
+  if (at >= 0) throw new HttpError(400, `Er staan twee instrumenten met de naam "${instruments[at].name}" in de instrumentenkoffer`);
+}
+
+/** Whether `input` gives its own instrument_id. */
 const givesKey = (input) => typeof input?.instrument_id === "string" && Boolean(input.instrument_id.trim());
 
 function checkInstrument(input) {
   if (!isObject(input)) throw new HttpError(400, "Een instrument moet een object zijn");
-  const id = givesKey(input) ? input.instrument_id.trim() : instrumentKey(input.name);
-  if (!id) {
-    const name = typeof input.name === "string" ? input.name.trim() : "";
-    throw new HttpError(400, name ? `Instrument "${name}" heeft geen instrument_id, en de naam heeft geen letters of cijfers om er een van te maken` : "Een instrument heeft geen naam");
-  }
+  const key = givesKey(input) ? input.instrument_id.trim() : undefined;
+  const id = key || (typeof input.name === "string" ? input.name.trim() : "");
+  if (!id) throw new HttpError(400, "Een instrument heeft geen naam");
+  if (!key && !instrumentKey(id)) throw new HttpError(400, `Instrument "${id}" heeft geen instrument_id, en de naam heeft geen letters of cijfers om er een van te maken`);
 
   const fail = (field, expected) => {
     throw new HttpError(400, `Instrument ${id}: ${field} moet ${expected} zijn`);
@@ -115,7 +125,7 @@ function checkInstrument(input) {
   if (!isObject(profile.intervention_reasons)) fail("profile.intervention_reasons", "een object");
 
   return {
-    instrument_id: id,
+    ...(key ? { instrument_id: key } : {}),
     name: requiredText(input.name, "name"),
     category: text(input.category, "category").trim(),
     profile: {
@@ -132,10 +142,11 @@ function checkInstrument(input) {
 function checkInstrumentenkoffer(input) {
   if (!isObject(input) || !Array.isArray(input.instruments)) throw new HttpError(400, "Het bestand heeft geen lijst instruments");
   const instruments = input.instruments.map(checkInstrument);
-  const ids = instruments.map((instrument) => instrument.instrument_id);
+  checkUniqueNames(instruments);
+  const ids = instruments.map((instrument) => instrument.instrument_id).filter(Boolean);
   const double = ids.find((id, i) => ids.indexOf(id) !== i);
   if (double) throw new HttpError(400, `Instrument ${double} staat meer dan één keer in het bestand`);
   return { instruments };
 }
 
-module.exports = { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS, givesKey, checkInstrument, checkInstrumentenkoffer };
+module.exports = { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS, instrumentKey, plain, checkUniqueNames, checkInstrument, checkInstrumentenkoffer };

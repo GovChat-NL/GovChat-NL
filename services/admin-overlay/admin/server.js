@@ -16,6 +16,7 @@ const { createReadableDocuments } = require("./lib/beleidskompas/documents/reada
 const { createDocumentSearch } = require("./lib/beleidskompas/documents/search");
 const searchRoutes = require("./lib/beleidskompas/documents/search-routes");
 const instrumentScoreRoutes = require("./lib/beleidskompas/instruments/score-routes");
+const instrumentInfoRoutes = require("./lib/beleidskompas/instruments/info-routes");
 const { createInstrumentRepository } = require("./lib/beleidskompas/instruments/instrument-repository");
 const instrumentRoutes = require("./lib/beleidskompas/instruments/instrument-routes");
 const defaultInstruments = require("./lib/beleidskompas/instruments/default-instruments.json");
@@ -2257,6 +2258,7 @@ templateRoutes.mount(app, {
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
 searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
 instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository });
+instrumentInfoRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository });
 citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
 instrumentRoutes.mount(app, { requireAuth, resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => instrumentRepository });
 

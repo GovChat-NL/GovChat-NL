@@ -418,6 +418,7 @@ function stepAgentWorkflowName(step) {
 const TOOLS = {
   document_search: require('./tools/document-search'),
   instrument_score: require('./tools/instrument-score'),
+  instrument_info: require('./tools/instrument-info'),
 };
 
 // Every agent of a step can search the documents of its step. The other

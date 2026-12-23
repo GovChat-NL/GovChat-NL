@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 
 const { HttpError } = require("../lib/beleidskompas/shared/errors");
-const { checkInstrument, checkInstrumentenkoffer } = require("../lib/beleidskompas/instruments/instrument-format");
+const { checkInstrument, checkInstrumentenkoffer, checkUniqueNames, plain } = require("../lib/beleidskompas/instruments/instrument-format");
 
 /** An instrument in the instrumentenkoffer format, with a description that uses every kind of piece. */
 function subsidies() {
@@ -91,23 +91,26 @@ test("an instrument that breaks the format is refused with a message that names 
   refused(broken((i) => { i.sections[0].pieces[2].rows = [[1]]; }), /subsidies: sections\[0\]\.pieces\[2\]\.rows/);
 });
 
-test("an instrument without instrument_id gets a key made from its name", () => {
-  const keyOf = (change) => {
-    const input = subsidies();
-    delete input.instrument_id;
-    change(input);
-    return checkInstrument(input).instrument_id;
-  };
-  assert.equal(keyOf(() => {}), "subsidies");
-  assert.equal(keyOf((i) => { i.instrument_id = " "; }), "subsidies");
-  assert.equal(keyOf((i) => { i.name = "Financiële prikkel (bijv. opcenten)"; }), "financiele_prikkel_bijv_opcenten");
-  assert.equal(keyOf((i) => { i.name = " -- Wet 2.0 / AMvB -- "; }), "wet_2_0_amvb");
-  // A key the instrument gives itself is kept as it is.
+test("an instrument without instrument_id stays without one, a given key is kept", () => {
+  const input = subsidies();
+  delete input.instrument_id;
+  assert.equal("instrument_id" in checkInstrument(input), false);
+  assert.equal("instrument_id" in checkInstrument({ ...input, instrument_id: " " }), false);
   assert.equal(checkInstrument({ ...subsidies(), instrument_id: " Eigen-Sleutel " }).instrument_id, "Eigen-Sleutel");
 
-  refused(() => keyOf((i) => { i.name = "?! –"; }), /Instrument "\?! –" heeft geen instrument_id, en de naam heeft geen letters of cijfers/);
-  refused(() => keyOf((i) => { i.name = " "; }), /Een instrument heeft geen naam/);
-  refused(() => keyOf((i) => { delete i.name; }), /Een instrument heeft geen naam/);
+  // Without a key the message names the instrument by its name.
+  refused(() => checkInstrument({ ...input, steering: 1, profile: { ...input.profile, steering: 101 } }), /Instrument Subsidies: profile\.steering/);
+  refused(() => checkInstrument({ ...input, name: "?! –" }), /Instrument "\?! –" heeft geen instrument_id, en de naam heeft geen letters of cijfers/);
+  refused(() => checkInstrument({ ...input, name: " " }), /Een instrument heeft geen naam/);
+  refused(() => { const i = subsidies(); delete i.name; delete i.instrument_id; checkInstrument(i); }, /Een instrument heeft geen naam/);
+});
+
+test("names are compared without case, accents and extra spaces, and a name occurs once", () => {
+  assert.equal(plain("  Financiële   PRIKKEL "), plain("financiele prikkel"));
+  assert.notEqual(plain("Subsidie"), plain("Subsidies"));
+  const named = (...names) => names.map((name) => ({ name }));
+  checkUniqueNames(named("A", "B"));
+  refused(() => checkUniqueNames(named("Coöperatie", "Leningen", " cooperatie ")), /Er staan twee instrumenten met de naam " cooperatie " in de instrumentenkoffer/);
 });
 
 test("a valid instrumentenkoffer file passes, and a file that breaks the format is refused with a clear message", () => {
@@ -116,7 +119,11 @@ test("a valid instrumentenkoffer file passes, and a file that breaks the format 
 
   refused(() => checkInstrumentenkoffer({}), /geen lijst instruments/);
   refused(() => checkInstrumentenkoffer([subsidies()]), /geen lijst instruments/);
-  refused(() => checkInstrumentenkoffer({ instruments: [subsidies(), subsidies()] }), /Instrument subsidies staat meer dan één keer/);
-  // A key made from the name counts as well.
-  refused(() => checkInstrumentenkoffer({ instruments: [other, { ...other, instrument_id: "" }] }), /Instrument leningen staat meer dan één keer/);
+  refused(() => checkInstrumentenkoffer({ instruments: [subsidies(), { ...subsidies(), name: "Andere naam" }] }), /Instrument subsidies staat meer dan één keer/);
+  // Two instruments with the same name are refused, also without keys.
+  refused(() => checkInstrumentenkoffer({ instruments: [subsidies(), subsidies()] }), /Er staan twee instrumenten met de naam "Subsidies" in de instrumentenkoffer/);
+  refused(() => checkInstrumentenkoffer({ instruments: [other, { ...other, instrument_id: "", name: " LENINGEN" }] }), /Er staan twee instrumenten met de naam "LENINGEN"/);
+  // Instruments without a key do not count as the same key.
+  const keyless = (name) => ({ ...other, instrument_id: undefined, name });
+  assert.equal(checkInstrumentenkoffer({ instruments: [keyless("A"), keyless("B")] }).instruments.length, 2);
 });

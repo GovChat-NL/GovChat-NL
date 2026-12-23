@@ -118,6 +118,23 @@ test('only the agent of a step that lists the instrument score can ask for it, a
   assert.throws(() => buildStepAgentWorkflow({ ...STEPS[0], tools: ['unknown_tool'] }), /stap1.*unknown_tool/);
 });
 
+test('only the agent of step 3 has the instrument info tool, and the model fills only the name', () => {
+  for (const [i, agent] of agents.entries()) {
+    const tools = adminTools(agent, '/api/beleidskompas/instruments/info');
+    assert.equal(tools.length, STEPS[i].id === 'stap3' ? 1 : 0, agent.name);
+
+    for (const tool of tools) {
+      assert.equal(tool.name, 'Instrumentinfo');
+      assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
+      assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
+      assert.ok(tool.parameters.jsonBody.includes('name: $fromAI('));
+    }
+  }
+  // The outcome is not shown in the chat as a turn of its own.
+  const stepAgent = agents[STEPS.findIndex((step) => step.id === 'stap3')];
+  assert.equal(stepAgent.nodes.some((n) => n.name.includes('(Instrumentinfo)')), false);
+});
+
 test('a step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
   for (const [i, agent] of agents.entries()) {
     const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));

@@ -11,7 +11,8 @@
  *   saved (linkVersion), and exporting them;
  * - one instrument, and the images: uploading, the file;
  * - for the end-user page: one instrument with its description;
- * - for the scoring: the profiles of the instruments of the live version.
+ * - for the scoring: the profiles of the instruments of the live version;
+ * - for the agents: the description of an instrument of the live version.
  *
  * Every instrument that comes in goes through checkInstrument or
  * checkInstrumentenkoffer of instrument-format.js first.
@@ -20,7 +21,8 @@
 const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
-const { givesKey, checkInstrument, checkInstrumentenkoffer } = require("./instrument-format");
+const { instrumentKey, plain, checkUniqueNames, checkInstrument, checkInstrumentenkoffer } = require("./instrument-format");
+const { instrumentText } = require("./instrument-text");
 
 const IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif", "image/webp"];
 
@@ -59,9 +61,10 @@ async function insertInstrument(db, templateId, instrument) {
  * made from an existing one gets, is copied into `templateId` and the copy
  * is linked, so a template only links rows it owns.
  *
- * Within a version a key and a file name occur once: a key that was given
- * twice is refused, a key made from the name that is taken gets the first
- * free of _2, _3, ...
+ * Within a version a name, a key and a file name occur once: a name or a
+ * key that occurs twice is refused. A new instrument without a key gets one
+ * made from its name and category and the first free number from 1, e.g.
+ * test_test_1; it stays the same when the instrument is renamed.
  */
 async function linkVersion(db, { templateId, versionId, instruments, imageIds }) {
   const isRow = (entry) => Boolean(entry) && typeof entry === "object" && Object.keys(entry).join() === "id";
@@ -70,15 +73,18 @@ async function linkVersion(db, { templateId, versionId, instruments, imageIds })
   const missing = rowIds.find((id) => !stored.has(id));
   if (missing) throw new HttpError(400, `Instrument met id ${missing} bestaat niet`);
 
-  const list = instruments.map((entry) => (isRow(entry) ? { row: stored.get(requireId(entry.id)) } : { instrument: checkInstrument(entry), generated: !givesKey(entry) }));
-  const given = list.filter((item) => !item.generated).map((item) => (item.row || item.instrument).instrument_id);
+  const list = instruments.map((entry) => (isRow(entry) ? { row: stored.get(requireId(entry.id)) } : { instrument: checkInstrument(entry) }));
+  checkUniqueNames(list.map((item) => item.row || item.instrument));
+  const given = list.map((item) => (item.row || item.instrument).instrument_id).filter(Boolean);
   const double = doubleOf(given);
   if (double) throw new HttpError(400, `Instrument ${double} staat meer dan één keer in deze versie`);
   const taken = new Set(given);
-  for (const { instrument, generated } of list) {
-    if (!generated) continue;
-    const key = instrument.instrument_id;
-    for (let n = 2; taken.has(instrument.instrument_id); n += 1) instrument.instrument_id = `${key}_${n}`;
+  for (const { instrument } of list) {
+    if (!instrument || instrument.instrument_id) continue;
+    const base = instrumentKey(`${instrument.name} ${instrument.category}`);
+    let n = 1;
+    while (taken.has(`${base}_${n}`)) n += 1;
+    instrument.instrument_id = `${base}_${n}`;
     taken.add(instrument.instrument_id);
   }
 
@@ -215,6 +221,24 @@ function createInstrumentRepository(pool) {
     }));
   }
 
+  /** The instruments of the live version whose name is `name`, or else
+   *  contains it or is contained in it (case, accents and surrounding spaces
+   *  do not count), as `{ found: true, instruments: [{ name, category, text }] }`.
+   *  Without a match: `{ found: false, names }` with every name of the live
+   *  version. The profile values are not part of it. */
+  async function liveInstrumentInfo(name) {
+    const { rows } = await pool.query(
+      `SELECT i.name, i.category, i.sections
+       FROM live JOIN version_instruments vi ON vi.version_id = live.version_id JOIN instruments i ON i.id = vi.instrument
+       ORDER BY vi.position`,
+    );
+    const wanted = plain(name);
+    const matches = (test) => rows.filter((row) => test(plain(row.name)));
+    const found = [(own) => own === wanted, (own) => own.includes(wanted) || wanted.includes(own)].map(matches).find((list) => list.length);
+    if (!found) return { found: false, names: rows.map((row) => row.name) };
+    return { found: true, instruments: found.map((row) => ({ name: row.name, category: row.category, text: instrumentText(row.sections) })) };
+  }
+
   /** Fills the instrumentenkoffer of every version of the template "SiS 4.0"
    *  with the instrumentenkoffer file `defaults` when there are no
    *  instruments at all yet, which is at the first start. Returns how many
@@ -238,7 +262,7 @@ function createInstrumentRepository(pool) {
 
   return {
     requireVersion, versionInstruments, versionImages, getInstrument, exportInstrumentenkoffer, exportImages,
-    uploadImage, getImage, readInstrument, liveProfiles, loadDefaults,
+    uploadImage, getImage, readInstrument, liveProfiles, liveInstrumentInfo, loadDefaults,
   };
 }
 
