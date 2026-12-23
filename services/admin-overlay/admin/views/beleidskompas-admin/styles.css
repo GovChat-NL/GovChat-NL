@@ -215,10 +215,37 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .substeps { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .substep { display: grid; grid-template-columns: 40px 1fr 26px; gap: 8px; align-items: start; width: 100%; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
 .substep-id { color: var(--muted); font-family: var(--mono); font-size: 12px; }
+.substep-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.substep-choices > .substep-docs[open] { flex-basis: 100%; }
 .substep-docs > summary, .finder-filter summary { display: inline-flex; list-style: none; }
 .substep-docs > summary::-webkit-details-marker, .finder-filter summary::-webkit-details-marker { display: none; }
 .search-level { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
 .search-level input { width: 80px; accent-color: var(--muted); }
+
+/* ── Instrumentenkoffer ───────────────────────────── */
+.ins-name { border: none; background: none; padding: 0; color: var(--select); font-weight: 600; text-align: left; cursor: pointer; }
+.ins-name:hover { text-decoration: underline; }
+.ins-tools { display: flex; gap: 2px; justify-content: flex-end; }
+.ins-search { width: 240px; height: 28px; padding: 3px 9px; }
+.ins-preview-modal { position: fixed; inset: 0; z-index: 1200; background: rgba(0,0,0,.45); display: grid; place-items: center; padding: 24px; }
+.ins-preview-dialog { width: min(920px, 96vw); max-height: 86vh; overflow: auto; background: #fff; border-radius: 10px; padding: 18px 22px; border: 1px solid var(--line); box-shadow: 0 12px 40px rgba(0,0,0,.18); }
+.ins-preview-head { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+.ins-preview-body { line-height: 1.5; }
+.ins-preview-body .gc-bk-instrument-table { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.ins-preview-body .gc-bk-instrument-table th, .ins-preview-body .gc-bk-instrument-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+.ins-preview-body .gc-bk-instrument-figure img { max-width: 100%; height: auto; }
+.ins-preview-body .gc-bk-instrument-note { background: #fff8d6; padding: 8px 10px; border-radius: 6px; }
+.ins-thumb { display: block; width: 64px; height: 40px; object-fit: contain; border: 1px solid var(--line); border-radius: 4px; background: #f7f7f9; }
+.check-row { display: flex; flex-wrap: wrap; gap: 10px 18px; }
+.ins-section { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid var(--line); border-left: 3px solid var(--accent-soft); border-radius: 8px; }
+.ins-section-head { display: grid; grid-template-columns: 80px 1fr auto; gap: 8px; align-items: end; }
+.ins-piece { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: start; padding: 10px; border-radius: 6px; background: #fafafb; }
+.ins-piece-type { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; }
+.ins-row { display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center; }
+.ins-table { border-collapse: collapse; width: 100%; }
+.ins-table th, .ins-table td { padding: 2px; }
+.ins-table th:last-child, .ins-table td:last-child { width: 1%; }
+.ins-table .is-header .input { font-weight: 600; }
 
 /* ── Feedback ─────────────────────────────────────── */
 .filter-bar { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
@@ -241,7 +268,7 @@ textarea.input { resize: vertical; line-height: 1.45; }
 .fb-reaction.is-down { background: #fdeeed; color: var(--red); }
 .fb-main { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .fb-meta { display: flex; gap: 10px; color: var(--muted); font-size: 12px; }
-.fb-version { padding: 0 7px; border-radius: 9px; background: #f0f0f3; }
+.fb-version, .fb-kind { padding: 0 7px; border-radius: 9px; background: #f0f0f3; }
 .fb-comment.is-empty { color: #b0b0b8; font-style: italic; }
 .fb-section + .fb-section { border-top: 1px solid var(--line); padding-top: 20px; }
 .fb-section > summary { margin-bottom: 14px; cursor: pointer; }

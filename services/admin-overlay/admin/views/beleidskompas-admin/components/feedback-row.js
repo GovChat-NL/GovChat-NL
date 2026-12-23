@@ -32,7 +32,7 @@ function feedbackRow(item, versionLabel) {
     h(
       "div",
       { class: "fb-main" },
-      h("div", { class: "fb-meta" }, h("time", { datetime: item.created_at }, formatDate(item.created_at)), h("span", { class: "fb-version" }, versionLabel)),
+      h("div", { class: "fb-meta" }, h("time", { datetime: item.created_at }, formatDate(item.created_at)), h("span", { class: "fb-version" }, versionLabel), item.about ? h("span", { class: "fb-kind" }, item.about) : null),
       item.comment ? h("p", { class: "fb-comment" }, item.comment) : h("p", { class: "fb-comment is-empty" }, "Geen opmerking"),
     ),
   );

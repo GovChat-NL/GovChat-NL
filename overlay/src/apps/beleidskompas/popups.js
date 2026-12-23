@@ -3,10 +3,11 @@
 // form.
 
 import { openDocumentViewer } from "../../shared/document-viewer.js";
-import { escapeHTML } from "../../shared/html.js";
+import { escapeAttr, escapeHTML } from "../../shared/html.js";
 import { passageHTML, placeInDocument } from "./format/citations.js";
+import { instrumentDescriptionHTML } from "./format/instrument-description.js";
 import { formatRichText } from "./format/rich-text.js";
-import { caseDocumentFileUrl, fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
+import { caseDocumentFileUrl, fetchInstrument, fetchOwnEmail, sendBeleidskompasGeneralFeedback } from "./beleidskompas-api.js";
 
 /** Shows a citation of case `caseId` in its document: the document viewer
  *  opens the document on the quote. `source` is the source of the citation. */
@@ -81,6 +82,41 @@ export function openStepInfo(step) {
     </div>`;
   document.body.appendChild(modal);
   wireModal(modal);
+}
+
+/** The description of instrument `id` from the Instrumentenkoffer, as it is
+ *  stored now. `name` is its name on the card, the title until the
+ *  description is there. Reuses the modal layout of the source preview, as
+ *  wide as the document viewer. */
+export async function openInstrument(id, name) {
+  document.getElementById("gc-bk-doc-preview")?.remove();
+
+  const modal = document.createElement("div");
+  modal.id = "gc-bk-doc-preview";
+  modal.className = "gc-bk-doc-modal";
+  modal.innerHTML = `
+    <div class="gc-bk-doc-dialog gc-bk-instrument" role="dialog" aria-modal="true" aria-label="${escapeAttr(name)}">
+      <div class="gc-bk-doc-head">
+        <div>
+          <div class="gc-bk-doc-title">${escapeHTML(name)}</div>
+          <div class="gc-bk-doc-meta"></div>
+        </div>
+        <button type="button" class="gc-bk-doc-close" aria-label="Sluiten">✕</button>
+      </div>
+      <div class="gc-bk-doc-body is-rich"><p>Beschrijving laden…</p></div>
+    </div>`;
+  document.body.appendChild(modal);
+  wireModal(modal);
+
+  const body = modal.querySelector(".gc-bk-doc-body");
+  try {
+    const instrument = await fetchInstrument(id);
+    modal.querySelector(".gc-bk-doc-title").textContent = instrument.name;
+    modal.querySelector(".gc-bk-doc-meta").textContent = instrument.category || "";
+    body.innerHTML = instrumentDescriptionHTML(instrument.sections);
+  } catch (err) {
+    body.innerHTML = `<p>${escapeHTML(err.message)}</p>`;
+  }
 }
 
 /** The general feedback form: free text about Beleidskompas as a whole,

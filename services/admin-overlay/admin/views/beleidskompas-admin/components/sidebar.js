@@ -5,6 +5,7 @@ const PAGES = [
   { route: "general", label: "Algemeen", icon: "gear" },
   { route: "editor", label: "Editor", icon: "pencil" },
   { route: "editor/documents", label: "Documentenbibliotheek", icon: "folder", child: true, gated: true },
+  { route: "editor/instruments", label: "Instrumentenkoffer", icon: "briefcase", child: true, gated: true },
   { route: "editor/flow", label: "Flow builder", icon: "flow", child: true, gated: true },
   { route: "deploy", label: "Deploy live", icon: "upload" },
   { route: "feedback", label: "Feedback", icon: "chat" },

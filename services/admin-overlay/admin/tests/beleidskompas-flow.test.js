@@ -70,15 +70,27 @@ test("the seed has no prompts, so an empty prompt stays empty; the steps are the
   });
   assert.equal(flow.rules, seed.rules);
   assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
-  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", doc_tags: [], document_ids: undefined, substeps: [] });
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", doc_tags: [], document_ids: undefined, tools: undefined, substeps: [] });
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined, search_level: undefined });
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined, tools: undefined, search_level: undefined });
   // A substep keeps its own choice of documents, as far as the step still has them.
   const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
   assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
   const levels = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", substeps: [{ id: "a", search_level: 4 }, { id: "b", search_level: 9 }] }] }).steps[0].substeps;
   assert.deepEqual(levels.map((s) => s.search_level), [4, undefined]);
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
+});
+
+test("the tools of a step are saved as they are, and a substep keeps only tools of its step; without a choice it has none of its own", () => {
+  const flow = normalizeBeleidskompasFlow({
+    steps: [{
+      id: "stap1", tools: ["document_search", "document_search", "instrument_info"],
+      substeps: [{ id: "a" }, { id: "b", tools: ["instrument_info", "instrument_score"] }, { id: "c", tools: [] }],
+    }],
+  });
+  assert.deepEqual(flow.steps[0].tools, ["document_search", "instrument_info"]);
+  assert.deepEqual(flow.steps[0].substeps.map((sub) => sub.tools), [undefined, ["instrument_info"], []]);
+  assert.equal(normalizeBeleidskompasFlow({ steps: [{ id: "stap1", substeps: [] }] }).steps[0].tools, undefined);
 });

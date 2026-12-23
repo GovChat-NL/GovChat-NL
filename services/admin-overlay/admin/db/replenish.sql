@@ -4,4 +4,4 @@
 -- previous tables and data. At its restart the admin service makes the
 -- SiS 4.0 template and puts it live.
 
-DROP TABLE IF EXISTS live, version_documents, prompts, document_chunks, documents, template_versions, templates, settings;
+DROP TABLE IF EXISTS live, version_instrument_images, version_instruments, version_documents, prompts, document_chunks, documents, instrument_images, instruments, template_versions, templates, settings;

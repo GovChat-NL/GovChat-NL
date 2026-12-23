@@ -34,12 +34,14 @@ function extractMessageText(message) {
 
 /** Sends a rating for an answer to the admin, which stores it anonymously:
  *  no user or conversation id, only the rating, an optional comment, the
- *  step and substep it is about and the template version the page loaded. */
-export async function sendBeleidskompasFeedback({ rating, comment, stepId, substepId, versionId }) {
+ *  step and substep it is about and the template version the page loaded.
+ *  `kind` is the kind of the message the rating is for, and empty for an
+ *  ordinary answer. */
+export async function sendBeleidskompasFeedback({ rating, comment, stepId, substepId, versionId, kind }) {
   const resp = await fetch("/govchat-api/beleidskompas-feedback", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rating, comment: String(comment || ""), step_id: stepId, substep_id: substepId || null, version_id: versionId || null }),
+    body: JSON.stringify({ rating, comment: String(comment || ""), step_id: stepId, substep_id: substepId || null, version_id: versionId || null, kind: kind || "" }),
   });
   if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
 }
@@ -330,6 +332,23 @@ export async function fetchCaseCitations(caseId) {
  *  case: a document of the library, or one of this chat. */
 export function caseDocumentFileUrl(caseId, documentId) {
   return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/documents/${encodeURIComponent(documentId)}/file`;
+}
+
+/** An instrument of the Instrumentenkoffer with its description:
+ *  `{ id, name, category, sections }`. Throws with the text the panel shows
+ *  when the instrument cannot be read, for example because it was removed
+ *  after the scores were calculated. */
+export async function fetchInstrument(id) {
+  const resp = await fetch(`${STORE_URL}/instruments/${encodeURIComponent(id)}`, { cache: "no-store" });
+  if (resp.status === 404) throw new Error("De beschrijving van dit instrument is niet meer beschikbaar.");
+  if (!resp.ok) throw new Error(`Kon de beschrijving van het instrument niet ophalen (HTTP ${resp.status}).`);
+  const { instrument } = await resp.json();
+  return instrument;
+}
+
+/** The address of an image in the description of an instrument. */
+export function instrumentImageUrl(imageId) {
+  return `${STORE_URL}/instrument-images/${encodeURIComponent(imageId)}/file`;
 }
 
 /** Turns the state from the store into what the screen works with: the

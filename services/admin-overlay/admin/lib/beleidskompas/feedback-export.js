@@ -41,6 +41,7 @@ function feedbackWorkbook({ answers, general, templates }) {
       column("Versie", (i) => i.version, 8),
       column("Stap", (i) => i.step, 30),
       column("Deelstap", (i) => i.substep, 30),
+      column("Over", (i) => i.about, 20),
       column("Feedback-id", (i) => i.id, 12),
       column("Versie-id", (i) => i.version_id, 12),
       column("Stap-id", (i) => i.step_id),

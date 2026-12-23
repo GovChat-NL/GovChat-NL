@@ -18,6 +18,9 @@
       "description": "Bepaal probleem, publiek belang en provinciale legitimiteit op basis van wettelijke taken en beleidskaders.",
       "info": "## Waar gaat deze stap over?\nToets of het vraagstuk publiek relevant is, binnen provinciale wettelijke taken valt en expliciet past binnen coalitieakkoord en beleidskaders.\n\n## Checkvragen\n- Welk concreet maatschappelijk probleem wil je oplossen?\n- Wie ondervindt nadeel als de provincie niet handelt?\n- Welke wettelijke of bestuurlijke grondslag legitimeert provinciaal handelen?\n\n## Diepere vragen\n- Welke groepen hebben conflicterende belangen en waarom?\n- Welke juridische, financiële en organisatorische randvoorwaarden begrenzen het handelen?",
       "doc_tags": [],
+      "tools": [
+        "document_search"
+      ],
       "substeps": [
         {
           "id": "sub_qklcsmmg",
@@ -48,6 +51,9 @@
       "description": "Kies passende provinciale rol(len): regulerend, regisserend, stimulerend of faciliterend.",
       "info": "## Waar gaat deze stap over?\nOnderbouw waarom een rol passend is bij doel, bevoegdheid, bestuurlijke context en uitvoerbaarheid. Combineer rollen alleen als dit uitlegbaar en bestuurbaar is.\n\n## Checkvragen\n- Welke rol heeft de hoogste effectiviteit gegeven urgentie en mandaat?\n- Welke rol biedt de beste balans tussen impact, kosten en bestuurlijke haalbaarheid?\n- Is een rolcombinatie nodig of ontstaat dan juist complexiteit?\n\n## Diepere vragen\n- Welke governance-risico’s ontstaan bij deze rolkeuze?\n- Welke afhankelijkheden met ketenpartners zijn kritiek?",
       "doc_tags": [],
+      "tools": [
+        "document_search"
+      ],
       "substeps": [
         {
           "id": "sub_maats7cr",
@@ -62,6 +68,11 @@
       "description": "Vergelijk beleids- en uitvoeringsinstrumenten, inclusief argumentatie, risicobeoordeling en alternatieven.",
       "info": "## Waar gaat deze stap over?\nGebruik de Provinciale Instrumentenkoffer en beoordeel instrumenten op effectiviteit, uitvoerbaarheid, juridische robuustheid, betaalbaarheid en maatschappelijke impact.\n\n## Checkvragen\n- Welke instrumenten zijn realistisch beschikbaar binnen planning en capaciteit?\n- Wat is het voorkeursinstrument en waarom?\n- Welke twee alternatieven zijn serieus en bestuurlijk verdedigbaar?\n\n## Diepere vragen\n- Welke risico’s, neveneffecten en mitigerende maatregelen horen per optie?\n- Welke bron onderbouwt elke score of aanname?",
       "doc_tags": [],
+      "tools": [
+        "document_search",
+        "instrument_score",
+        "instrument_info"
+      ],
       "substeps": [
         {
           "id": "sub_ye4ug2sn",
@@ -88,6 +99,9 @@
       "description": "Adviseer inrichting voor sturing, toezicht, beheersing en verantwoording, inclusief KPI’s.",
       "info": "## Waar gaat deze stap over?\nSluit aan op hoofdstuk 10 van SiS 4.0 en het uitvoeringskader: wie stuurt, wie houdt toezicht, welke KPI’s gelden en hoe wordt verantwoord.\n\n## Checkvragen\n- Welke governance-structuur past bij het gekozen instrument?\n- Hoe richt je besluitvorming, escalatie en verantwoordingslijnen in?\n- Welke monitoring/KPI’s zijn nodig voor bestuurlijke bijsturing?\n\n## Diepere vragen\n- Welke governance-implicaties gelden voor alternatieve instrumenten?\n- Welke kwaliteitspoorten en validatiestappen voorkómen ongecontroleerde AI-output?",
       "doc_tags": [],
+      "tools": [
+        "document_search"
+      ],
       "substeps": [
         {
           "id": "sub_79tvogur",
