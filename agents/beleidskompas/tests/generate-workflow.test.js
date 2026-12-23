@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
-const { STEPS, TOOLS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
+const { TOOLS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
@@ -13,9 +13,9 @@ const idOf = (label) =>
   TEST_TEMPLATE.steps.flatMap((step) => stepFromTemplate(TEST_TEMPLATE, step.id).substeps).find((substep) => substep.label === label).id;
 
 
-const orchestrator = buildOrchestratorWorkflow(STEPS)[0];
-const agents = STEPS.map((step) => buildStepAgentWorkflow(step)[0]);
-const workflows = [orchestrator, ...agents];
+const orchestrator = buildOrchestratorWorkflow()[0];
+const agent = buildStepAgentWorkflow()[0];
+const workflows = [orchestrator, agent];
 
 /** Runs the code of a Code node the way n8n does: with `$json` (the item
  *  that comes in), `$env`, and `$('name')` for the output of an earlier
@@ -62,26 +62,23 @@ test('every workflow has a stable id, and every node is connected to nodes that 
   }
 });
 
-test('the orchestrator keeps the address the bridge calls, and has one tool per step', () => {
+test('the orchestrator keeps the address the bridge calls, and has one tool for the step agent', () => {
   const webhook = orchestrator.nodes.find((n) => n.type === 'n8n-nodes-base.webhook');
   assert.equal(webhook.parameters.path, 'beleidskompas-orchestrator');
   assert.equal(orchestrator.id, 'govchat-beleidskompas-orchestrator');
   const tools = orchestrator.nodes.filter((n) => n.type.endsWith('toolWorkflow'));
-  assert.deepEqual(tools.map((t) => t.name), STEPS.map((step) => `stap${step.nr}_agent`));
-  assert.deepEqual(tools.map((t) => t.parameters.workflowId.value), agents.map((a) => a.id));
+  assert.deepEqual(tools.map((t) => [t.name, t.parameters.workflowId.value]), [['stap_agent', agent.id]]);
 });
 
-test('a tool passes exactly the inputs the called workflow declares, and the model fills only what it may', () => {
-  const declared = (w) => w.nodes.find((n) => n.type.endsWith('executeWorkflowTrigger')).parameters.workflowInputs.values.map((v) => v.name);
-  for (const agent of agents) assert.deepEqual(declared(agent), STEP_AGENT_INPUTS);
+test('the tool passes exactly the inputs the step agent declares, and the model fills only what it may', () => {
+  const declared = agent.nodes.find((n) => n.type.endsWith('executeWorkflowTrigger')).parameters.workflowInputs.values.map((v) => v.name);
+  assert.deepEqual(declared, STEP_AGENT_INPUTS);
 
-  for (const tool of orchestrator.nodes.filter((n) => n.type.endsWith('toolWorkflow'))) {
-    const inputs = tool.parameters.workflowInputs;
-    assert.deepEqual(Object.keys(inputs.value), STEP_AGENT_INPUTS);
-    assert.deepEqual(inputs.schema.map((s) => s.id), STEP_AGENT_INPUTS);
-    const filledByModel = Object.entries(inputs.value).filter(([, value]) => value.includes('$fromAI')).map(([name]) => name);
-    assert.deepEqual(filledByModel, ['substep_label', 'assignment']);
-  }
+  const inputs = orchestrator.nodes.find((n) => n.type.endsWith('toolWorkflow')).parameters.workflowInputs;
+  assert.deepEqual(Object.keys(inputs.value), STEP_AGENT_INPUTS);
+  assert.deepEqual(inputs.schema.map((s) => s.id), STEP_AGENT_INPUTS);
+  const filledByModel = Object.entries(inputs.value).filter(([, value]) => value.includes('$fromAI')).map(([name]) => name);
+  assert.deepEqual(filledByModel, ['step_id', 'substep_label', 'assignment']);
 });
 
 /** The tools of an agent that call the admin at an address ending in `address`. */
@@ -89,73 +86,61 @@ function adminTools(agent, address) {
   return agent.nodes.filter((n) => n.type.endsWith('httpRequestTool') && n.parameters.url.endsWith(address));
 }
 
-test('the agent of every step can search the documents of its own step, and the model fills only the question', () => {
-  for (const [i, agent] of agents.entries()) {
-    const tools = adminTools(agent, '/api/beleidskompas/search');
-    assert.equal(tools.length, 1, `${agent.name} has one search tool`);
-    const [tool] = tools;
-    assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
-    assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`));
-    assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"));
-    assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
-    assert.ok(tool.parameters.jsonBody.includes("question: $fromAI("));
-    // The case comes from the workflow, so the model cannot search another chat.
-    assert.ok(tool.parameters.jsonBody.includes("case_id: $('Opdracht opbouwen').first().json.case_id"));
-  }
+test('the step agent searches the documents of the step it works on, and the model fills only the question', () => {
+  const tools = adminTools(agent, '/api/beleidskompas/search');
+  assert.equal(tools.length, 1);
+  const [tool] = tools;
+  assert.equal(tool.parameters.jsonBody.match(/\$fromAI/g).length, 1);
+  assert.ok(tool.parameters.jsonBody.includes("question: $fromAI("));
+  // The case comes from the workflow, so the model cannot search another chat.
+  assert.ok(tool.parameters.jsonBody.includes("case_id: $('Opdracht opbouwen').first().json.case_id"));
 });
 
-test('every agent has all the tools, each connected to its agent, and the model fills only the fields it should', () => {
-  for (const agent of agents) {
-    const names = agent.nodes.filter((n) => n.type.endsWith('httpRequestTool')).map((n) => n.name);
-    assert.deepEqual(names, Object.values(TOOLS).map((tool) => tool.name), agent.name);
+test('the step agent has all the tools, and the model fills only the fields it should', () => {
+  const names = agent.nodes.filter((n) => n.type.endsWith('httpRequestTool')).map((n) => n.name);
+  assert.deepEqual(names, Object.values(TOOLS).map((tool) => tool.name));
+
+  const [score] = adminTools(agent, '/api/beleidskompas/instruments/score');
+  const [info] = adminTools(agent, '/api/beleidskompas/instruments/info');
+  const [search] = adminTools(agent, '/api/beleidskompas/search');
+  for (const tool of [score, info, search]) {
+    assert.equal(agent.connections[tool.name].ai_tool[0][0].node, 'AI Agent Stap');
+    // The admin checks the step and the substep against the live template.
+    assert.ok(tool.parameters.jsonBody.includes("step_id: $('Opdracht opbouwen').first().json.step_id"), tool.name);
+    assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"), tool.name);
   }
 
-  for (const [i, agent] of agents.entries()) {
-    const [score] = adminTools(agent, '/api/beleidskompas/instruments/score');
-    const [info] = adminTools(agent, '/api/beleidskompas/instruments/info');
-    const [search] = adminTools(agent, '/api/beleidskompas/search');
-    for (const tool of [score, info, search]) {
-      assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
-      // The admin checks the step and the substep against the live template.
-      assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`), tool.name);
-      assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"), tool.name);
-    }
+  const filledByModel = score.parameters.jsonBody.match(/(\w+): \$fromAI/g).map((field) => field.split(':')[0]);
+  assert.deepEqual(filledByModel, ['intervention_reasons', 'role', 'steering', 'legal_basis', 'stakeholders']);
 
-    const filledByModel = score.parameters.jsonBody.match(/(\w+): \$fromAI/g).map((field) => field.split(':')[0]);
-    assert.deepEqual(filledByModel, ['intervention_reasons', 'role', 'steering', 'legal_basis', 'stakeholders']);
-
-    assert.equal(info.name, 'Instrumentinfo');
-    assert.equal(info.parameters.jsonBody.match(/\$fromAI/g).length, 1);
-    assert.ok(info.parameters.jsonBody.includes('name: $fromAI('));
-    // The outcome of the info tool is not shown in the chat as a turn of its own.
-    assert.equal(agent.nodes.some((n) => n.name.includes('(Instrumentinfo)')), false);
-  }
+  assert.equal(info.name, 'Instrumentinfo');
+  assert.equal(info.parameters.jsonBody.match(/\$fromAI/g).length, 1);
+  assert.ok(info.parameters.jsonBody.includes('name: $fromAI('));
+  // The outcome of the info tool is not shown in the chat as a turn of its own.
+  assert.equal(agent.nodes.some((n) => n.name.includes('(Instrumentinfo)')), false);
 });
 
-test('every step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
-  for (const agent of agents) {
-    const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));
-    assert.equal(stores.length, 1, agent.name);
-    const [store] = stores;
-    assert.equal(store.name, 'Uitkomst opslaan (Instrumentenkiezer)');
-    assert.match(store.parameters.url, /\/turns$/);
-    assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
+test('the step agent stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
+  const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));
+  assert.equal(stores.length, 1);
+  const [store] = stores;
+  assert.equal(store.name, 'Uitkomst opslaan (Instrumentenkiezer)');
+  assert.match(store.parameters.url, /\/turns$/);
+  assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
 
-    const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
-    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Instrumentenkiezer)');
-    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 0), store.name);
-    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 1), 'Rapport gemaakt?');
-    assert.equal(next(store.name), 'Rapport gemaakt?');
+  const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
+  assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Instrumentenkiezer)');
+  assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 0), store.name);
+  assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 1), 'Rapport gemaakt?');
+  assert.equal(next(store.name), 'Rapport gemaakt?');
 
-    // A failure in either node does not stop the workflow, so the report is still made.
-    const lookUp = agent.nodes.find((n) => n.name.startsWith('Uitkomst voor de chat'));
-    assert.deepEqual([lookUp.onError, store.onError], ['continueRegularOutput', 'continueRegularOutput']);
-  }
+  // A failure in either node does not stop the workflow, so the report is still made.
+  const lookUp = agent.nodes.find((n) => n.name.startsWith('Uitkomst voor de chat'));
+  assert.deepEqual([lookUp.onError, store.onError], ['continueRegularOutput', 'continueRegularOutput']);
 });
 
 test('the turn for the chat says in its text what the instrument score returned', () => {
-  const stepAgent = agents[STEPS.findIndex((step) => step.id === 'stap3')];
-  const agentNode = stepAgent.nodes.find((n) => n.type === '@n8n/n8n-nodes-langchain.agent');
+  const agentNode = agent.nodes.find((n) => n.type === '@n8n/n8n-nodes-langchain.agent');
 
   // What the score returns for a case without an answer about steering.
   // Twelve instruments with the same score and points. The first two have
@@ -175,7 +160,7 @@ test('the turn for the chat says in its text what the instrument score returned'
   };
   const agentReply = { intermediateSteps: [{ action: { tool: 'Instrumentenkiezer', toolInput: {} }, observation: JSON.stringify(returned) }] };
 
-  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Instrumentenkiezer)', {}, {
+  const turn = runCode(agent, 'Uitkomst voor de chat (Instrumentenkiezer)', {}, {
     'Opdracht opbouwen': { case_id: 'c1', user_id: 'u1', step_id: 'stap3', substep_id: 's1' },
     [agentNode.name]: agentReply,
   });
@@ -223,21 +208,21 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   assert.ok(context.prompt.endsWith('Verzoek: werk deelstap 2.1 uit.'));
   assert.equal(context.findings, state.reports[idOf('1.1')].text);
 
-  // What the orchestrator's tool call hands the agent of step 2.
-  const toolInput = { substep_label: '2.1', assignment: 'uitwerken', case_id: context.case_id, user_id: context.user_id, findings: context.findings, conversation: context.conversation, template: context.step_templates.stap2 };
-  const assignment = runCode(agents[1], 'Opdracht opbouwen', toolInput);
+  // What the orchestrator's tool call hands the step agent, for step 2.
+  const toolInput = { step_id: 'stap2', substep_label: '2.1', assignment: 'uitwerken', case_id: context.case_id, user_id: context.user_id, findings: context.findings, conversation: context.conversation, template: context.agent_template };
+  const assignment = runCode(agent, 'Opdracht opbouwen', toolInput);
   assert.deepEqual([assignment.mode, assignment.step_id, assignment.model], ['report', 'stap2', 'een-model']);
   assert.ok(assignment.user_prompt.includes(`Bevindingen tot nu toe:\n${state.reports[idOf('1.1')].text}`));
 
   const agentReply = { output: '### Rolbepaling\n**Oordeel:** regisserend\n\n### Aannames en ontbrekende informatie\n- budget onbekend' };
-  const reply = runCode(agents[1], 'Antwoord verwerken', agentReply, { 'Opdracht opbouwen': assignment });
+  const reply = runCode(agent, 'Antwoord verwerken', agentReply, { 'Opdracht opbouwen': assignment });
   assert.equal(reply.save, true);
   // The store answers with the text as it stored it.
   const saved = { version: 1, text: 'Het rapport zoals het is opgeslagen.' };
-  const result = runCode(agents[1], 'Resultaat voor de orchestrator', saved, { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply });
+  const result = runCode(agent, 'Resultaat voor de orchestrator', saved, { 'Opdracht opbouwen': assignment, 'Antwoord verwerken': reply });
   assert.deepEqual([result.kind, result.saved, result.report], ['report', true, saved.text]);
 
-  const orchestratorReply = { output: 'Deelstap 2.1 is uitgewerkt. Het budget ontbreekt nog.', intermediateSteps: [{ action: { tool: 'stap2_agent', toolInput: { substep_label: '2.1', assignment: 'uitwerken' } } }] };
+  const orchestratorReply = { output: 'Deelstap 2.1 is uitgewerkt. Het budget ontbreekt nog.', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap2', substep_label: '2.1', assignment: 'uitwerken' } } }] };
   const answer = runCode(orchestrator, 'Antwoord opbouwen', orchestratorReply, { 'Gegevens voor de agents klaarzetten': context });
   assert.deepEqual([answer.ok, answer.mode, answer.step_id], [true, 'report', 'stap2']);
 
@@ -270,9 +255,9 @@ test('a referral that could not be stored is reported like an answer that could 
 });
 
 test('an invalid assignment skips the agent and still gives the orchestrator a result', () => {
-  const assignment = runCode(agents[0], 'Opdracht opbouwen', { substep_label: '3.1', assignment: 'uitwerken', case_id: 'c1', user_id: 'u1', findings: '', conversation: '', template: JSON.stringify({ step: STEPS[0] }) });
+  const assignment = runCode(agent, 'Opdracht opbouwen', { step_id: 'stap9', substep_label: '9.1', assignment: 'uitwerken', case_id: 'c1', user_id: 'u1', findings: '', conversation: '', template: JSON.stringify({ steps: [] }) });
   assert.equal(assignment.valid, false);
-  assert.equal(runCode(agents[0], 'Resultaat voor de orchestrator', assignment, { 'Opdracht opbouwen': assignment }).kind, 'error');
+  assert.equal(runCode(agent, 'Resultaat voor de orchestrator', assignment, { 'Opdracht opbouwen': assignment }).kind, 'error');
 });
 
 test('a title request, and the message when the turn of the user cannot be stored', () => {

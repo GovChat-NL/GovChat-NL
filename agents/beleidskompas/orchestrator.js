@@ -70,6 +70,10 @@ const MESSAGES = {
 // retry button (it gets the list through steps.json).
 const NO_RETRY = ['store_missing', 'unknown_step'];
 
+// The tool with which the orchestrator calls the step agent. The model
+// passes the id of the step in `step_id`.
+const STEP_AGENT_TOOL = 'stap_agent';
+
 // The tool with which the orchestrator refers the user to the kennisteam.
 // The model passes what the user needs help with, in a few words.
 // The referral is stored as a turn of its own with this name as its kind,
@@ -305,7 +309,7 @@ function buildAnswer({ context, agent, now }) {
   const tools = toolCalls(agent);
   const error = nodeError(agent);
   const text = error ? '' : String((agent && agent.output) || '').trim();
-  const called = tools.map((t) => /^(.+)_agent$/.exec(String(t.tool || ''))).find(Boolean);
+  const called = tools.find((t) => t.tool === STEP_AGENT_TOOL);
 
   // The topic is the one text the model passed to the tool, whatever n8n
   // named it. It goes inside a sentence, so it ends without a full stop.
@@ -324,7 +328,7 @@ function buildAnswer({ context, agent, now }) {
     case_id: context.case_id,
     user_id: context.user_id,
     mode: context.kind === 'report' ? 'report' : 'conversation',
-    step_id: called ? called[1] : null,
+    step_id: (called && String((called.input && called.input.step_id) || '').trim()) || null,
     asked_from: context.substep_id || null,
     tools,
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
@@ -344,6 +348,7 @@ function finishAnswer({ answer, saveError }) {
 }
 
 module.exports = {
+  STEP_AGENT_TOOL,
   MESSAGES,
   NO_RETRY,
   REFERRAL_TOOL,

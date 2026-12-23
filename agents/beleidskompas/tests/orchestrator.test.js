@@ -222,7 +222,7 @@ test('without a usable reply the title is made from the first words of the case'
 const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live });
 
 test('the answer after a report: the message of the orchestrator and the step it called', () => {
-  const agent = { output: ' Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog. ', intermediateSteps: [{ action: { tool: 'stap1_agent', toolInput: { substep_label: '1.2', assignment: 'uitwerken' } } }] };
+  const agent = { output: ' Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog. ', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap1', substep_label: '1.2', assignment: 'uitwerken' } } }] };
   const answer = buildAnswer({ context, agent, now: 18500 });
 
   assert.deepEqual(answer, {
@@ -231,7 +231,7 @@ test('the answer after a report: the message of the orchestrator and the step it
     mode: 'report',
     step_id: 'stap1',
     asked_from: idOf('1.2'),
-    tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
+    tools: [{ tool: 'stap_agent', input: { step_id: 'stap1', substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
     new_information: [],
     duration_ms: 17500,
@@ -252,7 +252,7 @@ test('an answer in which the orchestrator called the new information tool names 
   // A question calls no tool.
   assert.deepEqual(inform(typed, []), []);
   // A substep that is worked out in the same turn has the information in its report.
-  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap_agent', { step_id: 'stap1', substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
   // A request for a report holds no message of the user, so no new information.
   assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
 });
@@ -283,7 +283,7 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
 
 test('the answer to a question that involved two steps names the first one', () => {
   const messageContext = buildContext({ request: prepare({ currentMessage: 'Past de rol bij het probleem?' }), state, live });
-  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap2_agent', toolInput: {} } }, { action: { tool: 'stap1_agent', toolInput: {} } }] };
+  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap2' } } }, { action: { tool: 'stap_agent', toolInput: { step_id: 'stap1' } } }] };
   const answer = buildAnswer({ context: messageContext, agent, now: 2000 });
   assert.deepEqual([answer.mode, answer.step_id, answer.asked_from, answer.tools.length], ['conversation', 'stap2', null, 2]);
 });

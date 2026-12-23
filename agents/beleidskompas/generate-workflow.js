@@ -4,17 +4,18 @@
 /**
  * Writes the Beleidskompas workflows for n8n from the source in this folder.
  *
- * It writes one workflow for the orchestrator, one workflow per step for
- * the agent of that step, the list of steps for the Beleidskompas page and
- * the template the admin starts with.
+ * It writes one workflow for the orchestrator, one workflow for the step
+ * agent that works for every step, the list of steps for the Beleidskompas
+ * page and the template the admin starts with.
  *
  * n8n cannot read the source files. It only reads workflow files, in which
  * the code of a Code node is plain text. So this script copies the source of
  * every function a Code node needs into that text. The code that runs in n8n
  * is then the same code as in the source files, which the tests cover.
  *
- * The workflows hold no prompts. They read the template the admin published
- * when a message comes in. The files in steps/ are what the admin starts
+ * The workflows hold no prompts and no steps. They read the template the
+ * admin published when a message comes in. A step the admin adds works
+ * without running this script. The files in steps/ are what the admin starts
  * with; the prompts are in the database.
  *
  * Run this script after you change the source, then reload the workflows in
@@ -381,25 +382,20 @@ function makeWorkflow({ id, name, active, nodes, connections }) {
 }
 
 // =====================================================================
-// Part 2: the workflow of the agent of a step
+// Part 2: the workflow of the step agent, one for every step
 // =====================================================================
 
-// What the orchestrator passes to the agent of a step. The first two are
+// What the orchestrator passes to the step agent. The first three are
 // filled in by the orchestrator's model, the rest by its workflow.
-const STEP_AGENT_INPUTS = ['substep_label', 'assignment', 'case_id', 'user_id', 'documents', 'findings', 'conversation', 'template'];
+const STEP_AGENT_INPUTS = ['step_id', 'substep_label', 'assignment', 'case_id', 'user_id', 'documents', 'findings', 'conversation', 'template'];
 
-function stepAgentWorkflowId(step) {
-  return `govchat-beleidskompas-agent-${step.id}`;
-}
-
-function stepAgentWorkflowName(step) {
-  return `Beleidskompas - Agent stap ${step.nr}`;
-}
+const STEP_AGENT_WORKFLOW_ID = 'govchat-beleidskompas-step-agent';
+const STEP_AGENT_WORKFLOW_NAME = 'Beleidskompas - Agent van een stap';
 
 /**
- * The tools of an agent, by the name the template uses for the tool in the
- * `tools` of a step. Every agent has all of them, because n8n fixes the
- * tools of an agent when the workflow is imported. The admin refuses a call
+ * The tools of the step agent, by the name the template uses for the tool
+ * in the `tools` of a step. The step agent has all of them, because n8n
+ * fixes the tools of an agent when the workflow is imported. The admin refuses a call
  * to a tool the step does not have in the live template.
  *
  * A tool calls an address of the admin. The file of a tool in tools/ has:
@@ -407,9 +403,9 @@ function stepAgentWorkflowName(step) {
  * - `description`: what the model reads to know what the tool is for
  * - `address`: the address the tool calls, after /api/beleidskompas
  * - `body`: a function that returns the fields the tool sends, each with the
- *   n8n expression for its value. The function gets the `step` of the agent,
- *   and `substepId` and `caseId`: the expressions for the substep and the
- *   case the agent works on.
+ *   n8n expression for its value. The function gets `stepId`, `substepId`
+ *   and `caseId`: the expressions for the step, the substep and the case the
+ *   agent works on.
  * - `shownInChatAs`, only for a tool whose outcome is shown in the chat: the
  *   kind of the turn in which the outcome is stored.
  * - `explanation`, optional for such a tool: the paragraphs the user reads
@@ -428,16 +424,16 @@ const TOOLS = {
 // The name the model sees of each tool, by the name in TOOLS.
 const TOOL_NAMES = Object.fromEntries(Object.entries(TOOLS).map(([toolName, tool]) => [toolName, tool.name]));
 
-/** The node of one tool of the agent of `step`. `toolName` is the name of
- *  the tool in TOOLS. */
-function toolNode(toolName, step, position) {
+/** The node of one tool of the step agent. `toolName` is the name of the
+ *  tool in TOOLS. */
+function toolNode(toolName, position) {
   const tool = TOOLS[toolName];
 
   return adminNode(tool.name, position, {
     method: 'POST',
     address: `${ADMIN_ADDRESS}${tool.address}`,
     body: tool.body({
-      step,
+      stepId: `${outputOf('Opdracht opbouwen')}.step_id`,
       substepId: `${outputOf('Opdracht opbouwen')}.substep_id`,
       caseId: `${outputOf('Opdracht opbouwen')}.case_id`,
     }),
@@ -445,9 +441,9 @@ function toolNode(toolName, step, position) {
   });
 }
 
-/** The nodes of the tools of a step, one below the other on the canvas. */
-function stepToolNodes(step) {
-  return Object.keys(TOOLS).map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
+/** The nodes of the tools of the step agent, one below the other on the canvas. */
+function toolNodes() {
+  return Object.keys(TOOLS).map((toolName, index) => toolNode(toolName, at(4, 1 + index)));
 }
 
 /** The three nodes that show in the chat what `tool` returned. They sit
@@ -485,10 +481,10 @@ function shownToolNodes(tool, agentName, column) {
   };
 }
 
-function buildStepAgentWorkflow(step) {
-  const agentName = `AI Agent Stap ${step.nr}`;
-  const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
-  const toolNodes = stepToolNodes(step);
+function buildStepAgentWorkflow() {
+  const agentName = 'AI Agent Stap';
+  const modelName = 'OpenAI Chat Model (Stap)';
+  const tools = toolNodes();
 
   // The tools that say that what they return is shown in the chat. Each
   // gets three nodes, between the reply of the agent and the report.
@@ -519,7 +515,7 @@ function buildStepAgentWorkflow(step) {
       maxIterations: 12,
     }),
     chatModelNode(modelName, at(3, 1), expression(`${outputOf('Opdracht opbouwen')}.model`)),
-    ...toolNodes,
+    ...tools,
 
     codeNode('Antwoord verwerken', at(5, 0), {
       functions: ['toolCalls', 'nodeError', 'unwrapCodeBlock', 'processReply'],
@@ -558,8 +554,8 @@ function buildStepAgentWorkflow(step) {
   connect(connections, 'Opdracht opbouwen', 'Opdracht opgebouwd?');
   connectIf(connections, 'Opdracht opgebouwd?', { whenTrue: agentName, whenFalse: 'Resultaat voor de orchestrator' });
   attachToAgent(connections, 'ai_languageModel', modelName, agentName);
-  for (const toolNode of toolNodes) {
-    attachToAgent(connections, 'ai_tool', toolNode.name, agentName);
+  for (const tool of tools) {
+    attachToAgent(connections, 'ai_tool', tool.name, agentName);
   }
   connect(connections, agentName, 'Antwoord verwerken');
 
@@ -579,29 +575,30 @@ function buildStepAgentWorkflow(step) {
   connectIf(connections, 'Rapport gemaakt?', { whenTrue: 'Rapport opslaan', whenFalse: 'Resultaat voor de orchestrator' });
   connect(connections, 'Rapport opslaan', 'Resultaat voor de orchestrator');
 
-  return makeWorkflow({ id: stepAgentWorkflowId(step), name: stepAgentWorkflowName(step), active: false, nodes, connections });
+  return makeWorkflow({ id: STEP_AGENT_WORKFLOW_ID, name: STEP_AGENT_WORKFLOW_NAME, active: false, nodes, connections });
 }
 
 // =====================================================================
 // Part 3: the workflow of the orchestrator
 // =====================================================================
 
-/** The tool with which the orchestrator calls the agent of one step. What
- *  the step is about, the orchestrator reads in its instruction. */
-function stepAgentToolNode(step, position) {
+/** The tool with which the orchestrator calls the step agent. Which steps
+ *  there are, and the id of each, the orchestrator reads in its instruction. */
+function stepAgentToolNode(position) {
   const description =
-    `De agent van stap ${step.nr}. ` +
-    'Werkt een deelstap van deze stap uit, of beantwoordt een vraag over deze stap. ' +
+    'De agent van een stap. Geef bij step_id het id van de stap. ' +
+    'Werkt een deelstap van die stap uit, of beantwoordt een vraag over die stap. ' +
     'Bij een uitwerking slaat de agent het rapport zelf op en geeft hij het rapport terug.';
 
   const context = outputOf('Gegevens voor de agents klaarzetten');
 
-  return workflowToolNode(orchestrator.stepToolName(step), position, {
+  return workflowToolNode(orchestrator.STEP_AGENT_TOOL, position, {
     description,
-    workflowId: stepAgentWorkflowId(step),
-    workflowName: stepAgentWorkflowName(step),
+    workflowId: STEP_AGENT_WORKFLOW_ID,
+    workflowName: STEP_AGENT_WORKFLOW_NAME,
     filledByModel: [
-      { name: 'substep_label', description: `Het nummer van de deelstap zoals in de lijst, bijvoorbeeld ${step.nr}.1. Leeg bij een vraag over de hele stap.`, optional: true },
+      { name: 'step_id', description: 'Het id van de stap, zoals vooraan in de lijst van stappen in je instructie.' },
+      { name: 'substep_label', description: 'Het nummer van de deelstap zoals in de lijst, bijvoorbeeld 1.1. Leeg bij een vraag over de hele stap.', optional: true },
       { name: 'assignment', description: 'Het woord uitwerken, of de vraag van de gebruiker, letterlijk.' },
     ],
     filledByWorkflow: [
@@ -610,7 +607,7 @@ function stepAgentToolNode(step, position) {
       { name: 'documents', value: `${context}.documents`, optional: true },
       { name: 'findings', value: `${context}.findings`, optional: true },
       { name: 'conversation', value: `${context}.conversation`, optional: true },
-      { name: 'template', value: `${context}.step_templates.${step.id}` },
+      { name: 'template', value: `${context}.agent_template` },
     ],
   });
 }
@@ -654,7 +651,7 @@ function newInformationToolNode(position) {
   });
 }
 
-function buildOrchestratorWorkflow(steps) {
+function buildOrchestratorWorkflow() {
   const workflowId = 'govchat-beleidskompas-orchestrator';
   const agentName = 'AI Agent Orchestrator';
 
@@ -664,13 +661,6 @@ function buildOrchestratorWorkflow(steps) {
   const answer = outputOf('Antwoord opbouwen');
 
   const live = outputOf('Template ophalen');
-
-  // The steps that have an agent. A step of the template without one cannot
-  // be asked.
-  const stepIds = [];
-  for (const step of steps) {
-    stepIds.push(step.id);
-  }
 
   const nodes = [];
   const connections = {};
@@ -757,10 +747,9 @@ function buildOrchestratorWorkflow(steps) {
       constants: {
         MESSAGES: orchestrator.MESSAGES,
         FAILURE_MARKER: shared.FAILURE_MARKER,
-        STEP_IDS: stepIds,
       },
-      functions: ['nodeError', 'failure', 'stepFromTemplate', 'stepToolName', 'buildOrchestratorPrompt', 'buildContext'],
-      run: `return [{ json: buildContext({ request: ${request}, state: $json, live: ${live}, stepIds: STEP_IDS }) }];`,
+      functions: ['nodeError', 'failure', 'stepFromTemplate', 'buildOrchestratorPrompt', 'buildContext'],
+      run: `return [{ json: buildContext({ request: ${request}, state: $json, live: ${live} }) }];`,
     }),
   );
 
@@ -794,7 +783,7 @@ function buildOrchestratorWorkflow(steps) {
   connectIf(connections, 'Bericht opgeslagen?', { whenTrue: agentName, whenFalse: 'Opslagfout melden' });
   connect(connections, 'Opslagfout melden', 'Respond Orchestrator');
 
-  // --- The orchestrator, with one tool per step ---
+  // --- The orchestrator, with its tools ---
 
   nodes.push(
     agentNode(agentName, at(11, 3), {
@@ -807,12 +796,9 @@ function buildOrchestratorWorkflow(steps) {
   attachToAgent(connections, 'ai_languageModel', 'OpenAI Chat Model (Orchestrator)', agentName);
 
   let toolColumn = 12;
-  for (const step of steps) {
-    const tool = stepAgentToolNode(step, at(toolColumn, 4));
-    nodes.push(tool);
-    attachToAgent(connections, 'ai_tool', tool.name, agentName);
-    toolColumn += 1;
-  }
+  nodes.push(stepAgentToolNode(at(toolColumn, 4)));
+  attachToAgent(connections, 'ai_tool', orchestrator.STEP_AGENT_TOOL, agentName);
+  toolColumn += 1;
   nodes.push(referralToolNode(at(toolColumn, 4)));
   attachToAgent(connections, 'ai_tool', orchestrator.REFERRAL_TOOL, agentName);
   toolColumn += 1;
@@ -824,7 +810,7 @@ function buildOrchestratorWorkflow(steps) {
 
   nodes.push(
     codeNode('Antwoord opbouwen', at(toolColumn, 3), {
-      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL, NEW_INFORMATION_TOOL: orchestrator.NEW_INFORMATION_TOOL },
+      constants: { MESSAGES: orchestrator.MESSAGES, FAILURE_MARKER: shared.FAILURE_MARKER, STEP_AGENT_TOOL: orchestrator.STEP_AGENT_TOOL, REFERRAL_TOOL: orchestrator.REFERRAL_TOOL, NEW_INFORMATION_TOOL: orchestrator.NEW_INFORMATION_TOOL },
       functions: ['toolCalls', 'nodeError', 'failure', 'buildAnswer'],
       run: `return [{ json: buildAnswer({ context: ${context}, agent: $json, now: Date.now() }) }];`,
     }),
@@ -898,15 +884,12 @@ function buildAll() {
 
   files.push({
     path: path.join(WORKFLOWS_DIR, 'beleidskompas-orchestrator.json'),
-    data: buildOrchestratorWorkflow(STEPS),
+    data: buildOrchestratorWorkflow(),
   });
-
-  for (const step of STEPS) {
-    files.push({
-      path: path.join(WORKFLOWS_DIR, `beleidskompas-agent-${step.id}.json`),
-      data: buildStepAgentWorkflow(step),
-    });
-  }
+  files.push({
+    path: path.join(WORKFLOWS_DIR, 'beleidskompas-step-agent.json'),
+    data: buildStepAgentWorkflow(),
+  });
 
   files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });

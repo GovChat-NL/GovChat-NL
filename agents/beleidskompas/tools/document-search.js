@@ -24,8 +24,8 @@ module.exports = {
 
   address: '/search',
 
-  body: ({ step, substepId, caseId }) => ({
-    step_id: JSON.stringify(step.id),
+  body: ({ stepId, substepId, caseId }) => ({
+    step_id: stepId,
     // Empty for a question about the whole step: then every document of the step is searched.
     substep_id: substepId,
     case_id: caseId,
