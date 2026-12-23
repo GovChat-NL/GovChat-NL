@@ -32,8 +32,6 @@ const orchestrator = require('./orchestrator');
 const stepAgent = require('./step-agent');
 const template = require('./template');
 
-const STEPS = [require('./steps/step1').STEP, require('./steps/step2').STEP, require('./steps/step3').STEP, require('./steps/step4').STEP];
-
 const WORKFLOWS_DIR = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskompas');
 const PAGE_MARKERS_FILE = path.join(__dirname, '..', '..', 'overlay', 'src', 'apps', 'beleidskompas', 'orchestrator-markers.json');
 // The template the admin starts with. The admin image carries it under lib/.
@@ -892,7 +890,7 @@ function main() {
   }
 }
 
-module.exports = { STEPS, TOOLS, TOOL_NAMES, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
+module.exports = { TOOLS, TOOL_NAMES, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
 
 if (require.main === module) {
   main();

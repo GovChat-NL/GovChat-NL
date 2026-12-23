@@ -5,8 +5,7 @@
  * the template.
  *
  * The orchestrator calls the agent as a tool and names the step by its id.
- * The workflow then does
- * three things, each with a function from this file:
+ * The workflow then does three things, each with a function from this file:
  *
  * 1. buildAssignment  - decide what the agent is told (before the agent)
  * 2. processReply     - take the agent's reply apart (after the agent)

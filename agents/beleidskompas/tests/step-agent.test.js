@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 
 const { DISCLAIMER } = require('../shared');
 const { CITING_INSTRUCTION, SEARCH_LEVELS, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
-const { STEPS, TOOL_NAMES } = require('../generate-workflow');
+const { TOOL_NAMES } = require('../generate-workflow');
+const STEPS = [require('../steps/step1').STEP, require('../steps/step2').STEP, require('../steps/step3').STEP, require('../steps/step4').STEP];
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
