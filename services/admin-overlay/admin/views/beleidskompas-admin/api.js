@@ -114,8 +114,6 @@ export const listInstrumentImages = (templateId, versionId) =>
 // The instrumentenkoffer of a saved version in the import format, without the images.
 export const instrumentsExportUrl = (templateId, versionId) => `${BASE}/templates/${templateId}/versions/${versionId}/instruments/export`;
 
-export const getInstrument = (id) => request("GET", `${BASE}/instruments/${encodeURIComponent(id)}`).then((d) => d.instrument);
-
 // The server checks instruments and answers them in stored form, with a key made from the name where none was given. Stores nothing.
 export const checkInstruments = (instruments) => request("POST", `${BASE}/instruments/check`, { instruments }).then((d) => d.instruments);
 

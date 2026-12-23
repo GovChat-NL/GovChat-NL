@@ -39,17 +39,6 @@ async function loadKoffer(store) {
   store.kofferImageIds = images.map((image) => image.id);
   store.instrumentImages = images;
   store.kofferSaved = kofferText(store);
-  store.instruments = list;
-}
-
-async function refresh(store, render) {
-  try {
-    await loadKoffer(store);
-    store.instrumentsError = null;
-  } catch (err) {
-    toast(`Vernieuwen mislukt: ${err.message}`, "error");
-  }
-  render();
 }
 
 export function renderInstruments(ctx) {
@@ -62,7 +51,6 @@ export function renderInstruments(ctx) {
         store.kofferImageIds = [];
         store.instrumentImages = [];
         store.kofferSaved = kofferText(store);
-        store.instruments = [];
         store.instrumentsError = err.message;
         render();
       });

@@ -141,12 +141,6 @@ function createInstrumentRepository(pool) {
     )).rows;
   }
 
-  async function getInstrument(id) {
-    const { rows } = await pool.query(`SELECT ${instrumentColumns} FROM instruments WHERE id = $1`, [requireId(id)]);
-    if (!rows[0]) throw new HttpError(404, "Instrument niet gevonden");
-    return rows[0];
-  }
-
   /** The instruments of a version as an instrumentenkoffer file, in order.
    *  The images are not in it. */
   async function exportInstrumentenkoffer(versionId) {
@@ -264,7 +258,7 @@ function createInstrumentRepository(pool) {
   }
 
   return {
-    requireVersion, versionInstruments, versionImages, getInstrument, exportInstrumentenkoffer, exportImages,
+    requireVersion, versionInstruments, versionImages, exportInstrumentenkoffer, exportImages,
     uploadImage, getImage, readInstrument, liveProfiles, liveInstrumentInfo, loadDefaults,
   };
 }

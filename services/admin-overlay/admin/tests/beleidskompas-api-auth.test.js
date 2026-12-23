@@ -103,7 +103,6 @@ const KINDS = {
   "GET /api/beleidskompas/templates/:templateId/versions/:versionId/instrument-images": "admin",
   "GET /api/beleidskompas/templates/:templateId/versions/:versionId/instruments/export": "admin",
   "POST /api/beleidskompas/instruments/check": "admin",
-  "GET /api/beleidskompas/instruments/:id": "admin",
   "POST /api/beleidskompas/templates/:templateId/instrument-images": "admin",
   "GET /api/beleidskompas/instrument-images/:id/file": "admin",
   "GET /api/beleidskompas-feedback": "admin",

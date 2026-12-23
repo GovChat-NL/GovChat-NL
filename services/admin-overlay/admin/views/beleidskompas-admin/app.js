@@ -36,7 +36,6 @@ export const store = {
     return (this.flow !== null && flowText() !== this.saved) || (this.kofferSaved !== null && kofferText(this) !== this.kofferSaved);
   },
   documents: [], // the documents of the library of the selected template
-  instruments: null, // summaries while the Instrumentenkoffer tab loads
   instrumentImages: null,
   kofferInstruments: null,
   kofferImageIds: [],
@@ -122,7 +121,6 @@ export async function selectTemplate(id, versionId = null) {
   store.ui.stepId = null;
   store.ui.docId = null;
   store.ui.instrument = null;
-  store.instruments = null;
   store.instrumentImages = null;
   store.kofferInstruments = null;
   store.kofferImageIds = [];
@@ -162,7 +160,6 @@ async function saveVersion() {
     store.versionId = version.id;
     store.kofferInstruments = null;
     store.kofferSaved = null;
-    store.instruments = null;
     await reload();
     // Same rules as deployVersion on the server; saving is still allowed.
     const steps = version.snapshot.steps || [];

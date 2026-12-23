@@ -38,9 +38,6 @@ function mount(app, { requireAuth, resolveUser, getRepository }) {
     const { instruments } = checkInstrumentenkoffer({ instruments: req.body?.instruments || [] });
     res.json({ ok: true, instruments });
   });
-  route("get", "/api/beleidskompas/instruments/:id", async (repository, req, res) => {
-    res.json({ ok: true, instrument: await repository.getInstrument(req.params.id) });
-  });
 
   route("post", "/api/beleidskompas/templates/:templateId/instrument-images", async (repository, req, res) => {
     res.status(201).json({ ok: true, image: await repository.uploadImage(req.params.templateId, req.body || {}) });
