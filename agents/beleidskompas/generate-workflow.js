@@ -36,6 +36,8 @@ const WORKFLOWS_DIR = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskom
 const PAGE_STEPS_FILE = path.join(__dirname, '..', '..', 'overlay', 'src', 'apps', 'beleidskompas', 'steps.json');
 // The template the admin starts with. The admin image carries it under lib/.
 const ADMIN_DEFAULTS_FILE = path.join(__dirname, '..', '..', 'services', 'admin-overlay', 'admin', 'lib', 'beleidskompas', 'default-template.json');
+// The tools an administrator can give a step: the keys of TOOLS with the name the model sees.
+const ADMIN_TOOLS_FILE = path.join(__dirname, '..', '..', 'services', 'admin-overlay', 'admin', 'lib', 'beleidskompas', 'tools.json');
 
 // =====================================================================
 // Part 1: the building blocks of a workflow
@@ -395,8 +397,10 @@ function stepAgentWorkflowName(step) {
 }
 
 /**
- * The tools an agent of a step can have, by the name a step uses for the
- * tool in `tools` (see steps/).
+ * The tools of an agent, by the name the template uses for the tool in the
+ * `tools` of a step. Every agent has all of them, because n8n fixes the
+ * tools of an agent when the workflow is imported. The admin refuses a call
+ * to a tool the step does not have in the live template.
  *
  * A tool calls an address of the admin. The file of a tool in tools/ has:
  * - `name`: the name of the tool in n8n, which the model sees
@@ -421,15 +425,13 @@ const TOOLS = {
   instrument_info: require('./tools/instrument-info'),
 };
 
-// Every agent of a step can search the documents of its step. The other
-// tools of a step are the ones the step lists in `tools`.
-const TOOLS_OF_EVERY_STEP = ['document_search'];
+// The name the model sees of each tool, by the name in TOOLS.
+const TOOL_NAMES = Object.fromEntries(Object.entries(TOOLS).map(([toolName, tool]) => [toolName, tool.name]));
 
 /** The node of one tool of the agent of `step`. `toolName` is the name of
  *  the tool in TOOLS. */
 function toolNode(toolName, step, position) {
   const tool = TOOLS[toolName];
-  if (!tool) throw new Error(`Step "${step.id}" lists the tool "${toolName}", which is not in TOOLS`);
 
   return adminNode(tool.name, position, {
     method: 'POST',
@@ -443,19 +445,9 @@ function toolNode(toolName, step, position) {
   });
 }
 
-/** The names in TOOLS of the tools of a step. */
-function stepToolNames(step) {
-  return [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])];
-}
-
-/** The files of the tools of a step. */
-function stepTools(step) {
-  return stepToolNames(step).map((toolName) => TOOLS[toolName]).filter(Boolean);
-}
-
 /** The nodes of the tools of a step, one below the other on the canvas. */
 function stepToolNodes(step) {
-  return stepToolNames(step).map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
+  return Object.keys(TOOLS).map((toolName, index) => toolNode(toolName, step, at(4, 1 + index)));
 }
 
 /** The three nodes that show in the chat what `tool` returned. They sit
@@ -498,10 +490,9 @@ function buildStepAgentWorkflow(step) {
   const modelName = `OpenAI Chat Model (Stap ${step.nr})`;
   const toolNodes = stepToolNodes(step);
 
-  // The tools of the step that say that what they return is shown in the
-  // chat. Each gets three nodes, between the reply of the agent and the
-  // report.
-  const shownTools = stepTools(step).filter((tool) => tool.shownInChatAs);
+  // The tools that say that what they return is shown in the chat. Each
+  // gets three nodes, between the reply of the agent and the report.
+  const shownTools = Object.values(TOOLS).filter((tool) => tool.shownInChatAs);
   const COLUMN_AFTER_REPLY = 6;
   const COLUMNS_PER_SHOWN_TOOL = 3;
   const shown = shownTools.map((tool, i) => shownToolNodes(tool, agentName, COLUMN_AFTER_REPLY + i * COLUMNS_PER_SHOWN_TOOL));
@@ -515,9 +506,9 @@ function buildStepAgentWorkflow(step) {
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
 
     codeNode('Opdracht opbouwen', at(1, 1), {
-      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION },
+      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, TOOL_NAMES },
       functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readStepTemplate', 'buildAssignment'],
-      run: 'return [{ json: buildAssignment({ input: $json }) }];',
+      run: 'return [{ json: buildAssignment({ input: $json, toolNames: TOOL_NAMES }) }];',
     }),
 
     ifNode('Opdracht opgebouwd?', at(2, 1), '$json.valid === true'),
@@ -919,6 +910,7 @@ function buildAll() {
 
   files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });
+  files.push({ path: ADMIN_TOOLS_FILE, data: Object.entries(TOOL_NAMES).map(([key, name]) => ({ key, name })) });
 
   return files;
 }
@@ -930,7 +922,7 @@ function main() {
   }
 }
 
-module.exports = { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
+module.exports = { STEPS, TOOLS, TOOL_NAMES, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll };
 
 if (require.main === module) {
   main();

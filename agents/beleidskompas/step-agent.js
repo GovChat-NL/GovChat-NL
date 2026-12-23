@@ -92,6 +92,8 @@ function readStepTemplate(text) {
  *    in by the orchestrator workflow; `documents` lists the documents the
  *    user added in this chat, `findings` holds the earlier reports in full,
  *    `template` what readStepTemplate reads
+ *  - `toolNames` is the name the model sees of each tool, by the name of the
+ *    tool in the template
  *
  *  The result has a `mode`:
  *  - "report": work out the one substep that was named
@@ -99,7 +101,7 @@ function readStepTemplate(text) {
  *    none is named, about the whole step
  *  - "invalid": the template is missing, or a report was asked for a
  *    substep this step does not have */
-function buildAssignment({ input }) {
+function buildAssignment({ input, toolNames }) {
   const given = input || {};
 
   const template = readStepTemplate(given.template);
@@ -141,13 +143,16 @@ function buildAssignment({ input }) {
     .filter(Boolean);
   // A question without a substep is about the whole step.
   const substeps = substep ? [substep] : step.substeps;
+  // A substep without a choice of its own has the tools of its step.
+  const tools = ((substep && substep.tools) || step.tools || []).map((tool) => toolNames[tool]).filter(Boolean);
+  const toolLine = tools.length ? `Je gebruikt alleen deze tools: ${tools.join(', ')}.` : 'Je hebt geen tools.';
 
   if (forReport) {
     return {
       ...about,
       mode: 'report',
       valid: true,
-      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\n\n${CITING_INSTRUCTION}`,
+      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\n\n${toolLine}\n\n${CITING_INSTRUCTION}`,
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
     };
   }
@@ -156,7 +161,7 @@ function buildAssignment({ input }) {
     ...about,
     mode: 'conversation',
     valid: true,
-    system_prompt: buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules }),
+    system_prompt: `${buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules })}\n\n${toolLine}`,
     user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\n${String(given.assignment || '').trim()}` }),
   };
 }

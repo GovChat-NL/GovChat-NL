@@ -109,7 +109,10 @@ module.exports = {
 
   outputAsText: scoresAsText,
 
-  body: () => ({
+  // The step and the substep tell the admin whether this step may use the tool.
+  body: ({ step, substepId }) => ({
+    step_id: JSON.stringify(step.id),
+    substep_id: substepId,
     intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
     role: optionalTextFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),
     steering: optionalTextFromModel(

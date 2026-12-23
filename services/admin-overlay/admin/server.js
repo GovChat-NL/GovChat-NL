@@ -440,6 +440,7 @@ function normalizeBeleidskompasFlow(input) {
     const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;
     const documentIds = Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined;
+    const tools = Array.isArray(step.tools) ? [...new Set(step.tools.map(String))] : undefined;
     return {
       id,
       nr: idx + 1,
@@ -450,6 +451,8 @@ function normalizeBeleidskompasFlow(input) {
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
       document_ids: documentIds,
+      // The tools the agent of this step may use, by their key in tools.json. Missing = read as the default.
+      tools,
       // A substep without an id is left out: reports are stored by id.
       substeps: substepsRaw.filter((sub) => String(sub?.id || "").trim()).map((sub, subIdx) => {
         const id = String(sub?.id || "").trim();
@@ -462,6 +465,8 @@ function normalizeBeleidskompasFlow(input) {
           answer_format: textOrDefault(sub?.answer_format, sfb.answer_format),
           // The documents of the step this substep uses. Missing = all of them.
           document_ids: Array.isArray(sub?.document_ids) ? (documentIds || []).filter((d) => sub.document_ids.map(String).includes(d)) : undefined,
+          // The tools of the step this substep uses. Missing = all of them.
+          tools: Array.isArray(sub?.tools) ? (tools || []).filter((t) => sub.tools.map(String).includes(t)) : undefined,
         };
       }),
     };
@@ -2256,9 +2261,9 @@ templateRoutes.mount(app, {
   publishLive: publishTemplateLive,
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
-searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
-instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository });
-instrumentInfoRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository });
+searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch, getTemplates: () => templateRepository });
+instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository, getTemplates: () => templateRepository });
+instrumentInfoRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository, getTemplates: () => templateRepository });
 citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
 instrumentRoutes.mount(app, { requireAuth, resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => instrumentRepository });
 

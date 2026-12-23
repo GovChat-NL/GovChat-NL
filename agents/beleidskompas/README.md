@@ -44,6 +44,8 @@ Een titelverzoek van LibreChat gaat niet naar de orchestrator. Een Basic LLM Cha
 
 Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het model vult alleen de deelstap en de opdracht in.
 
+Elke agent heeft alle tools uit `tools/`, want n8n legt de tools van een agent vast bij het importeren. Welke tools een stap en een deelstap mogen gebruiken, kiest de beheerder in de Flow builder. De agent krijgt die keuze in zijn opdracht, en de beheeromgeving weigert een aanroep van een tool die niet is aangevinkt.
+
 ## De opslag
 
 De stand van elke casus staat in de database van de beheeromgeving. De workflows lezen en schrijven die met HTTP Request nodes. Daarvoor zijn `BELEIDSKOMPAS_STORE_URL` en `BELEIDSKOMPAS_STORE_TOKEN` nodig. Het template komt van dezelfde dienst.

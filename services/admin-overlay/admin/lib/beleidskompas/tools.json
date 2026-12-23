@@ -1,0 +1,14 @@
+[
+  {
+    "key": "document_search",
+    "name": "Zoeken in documenten"
+  },
+  {
+    "key": "instrument_score",
+    "name": "Instrumentenkiezer"
+  },
+  {
+    "key": "instrument_info",
+    "name": "Instrumentinfo"
+  }
+]

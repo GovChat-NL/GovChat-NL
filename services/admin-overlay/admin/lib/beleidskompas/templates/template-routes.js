@@ -5,6 +5,7 @@
 
 const { HttpError } = require("../shared/errors");
 const { createRoute } = require("../shared/route");
+const { TOOLS, checkTools } = require("./flow-tools");
 
 function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive }) {
   const failure = "Template request failed";
@@ -19,11 +20,12 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     if (ids.some((id) => !id)) throw new HttpError(400, "Elke substap heeft een id nodig");
     const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
     if (duplicate) throw new HttpError(400, `Substap-id ${duplicate} wordt meer dan één keer gebruikt`);
+    checkTools(input);
     return normalized;
   };
 
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
-    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
+    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow(), tools: TOOLS } });
   });
   // A new template may come without an instrumentenkoffer. A new version has to bring the one of the
   // version, so a save can never drop it by leaving the lists out.

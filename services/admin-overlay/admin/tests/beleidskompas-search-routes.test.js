@@ -9,9 +9,10 @@ const TOKEN = "store-secret";
 
 /** Sends a request to the search endpoint as express would, and returns
  *  `{ status, body }` of the answer. */
-async function post(search, { token, body }) {
+async function post(search, { token, body, allowed: toolAllowed = true, checked = [] }) {
+  const templates = { liveToolAllowed: async (...args) => { checked.push(args); return toolAllowed; } };
   let handlers;
-  mount({ post: (path, ...added) => { handlers = added; } }, { internalToken: TOKEN, getSearch: () => search });
+  mount({ post: (path, ...added) => { handlers = added; } }, { internalToken: TOKEN, getSearch: () => search, getTemplates: () => templates });
 
   const answer = { status: 200, body: null };
   const res = {
@@ -38,4 +39,15 @@ test("the search endpoint needs the store token and passes the step, the questio
   assert.deepEqual(asked, [["stap1", "Welke rol past?", "conv-1", "1.2"]]);
 
   assert.equal((await post(null, { token: TOKEN, body })).status, 503);
+});
+
+test("the search endpoint refuses a step or substep that does not have the tool, without searching", async () => {
+  const asked = [];
+  const search = { searchStep: async (...args) => { asked.push(args); return { document_count: 0, chunks: [] }; } };
+  const checked = [];
+  const answer = await post(search, { token: TOKEN, body: { step_id: "stap1", substep_id: "1.2", question: "x" }, allowed: false, checked });
+
+  assert.deepEqual(answer, { status: 403, body: { error: "This tool is not available in this step or sub-step" } });
+  assert.deepEqual(asked, []);
+  assert.deepEqual(checked, [["stap1", "1.2", "document_search"]]);
 });

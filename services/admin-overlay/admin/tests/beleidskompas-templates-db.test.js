@@ -95,7 +95,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.equal(uploaded.status, 201);
     document = (await uploaded.json()).document;
     assert.equal((await api.listDocuments())[0].preview_text, content.toString());
-    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [] }] }] };
+    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], tools: ["document_search", "instrument_info"], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [], tools: ["document_search"] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit", NO_KOFFER)).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow);
@@ -132,6 +132,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await assert.rejects(api.deployVersion(first, first.versions[0].id), /geen stappen/);
     const bare = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s" }] }, { id: "two", substeps: [] }] }, "No substeps", NO_KOFFER)).version; // saving is allowed at this stage, deployment is not
     await assert.rejects(api.deployVersion(first, bare.id), /zonder deelstappen/);
+    // A version stored without tools is read with the tools the default template gives its step, here document_search only.
+    assert.deepEqual(bare.snapshot.steps.map((step) => step.tools), [["document_search"], ["document_search"]]);
+    await assert.rejects(api.saveVersion(first.id, { steps: [{ id: "one", tools: ["nope"], substeps: [{ id: "s" }] }] }, "Onbekende tool", NO_KOFFER), /Onbekende tool "nope"/);
     const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions", NO_KOFFER)).version;
     await assert.rejects(api.deployVersion(first, noPrompt.id), /deelstappen zonder instructies/);
     assert.equal(published, null, "a refused deploy publishes nothing");
@@ -147,6 +150,13 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     assert.deepEqual(await repository.getLiveDocumentIds("one", "all"), [document.id]);
     assert.deepEqual(await repository.getLiveDocumentIds("one", "none"), []);
     assert.equal(await repository.getLiveDocumentIds("two"), null);
+    // A substep has the tools of its step, or its own choice of them.
+    assert.equal(await repository.liveToolAllowed("one", "all", "instrument_info"), true);
+    assert.equal(await repository.liveToolAllowed("one", undefined, "instrument_info"), true);
+    assert.equal(await repository.liveToolAllowed("one", "none", "instrument_info"), false);
+    assert.equal(await repository.liveToolAllowed("one", "none", "document_search"), true);
+    assert.equal(await repository.liveToolAllowed("one", "all", "instrument_score"), false);
+    assert.equal(await repository.liveToolAllowed("two", undefined, "document_search"), false);
     await assert.rejects(api.deleteDocument(document.id), /live versie van Second template \(v1\)/);
     failPublication = true;
     const errorLog = console.error;

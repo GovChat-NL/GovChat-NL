@@ -44,11 +44,13 @@ test("instrumentText says when there is no description", () => {
 
 const TOKEN = "store-secret";
 
-async function post({ token, body, result = { found: true, instruments: [] } }) {
+/** `allowed` is what the live template says about the tool; `checked` gets the arguments of the question. */
+async function post({ token, body, result = { found: true, instruments: [] }, allowed: toolAllowed = true, checked = [] }) {
   let handlers;
   const asked = [];
   const repository = { liveInstrumentInfo: async (name) => { asked.push(name); return result; } };
-  mount({ post: (path, ...added) => { handlers = { path, added }; } }, { internalToken: TOKEN, getRepository: () => repository });
+  const templates = { liveToolAllowed: async (...args) => { checked.push(args); return toolAllowed; } };
+  mount({ post: (path, ...added) => { handlers = { path, added }; } }, { internalToken: TOKEN, getRepository: () => repository, getTemplates: () => templates });
 
   const answer = { status: 200, body: null, asked, path: handlers.path };
   const res = {
@@ -75,4 +77,14 @@ test("the info endpoint needs the store token, refuses an empty name and passes 
   assert.equal(answer.status, 200);
   assert.deepEqual(answer.body, result);
   assert.deepEqual(answer.asked, ["Subsidies"]);
+});
+
+test("the info endpoint refuses a step that does not have the tool, before it looks anything up", async () => {
+  const checked = [];
+  const answer = await post({ token: TOKEN, body: { step_id: "stap1", substep_id: "1.2", name: "Subsidies" }, allowed: false, checked });
+
+  assert.equal(answer.status, 403);
+  assert.deepEqual(answer.body, { error: "This tool is not available in this step or sub-step" });
+  assert.deepEqual(answer.asked, []);
+  assert.deepEqual(checked, [["stap1", "1.2", "instrument_info"]]);
 });

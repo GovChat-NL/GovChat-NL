@@ -17,10 +17,11 @@ const PROFILES = checkInstrumentenkoffer(defaultInstruments).instruments.map(({ 
 /** Sends a request to the score endpoint as express would, and returns
  *  `{ status, body }` of the answer. `profiles` are what the live template
  *  has. */
-async function post({ token, body, profiles = PROFILES }) {
+async function post({ token, body, profiles = PROFILES, allowed: toolAllowed = true, checked = [] }) {
   let handlers;
   const repository = { liveProfiles: async () => profiles };
-  mount({ post: (path, ...added) => { handlers = added; } }, { internalToken: TOKEN, getRepository: () => repository });
+  const templates = { liveToolAllowed: async (...args) => { checked.push(args); return toolAllowed; } };
+  mount({ post: (path, ...added) => { handlers = added; } }, { internalToken: TOKEN, getRepository: () => repository, getTemplates: () => templates });
 
   const answer = { status: 200, body: null };
   const res = {
@@ -70,4 +71,13 @@ test("the score endpoint says so when the live template has no instruments", asy
 
   assert.equal(status, 409);
   assert.deepEqual(body, { error: "The live template has no instruments. An administrator adds them in the Instrumentenkoffer of the template." });
+});
+
+test("the score endpoint refuses a step that does not have the tool", async () => {
+  const checked = [];
+  const { status, body } = await post({ token: TOKEN, body: { step_id: "stap1", substep_id: "1.2", role: "stimuleren" }, allowed: false, checked });
+
+  assert.equal(status, 403);
+  assert.deepEqual(body, { error: "This tool is not available in this step or sub-step" });
+  assert.deepEqual(checked, [["stap1", "1.2", "instrument_score"]]);
 });

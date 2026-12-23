@@ -4,9 +4,10 @@ const { HttpError, FOREIGN_KEY_VIOLATION } = require("../shared/errors");
 const { requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 const { linkVersion } = require("../instruments/instrument-repository");
+const { withTools } = require("./flow-tools");
 
 const versionView = (v) => ({
-  id: String(v.id), version: v.version, note: v.note, snapshot: v.snapshot,
+  id: String(v.id), version: v.version, note: v.note, snapshot: withTools(v.snapshot),
   published_at: new Date(v.created_at).toISOString(), published_by: v.created_by,
 });
 
@@ -91,6 +92,18 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return Array.isArray(chosen) ? ids.filter((id) => chosen.map(String).includes(id)) : ids;
   }
 
+  /** Whether the live version lets the agent of step `stepId` use tool
+   *  `toolName` (a key of tools.json): the step has the tool and, when
+   *  `substepId` names a substep with a choice of its own, so does that
+   *  substep. False when no version is live or it has no such step. */
+  async function liveToolAllowed(stepId, substepId, toolName) {
+    const { rows } = await pool.query("SELECT version.snapshot FROM live JOIN template_versions version ON version.id = live.version_id");
+    const step = rows[0] && withTools(rows[0].snapshot).steps.find((s) => s.id === String(stepId));
+    if (!step || !step.tools.includes(toolName)) return false;
+    const substep = (step.substeps || []).find((s) => s.id === String(substepId || ""));
+    return !Array.isArray(substep?.tools) || substep.tools.includes(toolName);
+  }
+
   async function getTemplate(templateId) {
     const id = requireId(templateId);
     const template = (await getState()).templates.find((t) => t.id === id);
@@ -127,8 +140,9 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
       if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);
-      await publish(rows[0].snapshot, String(versionId));
-      return rows[0].snapshot;
+      const snapshot = withTools(rows[0].snapshot);
+      await publish(snapshot, String(versionId));
+      return snapshot;
     });
   }
 
@@ -151,7 +165,7 @@ function createTemplateRepository(pool, defaultSettings = {}) {
     return { ...defaultSettings, ...rows[0].data };
   }
 
-  return { getState, getLiveDocumentIds, getTemplate, createTemplate, insertTemplateRow, insertVersion, saveVersion, deployVersion, deleteTemplate, saveSettings };
+  return { getState, getLiveDocumentIds, liveToolAllowed, getTemplate, createTemplate, insertTemplateRow, insertVersion, saveVersion, deployVersion, deleteTemplate, saveSettings };
 }
 
 module.exports = { createTemplateRepository };

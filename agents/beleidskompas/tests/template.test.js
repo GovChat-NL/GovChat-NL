@@ -16,9 +16,9 @@ test('DEFAULT_TEMPLATE holds the four steps with the prompt file texts as prompt
 });
 
 test('stepFromTemplate maps a template step back to the STEP shape, with a label per substep', () => {
-  // The template does not hold the tools of a step. The generator builds them into the workflow of the step.
-  for (const { tools, ...step } of steps) {
-    const labelled = { ...step, substeps: step.substeps.map((substep, position) => ({ ...substep, label: `${step.nr}.${position + 1}` })) };
+  // The default template gives every step document_search, besides the tools its file in steps/ lists.
+  for (const step of steps) {
+    const labelled = { ...step, tools: ['document_search', ...(step.tools || [])], substeps: step.substeps.map((substep, position) => ({ ...substep, label: `${step.nr}.${position + 1}` })) };
     assert.deepEqual(stepFromTemplate(DEFAULT_TEMPLATE, step.id), labelled);
   }
   assert.equal(stepFromTemplate(DEFAULT_TEMPLATE, 'stap9'), null);
@@ -37,4 +37,19 @@ test('the page numbers the substeps like stepFromTemplate', async () => {
   const { buildConfig } = await import('../../../overlay/src/apps/beleidskompas/config.js');
   const page = buildConfig({}, DEFAULT_TEMPLATE).steps.map((step) => step.substeps.map((substep) => substep.label));
   assert.deepEqual(page, DEFAULT_TEMPLATE.steps.map((step) => stepFromTemplate(DEFAULT_TEMPLATE, step.id).substeps.map((substep) => substep.label)));
+});
+
+test('the default template has the tools of every step, and stepFromTemplate carries the tools of a step and of a substep that has its own choice', () => {
+  assert.deepEqual(DEFAULT_TEMPLATE.steps.map((step) => step.tools), [
+    ['document_search'],
+    ['document_search'],
+    ['document_search', 'instrument_score', 'instrument_info'],
+    ['document_search'],
+  ]);
+
+  const [first, ...rest] = DEFAULT_TEMPLATE.steps[0].substeps;
+  const own = { ...DEFAULT_TEMPLATE, steps: [{ ...DEFAULT_TEMPLATE.steps[0], substeps: [{ ...first, tools: [] }, ...rest] }, ...DEFAULT_TEMPLATE.steps.slice(1)] };
+  const step = stepFromTemplate(own, 'stap1');
+  assert.deepEqual(step.tools, ['document_search']);
+  assert.deepEqual(step.substeps.map((substep) => substep.tools), [[], ...rest.map(() => undefined)]);
 });
