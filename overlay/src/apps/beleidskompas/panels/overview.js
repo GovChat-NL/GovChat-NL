@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase, withRetries } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -102,8 +102,10 @@ export function setupOverview(store, { versionId, openCase }) {
 
   async function loadCases() {
     clearTimeout(runningTimer);
+    // Until the first list is there, a spinner shows where it comes.
+    if (!cases.length) casesEl.innerHTML = '<span class="gc-bk-spinner" aria-label="Casussen laden"></span>';
     try {
-      [cases, running] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
+      [cases, running] = await withRetries(() => Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]));
       // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
       if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
       drawCases();

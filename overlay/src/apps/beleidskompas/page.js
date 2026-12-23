@@ -146,14 +146,13 @@ async function openBeleidskompas(config, help, apps) {
   setupLayout();
   setupTooltips();
 
+  store.changed("chat", "steps", "conversation", "view");
+  container.hidden = false;
   const params = new URLSearchParams(window.location.search);
   const linkedWorkspace = params.has("case") || params.has("step");
-  const previousCase = store.state.conversationId;
+  // While a case loads, the chat shows a spinner; the case or the error replaces it.
+  if (params.has("case") || store.state.conversationId) requireElement("gc-bk-chat-log").innerHTML = '<span class="gc-bk-spinner" aria-label="Casus laden"></span>';
   await navigation.restoreInitial();
-  // A change of case already notified the title and attachment panel.
-  if (previousCase === store.state.conversationId) store.changed("conversation");
-  store.changed("chat", "steps", "view");
-  container.hidden = false;
   if (!linkedWorkspace && !tourSeen()) tour();
 }
 

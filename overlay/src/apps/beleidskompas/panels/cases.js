@@ -2,14 +2,14 @@
 // cases is on the overview (panels/overview.js).
 
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase, withRetries } from "../beleidskompas-api.js";
 
 export async function loadCase(conversationId) {
-  const [caseState, citations, last] = await Promise.all([
+  const [caseState, citations, last] = await withRetries(() => Promise.all([
     fetchCaseState(conversationId),
     fetchCaseCitations(conversationId),
     fetchLastMessage(conversationId),
-  ]);
+  ]));
   return { caseState, citations, last };
 }
 
