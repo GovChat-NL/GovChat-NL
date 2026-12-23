@@ -21,8 +21,8 @@ const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="curre
 const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
- *  `resumeConversation` opens a case in the workspace. */
-export function setupOverview(store, { versionId, resumeConversation }) {
+ *  `openCase` opens a case in the workspace. */
+export function setupOverview(store, { versionId, openCase }) {
   const { steps, substeps, state } = store;
   const overviewEl = requireElement("gc-bk-overview");
   const favoritesEl = requireElement("gc-bk-favorites");
@@ -160,9 +160,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
         opened.add(conversationId);
         drawCases();
       } else {
-        if (conversationId !== state.conversationId) await resumeConversation(conversationId);
-        if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));
-        store.setView("workspace");
+        await openCase(conversationId, block?.dataset.substepId);
       }
     } catch (err) {
       casesEl.insertAdjacentHTML("afterbegin", `<p class="gc-bk-cases-note">Dat lukte niet: ${escapeHTML(String(err?.message || err))}</p>`);
