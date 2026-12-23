@@ -5,8 +5,9 @@
  * Writes the Beleidskompas workflows for n8n from the source in this folder.
  *
  * It writes one workflow for the orchestrator, one workflow for the step
- * agent that works for every step, the list of steps for the Beleidskompas
- * page and the template the admin starts with.
+ * agent that works for every step, the markers with which the Beleidskompas
+ * page recognises a failure or a warning of the orchestrator, and the
+ * template the admin starts with.
  *
  * n8n cannot read the source files. It only reads workflow files, in which
  * the code of a Code node is plain text. So this script copies the source of
@@ -34,7 +35,7 @@ const template = require('./template');
 const STEPS = [require('./steps/step1').STEP, require('./steps/step2').STEP, require('./steps/step3').STEP, require('./steps/step4').STEP];
 
 const WORKFLOWS_DIR = path.join(__dirname, '..', 'n8n', 'workflows', 'beleidskompas');
-const PAGE_STEPS_FILE = path.join(__dirname, '..', '..', 'overlay', 'src', 'apps', 'beleidskompas', 'steps.json');
+const PAGE_MARKERS_FILE = path.join(__dirname, '..', '..', 'overlay', 'src', 'apps', 'beleidskompas', 'orchestrator-markers.json');
 // The template the admin starts with. The admin image carries it under lib/.
 const ADMIN_DEFAULTS_FILE = path.join(__dirname, '..', '..', 'services', 'admin-overlay', 'admin', 'lib', 'beleidskompas', 'default-template.json');
 // The tools an administrator can give a step: the keys of TOOLS with the name the model sees.
@@ -861,22 +862,8 @@ function buildOrchestratorWorkflow() {
 }
 
 // =====================================================================
-// Part 4: the list of steps for the page, and writing the files
+// Part 4: writing the files
 // =====================================================================
-
-/** What the Beleidskompas page needs to know about the steps: their ids,
- *  numbers and titles, and those of their substeps. */
-function pageSteps(steps) {
-  const list = [];
-  for (const step of steps) {
-    const substeps = [];
-    for (const substep of step.substeps) {
-      substeps.push({ id: substep.id, title: substep.title });
-    }
-    list.push({ id: step.id, nr: step.nr, title: step.title, substeps });
-  }
-  return { steps: list };
-}
 
 /** Every file this script writes, with what goes in it. */
 function buildAll() {
@@ -891,7 +878,7 @@ function buildAll() {
     data: buildStepAgentWorkflow(),
   });
 
-  files.push({ path: PAGE_STEPS_FILE, data: { ...pageSteps(STEPS), failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
+  files.push({ path: PAGE_MARKERS_FILE, data: { failure_marker: shared.FAILURE_MARKER, warning_marker: shared.WARNING_MARKER, failure_no_retry: orchestrator.NO_RETRY } });
   files.push({ path: ADMIN_DEFAULTS_FILE, data: template.DEFAULT_TEMPLATE });
   files.push({ path: ADMIN_TOOLS_FILE, data: Object.entries(TOOL_NAMES).map(([key, name]) => ({ key, name })) });
 

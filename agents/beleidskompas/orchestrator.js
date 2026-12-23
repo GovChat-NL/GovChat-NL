@@ -67,7 +67,7 @@ const MESSAGES = {
 };
 
 // The failures a retry cannot help with: the page shows these without its
-// retry button (it gets the list through steps.json).
+// retry button (it gets the list through orchestrator-markers.json).
 const NO_RETRY = ['store_missing', 'unknown_step'];
 
 // The tool with which the orchestrator calls the step agent. The model

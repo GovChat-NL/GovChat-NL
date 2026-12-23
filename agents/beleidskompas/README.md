@@ -15,7 +15,7 @@ Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchest
 
 ## De workflows worden gegenereerd
 
-n8n leest alleen workflow-bestanden in JSON. `generate-workflow.js` maakt die uit deze map en zet ze in [`n8n/workflows/beleidskompas/`](../n8n/workflows/beleidskompas/). Het script maakt ook `steps.json`, de lijst van stappen voor de Beleidskompas-pagina, en `default-template.json`, het template waarmee de beheeromgeving begint.
+n8n leest alleen workflow-bestanden in JSON. `generate-workflow.js` maakt die uit deze map en zet ze in [`n8n/workflows/beleidskompas/`](../n8n/workflows/beleidskompas/). Het script maakt ook `orchestrator-markers.json`, waarmee de Beleidskompas-pagina een fout of waarschuwing van de orchestrator herkent, en `default-template.json`, het template waarmee de beheeromgeving begint.
 
 Pas de workflows niet met de hand aan, ook niet in n8n. Het script overschrijft ze. Een wijziging hoort in deze map.
 
