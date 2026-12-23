@@ -221,11 +221,13 @@ function createInstrumentRepository(pool) {
     }));
   }
 
-  /** The instruments of the live version whose name is `name`, or else
-   *  contains it or is contained in it (case, accents and surrounding spaces
-   *  do not count), as `{ found: true, instruments: [{ name, category, text }] }`.
-   *  Without a match: `{ found: false, names }` with every name of the live
-   *  version. The profile values are not part of it. */
+  /** The instrument of the live version whose name is `name` (case, accents
+   *  and spaces do not count), as `{ found: true, instruments: [{ name,
+   *  category, text }] }`. The profile values are not part of it.
+   *  Without that name: `{ found: false, names }`, with the names that contain
+   *  `name` or one of its words of four or more letters (shorter words such as
+   *  "de" and "van" would match nearly every name), or else every name of
+   *  the live version. The agent then asks again with one of those names. */
   async function liveInstrumentInfo(name) {
     const { rows } = await pool.query(
       `SELECT i.name, i.category, i.sections
@@ -233,10 +235,11 @@ function createInstrumentRepository(pool) {
        ORDER BY vi.position`,
     );
     const wanted = plain(name);
-    const matches = (test) => rows.filter((row) => test(plain(row.name)));
-    const found = [(own) => own === wanted, (own) => own.includes(wanted) || wanted.includes(own)].map(matches).find((list) => list.length);
-    if (!found) return { found: false, names: rows.map((row) => row.name) };
-    return { found: true, instruments: found.map((row) => ({ name: row.name, category: row.category, text: instrumentText(row.sections) })) };
+    const exact = rows.filter((row) => plain(row.name) === wanted);
+    if (exact.length) return { found: true, instruments: exact.map((row) => ({ name: row.name, category: row.category, text: instrumentText(row.sections) })) };
+    const parts = [wanted, ...wanted.split(/[^\p{L}\p{N}]+/u).filter((word) => word.length >= 4)];
+    const candidates = rows.filter((row) => parts.some((part) => plain(row.name).includes(part)));
+    return { found: false, names: (candidates.length ? candidates : rows).map((row) => row.name) };
   }
 
   /** Fills the instrumentenkoffer of every version of the template "SiS 4.0"

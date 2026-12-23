@@ -98,21 +98,21 @@ test("the instrumentenkoffer in PostgreSQL", { skip }, async (t) => {
     assert.equal(profiles[0].instrument, defaultInstruments.instruments[0].name);
   });
 
-  await t.test("liveInstrumentInfo matches on the name, and lists the names of the live version when nothing matches", async () => {
+  await t.test("liveInstrumentInfo gives the instrument with exactly that name, and otherwise names to choose from", async () => {
     const names = defaultInstruments.instruments.map((i) => i.name);
-    const exact = await instruments.liveInstrumentInfo("  FINANCIELE prikkel ");
+    const exact = await instruments.liveInstrumentInfo("  FINANCIELE   prikkel ");
     assert.deepEqual(exact.instruments.map((i) => i.name), ["Financiële prikkel"]);
     assert.ok(exact.found && exact.instruments[0].text);
     assert.equal("profile" in exact.instruments[0], false);
 
-    // A name that is part of a name; an exact match wins over a longer name that contains it.
-    assert.deepEqual((await instruments.liveInstrumentInfo("cooperatie")).instruments.map((i) => i.name), ["Coöperatie en onderlinge waarborgmaatschappij"]);
-    assert.deepEqual((await instruments.liveInstrumentInfo("Subsidie")).instruments.map((i) => i.name), ["Subsidies"]);
-    assert.deepEqual((await instruments.liveInstrumentInfo("Subsidies")).instruments.map((i) => i.name), ["Subsidies"]);
-    // A name that contains the name of an instrument.
-    assert.deepEqual((await instruments.liveInstrumentInfo("de subsidies van de provincie")).instruments.map((i) => i.name), ["Subsidies"]);
-    // Two instruments have a name that contains "uitgifte" and none has exactly that name: both come back.
-    assert.equal((await instruments.liveInstrumentInfo("uitgifte")).instruments.length, 2);
+    // Part of a name gives no content, only the names that contain it.
+    assert.deepEqual(await instruments.liveInstrumentInfo("Subsidie"), { found: false, names: ["Subsidies"] });
+    assert.deepEqual(await instruments.liveInstrumentInfo("cooperatie"), { found: false, names: ["Coöperatie en onderlinge waarborgmaatschappij"] });
+    // A word of four or more letters of a longer question counts; "de" and "van" do not.
+    assert.deepEqual(await instruments.liveInstrumentInfo("de subsidies van de provincie"), { found: false, names: names.filter((n) => /subsidies|provincie/i.test(n)) });
+    const uitgifte = await instruments.liveInstrumentInfo("uitgifte");
+    assert.equal(uitgifte.found, false);
+    assert.equal(uitgifte.names.length, 2);
 
     assert.deepEqual(await instruments.liveInstrumentInfo("bestaat niet"), { found: false, names });
 

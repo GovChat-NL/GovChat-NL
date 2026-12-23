@@ -12,8 +12,8 @@ module.exports = {
   description: [
     'Geeft de opgeslagen informatie (de beschrijving) van één beleidsinstrument uit de Instrumentenkoffer van de provincie, op naam.',
     'Gebruik deze tool als de gebruiker of je opdracht naar een bepaald instrument vraagt.',
-    'Vul de naam van het instrument in.',
-    'Is found false, dan staan in names de instrumenten die er wel zijn. Roep de tool dan opnieuw aan met een van die namen.',
+    'Vul de naam van het instrument in. Alleen de precieze naam geeft de informatie.',
+    'Is found false, dan staan in names de namen die erop lijken, of anders alle namen. Roep de tool dan opnieuw aan met de precieze naam die je bedoelt.',
     'De informatie is geen document. Noem haar dus niet als bron met een nummer.',
   ].join(' '),
 
