@@ -274,6 +274,7 @@ function buildContext({ request, state, live }) {
     referral: String(flow.specialist_contact || '').trim() && MESSAGES.referral.replace('{{contact}}', String(flow.specialist_contact).trim()),
     // The id of every substep by the number a person sees, which is what the models write.
     substep_ids: Object.fromEntries(substeps.map((substep) => [substep.label, substep.id])),
+    step_ids: steps.map((step) => step.id),
     model,
     agent_template,
   };
@@ -309,7 +310,10 @@ function buildAnswer({ context, agent, now }) {
   const tools = toolCalls(agent);
   const error = nodeError(agent);
   const text = error ? '' : String((agent && agent.output) || '').trim();
-  const called = tools.find((t) => t.tool === STEP_AGENT_TOOL);
+  // The model can first name a step that does not exist and then correct
+  // itself, so the answer belongs to the first call with a step of the template.
+  const stepIdOf = (t) => String((t.input && t.input.step_id) || '').trim();
+  const called = tools.find((t) => t.tool === STEP_AGENT_TOOL && context.step_ids.includes(stepIdOf(t)));
 
   // The topic is the one text the model passed to the tool, whatever n8n
   // named it. It goes inside a sentence, so it ends without a full stop.
@@ -328,7 +332,7 @@ function buildAnswer({ context, agent, now }) {
     case_id: context.case_id,
     user_id: context.user_id,
     mode: context.kind === 'report' ? 'report' : 'conversation',
-    step_id: (called && String((called.input && called.input.step_id) || '').trim()) || null,
+    step_id: called ? stepIdOf(called) : null,
     asked_from: context.substep_id || null,
     tools,
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',

@@ -288,6 +288,11 @@ test('the answer to a question that involved two steps names the first one', () 
   assert.deepEqual([answer.mode, answer.step_id, answer.asked_from, answer.tools.length], ['conversation', 'stap2', null, 2]);
 });
 
+test('the answer belongs to the first step that exists, when the orchestrator first named a step that does not', () => {
+  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap9' } } }, { action: { tool: 'stap_agent', toolInput: { step_id: 'stap3' } } }] };
+  assert.equal(buildAnswer({ context, agent, now: 2000 }).step_id, 'stap3');
+});
+
 test('a failing or silent orchestrator gives a message for the chat, not an empty answer', () => {
   const failed = buildAnswer({ context, agent: { error: { message: 'LiteLLM 500' } }, now: 2000 });
   assert.deepEqual([failed.ok, failed.text, failed.answer, failed.error], [false, asFailure('no_answer'), asFailure('no_answer'), 'LiteLLM 500']);
