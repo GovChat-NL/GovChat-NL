@@ -40,17 +40,36 @@ const CITING_INSTRUCTION = [
   'Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.',
 ].join(' ');
 
+// What the agent is told about sources in the chat. The chat does not turn
+// references into citations, so a passage id would reach the user as a
+// bare number.
+const CHAT_SOURCES_INSTRUCTION = 'Bronnen: noem in je antwoord geen id\'s of nummers van passages. Noem een bron bij naam: het document, en het kopje of de pagina.';
+
+// Which statements of a substep carry a reference, by the search level the
+// admin set for it. Only for a report, the one place where references become
+// citations. The agent writes the same text at every level. Level 2 is how
+// the agent works without a level: it adds nothing.
+const SEARCH_LEVELS = {
+  1: 'Noem in je tekst de bronnen waarop deze deelstap steunt.',
+  3: 'Zet een verwijzing bij elke conclusie, elk oordeel en elk kernfeit van deze deelstap. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+  4: 'Zet een verwijzing bij elke uitspraak die uit de documenten komt: elk feit, elke regel, elk cijfer en elke definitie. Zoek met "Zoeken in documenten" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+  5: 'Zet achter elke zin van deze deelstap een verwijzing naar elke passage die de zin steunt: zoveel verwijzingen als nodig zijn om de hele zin te dekken. Zoek met "Zoeken in documenten" tot elke zin gedekt is. Je schrijft dezelfde tekst; de verwijzingen komen erbij.',
+};
+
 /** True when the assignment asks for a report: the word "uitwerken". */
 function asksForReport(assignmentText) {
   return /^uitwerk/i.test(String(assignmentText || '').trim());
 }
 
 /** The system prompt: a prompt text of the template with the step's texts
- *  filled in. `substeps` are the substeps the agent works on. */
-function buildSystemPrompt({ template, step, substeps, rules }) {
+ *  filled in. `substeps` are the substeps the agent works on. With
+ *  `searchLevels`, each substep gets the text of its search level. */
+function buildSystemPrompt({ template, step, substeps, rules, searchLevels = false }) {
   const values = {
     role: step.role,
-    substeps: substeps.map((substep) => `Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`).join('\n\n'),
+    substeps: substeps
+      .map((substep) => [`Deelstap ${substep.label}: ${substep.title}\n${substep.instruction}`, searchLevels && SEARCH_LEVELS[substep.search_level]].filter(Boolean).join('\n'))
+      .join('\n\n'),
     rules: rules.map((rule) => '- ' + rule).join('\n'),
     substep_format: substeps.map((substep) => substep.format).join('\n\n'),
   };
@@ -147,7 +166,7 @@ function buildAssignment({ input }) {
       ...about,
       mode: 'report',
       valid: true,
-      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules })}\n\n${CITING_INSTRUCTION}`,
+      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules, searchLevels: true })}\n\n${CITING_INSTRUCTION}`,
       user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),
     };
   }
@@ -156,7 +175,7 @@ function buildAssignment({ input }) {
     ...about,
     mode: 'conversation',
     valid: true,
-    system_prompt: buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules }),
+    system_prompt: `${buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules })}\n\n${CHAT_SOURCES_INSTRUCTION}`,
     user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\n${String(given.assignment || '').trim()}` }),
   };
 }
@@ -298,6 +317,8 @@ function buildToolOutputForChat({ assignment, agent, tool }) {
 
 module.exports = {
   CITING_INSTRUCTION,
+  CHAT_SOURCES_INSTRUCTION,
+  SEARCH_LEVELS,
   asksForReport,
   buildSystemPrompt,
   buildUserPrompt,

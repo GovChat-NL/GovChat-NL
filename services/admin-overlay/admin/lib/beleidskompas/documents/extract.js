@@ -105,11 +105,11 @@ function blocksFromNodes(nodes, place = NOWHERE, blocks = []) {
 // --- PDF ---
 //
 // A PDF stores where every character stands on the page, not words or
-// paragraphs. officeparser therefore returns one block per line, and the
-// text shows how the page was typeset.
+// paragraphs. officeparser puts the lines of a paragraph back into one
+// block, joined with a space; the words it leaves to repairWords below.
 
-/** Joins the lines that follow each other on a page into one block, a
- *  heading of several lines too. The line ends stay in the text. */
+/** Joins the paragraphs that follow each other on a page into one block,
+ *  the parts of a heading too. A line end stays between them. */
 function joinLines(lines) {
   const blocks = [];
   for (const line of lines) {
@@ -120,14 +120,23 @@ function joinLines(lines) {
   return blocks;
 }
 
+// Words that join the parts of a compound, so the hyphen before them is meant: "rol- en instrumentkeuze".
+// When in doubt a word goes on the list: one word left apart ("zo- als") beats two glued together ("rolen").
+const JOINING_NL = [
+  "en", "én", "of", "óf", "ofwel", "oftewel", "tot", "t/m", "als", "alsmede", "alsook", "evenals", "dan",
+  "danwel", "noch", "maar", "doch", "benevens", "naast", "in", "respectievelijk", "resp", "c.q", "plus", "versus", "vs",
+];
+const JOINING_EN = ["and", "or", "to", "nor", "but", "not", "through", "than", "as", "rather", "instead"];
+const SPLIT_WORD = new RegExp(`(\\p{Ll})-\\s(?!(?:${[...JOINING_NL, ...JOINING_EN].join("|")})\\b)(\\p{Ll})`, "gu");
+
 /** Puts words back together that the typesetting took apart. */
 function repairWords(text) {
   return (
     text
       // "e ff ect": the font draws ff, fi and fl as one character, which comes back as a word of its own.
       .replace(/(\p{L}) (ffi|ffl|ff|fi|fl) (\p{Ll})/gu, "$1$2$3")
-      // "gedetail-" at the end of a line. Before "en" or "of" the hyphen is meant: "rol- en instrumentkeuze".
-      .replace(/(\p{Ll})-\n(?!(?:en|of)\b)(\p{Ll})/gu, "$1$2")
+      // "gedetail-" at the end of a line, unless a joining word follows.
+      .replace(SPLIT_WORD, "$1$2")
   );
 }
 
@@ -154,7 +163,7 @@ async function extractText(document, deps = {}) {
     const parse = deps.parseOffice || parseOffice;
     let parsed;
     try {
-      parsed = await parse(document.content);
+      parsed = await parse(document.content, { pdfParserConfig: { mergeHyphenatedWords: false } });
     } catch (err) {
       throw new ExtractError("unreadable", `Het bestand kon niet worden gelezen: ${err.message}`);
     }

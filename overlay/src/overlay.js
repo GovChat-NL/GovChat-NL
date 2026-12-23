@@ -5,6 +5,7 @@
  */
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from "./shared/help.js";
+import { START_PAGE_ID, openAppLauncher as showAppLauncher } from "./shared/app-launcher.js";
 
 (function () {
   "use strict";
@@ -29,9 +30,8 @@ import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from
   // open it.
   let requestedScreenId = null;
 
-  // The start page, and its id as a requested screen (see
+  // The start page. Its id as a requested screen is START_PAGE_ID (see
   // requestScreenAfterLogin).
-  const START_PAGE_ID = "start";
   const START_PAGE_URL = "/start/";
 
   if (document.readyState === "loading") {
@@ -358,52 +358,7 @@ import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from
   }
 
   function openAppLauncher() {
-    if (!appsData || !appsData.apps || document.getElementById("gc-app-backdrop")) return;
-
-    const cards = appsData.apps
-      .filter((app) => app.id !== START_PAGE_ID || startPageEnabled())
-      .map(
-        (app) => `
-      <button class="gc-app-card" data-id="${escapeAttr(app.id)}" data-url="${escapeAttr(app.url)}" data-target="${escapeAttr(app.target || "blank")}">
-        <span class="gc-app-icon">${escapeHTML(app.icon || "📦")}</span>
-        <span class="gc-app-meta">
-          <span class="gc-app-name">${escapeHTML(app.name || "App")}</span>
-          <span class="gc-app-desc">${escapeHTML(app.description || "")}</span>
-        </span>
-      </button>`
-      )
-      .join("");
-
-    const backdrop = document.createElement("div");
-    backdrop.id = "gc-app-backdrop";
-    backdrop.innerHTML = `
-      <div id="gc-app-modal">
-        <div class="gc-modal-head">
-          <h2>${escapeHTML(appsData.title || "App Launcher")}</h2>
-          <button id="gc-app-close">✕</button>
-        </div>
-        <div class="gc-app-grid">${cards}</div>
-      </div>`;
-
-    backdrop.addEventListener("click", (e) => {
-      if (e.target === backdrop) closeAppLauncher();
-    });
-    document.body.appendChild(backdrop);
-    document.body.style.overflow = "hidden";
-
-    const closeBtn = document.getElementById("gc-app-close");
-    if (closeBtn) closeBtn.addEventListener("click", closeAppLauncher);
-
-    backdrop.querySelectorAll(".gc-app-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        const id = card.getAttribute("data-id");
-        const url = card.getAttribute("data-url");
-        const target = card.getAttribute("data-target");
-        const app = (appsData.apps || []).find((a) => a.id === id) || { url, target };
-        closeAppLauncher();
-        openApp(app);
-      });
-    });
+    showAppLauncher(appsData, openApp);
   }
 
   // fromUrl is true when the app was opened because the page's address
@@ -449,12 +404,6 @@ import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from
     if (app) openApp(app, { fromUrl: true });
   }
 
-  // The start page is switched on in apps.json and lists at least one app.
-  function startPageEnabled() {
-    const cfg = appsData.landing;
-    return Boolean(cfg) && cfg.enabled !== false && Array.isArray(cfg.apps) && cfg.apps.length > 0;
-  }
-
   // The start page, told which conversation the user was in (if any), so
   // its chat tile can take them back into it.
   function startPageUrl() {
@@ -474,12 +423,6 @@ import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from
     } catch {
       return false;
     }
-  }
-
-  function closeAppLauncher() {
-    const el = document.getElementById("gc-app-backdrop");
-    if (el) el.remove();
-    document.body.style.overflow = "";
   }
 
   function openAppOverviewFromMiniApp(container) {

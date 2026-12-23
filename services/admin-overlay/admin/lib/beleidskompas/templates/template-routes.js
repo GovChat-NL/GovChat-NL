@@ -1,5 +1,7 @@
 "use strict";
 
+const { logActivity } = require("../shared/activity");
+
 /** The endpoints of the template editor: templates, their versions, the live
  *  version and the settings. */
 
@@ -28,18 +30,22 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   // "Opslaan als nieuw template"; from_template_id is the template whose library the new one copies.
   serviceRoute("post", "/api/beleidskompas/templates", async (service, req, res) => {
     const template = await service.copyTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), req.body?.from_template_id);
+    logActivity("template.created", "admin", { template_id: template.id });
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {
     const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note);
+    logActivity("template.version_saved", "admin", { template_id: req.params.templateId, version_id: version.id });
     res.status(201).json({ ok: true, version });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions/:versionId/deploy", async (repository, req, res) => {
     const live = await repository.deployVersion(req.params.templateId, req.params.versionId, publishLive);
+    logActivity("template.published", "admin", { template_id: req.params.templateId, version_id: req.params.versionId });
     res.json({ ok: true, live });
   });
   repositoryRoute("delete", "/api/beleidskompas/templates/:templateId", async (repository, req, res) => {
     await repository.deleteTemplate(req.params.templateId);
+    logActivity("template.deleted", "admin", { template_id: req.params.templateId });
     res.json({ ok: true });
   });
   repositoryRoute("post", "/api/beleidskompas/settings", async (repository, req, res) => {
@@ -79,6 +85,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
   });
   serviceRoute("post", "/api/beleidskompas/import", async (service, req, res) => {
     const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow) });
+    logActivity("template.created", "admin", { template_id: template.id });
     res.status(201).json({ ok: true, template });
   });
 }

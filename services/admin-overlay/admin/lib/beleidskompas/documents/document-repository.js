@@ -116,7 +116,7 @@ function createDocumentRepository(pool) {
    *  not use. The row stays, with available false, so versions keep its name. */
   async function deleteDocument(documentId) {
     const id = requireId(documentId);
-    await inTransaction(pool, async (db) => {
+    return inTransaction(pool, async (db) => {
       await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
       const { rows: [live] } = await db.query(
         `SELECT t.name, v.version FROM live
@@ -126,9 +126,10 @@ function createDocumentRepository(pool) {
         [id],
       );
       if (live) throw new HttpError(409, `Document zit in de live versie van ${live.name} (v${live.version}) en kan niet worden verwijderd`);
-      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING id", [id]);
+      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING template_id", [id]);
       if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
       await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
+      return result.rows[0].template_id;
     });
   }
 

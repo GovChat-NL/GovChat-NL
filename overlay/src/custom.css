@@ -1116,7 +1116,6 @@ body[data-theme="light"] #gc-launcher-btn {
 }
 
 .gc-iframe-head,
-.gc-bk-head,
 .gc-vs-head {
   display: flex;
   justify-content: space-between;
@@ -1126,7 +1125,6 @@ body[data-theme="light"] #gc-launcher-btn {
 }
 
 .dark .gc-iframe-head,
-.dark .gc-bk-head,
 .dark .gc-vs-head {
   border-bottom-color: #374151;
 }

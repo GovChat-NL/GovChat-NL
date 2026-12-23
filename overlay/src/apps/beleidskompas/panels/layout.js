@@ -12,7 +12,9 @@ const MIN_WIDTH = { left: 160, right: 320 };
 const CHAT_MIN_WIDTH = 300;
 const COLLAPSED_WIDTH = 44;
 const KEY_STEP = 16;
-const LABELS = { left: "de stappen", chat: "het gesprek", right: "de uitwerking" };
+const LABELS = { left: "het menu", chat: "het gesprek", right: "de uitwerking" };
+// The panel that opens when the last open panel folds in.
+const NEIGHBOUR = { left: "chat", chat: "right", right: "chat" };
 
 // A saved layout as stored; anything missing or broken falls back to the
 // default (no width = the width from the stylesheet).
@@ -51,8 +53,8 @@ export function fitWidths(wanted, min, room) {
 }
 
 export function setupLayout() {
-  const grid = requireElement("gc-bk-workspace");
-  const panels = { left: requireElement("gc-bk-stepper"), chat: requireElement("gc-bk-chat"), right: requireElement("gc-bk-step-card") };
+  const grid = requireElement("gc-bk-layout");
+  const panels = { left: requireElement("gc-bk-nav"), chat: requireElement("gc-bk-chat"), right: requireElement("gc-bk-step-card") };
   const toggles = { left: requireElement("gc-bk-left-toggle"), chat: requireElement("gc-bk-chat-toggle"), right: requireElement("gc-bk-right-toggle") };
   // With the chat folded in, an open side panel (the right one first) takes its space.
   const fill = () => layout.chatCollapsed && (layout.rightCollapsed ? "left" : "right");
@@ -78,7 +80,7 @@ export function setupLayout() {
 
   // The room for both side panels while the chat keeps its minimum width.
   function room() {
-    if (!grid.clientWidth) return Infinity; // hidden (overview open): nothing to measure yet
+    if (!grid.clientWidth) return Infinity; // the page is not on screen yet: nothing to measure
     const style = getComputedStyle(grid);
     const inner = grid.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
     return inner - resizers.left.offsetWidth - resizers.right.offsetWidth - CHAT_MIN_WIDTH;
@@ -110,6 +112,10 @@ export function setupLayout() {
     for (const side of SIDES) {
       if (!collapsed(side) && side !== fill() && layout[side]) grid.style.setProperty(`--gc-bk-${side}`, `${fitted[side]}px`);
     }
+    // The overview has no chat to fold in, so the left panel never fills there.
+    const overviewLeft = collapsed("left") ? COLLAPSED_WIDTH : layout.left && fitted.left;
+    if (overviewLeft) grid.style.setProperty("--gc-bk-overview-left", `${overviewLeft}px`);
+    else grid.style.removeProperty("--gc-bk-overview-left");
     if (layout.chatCollapsed) grid.style.setProperty("--gc-bk-chat", `${COLLAPSED_WIDTH}px`);
     else grid.style.removeProperty("--gc-bk-chat");
     for (const side of Object.keys(panels)) {
@@ -137,9 +143,9 @@ export function setupLayout() {
 
   for (const side of Object.keys(toggles)) {
     toggles[side].addEventListener("click", () => {
-      // At least one panel stays open: the last open one doesn't fold in.
+      // At least one panel stays open: when the last open one folds in, its neighbour opens.
       const open = Object.keys(toggles).filter((p) => !layout[`${p}Collapsed`]);
-      if (open.length === 1 && open[0] === side) return;
+      if (open.length === 1 && open[0] === side) layout[`${NEIGHBOUR[side]}Collapsed`] = false;
       layout[`${side}Collapsed`] = !layout[`${side}Collapsed`];
       apply();
       save();
@@ -186,8 +192,10 @@ export function setupLayout() {
     });
   }
 
-  // Re-fit saved widths when the window (or the workspace, shown after the
-  // overview) changes size, so the chat never gets squeezed out.
-  new ResizeObserver(() => apply()).observe(grid);
+  // Re-fit saved widths when the window changes size, and when the right
+  // panel comes back after the overview, so the chat never gets squeezed out.
+  const refit = new ResizeObserver(() => apply());
+  refit.observe(grid);
+  refit.observe(panels.right);
   apply();
 }

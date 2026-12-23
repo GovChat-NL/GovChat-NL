@@ -4,21 +4,19 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { DEFAULT_TEMPLATE, stepFromTemplate } = require('../template');
-const { readSubstepPrompt, COMMON_RULES } = require('../shared');
 const steps = [require('../steps/step1').STEP, require('../steps/step2').STEP, require('../steps/step3').STEP, require('../steps/step4').STEP];
 
-test('DEFAULT_TEMPLATE holds the four steps with the prompt file texts as prompt and answer_format', () => {
+test('DEFAULT_TEMPLATE holds the four steps and no prompts', () => {
   assert.deepEqual(DEFAULT_TEMPLATE.steps.map((s) => s.id), ['stap1', 'stap2', 'stap3', 'stap4']);
-  const sub = DEFAULT_TEMPLATE.steps[0].substeps[0];
-  assert.deepEqual({ instruction: sub.prompt, format: sub.answer_format }, readSubstepPrompt('step1/1.1-probleemdefinitie.md'));
-  assert.equal(DEFAULT_TEMPLATE.steps[0].prompt, steps[0].role);
-  assert.equal(DEFAULT_TEMPLATE.rules, COMMON_RULES.join('\n'));
+  const { rules, report_prompt, conversation_prompt, orchestrator_prompt } = DEFAULT_TEMPLATE;
+  const prompts = [rules, report_prompt, conversation_prompt, orchestrator_prompt, ...DEFAULT_TEMPLATE.steps.flatMap((s) => [s.prompt, ...s.substeps.flatMap((sub) => [sub.prompt, sub.answer_format])])];
+  assert.ok(prompts.every((text) => text === undefined));
 });
 
 test('stepFromTemplate maps a template step back to the STEP shape, with a label per substep', () => {
   // The template does not hold the tools of a step. The generator builds them into the workflow of the step.
   for (const { tools, ...step } of steps) {
-    const labelled = { ...step, substeps: step.substeps.map((substep, position) => ({ ...substep, label: `${step.nr}.${position + 1}` })) };
+    const labelled = { ...step, role: '', substeps: step.substeps.map((substep, position) => ({ ...substep, label: `${step.nr}.${position + 1}`, instruction: '', format: '', search_level: 2 })) };
     assert.deepEqual(stepFromTemplate(DEFAULT_TEMPLATE, step.id), labelled);
   }
   assert.equal(stepFromTemplate(DEFAULT_TEMPLATE, 'stap9'), null);

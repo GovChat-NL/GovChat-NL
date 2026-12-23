@@ -14,8 +14,8 @@
  * is then the same code as in the source files, which the tests cover.
  *
  * The workflows hold no prompts. They read the template the admin published
- * when a message comes in. The files in prompts/ and steps/ are what the
- * admin starts with.
+ * when a message comes in. The files in steps/ are what the admin starts
+ * with; the prompts are in the database.
  *
  * Run this script after you change the source, then reload the workflows in
  * n8n with `make reload-workflows`.
@@ -239,6 +239,7 @@ function readStateNode(name, position, source) {
     query: {
       user_id: expression(`${source}.user_id`),
       max_turns: String(orchestrator.MAX_TURNS),
+      report_substep: expression(`${source}.kind === "report" ? ${source}.substep_id : ""`),
     },
   });
 }
@@ -514,7 +515,7 @@ function buildStepAgentWorkflow(step) {
     triggerNode(at(0, 1), STEP_AGENT_INPUTS),
 
     codeNode('Opdracht opbouwen', at(1, 1), {
-      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION },
+      constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, CHAT_SOURCES_INSTRUCTION: stepAgent.CHAT_SOURCES_INSTRUCTION, SEARCH_LEVELS: stepAgent.SEARCH_LEVELS },
       functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readStepTemplate', 'buildAssignment'],
       run: 'return [{ json: buildAssignment({ input: $json }) }];',
     }),
