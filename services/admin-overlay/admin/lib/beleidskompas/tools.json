@@ -4,6 +4,10 @@
     "name": "Zoeken in documenten"
   },
   {
+    "key": "document_section",
+    "name": "Tekst rond een passage lezen"
+  },
+  {
     "key": "instrument_score",
     "name": "Instrumentenkiezer"
   },

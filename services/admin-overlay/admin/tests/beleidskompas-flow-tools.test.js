@@ -10,18 +10,19 @@ const { requireTool } = require("../lib/beleidskompas/shared/tool-access");
 test("the tools an administrator can offer are the tools of the agents, with the name the model sees", () => {
   assert.deepEqual(TOOLS, [
     { key: "document_search", name: "Zoeken in documenten" },
+    { key: "document_section", name: "Tekst rond een passage lezen" },
     { key: "instrument_score", name: "Instrumentenkiezer" },
     { key: "instrument_info", name: "Instrumentinfo" },
   ]);
 });
 
-test("a step stored without tools gets the tools of the default template, or document_search", () => {
+test("a step stored without tools gets the tools of the default template, or document_search and document_section", () => {
   const flow = withTools({ title: "T", steps: [{ id: "stap3", substeps: [] }, { id: "stap1", substeps: [] }, { id: "own", substeps: [] }, { id: "stap2", tools: [], substeps: [] }] });
 
   assert.deepEqual(flow.steps.map((step) => step.tools), [
-    ["document_search", "instrument_score", "instrument_info"],
-    ["document_search"],
-    ["document_search"],
+    ["document_search", "document_section", "instrument_score", "instrument_info"],
+    ["document_search", "document_section"],
+    ["document_search", "document_section"],
     [], // A choice that was made stays, even when it is empty.
   ]);
   assert.equal(flow.title, "T");

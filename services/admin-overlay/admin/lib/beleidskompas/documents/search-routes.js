@@ -16,6 +16,7 @@ function mount(app, { internalToken, getSearch, getTemplates }) {
     res.json(await search.searchStep(req.body?.step_id, req.body?.question, req.body?.case_id, req.body?.substep_id));
   });
   route("post", "/api/beleidskompas/section", async (search, req, res) => {
+    await requireTool(getTemplates(), req.body, "document_section");
     res.json(await search.readSection(req.body?.step_id, req.body?.chunk_id, req.body?.case_id, req.body?.substep_id));
   });
 }

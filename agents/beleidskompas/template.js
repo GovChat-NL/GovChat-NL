@@ -23,8 +23,8 @@ const DESCRIPTIONS = {
   stap4: 'Adviseer inrichting voor sturing, toezicht, beheersing en verantwoording, inclusief KPI’s.',
 };
 
-// Every step can search documents. The other tools of a step are the ones its file in steps/ lists.
-const TOOLS_OF_EVERY_STEP = ['document_search'];
+// Every step can search documents and read the text around a passage it found. The other tools of a step are the ones its file in steps/ lists.
+const TOOLS_OF_EVERY_STEP = ['document_search', 'document_section'];
 
 // The explanation behind the info button of a step on the page, by id, in
 // markdown. services/admin-overlay/admin/db/migrations/0013-step-info.sql

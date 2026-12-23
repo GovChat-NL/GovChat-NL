@@ -65,7 +65,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", info: "", prompt: "", tools: ["document_search"], substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", tools: ["document_search", "document_section"], substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
