@@ -88,7 +88,7 @@ export function setupCaseNavigation(store, { loadCase, displayCase, showError },
         store.startNewSession();
         store.setView("workspace");
       }, true);
-      showError(`Kon casus niet laden: ${String(err?.message || err).replace(/\.+$/, "")}. Start een nieuwe chat.`);
+      showError(`Kon casus niet laden: ${String(err?.message || err).replace(/\.+$/, "")}. Start een nieuwe casus of selecteer een bestaande casus uit het casusoverzicht.`);
     }
   }
 
