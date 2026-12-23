@@ -8,7 +8,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase } from "../beleidskompas-api.js";
+import { deleteCase, listBeleidskompasCases, runningSubsteps, starCase, withRetries } from "../beleidskompas-api.js";
 import { formatRelativeCaseDate } from "../format/dates.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
@@ -21,8 +21,8 @@ const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="curre
 const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
- *  `resumeConversation` opens a case in the workspace. */
-export function setupOverview(store, { versionId, resumeConversation }) {
+ *  `openCase` opens a case in the workspace. */
+export function setupOverview(store, { versionId, openCase }) {
   const { steps, substeps, state } = store;
   const overviewEl = requireElement("gc-bk-overview");
   const favoritesEl = requireElement("gc-bk-favorites");
@@ -102,8 +102,10 @@ export function setupOverview(store, { versionId, resumeConversation }) {
 
   async function loadCases() {
     clearTimeout(runningTimer);
+    // Until the first list is there, a spinner shows where it comes.
+    if (!cases.length) casesEl.innerHTML = '<span class="gc-bk-spinner" aria-label="Casussen laden"></span>';
     try {
-      [cases, running] = await Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]);
+      [cases, running] = await withRetries(() => Promise.all([listBeleidskompasCases(), runningSubsteps().catch(() => new Map())]));
       // While a request is running in one of the cases, the overview keeps watching, so that case shows the result when it is there.
       if (cases.some((c) => running.has(c.conversationId))) runningTimer = setTimeout(watchRunning, 4000);
       drawCases();
@@ -160,9 +162,7 @@ export function setupOverview(store, { versionId, resumeConversation }) {
         opened.add(conversationId);
         drawCases();
       } else {
-        if (conversationId !== state.conversationId) await resumeConversation(conversationId);
-        if (block) store.setActiveSubstep(substeps.findIndex((s) => s.id === block.dataset.substepId));
-        store.setView("workspace");
+        await openCase(conversationId, block?.dataset.substepId);
       }
     } catch (err) {
       casesEl.insertAdjacentHTML("afterbegin", `<p class="gc-bk-cases-note">Dat lukte niet: ${escapeHTML(String(err?.message || err))}</p>`);
