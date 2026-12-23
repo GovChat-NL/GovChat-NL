@@ -59,6 +59,7 @@ const CREDENTIALS = {
 // login), "n8n" for the agents in the stack (the store token), "admin" for the
 // admin UI (the password session, requireAuth in server.js).
 const KINDS = {
+  "POST /api/beleidskompas/my/cases/opened": "user",
   "GET /api/beleidskompas/my/cases": "user",
   "GET /api/beleidskompas/my/cases/:id": "user",
   "PUT /api/beleidskompas/my/cases/:id/title": "user",

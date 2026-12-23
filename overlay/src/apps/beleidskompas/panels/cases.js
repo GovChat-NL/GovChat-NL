@@ -6,7 +6,7 @@ import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, rea
 
 export async function loadCase(conversationId) {
   const [caseState, citations, last] = await withRetries(() => Promise.all([
-    fetchCaseState(conversationId),
+    fetchCaseState(conversationId, { opened: true }),
     fetchCaseCitations(conversationId),
     fetchLastMessage(conversationId),
   ]));

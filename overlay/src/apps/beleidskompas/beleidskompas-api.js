@@ -311,8 +311,8 @@ async function documentRequest(url, options) {
 /** The state of a case as the store keeps it: the newest report per
  *  substep and the turns of the conversation. Throws
  *  when the case is not in the store or belongs to another user. */
-export async function fetchCaseState(caseId) {
-  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}`, { cache: "no-store" });
+export async function fetchCaseState(caseId, { opened = false } = {}) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}${opened ? "?view=open" : ""}`, { cache: "no-store" });
   if (!resp.ok) throw new Error(`Kon de stand van de casus niet ophalen (HTTP ${resp.status}).`);
   return resp.json();
 }
@@ -394,6 +394,12 @@ export async function listBeleidskompasCases() {
   }));
 }
 
+/** Opening a blank workspace precedes assignment of a conversation ID. */
+export async function recordNewCaseOpened() {
+  const response = await fetch(`${STORE_URL}/cases/opened`, { method: "POST", keepalive: true });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+}
+
 /** Deletes a case with everything under it. */
 export async function deleteCase(caseId) {
   const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}`, { method: "DELETE" });
@@ -409,8 +415,8 @@ export async function starCase(caseId, starred) {
 /** Tells the store that the user looks at a case now, so the answers in its
  *  chat are no longer new and, with `substepId`, neither is the report of
  *  that substep. */
-export function markCaseSeen(caseId, substepId) {
-  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId }) }).catch(console.error);
+export function markCaseSeen(caseId, substepId, selected = false) {
+  fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId, selected }) }).catch(console.error);
 }
 
 /** Runs `load`, and when it fails runs it again up to 3 times, a second apart. */

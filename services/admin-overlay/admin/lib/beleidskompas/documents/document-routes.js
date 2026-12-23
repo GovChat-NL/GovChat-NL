@@ -1,5 +1,7 @@
 "use strict";
 
+const { logActivity } = require("../shared/activity");
+
 /** The endpoints of the document library of a template. */
 
 const { createRoute } = require("../shared/route");
@@ -11,7 +13,9 @@ function mount(app, { requireAuth, getRepository }) {
     res.json({ ok: true, documents: await repository.listDocuments(req.params.templateId) });
   });
   route("post", "/api/beleidskompas/templates/:templateId/documents", async (repository, req, res) => {
-    res.status(201).json({ ok: true, document: await repository.uploadDocument({ ...req.body, template_id: req.params.templateId }) });
+    const document = await repository.uploadDocument({ ...req.body, template_id: req.params.templateId });
+    logActivity("template.document_added", "admin", { template_id: req.params.templateId, document_id: document.id });
+    res.status(201).json({ ok: true, document });
   });
   route("patch", "/api/beleidskompas/documents/:docId", async (repository, req, res) => {
     res.json({ ok: true, document: await repository.updateDocument(req.params.docId, req.body || {}) });
@@ -23,7 +27,8 @@ function mount(app, { requireAuth, getRepository }) {
     res.send(doc.content);
   });
   route("delete", "/api/beleidskompas/documents/:docId", async (repository, req, res) => {
-    await repository.deleteDocument(req.params.docId);
+    const templateId = await repository.deleteDocument(req.params.docId);
+    logActivity("template.document_removed", "admin", { template_id: templateId, document_id: req.params.docId });
     res.json({ ok: true, removed: req.params.docId });
   });
 
