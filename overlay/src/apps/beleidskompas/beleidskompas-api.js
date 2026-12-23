@@ -418,3 +418,15 @@ export async function starCase(caseId, starred) {
 export function markCaseSeen(caseId, substepId, selected = false) {
   fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/seen`, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ substep_id: substepId, selected }) }).catch(console.error);
 }
+
+/** Runs `load`, and when it fails runs it again up to 3 times, a second apart. */
+export async function withRetries(load) {
+  for (let retry = 0; ; retry++) {
+    try {
+      return await load();
+    } catch (err) {
+      if (retry === 3) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}

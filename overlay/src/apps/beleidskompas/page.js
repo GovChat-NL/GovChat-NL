@@ -9,7 +9,8 @@ import { applyLibreChatTheme } from "../../shared/theme.js";
 import { requireElement } from "../../shared/dom.js";
 import { buildConfig } from "./config.js";
 import { createStore } from "./store.js";
-import { setupCases } from "./panels/cases.js";
+import { setupCaseNavigation } from "./navigation.js";
+import { loadCase, setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
 import { setupTooltips } from "./tooltip.js";
 import { startTour, tourSeen } from "./tour.js";
@@ -27,6 +28,7 @@ const HELP_CONTENT_URL = "/govchat-overlay/help-content.json";
 const CHAT_URL = "/c/new";
 // LibreChat only knows its own routes after login, so the way back here goes
 // through the chat, where the overlay sees ?app=beleidskompas and forwards.
+const LOGIN_ROUTE_KEY = "gc_bk_login_route";
 const LOGIN_URL = "/login?redirect_to=" + encodeURIComponent("/c/new?app=beleidskompas");
 // Same key as the overlay, so "don't show again" means the same everywhere.
 const HELP_STORAGE_KEY = "govchat_help_dont_show";
@@ -38,9 +40,26 @@ async function start() {
   try {
     await getLibreChatAuthToken(true);
   } catch {
+    // The chat forwards to the configured app URL after login. Keep the
+    // requested case and step in this tab across that round trip.
+    try {
+      sessionStorage.setItem(LOGIN_ROUTE_KEY, window.location.search);
+    } catch {}
     window.location.replace(LOGIN_URL);
     return;
   }
+
+  try {
+    const saved = new URLSearchParams(sessionStorage.getItem(LOGIN_ROUTE_KEY) || "");
+    sessionStorage.removeItem(LOGIN_ROUTE_KEY);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has("case") && !url.searchParams.has("step") && (saved.has("case") || saved.has("step"))) {
+      for (const key of ["case", "step"]) {
+        if (saved.has(key)) url.searchParams.set(key, saved.get(key));
+      }
+      window.history.replaceState(window.history.state, "", url);
+    }
+  } catch {}
 
   const [apps, flowConfig, stepsData, helpData, librechatConfig] = await Promise.all([
     fetchJson(APPS_URL),
@@ -59,7 +78,7 @@ async function start() {
     showStartupError(String(err?.message || err));
     return;
   }
-  openBeleidskompas(config, { data: helpData, appName }, apps);
+  await openBeleidskompas(config, { data: helpData, appName }, apps);
 }
 
 function showStartupError(message) {
@@ -82,7 +101,7 @@ function openApp(app) {
 
 // `help` holds what the manual needs: its text (`data`) and the name of
 // the installation (`appName`). `apps` is the content of apps.json.
-function openBeleidskompas(config, help, apps) {
+async function openBeleidskompas(config, help, apps) {
   const store = createStore(config.steps);
 
   const container = requireElement("gc-bk");
@@ -95,6 +114,7 @@ function openBeleidskompas(config, help, apps) {
 
   // The manual can be opened from this page too; the overlay's floating help
   // button is not shown here.
+  const tour = () => startTour(store.setView);
   const openHelp = (tabId) => openHelpModal(help.data, { appName: help.appName, storageKey: HELP_STORAGE_KEY, tabId, onTour: tour });
   // What the card of the word "casus" in a start message says; a click on
   // the word opens the manual on the tab chosen for it in the admin.
@@ -110,32 +130,30 @@ function openBeleidskompas(config, help, apps) {
   appsBtn.addEventListener("click", () => openAppLauncher(apps, openApp));
 
   // A case is opened after setupChat ran, so its notice exists by then.
-  const { resumeConversation, refreshState } = setupCases(store, { showError: (text) => showError(text) });
+  const { displayCase, refreshState } = setupCases(store, { showError: (text) => showError(text) });
   const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
   setupStepCard(store, { requestReport });
-  // Opening a case also picks up a request that is still running in it. The case is open
-  // once its state is on the screen; the answer of that request comes when it comes.
-  const openCase = async (conversationId) => {
-    followRunning(await resumeConversation(conversationId));
-  };
-  setupOverview(store, { versionId: config.versionId, resumeConversation: openCase });
+  const navigation = setupCaseNavigation(store, {
+    loadCase,
+    displayCase(caseId, stepId, data) {
+      displayCase(caseId, stepId, data);
+      followRunning(data.last);
+    },
+    showError,
+  });
+  setupOverview(store, { versionId: config.versionId, openCase: navigation.openCase });
   setupLayout();
   setupTooltips();
 
   store.changed("chat", "steps", "conversation", "view");
   container.hidden = false;
-  const tour = () => startTour(store.setView);
-  if (!tourSeen()) tour();
-
-  if (store.state.conversationId) {
-    openCase(store.state.conversationId).catch((err) => {
-      // The stored case is gone or inaccessible (deleted, session expired):
-      // forget it, so the next message does not fail on it again.
-      store.setConversationId(null);
-      showError(`Kon vorige casus niet laden: ${String(err?.message || err).replace(/\.+$/, "")}. Start een nieuwe chat.`);
-    });
-  }
+  const params = new URLSearchParams(window.location.search);
+  const linkedWorkspace = params.has("case") || params.has("step");
+  // While a case loads, the chat shows a spinner; the case or the error replaces it.
+  if (params.has("case") || store.state.conversationId) requireElement("gc-bk-chat-log").innerHTML = '<span class="gc-bk-spinner" aria-label="Casus laden"></span>';
+  await navigation.restoreInitial();
+  if (!linkedWorkspace && !tourSeen()) tour();
 }
 
 async function fetchJson(url) {
