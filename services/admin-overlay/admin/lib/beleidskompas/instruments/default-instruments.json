@@ -1,0 +1,1363 @@
+{
+  "instruments": [
+    {
+      "instrument_id": "voorlichting",
+      "name": "Voorlichting",
+      "category": "Communicatie",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 50,
+          "sociale_rechtvaardigheid": 65,
+          "externe_effecten": 85,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "faciliteren"
+        ],
+        "steering": 6,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "bestuurlijk_overleg",
+      "name": "Bestuurlijk overleg",
+      "category": "Communicatie",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 40,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 60,
+          "bescherming_burgers": 60
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 14,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "participatie_inspraak",
+      "name": "Participatie en inspraak",
+      "category": "Communicatie",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 70,
+          "sociale_rechtvaardigheid": 80,
+          "externe_effecten": 60,
+          "bescherming_burgers": 60
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 30,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "fin_prikkel",
+      "name": "Financiële prikkel",
+      "category": "Financieel",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 90,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 70,
+          "externe_effecten": 85,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "stimuleren",
+          "reguleren"
+        ],
+        "steering": 38,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "subsidies",
+      "name": "Subsidies",
+      "category": "Financieel",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 85,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 85,
+          "externe_effecten": 85,
+          "bescherming_burgers": 35
+        },
+        "roles": [
+          "stimuleren"
+        ],
+        "steering": 38,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "voucher",
+      "name": "Voucher",
+      "category": "Financieel",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 80,
+          "publiek_goed_dienst": 45,
+          "sociale_rechtvaardigheid": 75,
+          "externe_effecten": 70,
+          "bescherming_burgers": 30
+        },
+        "roles": [
+          "stimuleren",
+          "faciliteren"
+        ],
+        "steering": 18,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "financiering",
+      "name": "Financiering",
+      "category": "Financieel",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 90,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 60,
+          "bescherming_burgers": 35
+        },
+        "roles": [
+          "stimuleren",
+          "regisseren"
+        ],
+        "steering": 56,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "opdrachtverlening",
+      "name": "Opdrachtverlening",
+      "category": "Financieel",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 60,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 55,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 64,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "verwerving_minnelijk",
+      "name": "Verwerving (minnelijk)",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 60,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 54,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "voorkeursrecht",
+      "name": "Vestigen voorkeursrecht",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 50,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 65,
+          "bescherming_burgers": 70
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 88,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "onteigenen",
+      "name": "Onteigenen",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 90,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 70,
+          "bescherming_burgers": 85
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 100,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "ontwikkelen_beheren",
+      "name": "Ontwikkelen en beheren",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 55,
+          "publiek_goed_dienst": 90,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 65,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 82,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "uitgifte_gronden",
+      "name": "Uitgifte van gronden",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 60,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 55,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 70,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "kavelruil",
+      "name": "Kavelruil",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 65,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 70,
+          "bescherming_burgers": 35
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 40,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "landinrichting",
+      "name": "Landinrichting",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 50,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 75,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "regisseren",
+          "reguleren"
+        ],
+        "steering": 78,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "bouwclaim",
+      "name": "Bouwclaim",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 70,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 55,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 62,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "joint_venture",
+      "name": "Joint venture",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 70,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 55,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 84,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "deelneming",
+      "name": "Deelneming",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 80,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 55,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 82,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "concessiemodel",
+      "name": "Concessiemodel",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 75,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 50,
+          "bescherming_burgers": 50
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 68,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "erfpacht",
+      "name": "Uitgifte via erfpacht",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 65,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 50,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 74,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "projectbesluit_gv",
+      "name": "Projectbesluit",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 90,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 85,
+          "bescherming_burgers": 85
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 96,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "voorbereidingsbesluit_gv",
+      "name": "Voorbereidingsbesluit",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 80,
+          "bescherming_burgers": 80
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 90,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "kostenverhaal",
+      "name": "Kostenverhaal",
+      "category": "Grond & Vastgoed",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 60,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 75,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 88,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "omgevingsvisie",
+      "name": "Omgevingsvisie",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 80,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 22,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "omgevingsprogrammas",
+      "name": "Omgevingsprogramma's",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 85,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "regisseren",
+          "faciliteren"
+        ],
+        "steering": 30,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "omgevingsverordening",
+      "name": "Omgevingsverordening",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 95,
+          "bescherming_burgers": 90
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 96,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "omgevingsvergunning",
+      "name": "Omgevingsvergunning",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 85,
+          "bescherming_burgers": 90
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 82,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "projectbesluit_ow",
+      "name": "Projectbesluit (Omgevingswet)",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 90,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 95,
+          "bescherming_burgers": 90
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 99,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "omgevingswaarden",
+      "name": "Omgevingswaarden",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 95,
+          "bescherming_burgers": 85
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 90,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen",
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "instructie",
+      "name": "Instructie",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 85,
+          "bescherming_burgers": 85
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 88,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "reactieve_interventie",
+      "name": "Reactieve interventie",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 25,
+          "publiek_goed_dienst": 70,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 90,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 98,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "advies_instemming_bopa",
+      "name": "Advies en instemming bij aanvraag omgevingsvergunning (bopa)",
+      "category": "Omgevingswet",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 80,
+          "bescherming_burgers": 80
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 72,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "vooroverleg_informeel",
+      "name": "Voeren van vooroverleg / verstrekken van informeel advies",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 60,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 70,
+          "bescherming_burgers": 70
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 20,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "vergunningen_vth",
+      "name": "Vergunningen",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 85,
+          "bescherming_burgers": 90
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 80,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "maatwerkvoorschriften",
+      "name": "Besluitvorming op taakstellende of specifieke voorschriften (maatwerkvoorschriften)",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 60,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 90,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 92,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "advies_instemming_meervoudig",
+      "name": "Advies en instemming bij meervoudige aanvragen onder de Omgevingswet",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 80,
+          "bescherming_burgers": 80
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 74,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "bestuurlijk_rechtsoordeel",
+      "name": "Bestuurlijke rechtsoordeel ('Voortoets')",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 65,
+          "bescherming_burgers": 75
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 26,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "klacht_meldingen",
+      "name": "Afhandelen van (klacht)meldingen",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 25,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 75,
+          "bescherming_burgers": 90
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 24,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "inwoners",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "controle",
+      "name": "Uitvoeren controle",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 60,
+          "sociale_rechtvaardigheid": 35,
+          "externe_effecten": 85,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 86,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "integrale_handhavingsactie",
+      "name": "Integrale handhavingsactie",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 30,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 40,
+          "externe_effecten": 90,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren",
+          "regisseren"
+        ],
+        "steering": 96,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "last_dwangsom",
+      "name": "Bestuursrechtelijk handhaven - last onder dwangsom",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 25,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 30,
+          "externe_effecten": 90,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 100,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "bestuursdwang",
+      "name": "Bestuursrechtelijk handhaven - last onder bestuursdwang",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 25,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 30,
+          "externe_effecten": 90,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 100,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "strafrechtelijk_handhaven",
+      "name": "Strafrechtelijk handhaven",
+      "category": "VTH",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 25,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 30,
+          "externe_effecten": 85,
+          "bescherming_burgers": 95
+        },
+        "roles": [
+          "reguleren"
+        ],
+        "steering": 100,
+        "legal_basis": "wettelijk",
+        "stakeholders": [
+          "bedrijven_instellingen",
+          "inwoners"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "kapitaalvennootschap",
+      "name": "Kapitaalvennootschappen (NV, BV of CV)",
+      "category": "Verbonden partijen",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 75,
+          "publiek_goed_dienst": 85,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 55,
+          "bescherming_burgers": 60
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 86,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "stichting",
+      "name": "Stichting",
+      "category": "Verbonden partijen",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 60,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 70,
+          "externe_effecten": 50,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 74,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "vereniging",
+      "name": "Vereniging",
+      "category": "Verbonden partijen",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 55,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 70,
+          "externe_effecten": 50,
+          "bescherming_burgers": 50
+        },
+        "roles": [
+          "regisseren",
+          "faciliteren"
+        ],
+        "steering": 66,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "cooperatie_owm",
+      "name": "Coöperatie en onderlinge waarborgmaatschappij",
+      "category": "Verbonden partijen",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 65,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 65,
+          "externe_effecten": 50,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 72,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "gemeenschappelijke_regeling",
+      "name": "Gemeenschappelijke regeling",
+      "category": "Verbonden partijen",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 55,
+          "publiek_goed_dienst": 90,
+          "sociale_rechtvaardigheid": 60,
+          "externe_effecten": 55,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 88,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "steunverklaring",
+      "name": "Steunverklaring (Letter of Support)",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 35,
+          "publiek_goed_dienst": 55,
+          "sociale_rechtvaardigheid": 45,
+          "externe_effecten": 40,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "faciliteren"
+        ],
+        "steering": 6,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "intentieverklaring",
+      "name": "Intentieverklaring (Letter of Intent)",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 40,
+          "publiek_goed_dienst": 65,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 50,
+          "bescherming_burgers": 55
+        },
+        "roles": [
+          "faciliteren",
+          "regisseren"
+        ],
+        "steering": 18,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "convenant",
+      "name": "Convenant",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 75,
+          "sociale_rechtvaardigheid": 70,
+          "externe_effecten": 70,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "regisseren",
+          "faciliteren"
+        ],
+        "steering": 22,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "bestuursakkoord",
+      "name": "Bestuursakkoord / bestuursovereenkomst / bestuurlijke overeenkomst",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 40,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 60,
+          "bescherming_burgers": 70
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 34,
+        "legal_basis": "bovenwettelijk",
+        "stakeholders": [
+          "gemeenten_overheden"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "samenwerkingsovereenkomst",
+      "name": "Samenwerkingsovereenkomst",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 55,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 60,
+          "bescherming_burgers": 65
+        },
+        "roles": [
+          "regisseren"
+        ],
+        "steering": 60,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "realisatieovereenkomst",
+      "name": "Realisatieovereenkomst",
+      "category": "Juridisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 55,
+          "publiek_goed_dienst": 80,
+          "sociale_rechtvaardigheid": 50,
+          "externe_effecten": 65,
+          "bescherming_burgers": 70
+        },
+        "roles": [
+          "regisseren",
+          "reguleren"
+        ],
+        "steering": 76,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    },
+    {
+      "instrument_id": "kennis_expertise",
+      "name": "Kennis en expertise beschikbaar stellen",
+      "category": "Organisatorisch",
+      "profile": {
+        "intervention_reasons": {
+          "marktfalen": 45,
+          "publiek_goed_dienst": 70,
+          "sociale_rechtvaardigheid": 55,
+          "externe_effecten": 55,
+          "bescherming_burgers": 45
+        },
+        "roles": [
+          "faciliteren"
+        ],
+        "steering": 12,
+        "legal_basis": "beide",
+        "stakeholders": [
+          "gemeenten_overheden",
+          "bedrijven_instellingen"
+        ]
+      },
+      "sections": []
+    }
+  ]
+}

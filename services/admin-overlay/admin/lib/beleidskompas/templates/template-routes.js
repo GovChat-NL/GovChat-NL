@@ -7,6 +7,7 @@ const { logActivity } = require("../shared/activity");
 
 const { HttpError } = require("../shared/errors");
 const { createRoute } = require("../shared/route");
+const { TOOLS, checkTools } = require("./flow-tools");
 
 function mount(app, { requireAuth, getRepository, getService, normalizeFlow, defaultFlow, publishLive }) {
   const failure = "Template request failed";
@@ -21,20 +22,28 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     if (ids.some((id) => !id)) throw new HttpError(400, "Elke substap heeft een id nodig");
     const duplicate = ids.find((id, i) => ids.indexOf(id) !== i);
     if (duplicate) throw new HttpError(400, `Substap-id ${duplicate} wordt meer dan één keer gebruikt`);
+    checkTools(input);
     return normalized;
   };
 
   repositoryRoute("get", "/api/beleidskompas/state", async (repository, req, res) => {
-    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow() } });
+    res.json({ ok: true, state: { ...await repository.getState(), default_flow: defaultFlow(), tools: TOOLS } });
   });
+  // A new template may come without an instrumentenkoffer. A new version has to bring the one of the
+  // version, so a save can never drop it by leaving the lists out.
+  const koffer = ({ instruments, image_ids } = {}, required = false) => {
+    if (required && !(Array.isArray(instruments) && Array.isArray(image_ids))) throw new HttpError(400, "Een versie opslaan vereist de instrumenten en afbeeldingen van de versie");
+    return { instruments: Array.isArray(instruments) ? instruments : [], image_ids: Array.isArray(image_ids) ? image_ids : [] };
+  };
+
   // "Opslaan als nieuw template"; from_template_id is the template whose library the new one copies.
   serviceRoute("post", "/api/beleidskompas/templates", async (service, req, res) => {
-    const template = await service.copyTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), req.body?.from_template_id);
+    const template = await service.copyTemplate(req.body?.name, flow(req.body?.flow ?? defaultFlow()), req.body?.from_template_id, koffer(req.body));
     logActivity("template.created", "admin", { template_id: template.id });
     res.status(201).json({ ok: true, template });
   });
   repositoryRoute("post", "/api/beleidskompas/templates/:templateId/versions", async (repository, req, res) => {
-    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note);
+    const version = await repository.saveVersion(req.params.templateId, flow(req.body?.flow), req.body?.note, koffer(req.body, true));
     logActivity("template.version_saved", "admin", { template_id: req.params.templateId, version_id: version.id });
     res.status(201).json({ ok: true, version });
   });
@@ -84,7 +93,7 @@ function mount(app, { requireAuth, getRepository, getService, normalizeFlow, def
     res.json(await service.exportTemplate(req.params.templateId, req.query.version));
   });
   serviceRoute("post", "/api/beleidskompas/import", async (service, req, res) => {
-    const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow) });
+    const template = await service.importTemplate({ ...req.body, flow: flow(req.body?.flow), image_ids: [] });
     logActivity("template.created", "admin", { template_id: template.id });
     res.status(201).json({ ok: true, template });
   });

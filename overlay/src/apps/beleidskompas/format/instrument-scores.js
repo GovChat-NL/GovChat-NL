@@ -1,5 +1,5 @@
 // The scores of the instruments in the chat: the card the page draws for a
-// message that holds what "Passende instrumenten berekenen" returned.
+// message that holds what "Instrumentenkiezer" returned.
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 
@@ -26,6 +26,9 @@ const ANSWERS = [
  *  not about the scores or holds none. The page then shows the message as
  *  text.
  *
+ *  - `explanation`: what the user reads about the tool above the scores,
+ *    as `{ title, paragraphs }`. Null for scores that were stored without
+ *    an explanation.
  *  - `instruments`: the instruments with their score and points per answer
  *  - `answers`: the answers as they were given. Empty for scores that were
  *    stored without the answers.
@@ -35,9 +38,21 @@ const ANSWERS = [
  *    percent. Empty for scores that were stored without the weights. */
 export function readInstrumentScores(message) {
   if (message.kind !== INSTRUMENT_SCORES_KIND) return null;
+
   const output = message.data;
-  const instruments = Array.isArray(output?.instruments) ? output.instruments.filter((i) => i && i.instrument && Number.isFinite(i.score)) : [];
-  return instruments.length ? { instruments, answers: output.answers || {}, assumedAnswers: output.assumed_answers || {}, weights: output.weights || {} } : null;
+  const hasScore = (instrument) => instrument && instrument.instrument && Number.isFinite(instrument.score);
+  const instruments = Array.isArray(output?.instruments) ? output.instruments.filter(hasScore) : [];
+  if (!instruments.length) return null;
+
+  const hasParagraphs = Array.isArray(output.explanation?.paragraphs);
+
+  return {
+    explanation: hasParagraphs ? output.explanation : null,
+    instruments,
+    answers: output.answers || {},
+    assumedAnswers: output.assumed_answers || {},
+    weights: output.weights || {},
+  };
 }
 
 /** An answer for reading. "zeer_actief" becomes "zeer actief", and the
@@ -97,24 +112,32 @@ function nameOnCard(instrument, instruments) {
 }
 
 /** One instrument: its place in the order, its name and its score, and
- *  behind a click how well it fits each answer.
+ *  behind a click how well it fits each answer. An instrument with a
+ *  description in the Instrumentenkoffer also gets its name as a button
+ *  there, which opens the description. Scores stored before the
+ *  Instrumentenkoffer have no `id` and no `has_description`.
  *
  *  - `index` is the place of the instrument in the list, starting at 0.
  *  - `shown` is how many instruments the card shows. */
 function instrumentHTML(instrument, index, shown, scores) {
+  const name = escapeHTML(nameOnCard(instrument, scores.instruments));
   const points = answersByWeight(scores.weights)
     .filter((answer) => Number.isFinite(instrument.points?.[answer.name]))
     .map((answer) => pointsHTML(answer, instrument, scores))
     .join("");
+  const description = instrument.id != null && instrument.has_description === true
+    ? `<button type="button" class="gc-bk-score-describe" data-open-instrument="${escapeAttr(String(instrument.id))}">${name}</button>`
+    : "";
   return `
     <li${index < shown ? "" : " hidden"}>
       <details class="gc-bk-score">
         <summary>
           <span class="gc-bk-score-place">${index + 1}</span>
-          <span class="gc-bk-score-name">${escapeHTML(nameOnCard(instrument, scores.instruments))}</span>
+          <span class="gc-bk-score-name">${name}</span>
           <progress class="gc-bk-score-bar" max="100" value="${instrument.score}" aria-hidden="true"></progress>
           <span class="gc-bk-score-value">${instrument.score}</span>
         </summary>
+        ${description}
         <dl class="gc-bk-score-points">${points}</dl>
       </details>
     </li>`;
@@ -127,12 +150,16 @@ function showMoreLabel(hiddenCount) {
   return `Toon nog ${added} ${added === 1 ? "instrument" : "instrumenten"}`;
 }
 
-/** The card with the scores: the best fitting instruments, a button that
- *  shows more of them, and the answers the scores are calculated with.
+/** The card with the scores: what the tool says about itself, the answers
+ *  the scores are calculated with, the best fitting instruments and a
+ *  button that shows more of them.
  *  `shown` is how many instruments the card shows. */
 export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
-  const { instruments, answers, assumedAnswers, weights } = scores;
+  const { explanation, instruments, answers, assumedAnswers, weights } = scores;
   const hiddenCount = Math.max(instruments.length - shown, 0);
+  const explanationHTML = explanation
+    ? `<div class="gc-bk-scores-title">${escapeHTML(explanation.title)}</div>${explanation.paragraphs.map((paragraph) => `<p class="gc-bk-scores-note">${escapeHTML(paragraph)}</p>`).join("")}`
+    : "";
   const answerRows = answersByWeight(weights)
     .map((answer) => {
       const given = answerText(answers[answer.name]);
@@ -143,8 +170,11 @@ export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
     .join("");
   return `
     <div class="gc-bk-scores">
+      ${explanationHTML}
+      <div class="gc-bk-scores-title">Gerekend met</div>
+      <dl class="gc-bk-scores-answers">${answerRows}</dl>
       <div class="gc-bk-scores-title">Uitkomst van de berekening</div>
-      <p class="gc-bk-scores-note">Een score van 0 tot 100 zegt hoe goed een instrument bij de casus past. Het is een indicatie en geen besluit. Klik op een instrument om te zien hoe goed het bij elk antwoord past. Houd de muis op een antwoord om te zien hoe zwaar het meetelt.</p>
+      <p class="gc-bk-scores-note">Een score van 0 tot 100 geeft aan hoe goed een instrument bij de vijf antwoorden aansluit. Klik op een instrument voor de punten per antwoord. Houd de muis op een antwoord om te zien hoe zwaar het meeweegt.</p>
       <ol class="gc-bk-scores-list">${instruments.map((instrument, index) => instrumentHTML(instrument, index, shown, scores)).join("")}</ol>
       ${instruments.length > SHOWN_PER_STEP
         ? `<div class="gc-bk-scores-more">
@@ -152,8 +182,6 @@ export function instrumentScoresHTML(scores, shown = SHOWN_PER_STEP) {
              <button type="button" data-show-instruments="fewer"${shown > SHOWN_PER_STEP ? "" : " hidden"}>Inklappen</button>
            </div>`
         : ""}
-      <div class="gc-bk-scores-title">Gerekend met</div>
-      <dl class="gc-bk-scores-answers">${answerRows}</dl>
     </div>`;
 }
 

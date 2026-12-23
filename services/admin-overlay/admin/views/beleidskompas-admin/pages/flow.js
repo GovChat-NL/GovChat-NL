@@ -1,9 +1,9 @@
-// Flow builder: the steps, each with its texts, role, substeps and documents; plus the rules and prompts for all steps.
+// Flow builder: the steps, each with its texts, role, substeps, documents and tools; plus the rules and prompts for all steps.
 import * as api from "../api.js";
 import { h, icon, card, field, bound, reveal, askText } from "../dom.js";
 import { flowList } from "../components/flow-list.js";
 import { toggle } from "../components/toggle.js";
-import { substepDocuments } from "../components/substep-documents.js";
+import { substepChoice } from "../components/substep-choice.js";
 
 // The names of a substep's search levels 1 to 5. What each level tells the agent is SEARCH_LEVELS in
 // agents/beleidskompas/step-agent.js; a substep without a level is level 2.
@@ -65,7 +65,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", info: "", prompt: "", substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", tools: ["document_search"], substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
@@ -99,6 +99,7 @@ const LABELS = {
 
 function stepEditor(step, { store, markDirty, render }) {
   const docIds = api.stepDocumentIds(step);
+  const toolKeys = new Set(step.tools || []);
   // A deleted document shows, grayed, only while the step still ticks it.
   const docs = store.documents.filter((d) => d.available || docIds.has(d.id));
 
@@ -132,6 +133,27 @@ function stepEditor(step, { store, markDirty, render }) {
           }),
         )
       : h("p", { class: "muted" }, "Nog geen documenten in de Documentenbibliotheek."),
+  );
+
+  const toolList = h(
+    "div",
+    { class: "doc-checks" },
+    store.state.tools.map((tool) =>
+      toggle({
+        form: "check",
+        checked: toolKeys.has(tool.key),
+        label: tool.name,
+        onChange: (v) => {
+          if (v) toolKeys.add(tool.key);
+          else toolKeys.delete(tool.key);
+          step.tools = [...toolKeys];
+          // A tool that is new for the step is on for every substep that has a choice of its own.
+          if (v) for (const sub of step.substeps || []) sub.tools?.push(tool.key);
+          markDirty();
+          render();
+        },
+      }),
+    ),
   );
 
   const moveSub = (i, delta) => {
@@ -169,7 +191,12 @@ function stepEditor(step, { store, markDirty, render }) {
             }),
             h("span", {}, SEARCH_LEVELS[(sub.search_level ?? 2) - 1]),
           ),
-          substepDocuments({ sub, docs: docs.filter((d) => d.available && docIds.has(d.id)), onChange: markDirty }),
+          h(
+            "div",
+            { class: "substep-choices" },
+            substepChoice({ sub, key: "document_ids", label: "Documenten", items: docs.filter((d) => d.available && docIds.has(d.id)).map((d) => ({ id: d.id, name: d.filename })), onChange: markDirty }),
+            substepChoice({ sub, key: "tools", label: "Tools", items: store.state.tools.filter((tool) => toolKeys.has(tool.key)).map((tool) => ({ id: tool.key, name: tool.name })), onChange: markDirty }),
+          ),
         ),
         h(
           "div",
@@ -207,6 +234,11 @@ function stepEditor(step, { store, markDirty, render }) {
       "Documenten",
       h("p", { class: "field-hint" }, "De assistent van deze stap zoekt in de aangevinkte documenten."),
       docList,
+    ),
+    card(
+      "Tools",
+      h("p", { class: "field-hint" }, "De assistent van deze stap gebruikt alleen de aangevinkte tools."),
+      toolList,
     ),
     card("Substappen", substeps),
     h(

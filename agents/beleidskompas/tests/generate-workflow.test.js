@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 const { REQUEST_META_LABEL, TITLE_REQUEST_MARKER } = require('../shared');
-const { STEPS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
+const { STEPS, TOOLS, STEP_AGENT_INPUTS, buildOrchestratorWorkflow, buildStepAgentWorkflow, buildAll } = require('../generate-workflow');
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
@@ -118,37 +118,47 @@ test('the agent of every step can read the section around a passage of its own s
   }
 });
 
-test('only the agent of a step that lists the instrument score can ask for it, and the model fills the five answers', () => {
-  for (const [i, agent] of agents.entries()) {
-    const tools = adminTools(agent, '/api/beleidskompas/instruments/score');
-    assert.equal(tools.length, STEPS[i].id === 'stap3' ? 1 : 0, agent.name);
-
-    for (const tool of tools) {
-      assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
-      const filledByModel = tool.parameters.jsonBody.match(/(\w+): \$fromAI/g).map((field) => field.split(':')[0]);
-      assert.deepEqual(filledByModel, ['intervention_reasons', 'role', 'steering', 'legal_basis', 'stakeholders']);
-    }
+test('every agent has all the tools, each connected to its agent, and the model fills only the fields it should', () => {
+  for (const agent of agents) {
+    const names = agent.nodes.filter((n) => n.type.endsWith('httpRequestTool')).map((n) => n.name);
+    assert.deepEqual(names, Object.values(TOOLS).map((tool) => tool.name), agent.name);
   }
 
-  assert.throws(() => buildStepAgentWorkflow({ ...STEPS[0], tools: ['unknown_tool'] }), /stap1.*unknown_tool/);
+  for (const [i, agent] of agents.entries()) {
+    const [score] = adminTools(agent, '/api/beleidskompas/instruments/score');
+    const [info] = adminTools(agent, '/api/beleidskompas/instruments/info');
+    const [search] = adminTools(agent, '/api/beleidskompas/search');
+    for (const tool of [score, info, search]) {
+      assert.equal(agent.connections[tool.name].ai_tool[0][0].node, `AI Agent Stap ${STEPS[i].nr}`);
+      // The admin checks the step and the substep against the live template.
+      assert.ok(tool.parameters.jsonBody.includes(`step_id: "${STEPS[i].id}"`), tool.name);
+      assert.ok(tool.parameters.jsonBody.includes("substep_id: $('Opdracht opbouwen').first().json.substep_id"), tool.name);
+    }
+
+    const filledByModel = score.parameters.jsonBody.match(/(\w+): \$fromAI/g).map((field) => field.split(':')[0]);
+    assert.deepEqual(filledByModel, ['intervention_reasons', 'role', 'steering', 'legal_basis', 'stakeholders']);
+
+    assert.equal(info.name, 'Instrumentinfo');
+    assert.equal(info.parameters.jsonBody.match(/\$fromAI/g).length, 1);
+    assert.ok(info.parameters.jsonBody.includes('name: $fromAI('));
+    // The outcome of the info tool is not shown in the chat as a turn of its own.
+    assert.equal(agent.nodes.some((n) => n.name.includes('(Instrumentinfo)')), false);
+  }
 });
 
-test('a step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
-  for (const [i, agent] of agents.entries()) {
+test('every step stores what a tool returned as a turn of its own, before the report, only for a tool that is shown in the chat', () => {
+  for (const agent of agents) {
     const stores = agent.nodes.filter((n) => n.name.startsWith('Uitkomst opslaan'));
-    if (STEPS[i].id !== 'stap3') {
-      assert.deepEqual(stores, [], agent.name);
-      continue;
-    }
+    assert.equal(stores.length, 1, agent.name);
     const [store] = stores;
-    assert.equal(store.name, 'Uitkomst opslaan (Passende instrumenten berekenen)');
+    assert.equal(store.name, 'Uitkomst opslaan (Instrumentenkiezer)');
     assert.match(store.parameters.url, /\/turns$/);
     assert.ok(store.parameters.jsonBody.includes('kind: $json.kind') && store.parameters.jsonBody.includes('data: $json.data'));
 
     const next = (name, branch = 0) => agent.connections[name].main[branch][0].node;
-    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Passende instrumenten berekenen)');
-    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 0), store.name);
-    assert.equal(next('Uitkomst gevonden? (Passende instrumenten berekenen)', 1), 'Rapport gemaakt?');
+    assert.equal(next('Antwoord verwerken'), 'Uitkomst voor de chat (Instrumentenkiezer)');
+    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 0), store.name);
+    assert.equal(next('Uitkomst gevonden? (Instrumentenkiezer)', 1), 'Rapport gemaakt?');
     assert.equal(next(store.name), 'Rapport gemaakt?');
 
     // A failure in either node does not stop the workflow, so the report is still made.
@@ -177,16 +187,17 @@ test('the turn for the chat says in its text what the instrument score returned'
     weights: { steering: 30, role: 24, intervention_reasons: 22, legal_basis: 14, stakeholders: 10 },
     instruments,
   };
-  const agentReply = { intermediateSteps: [{ action: { tool: 'Passende_instrumenten_berekenen', toolInput: {} }, observation: JSON.stringify(returned) }] };
+  const agentReply = { intermediateSteps: [{ action: { tool: 'Instrumentenkiezer', toolInput: {} }, observation: JSON.stringify(returned) }] };
 
-  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Passende instrumenten berekenen)', {}, {
+  const turn = runCode(stepAgent, 'Uitkomst voor de chat (Instrumentenkiezer)', {}, {
     'Opdracht opbouwen': { case_id: 'c1', user_id: 'u1', step_id: 'stap3', substep_id: 's1' },
     [agentNode.name]: agentReply,
   });
 
-  assert.deepEqual(turn.data, returned);
+  // The explanation of the tool goes along, for the page to show above the scores.
+  assert.deepEqual(turn.data, { ...returned, explanation: { title: 'Instrumentenkiezer', paragraphs: require('../tools/instrument-score').explanation } });
   assert.deepEqual(turn.text.split('\n'), [
-    'Uitkomst van "Passende instrumenten berekenen". De gebruiker ziet deze uitkomst in de chat.',
+    'Uitkomst van "Instrumentenkiezer". De gebruiker ziet deze uitkomst in de chat.',
     'Gerekend met: sturing niet ingevuld, gerekend met neutraal; rol stimuleren; reden voor overheidsinterventie marktfalen, publiek goed dienst; wettelijke basis niet ingevuld; belanghebbenden niet ingevuld.',
     'Zo zwaar telt elk antwoord mee in de score: sturing 30%, rol 24%, reden voor overheidsinterventie 22%, wettelijke basis 14%, belanghebbenden 10%.',
     'De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:',

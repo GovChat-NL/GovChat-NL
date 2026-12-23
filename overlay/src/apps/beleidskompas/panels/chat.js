@@ -11,10 +11,10 @@ import { recordNewCaseOpened, addCaseDocument, composePrompt, fetchCaseState, li
 import { formatTime } from "../format/dates.js";
 import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, showInstrumentsOnClick } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
-import { openSourceDocument } from "../popups.js";
+import { openInstrument, openSourceDocument } from "../popups.js";
 
-/** A rating per answer, sent anonymously (no user or case id) to the
- *  admin overlay, where administrators can see it. A comment is optional
+/** A rating per answer or card with scores, sent anonymously (no user or
+ *  case id) to the admin overlay, where administrators can see it. A comment is optional
  *  and appears after a thumb is chosen. */
 function feedbackHTML(message, index) {
   if (message.feedbackSent) {
@@ -87,7 +87,7 @@ function messageHTML(m, idx, stepLabel, caseHint) {
               ? `<div data-scores-for="${idx}">${instrumentScoresHTML(scores, m.instrumentsShown)}</div>`
               : formatRichText(m.text)
           }</div>
-          ${!isUser && !m.pending && !m.notice && m.text && !isReferral && !scores ? feedbackHTML(m, idx) : ""}
+          ${!isUser && !m.pending && !m.notice && m.text && !isReferral ? feedbackHTML(m, idx) : ""}
         </div>
         <div class="gc-bk-msg-time">${escapeHTML(formatTime(m.ts))}</div>
       </div>
@@ -230,6 +230,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
         stepId,
         substepId: substep && substep.step.id === stepId ? substep.id : null,
         versionId,
+        kind: message.kind,
       });
       store.updateMessage(message, { feedbackSent: true });
     } catch (err) {
@@ -464,6 +465,10 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
   chatLogEl.addEventListener("click", (e) => {
     // The word "casus" in a start message opens the manual.
     if (e.target.closest("[data-open-help]")) return openHelp();
+    // The name of an instrument inside its opened line on the card with
+    // the scores opens its description.
+    const describedInstrument = e.target.closest("[data-open-instrument]");
+    if (describedInstrument) return openInstrument(describedInstrument.dataset.openInstrument, describedInstrument.textContent);
     const instrumentsShown = showInstrumentsOnClick(e.target);
     if (instrumentsShown) {
       // The message keeps how many instruments its card shows, so the card

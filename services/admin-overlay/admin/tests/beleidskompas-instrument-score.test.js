@@ -3,21 +3,19 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
-const { parseInstrumentProfiles, readInstrumentProfiles } = require("../lib/beleidskompas/instruments/instrument-profiles");
+const defaultInstruments = require("../lib/beleidskompas/instruments/default-instruments.json");
+const { checkInstrumentenkoffer } = require("../lib/beleidskompas/instruments/instrument-format");
 const { scoreInstruments } = require("../lib/beleidskompas/instruments/score");
 
-// The header and three rows of instrument_profielen_scoremodel.csv.
-// The test keeps its own copy of these rows. A newer profiles file with
-// other numbers then leaves the expected scores below as they are.
-const PROFILES_CSV =
-  [
-    '"sectie","instrument","instrument_id","categorie","binding","wettelijke_en_provinciale_kaders","marktfalen","publiek_goed_dienst","sociale_rechtvaardigheid","externe_effecten","bescherming_burgers","rolprofiel","belanghebbenden","sturing_op_doelrealisatie_score"',
-    '"4.3","Participatie en inspraak","participatie_inspraak","Communicatie","deels/bestuurlijk","beide","35","70","80","60","60","faciliteren, regisseren","inwoners, gemeenten_overheden","30"',
-    '"5.2","Subsidies","subsidies","Financieel","juridisch bindend","beide","85","65","85","85","35","stimuleren","inwoners, bedrijven_instellingen, gemeenten_overheden","38"',
-    '"6.3","Onteigenen","onteigenen","Grond & Vastgoed","juridisch bindend","wettelijk","45","90","40","70","85","reguleren","inwoners, bedrijven_instellingen, gemeenten_overheden","100"',
-  ].join("\n");
+// The default instruments as liveProfiles of instrument-repository.js gives
+// them, with a made-up id.
+const ALL_PROFILES = checkInstrumentenkoffer(defaultInstruments).instruments.map(({ instrument_id, name, category, profile }, index) => ({
+  id: String(index + 1), has_description: false, instrument_id, instrument: name, category, ...profile,
+}));
 
-const PROFILES = parseInstrumentProfiles(PROFILES_CSV);
+// Three of the default instruments. The expected scores below are for their
+// profiles.
+const PROFILES = ["participatie_inspraak", "subsidies", "onteigenen"].map((id) => ALL_PROFILES.find((profile) => profile.instrument_id === id));
 
 function scoresById(answers) {
   return Object.fromEntries(scoreInstruments(PROFILES, answers).instruments.map((scored) => [scored.instrument_id, scored.score]));
@@ -60,14 +58,20 @@ test("an instrument scores higher the better its profile fits the answers", () =
   assert.throws(() => scoreInstruments(PROFILES, { role: "loslaten" }), { status: 400 });
 });
 
-test("a profile with a value the scoring does not know is refused", () => {
-  assert.throws(() => parseInstrumentProfiles(PROFILES_CSV.replace('"stimuleren"', '"stimuleeren"')), /subsidies.*rolprofiel/);
-  assert.throws(() => parseInstrumentProfiles(PROFILES_CSV.replace('"rolprofiel"', '"rollen"')), /rolprofiel/);
+test("each scored instrument carries the id and has_description of its profile", () => {
+  const profiles = [{ ...PROFILES[0], id: "7", has_description: true }, { ...PROFILES[1], id: "8" }];
+  const { instruments } = scoreInstruments(profiles, {});
+
+  assert.deepEqual(
+    instruments.map(({ id, has_description, instrument_id }) => ({ id, has_description, instrument_id })),
+    [{ id: "8", has_description: false, instrument_id: "subsidies" }, { id: "7", has_description: true, instrument_id: "participatie_inspraak" }],
+  );
+  assert.deepEqual(Object.keys(instruments[0]), ["rank", "id", "has_description", "instrument_id", "instrument", "category", "score", "points"]);
 });
 
-test("the profiles file can be read and scored", () => {
-  const { instruments } = scoreInstruments(readInstrumentProfiles(), { role: "stimuleren" });
+test("the default instruments can be scored", () => {
+  const { instruments } = scoreInstruments(ALL_PROFILES, { role: "stimuleren" });
 
-  assert.ok(instruments.length > 0);
+  assert.equal(instruments.length, 55);
   assert.ok(instruments.every(({ score }) => score >= 0 && score <= 100));
 });

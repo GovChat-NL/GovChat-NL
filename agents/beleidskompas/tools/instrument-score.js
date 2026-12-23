@@ -78,7 +78,7 @@ function scoresAsText(output) {
 }
 
 module.exports = {
-  name: 'Passende instrumenten berekenen',
+  name: 'Instrumentenkiezer',
 
   description: [
     'Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen.',
@@ -100,9 +100,19 @@ module.exports = {
   // this kind. The page draws the instruments from it.
   shownInChatAs: 'instrumenten',
 
+  // What the user reads about the tool above its outcome in the chat, below
+  // the name of the tool. Every text is a paragraph.
+  explanation: [
+    'De Instrumentenkiezer bepaalt op basis van de antwoorden uit de eerdere deelstappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.',
+    'De assistent beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen en doet een voorstel.',
+  ],
+
   outputAsText: scoresAsText,
 
-  body: () => ({
+  // The step and the substep tell the admin whether this step may use the tool.
+  body: ({ step, substepId }) => ({
+    step_id: JSON.stringify(step.id),
+    substep_id: substepId,
     intervention_reasons: listFromModel('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.'),
     role: optionalTextFromModel('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.'),
     steering: optionalTextFromModel(

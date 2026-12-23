@@ -747,6 +747,21 @@
   font-weight: 500;
 }
 
+/* The name of an opened instrument as a link to its description, above
+   the points per answer. */
+.gc-bk-score-describe {
+  margin: 0 0 4px 12px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d4ed8;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* An answer that was not given: the line says so behind the name of the
    answer, and has an empty bar and a dash in place of the number. */
 .gc-bk-score-empty {
@@ -2335,6 +2350,84 @@
   color: #94a3b8;
 }
 
+/* The description of an instrument (openInstrument): as wide and as high
+   as the document viewer, with a heading per section. */
+.gc-bk-instrument {
+  width: min(960px, 94vw);
+  height: 92vh;
+  max-height: none;
+}
+
+.gc-bk-instrument .gc-bk-doc-body {
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.gc-bk-instrument h3,
+.gc-bk-instrument h4,
+.gc-bk-instrument h5,
+.gc-bk-instrument h6 {
+  margin: 16px 0 6px;
+  font-size: 13px;
+}
+
+.gc-bk-instrument h3 {
+  font-size: 15px;
+}
+
+.gc-bk-instrument h4 {
+  font-size: 14px;
+}
+
+.gc-bk-instrument-section:first-child > h3 {
+  margin-top: 0;
+}
+
+.gc-bk-instrument-table {
+  width: 100%;
+  margin: 6px 0 12px;
+  border-collapse: collapse;
+}
+
+.gc-bk-instrument-table th,
+.gc-bk-instrument-table td {
+  padding: 6px 8px;
+  text-align: left;
+  vertical-align: top;
+  white-space: pre-wrap;
+  border: 1px solid #e2e8f0;
+}
+
+.gc-bk-instrument-table th {
+  background: #f8fafc;
+}
+
+.gc-bk-instrument-figure {
+  margin: 8px 0 12px;
+}
+
+.gc-bk-instrument-figure img {
+  max-width: 100%;
+}
+
+.gc-bk-instrument-figure figcaption,
+.gc-bk-instrument-missing {
+  font-size: 12px;
+  color: #64748b;
+}
+
+.gc-bk-instrument-missing {
+  font-style: italic;
+}
+
+/* A note is marked yellow, as in the source document. */
+.gc-bk-instrument-note {
+  margin: 6px 0 12px;
+  padding: 6px 8px;
+  background: #fef9c3;
+  border-radius: 4px;
+}
+
 /* --- Dark mode ---------------------------------------------------------- */
 
 .dark #gc-bk {
@@ -2717,8 +2810,28 @@
   background: #60a5fa;
 }
 
-.dark .gc-bk-scores-more > button {
+.dark .gc-bk-scores-more > button,
+.dark .gc-bk-score-describe {
   color: #93c5fd;
+}
+
+.dark .gc-bk-instrument-table th,
+.dark .gc-bk-instrument-table td {
+  border-color: #374151;
+}
+
+.dark .gc-bk-instrument-table th {
+  background: #1f2937;
+}
+
+.dark .gc-bk-instrument-figure figcaption,
+.dark .gc-bk-instrument-missing {
+  color: #9ca3af;
+}
+
+.dark .gc-bk-instrument-note {
+  color: #f9fafb;
+  background: #4a4520;
 }
 
 /* The card of the tour (vendor/driver) in the font of the page, and dark

@@ -11,8 +11,8 @@ const STEP = {
   id: 'stap3',
   nr: 3,
   title: 'Instrumentkeuze',
-  // The extra tools of the agent of this step, by their name in TOOLS of generate-workflow.js.
-  tools: ['instrument_score'],
+  // The tools of this step besides document_search, by their name in TOOLS of generate-workflow.js. They go into the default template.
+  tools: ['instrument_score', 'instrument_info'],
   substeps: [
     { id: 'sub_ye4ug2sn', title: 'Sturingsbepaling' },
     { id: 'sub_jqwhro6k', title: 'Instrumentarium' },

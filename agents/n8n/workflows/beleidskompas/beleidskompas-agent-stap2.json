@@ -56,7 +56,7 @@
       },
       {
         "parameters": {
-          "jsCode": "const CITING_INSTRUCTION = \"Bronnen: haal je iets uit een passage die je met \\\"Zoeken in documenten\\\" of \\\"Tekst rond een passage lezen\\\" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: \\\"het stuk uit de passage\\\"]. Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten. Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: \\\"...\\\"] [87: \\\"...\\\"]. Verwijs alleen naar een passage die je zelf hebt gevonden. Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.\";\nconst CHAT_SOURCES_INSTRUCTION = \"Bronnen: noem in je antwoord geen id's of nummers van passages. Noem een bron bij naam: het document, en het kopje of de pagina.\";\nconst SEARCH_LEVELS = {\"1\":\"Noem in je tekst de bronnen waarop deze deelstap steunt.\",\"3\":\"Zet een verwijzing bij elke conclusie, elk oordeel en elk kernfeit van deze deelstap. Zoek met \\\"Zoeken in documenten\\\" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\",\"4\":\"Zet een verwijzing bij elke uitspraak die uit de documenten komt: elk feit, elke regel, elk cijfer en elke definitie. Zoek met \\\"Zoeken in documenten\\\" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\",\"5\":\"Zet achter elke zin van deze deelstap een verwijzing naar elke passage die de zin steunt: zoveel verwijzingen als nodig zijn om de hele zin te dekken. Zoek met \\\"Zoeken in documenten\\\" tot elke zin gedekt is. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\"};\n\nfunction asksForReport(assignmentText) {\n  return /^uitwerk/i.test(String(assignmentText || '').trim());\n}\n\nfunction buildSystemPrompt({ template, step, substeps, rules, searchLevels = false }) {\n  const values = {\n    role: step.role,\n    substeps: substeps\n      .map((substep) => [`Deelstap ${substep.label}: ${substep.title}\\n${substep.instruction}`, searchLevels && SEARCH_LEVELS[substep.search_level]].filter(Boolean).join('\\n'))\n      .join('\\n\\n'),\n    rules: rules.map((rule) => '- ' + rule).join('\\n'),\n    substep_format: substeps.map((substep) => substep.format).join('\\n\\n'),\n  };\n  // {{name}} in the template becomes values.name; an unknown name stays.\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (placeholder, name) => (name in values ? values[name] : placeholder));\n}\n\nfunction buildUserPrompt({ input, task }) {\n  const parts = [];\n\n  if (input.documents) parts.push(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (zoek erin met \"Zoeken in documenten\"):\\n${input.documents}`);\n  if (input.findings) parts.push(`Bevindingen tot nu toe:\\n${input.findings}`);\n  if (input.conversation) parts.push(`Laatste beurten van het gesprek:\\n${input.conversation}`);\n  parts.push(task);\n\n  return parts.join('\\n\\n');\n}\n\nfunction readStepTemplate(text) {\n  try {\n    const template = JSON.parse(String(text || ''));\n    const complete = template && template.step && Array.isArray(template.step.substeps);\n    return complete ? template : null;\n  } catch (_) {\n    return null;\n  }\n}\n\nfunction buildAssignment({ input }) {\n  const given = input || {};\n\n  const template = readStepTemplate(given.template);\n  if (!template) {\n    const error = 'De agent van deze stap kreeg geen template mee.';\n    return { case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error };\n  }\n  const step = template.step;\n\n  // The orchestrator's model names the substep by its label. The store uses the id.\n  const substepLabel = String(given.substep_label || '').trim();\n  const substep = step.substeps.find((candidate) => candidate.label === substepLabel) || null;\n  const forReport = asksForReport(given.assignment);\n\n  // What every result carries, whatever the mode.\n  const about = {\n    case_id: given.case_id,\n    user_id: given.user_id,\n    step_id: step.id,\n    step_nr: step.nr,\n    step_title: step.title,\n    substep_id: substep ? substep.id : '',\n    substep_label: substep ? substep.label : '',\n    substep_title: substep ? substep.title : '',\n    model: template.model,\n    report_disclaimer: String(template.report_disclaimer || ''),\n  };\n\n  if (forReport && !substep) {\n    const known = step.substeps.map((candidate) => candidate.label).join(', ');\n    const error = `Stap ${step.nr} kent deelstap \"${substepLabel}\" niet. Bekende deelstappen: ${known}.`;\n    return { ...about, mode: 'invalid', valid: false, error };\n  }\n\n  // One rule per line.\n  const rules = String(template.rules || '')\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter(Boolean);\n  // A question without a substep is about the whole step.\n  const substeps = substep ? [substep] : step.substeps;\n\n  if (forReport) {\n    return {\n      ...about,\n      mode: 'report',\n      valid: true,\n      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules, searchLevels: true })}\\n\\n${CITING_INSTRUCTION}`,\n      user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),\n    };\n  }\n\n  return {\n    ...about,\n    mode: 'conversation',\n    valid: true,\n    system_prompt: `${buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules })}\\n\\n${CHAT_SOURCES_INSTRUCTION}`,\n    user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\\n${String(given.assignment || '').trim()}` }),\n  };\n}\n\nreturn [{ json: buildAssignment({ input: $json }) }];"
+          "jsCode": "const CITING_INSTRUCTION = \"Bronnen: haal je iets uit een passage die je met \\\"Zoeken in documenten\\\" of \\\"Tekst rond een passage lezen\\\" hebt gevonden, zet er dan direct achter een verwijzing met het id van die passage en het stuk van de passage waar je het uit haalt: [412: \\\"het stuk uit de passage\\\"]. Neem dat stuk letterlijk over, zonder iets te veranderen of in te korten. Zet elke verwijzing tussen eigen haken, ook als er meer achter elkaar staan: [412: \\\"...\\\"] [87: \\\"...\\\"]. Verwijs alleen naar een passage die je zelf hebt gevonden. Staat er in de bevindingen een marker zoals [^3] achter iets wat je overneemt, neem die marker dan mee. Zet een verwijzing of een marker alleen in gewone tekst of in een punt van een opsomming, niet in een kopje en niet op de regel van een oordeel.\";\nconst CHAT_SOURCES_INSTRUCTION = \"Bronnen: noem in je antwoord geen id's of nummers van passages. Noem een bron bij naam: het document, en het kopje of de pagina.\";\nconst SEARCH_LEVELS = {\"1\":\"Noem in je tekst de bronnen waarop deze deelstap steunt.\",\"3\":\"Zet een verwijzing bij elke conclusie, elk oordeel en elk kernfeit van deze deelstap. Zoek met \\\"Zoeken in documenten\\\" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\",\"4\":\"Zet een verwijzing bij elke uitspraak die uit de documenten komt: elk feit, elke regel, elk cijfer en elke definitie. Zoek met \\\"Zoeken in documenten\\\" tot je voor elk daarvan een passage hebt. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\",\"5\":\"Zet achter elke zin van deze deelstap een verwijzing naar elke passage die de zin steunt: zoveel verwijzingen als nodig zijn om de hele zin te dekken. Zoek met \\\"Zoeken in documenten\\\" tot elke zin gedekt is. Je schrijft dezelfde tekst; de verwijzingen komen erbij.\"};\nconst TOOL_NAMES = {\"document_search\":\"Zoeken in documenten\",\"document_section\":\"Tekst rond een passage lezen\",\"instrument_score\":\"Instrumentenkiezer\",\"instrument_info\":\"Instrumentinfo\"};\n\nfunction asksForReport(assignmentText) {\n  return /^uitwerk/i.test(String(assignmentText || '').trim());\n}\n\nfunction buildSystemPrompt({ template, step, substeps, rules, searchLevels = false }) {\n  const values = {\n    role: step.role,\n    substeps: substeps\n      .map((substep) => [`Deelstap ${substep.label}: ${substep.title}\\n${substep.instruction}`, searchLevels && SEARCH_LEVELS[substep.search_level]].filter(Boolean).join('\\n'))\n      .join('\\n\\n'),\n    rules: rules.map((rule) => '- ' + rule).join('\\n'),\n    substep_format: substeps.map((substep) => substep.format).join('\\n\\n'),\n  };\n  // {{name}} in the template becomes values.name; an unknown name stays.\n  return template.replace(/\\{\\{(\\w+)\\}\\}/g, (placeholder, name) => (name in values ? values[name] : placeholder));\n}\n\nfunction buildUserPrompt({ input, task }) {\n  const parts = [];\n\n  if (input.documents) parts.push(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (zoek erin met \"Zoeken in documenten\"):\\n${input.documents}`);\n  if (input.findings) parts.push(`Bevindingen tot nu toe:\\n${input.findings}`);\n  if (input.conversation) parts.push(`Laatste beurten van het gesprek:\\n${input.conversation}`);\n  parts.push(task);\n\n  return parts.join('\\n\\n');\n}\n\nfunction readStepTemplate(text) {\n  try {\n    const template = JSON.parse(String(text || ''));\n    const complete = template && template.step && Array.isArray(template.step.substeps);\n    return complete ? template : null;\n  } catch (_) {\n    return null;\n  }\n}\n\nfunction buildAssignment({ input, toolNames }) {\n  const given = input || {};\n\n  const template = readStepTemplate(given.template);\n  if (!template) {\n    const error = 'De agent van deze stap kreeg geen template mee.';\n    return { case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error };\n  }\n  const step = template.step;\n\n  // The orchestrator's model names the substep by its label. The store uses the id.\n  const substepLabel = String(given.substep_label || '').trim();\n  const substep = step.substeps.find((candidate) => candidate.label === substepLabel) || null;\n  const forReport = asksForReport(given.assignment);\n\n  // What every result carries, whatever the mode.\n  const about = {\n    case_id: given.case_id,\n    user_id: given.user_id,\n    step_id: step.id,\n    step_nr: step.nr,\n    step_title: step.title,\n    substep_id: substep ? substep.id : '',\n    substep_label: substep ? substep.label : '',\n    substep_title: substep ? substep.title : '',\n    model: template.model,\n    report_disclaimer: String(template.report_disclaimer || ''),\n  };\n\n  if (forReport && !substep) {\n    const known = step.substeps.map((candidate) => candidate.label).join(', ');\n    const error = `Stap ${step.nr} kent deelstap \"${substepLabel}\" niet. Bekende deelstappen: ${known}.`;\n    return { ...about, mode: 'invalid', valid: false, error };\n  }\n\n  // One rule per line.\n  const rules = String(template.rules || '')\n    .split('\\n')\n    .map((line) => line.trim())\n    .filter(Boolean);\n  // A question without a substep is about the whole step.\n  const substeps = substep ? [substep] : step.substeps;\n  // A substep without a choice of its own has the tools of its step.\n  const tools = ((substep && substep.tools) || step.tools || []).map((tool) => toolNames[tool]).filter(Boolean);\n  const toolLine = tools.length ? `Je gebruikt alleen deze tools: ${tools.join(', ')}.` : 'Je hebt geen tools.';\n\n  if (forReport) {\n    return {\n      ...about,\n      mode: 'report',\n      valid: true,\n      system_prompt: `${buildSystemPrompt({ template: String(template.report_prompt || ''), step, substeps, rules, searchLevels: true })}\\n\\n${toolLine}\\n\\n${CITING_INSTRUCTION}`,\n      user_prompt: buildUserPrompt({ input: given, task: `Opdracht: werk deelstap ${substep.label} (${substep.title}) uit.` }),\n    };\n  }\n\n  return {\n    ...about,\n    mode: 'conversation',\n    valid: true,\n    system_prompt: `${buildSystemPrompt({ template: String(template.conversation_prompt || ''), step, substeps, rules })}\\n\\n${toolLine}\\n\\n${CHAT_SOURCES_INSTRUCTION}`,\n    user_prompt: buildUserPrompt({ input: given, task: `Bericht van de gebruiker:\\n${String(given.assignment || '').trim()}` }),\n  };\n}\n\nreturn [{ json: buildAssignment({ input: $json, toolNames: TOOL_NAMES }) }];"
         },
         "id": "Opdrachtopbouwen",
         "name": "Opdracht opbouwen",
@@ -218,6 +218,76 @@
       },
       {
         "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/instruments/score",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  step_id: \"stap2\",\n  substep_id: $('Opdracht opbouwen').first().json.substep_id,\n  intervention_reasons: $fromAI('redenen', 'Waarom de overheid moet ingrijpen. Een of meer van: marktfalen, publiek_goed_dienst, sociale_rechtvaardigheid, externe_effecten, bescherming_burgers. Meer dan een: met een komma ertussen. Leeg als je het niet weet.', 'string').split(',').map((value) => value.trim()).filter(Boolean),\n  role: $fromAI('rol', 'De rol die de provincie kiest. Een van: faciliteren, stimuleren, regisseren, reguleren. Leeg als je het niet weet.', 'string').trim() || undefined,\n  steering: $fromAI('sturing', 'Hoeveel sturing, binding en doorzettingsmacht nodig is om het doel te realiseren. Een van deze vijf waarden. zeer_passief: de provincie blijft op afstand, lichte afspraken of algemene kaders volstaan. passief: partners houden veel handelingsruimte, de provincie stuurt vooral indirect. neutraal: balans tussen provinciale invloed en ruimte voor partners. actief: duidelijke afspraken, binding en bijsturing zijn nodig. zeer_actief: directe invloed en doorzettingsmacht zijn nodig. Leeg als je het niet weet.', 'string').trim() || undefined,\n  legal_basis: $fromAI('wettelijke_basis', 'Een van: wettelijk (een wettelijke taak van de provincie), bovenwettelijk (eigen beleid van de provincie), beide. Leeg als je het niet weet.', 'string').trim() || undefined,\n  stakeholders: $fromAI('belanghebbenden', 'Voor wie het bedoeld is. Een of meer van: inwoners, bedrijven_instellingen, gemeenten_overheden. Meer dan een: met een komma ertussen. Leeg als je het niet weet.', 'string').split(',').map((value) => value.trim()).filter(Boolean),\n}) }}",
+          "toolDescription": "Berekent welke beleidsinstrumenten van de provincie het best bij de casus passen. Roep deze tool alleen aan als je opdracht of de gebruiker daar uitdrukkelijk om vraagt. Je geeft vijf antwoorden over de casus. Elk instrument krijgt daarmee een score van 0 tot 100. Haal de antwoorden uit de bevindingen tot nu toe en uit het gesprek. Staat een antwoord daar niet in, laat het dan leeg en verzin het niet. Geeft alle instrumenten terug, het best passende eerst. Bij elk instrument staan de plaats in die volgorde (rank), de score en de punten per antwoord, van 0 tot 100: hoe goed het instrument bij dat ene antwoord past. weights zegt hoe zwaar de punten van elk antwoord meetellen in de score, in procenten. De punten per antwoord zeggen hoe goed het instrument bij dat antwoord past, niet hoe sterk het instrument is. De punten komen uit vaste waarden per instrument, die je niet te zien krijgt. Gebruik voor elk antwoord alleen de waarden die erbij genoemd staan, precies zo geschreven. Staat er in het resultaat \"Unknown value\", dan bestaat een waarde niet. In die melding staan de waarden die wel kunnen. De score is een indicatie en geen besluit."
+        },
+        "id": "Instrumentenkiezer",
+        "name": "Instrumentenkiezer",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeVersion": 4.2,
+        "position": [
+          880,
+          540
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/instruments/info",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  step_id: \"stap2\",\n  substep_id: $('Opdracht opbouwen').first().json.substep_id,\n  name: $fromAI('instrument', 'De naam van het instrument, zoals de gebruiker of de opdracht die noemt', 'string'),\n}) }}",
+          "toolDescription": "Geeft de opgeslagen informatie (de beschrijving) van één beleidsinstrument uit de Instrumentenkoffer van de provincie, op naam. Gebruik deze tool als de gebruiker of je opdracht naar een bepaald instrument vraagt. Vul de naam van het instrument in. Alleen de precieze naam geeft de informatie. Is found false, dan staan in names de namen die erop lijken, of anders alle namen. Roep de tool dan opnieuw aan met de precieze naam die je bedoelt. De informatie is geen document. Noem haar dus niet als bron met een nummer."
+        },
+        "id": "Instrumentinfo",
+        "name": "Instrumentinfo",
+        "type": "n8n-nodes-base.httpRequestTool",
+        "typeVersion": 4.2,
+        "position": [
+          880,
+          720
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
           "jsCode": "function toolCalls(agentOutput) {\n  const steps = agentOutput && Array.isArray(agentOutput.intermediateSteps) ? agentOutput.intermediateSteps : [];\n  return steps.map((step) => ({\n    tool: (step && step.action && step.action.tool) || null,\n    input: step && step.action ? step.action.toolInput : null,\n  }));\n}\n\nfunction nodeError(output) {\n  const error = output && output.error;\n  if (!error) return null;\n  return String((typeof error === 'object' && error.message) || error);\n}\n\nfunction unwrapCodeBlock(text) {\n  const trimmed = String(text || '').trim();\n  const wrapped = /^```(?:markdown|md)?\\s*\\n([\\s\\S]*?)\\n```$/i.exec(trimmed);\n  return wrapped ? wrapped[1].trim() : trimmed;\n}\n\nfunction processReply({ assignment, agent }) {\n  const text = unwrapCodeBlock(agent && agent.output);\n\n  let error = nodeError(agent);\n  if (!error && !text) error = `De agent van stap ${assignment.step_nr} gaf geen antwoord.`;\n\n  const heading = `**Stap ${assignment.step_nr} · ${assignment.step_title} · ${assignment.substep_label} ${assignment.substep_title}**`;\n  const footer = assignment.report_disclaimer ? '---\\n' + assignment.report_disclaimer : '';\n\n  return {\n    mode: assignment.mode,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    substep_id: assignment.substep_id,\n    substep_label: assignment.substep_label,\n    save: assignment.mode === 'report' && !error,\n    report_text: [heading, text, footer].filter(Boolean).join('\\n\\n'),\n    answer: text,\n    tools: toolCalls(agent),\n    error,\n  };\n}\n\nreturn [{ json: processReply({ assignment: $('Opdracht opbouwen').first().json, agent: $json }) }];"
         },
         "id": "Antwoordverwerken",
@@ -228,6 +298,85 @@
           1100,
           0
         ]
+      },
+      {
+        "parameters": {
+          "jsCode": "const TOOL = {\"name\":\"Instrumentenkiezer\",\"shownInChatAs\":\"instrumenten\",\"explanation\":[\"De Instrumentenkiezer bepaalt op basis van de antwoorden uit de eerdere deelstappen welke instrumenten in aanmerking komen. De score geeft per instrument aan hoe goed het bij die antwoorden aansluit.\",\"De assistent beoordeelt vervolgens welke instrumenten daadwerkelijk bij de casus passen en doet een voorstel.\"]};\n\nfunction readToolOutput(kept) {\n  if (typeof kept === 'string') {\n    try {\n      return readToolOutput(JSON.parse(kept));\n    } catch {\n      return null;\n    }\n  }\n  if (Array.isArray(kept)) return kept.map(readToolOutput).find(Boolean) || null;\n  if (!kept || typeof kept !== 'object') return null;\n  if (kept.type === 'text' && typeof kept.text === 'string') return readToolOutput(kept.text);\n  return kept;\n}\n\nfunction buildToolOutputForChat({ assignment, agent, tool }) {\n  // n8n names a tool after its node, with \"_\" in place of every space.\n  const nameInN8n = (name) => String(name || '').replace(/\\s+/g, '_');\n  const steps = agent && Array.isArray(agent.intermediateSteps) ? agent.intermediateSteps : [];\n  const calls = steps.filter((step) => step && step.action && nameInN8n(step.action.tool) === nameInN8n(tool.name));\n\n  const lastCall = calls[calls.length - 1];\n  const output = lastCall ? readToolOutput(lastCall.observation) : null;\n  if (!output || output.error) return { found: false };\n\n  const title = `Uitkomst van \"${tool.name}\". De gebruiker ziet deze uitkomst in de chat.`;\n\n  return {\n    found: true,\n    case_id: assignment.case_id,\n    user_id: assignment.user_id,\n    step_id: assignment.step_id,\n    asked_from: assignment.substep_id || null,\n    kind: tool.shownInChatAs,\n    text: tool.outputAsText ? `${title}\\n${tool.outputAsText(output)}` : title,\n    data: tool.explanation ? { ...output, explanation: { title: tool.name, paragraphs: tool.explanation } } : output,\n  };\n}\n\nconst tool = { ...TOOL, outputAsText: (function scoresAsText(output) {\n  // The five answers, by the name the address of the tool has for them.\n  const answers = [\n    { name: 'steering', label: 'sturing' },\n    { name: 'role', label: 'rol' },\n    { name: 'intervention_reasons', label: 'reden voor overheidsinterventie' },\n    { name: 'legal_basis', label: 'wettelijke basis' },\n    { name: 'stakeholders', label: 'belanghebbenden' },\n  ];\n  const perAnswer = (valueOf) => answers.map((answer) => `${answer.label} ${valueOf(answer)}`).join(', ');\n\n  // An answer is one value or a list of values.\n  const readable = (value) => [].concat(value ?? []).join(', ').replaceAll('_', ' ');\n  const usedFor = (answer) => {\n    const given = readable(output.answers[answer.name]);\n    const assumed = readable(output.assumed_answers[answer.name]);\n    if (given) return given;\n    return assumed ? `niet ingevuld, gerekend met ${assumed}` : 'niet ingevuld';\n  };\n  const lines = [`Gerekend met: ${answers.map((answer) => `${answer.label} ${usedFor(answer)}`).join('; ')}.`];\n\n  lines.push(`Zo zwaar telt elk antwoord mee in de score: ${perAnswer((answer) => `${output.weights[answer.name]}%`)}.`);\n\n  // The agents read this text back with every turn of the conversation, so\n  // the text names only the best fitting instruments. The card in the chat\n  // has every instrument.\n  const best = output.instruments.slice(0, 10);\n  const others = output.instruments.length - best.length;\n\n  // Two instruments can have the same name. Each of them then gets its\n  // category behind the name.\n  const nameOf = (instrument) => {\n    const sharesName = output.instruments.some((other) => other !== instrument && other.instrument === instrument.instrument);\n    return sharesName && instrument.category ? `${instrument.instrument} (${instrument.category})` : instrument.instrument;\n  };\n\n  lines.push('De instrumenten met de hoogste score, en tussen haakjes de punten per antwoord:');\n  best.forEach((instrument, index) => {\n    lines.push(`${index + 1}. ${nameOf(instrument)} ${instrument.score} (${perAnswer((answer) => instrument.points[answer.name])})`);\n  });\n  if (others) lines.push(`De gebruiker kan in de chat ook de andere ${others} instrumenten met hun score zien.`);\n\n  return lines.join('\\n');\n}) };\nreturn [{ json: buildToolOutputForChat({ assignment: $('Opdracht opbouwen').first().json, agent: $('AI Agent Stap 2').first().json, tool }) }];"
+        },
+        "id": "UitkomstvoordechatInstrumentenkiezer",
+        "name": "Uitkomst voor de chat (Instrumentenkiezer)",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          1320,
+          0
+        ],
+        "onError": "continueRegularOutput"
+      },
+      {
+        "parameters": {
+          "conditions": {
+            "options": {
+              "caseSensitive": true,
+              "leftValue": "",
+              "typeValidation": "strict",
+              "version": 2
+            },
+            "conditions": [
+              {
+                "leftValue": "={{ $json.found === true }}",
+                "rightValue": true,
+                "operator": {
+                  "type": "boolean",
+                  "operation": "equals"
+                }
+              }
+            ],
+            "combinator": "and"
+          }
+        },
+        "id": "UitkomstgevondenInstrumentenkiezer",
+        "name": "Uitkomst gevonden? (Instrumentenkiezer)",
+        "type": "n8n-nodes-base.if",
+        "typeVersion": 2.2,
+        "position": [
+          1540,
+          0
+        ]
+      },
+      {
+        "parameters": {
+          "method": "POST",
+          "url": "={{ $env.BELEIDSKOMPAS_STORE_URL }}/api/beleidskompas/cases/{{ encodeURIComponent($json.case_id) }}/turns",
+          "sendHeaders": true,
+          "headerParameters": {
+            "parameters": [
+              {
+                "name": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "name": "Authorization",
+                "value": "=Bearer {{ $env.BELEIDSKOMPAS_STORE_TOKEN }}"
+              }
+            ]
+          },
+          "options": {
+            "timeout": 10000
+          },
+          "sendBody": true,
+          "specifyBody": "json",
+          "jsonBody": "={{ JSON.stringify({\n  user_id: $json.user_id,\n  role: 'assistant',\n  step_id: $json.step_id,\n  asked_from: $json.asked_from,\n  kind: $json.kind,\n  text: $json.text,\n  data: $json.data,\n}) }}"
+        },
+        "id": "UitkomstopslaanInstrumentenkiezer",
+        "name": "Uitkomst opslaan (Instrumentenkiezer)",
+        "type": "n8n-nodes-base.httpRequest",
+        "typeVersion": 4.2,
+        "position": [
+          1760,
+          -180
+        ],
+        "onError": "continueRegularOutput"
       },
       {
         "parameters": {
@@ -256,7 +405,7 @@
         "type": "n8n-nodes-base.if",
         "typeVersion": 2.2,
         "position": [
-          1320,
+          1980,
           0
         ]
       },
@@ -289,7 +438,7 @@
         "type": "n8n-nodes-base.httpRequest",
         "typeVersion": 4.2,
         "position": [
-          1540,
+          2200,
           0
         ],
         "onError": "continueRegularOutput"
@@ -303,7 +452,7 @@
         "type": "n8n-nodes-base.code",
         "typeVersion": 2,
         "position": [
-          1760,
+          2420,
           180
         ]
       }
@@ -382,6 +531,28 @@
           ]
         ]
       },
+      "Instrumentenkiezer": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Stap 2",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Instrumentinfo": {
+        "ai_tool": [
+          [
+            {
+              "node": "AI Agent Stap 2",
+              "type": "ai_tool",
+              "index": 0
+            }
+          ]
+        ]
+      },
       "AI Agent Stap 2": {
         "main": [
           [
@@ -394,6 +565,46 @@
         ]
       },
       "Antwoord verwerken": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst voor de chat (Instrumentenkiezer)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst voor de chat (Instrumentenkiezer)": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst gevonden? (Instrumentenkiezer)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst gevonden? (Instrumentenkiezer)": {
+        "main": [
+          [
+            {
+              "node": "Uitkomst opslaan (Instrumentenkiezer)",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Rapport gemaakt?",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Uitkomst opslaan (Instrumentenkiezer)": {
         "main": [
           [
             {

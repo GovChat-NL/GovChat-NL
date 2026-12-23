@@ -4,8 +4,9 @@
  * Scores how well each policy instrument fits a case, with the scoring of
  * the Instrumentenkiezer.
  *
- * A case is described by five answers. A profile is what the profiles file
- * says about one instrument, and instrument-profiles.js reads the profiles.
+ * A case is described by five answers. A profile is what the
+ * instrumentenkoffer of the live template says about one instrument, and
+ * liveProfiles of instrument-repository.js reads the profiles.
  *
  * For each answer an instrument gets points from 0 to 100. The points say
  * how well the profile of the instrument fits that answer. The score of the
@@ -13,7 +14,7 @@
  */
 
 const { HttpError } = require("../shared/errors");
-const { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS } = require("./instrument-profiles");
+const { INTERVENTION_REASONS, LEGAL_BASES, ROLES, STAKEHOLDERS } = require("./instrument-format");
 
 // =====================================================================
 // The rules of the scoring
@@ -151,6 +152,8 @@ function scoreInstrument(profile, answers) {
   };
 
   return {
+    id: profile.id,
+    has_description: profile.has_description,
     instrument_id: profile.instrument_id,
     instrument: profile.instrument,
     category: profile.category,
@@ -208,9 +211,9 @@ function checkAnswers(answers) {
  *   not given is left out, or is an empty list.
  * - `assumedAnswers` are the answers the scoring assumed for the answers
  *   that were not given. That is the answer about steering, or none.
- * - `instruments` has for each instrument `{ rank, instrument_id, instrument, category, score, points }`.
- *   `rank` is the place of the instrument in the order, and the best fit
- *   has 1. Instruments with the same score keep the order of `profiles`.
+ * - `instruments` has for each instrument `{ rank, id, has_description, instrument_id, instrument, category, score, points }`.
+ *   `id` and `has_description` come from the profile as they are. `rank`
+ *   is the place of the instrument in the order, and the best fit has 1. Instruments with the same score keep the order of `profiles`.
  *   `score` is from 0 to 100. `points` has the points for each of the five
  *   answers, which say why the instrument fits or does not.
  */

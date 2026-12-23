@@ -23,6 +23,9 @@ const DESCRIPTIONS = {
   stap4: 'Adviseer inrichting voor sturing, toezicht, beheersing en verantwoording, inclusief KPI’s.',
 };
 
+// Every step can search documents. The other tools of a step are the ones its file in steps/ lists.
+const TOOLS_OF_EVERY_STEP = ['document_search'];
+
 // The explanation behind the info button of a step on the page, by id, in
 // markdown. services/admin-overlay/admin/db/migrations/0013-step-info.sql
 // holds the same texts.
@@ -82,6 +85,7 @@ function templateStep(step) {
     description: DESCRIPTIONS[step.id] || '',
     info: INFO[step.id] || '',
     doc_tags: [],
+    tools: [...TOOLS_OF_EVERY_STEP, ...(step.tools || [])],
     substeps: step.substeps.map((substep) => ({ id: substep.id, title: substep.title })),
   };
 }
@@ -117,6 +121,7 @@ function stepFromTemplate(template, stepId) {
     nr,
     title: String(step.title || ''),
     role: String(step.prompt || ''),
+    tools: step.tools,
     // The label is the number a person sees: the step number and the place in the step.
     // The id stays the same when a substep moves, so the stored reports keep their substep.
     // Same rule in overlay/src/apps/beleidskompas/config.js and the admin Flow builder
@@ -127,6 +132,8 @@ function stepFromTemplate(template, stepId) {
       title: String(substep.title || ''),
       instruction: String(substep.prompt || ''),
       format: String(substep.answer_format || ''),
+      // Without its own choice a substep has the tools of its step.
+      ...(Array.isArray(substep.tools) && { tools: substep.tools }),
       search_level: Number(substep.search_level) || 2,
     })),
   };

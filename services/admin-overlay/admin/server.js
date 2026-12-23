@@ -15,8 +15,11 @@ const documentRoutes = require("./lib/beleidskompas/documents/document-routes");
 const { createReadableDocuments } = require("./lib/beleidskompas/documents/readable-documents");
 const { createDocumentSearch } = require("./lib/beleidskompas/documents/search");
 const searchRoutes = require("./lib/beleidskompas/documents/search-routes");
-const { readInstrumentProfiles } = require("./lib/beleidskompas/instruments/instrument-profiles");
 const instrumentScoreRoutes = require("./lib/beleidskompas/instruments/score-routes");
+const instrumentInfoRoutes = require("./lib/beleidskompas/instruments/info-routes");
+const { createInstrumentRepository } = require("./lib/beleidskompas/instruments/instrument-repository");
+const instrumentRoutes = require("./lib/beleidskompas/instruments/instrument-routes");
+const defaultInstruments = require("./lib/beleidskompas/instruments/default-instruments.json");
 const { createCitationRepository } = require("./lib/beleidskompas/citations/citation-repository");
 const citationRoutes = require("./lib/beleidskompas/citations/citation-routes");
 const { createCitationService } = require("./lib/beleidskompas/citations/citation-service");
@@ -32,6 +35,7 @@ let documentRepository = null;
 let documentSearch = null;
 let citationRepository = null;
 let citationService = null;
+let instrumentRepository = null;
 let beleidskompasPool = null;
 
 const app = express();
@@ -431,6 +435,7 @@ function normalizeBeleidskompasFlow(input) {
     const fb = fallback.steps.find((d) => d.id === id) || { title: `Stap ${idx + 1}`, substeps: [] };
     const substepsRaw = Array.isArray(step.substeps) ? step.substeps : fb.substeps;
     const documentIds = Array.isArray(step.document_ids) ? [...new Set(step.document_ids.map(String))] : undefined;
+    const tools = Array.isArray(step.tools) ? [...new Set(step.tools.map(String))] : undefined;
     return {
       id,
       nr: idx + 1,
@@ -442,6 +447,8 @@ function normalizeBeleidskompasFlow(input) {
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
       document_ids: documentIds,
+      // The tools the agent of this step may use, by their key in tools.json. Missing = read as the default.
+      tools,
       // A substep without an id is left out: reports are stored by id.
       substeps: substepsRaw.filter((sub) => String(sub?.id || "").trim()).map((sub, subIdx) => {
         const id = String(sub?.id || "").trim();
@@ -454,6 +461,8 @@ function normalizeBeleidskompasFlow(input) {
           answer_format: textOrDefault(sub?.answer_format, sfb.answer_format),
           // The documents of the step this substep uses. Missing = all of them.
           document_ids: Array.isArray(sub?.document_ids) ? (documentIds || []).filter((d) => sub.document_ids.map(String).includes(d)) : undefined,
+          // The tools of the step this substep uses. Missing = all of them.
+          tools: Array.isArray(sub?.tools) ? (tools || []).filter((t) => sub.tools.map(String).includes(t)) : undefined,
           // How intensively the agent searches the documents, 1 to 5. Missing = 2, how it worked before.
           search_level: [1, 2, 3, 4, 5].includes(sub?.search_level) ? sub.search_level : undefined,
         };
@@ -2215,8 +2224,8 @@ app.use(
   requireAuth,
   express.static(path.join(__dirname, "views", "beleidskompas-admin"), { maxAge: 0 }),
 );
-// The document viewer the admin UI shares with the overlay
-// (overlay/src/shared and overlay/src/vendor, see docker-compose.yml).
+// Overlay modules the admin UI shares with Beleidskompas (shared, vendor,
+// apps/beleidskompas for Voorbeeld; see docker-compose.yml).
 app.use("/beleidskompas-admin/overlay", requireAuth, express.static(path.join(__dirname, "overlay"), { maxAge: 0 }));
 
 // ── Admin API endpoints (auth required) ────────────────────────────
@@ -2247,9 +2256,11 @@ templateRoutes.mount(app, {
   publishLive: publishTemplateLive,
 });
 documentRoutes.mount(app, { requireAuth, getRepository: () => documentRepository });
-searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch });
-instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getProfiles: readInstrumentProfiles });
+searchRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getSearch: () => documentSearch, getTemplates: () => templateRepository });
+instrumentScoreRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository, getTemplates: () => templateRepository });
+instrumentInfoRoutes.mount(app, { internalToken: process.env.BELEIDSKOMPAS_STORE_TOKEN, getRepository: () => instrumentRepository, getTemplates: () => templateRepository });
 citationRoutes.mount(app, { resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => citationRepository, getDocuments: () => documentRepository });
+instrumentRoutes.mount(app, { requireAuth, resolveUser: resolveUserFromVerifiedRefreshToken, getRepository: () => instrumentRepository });
 
 // ── Beleidskompas feedback ───────────────────────────────────────
 //
@@ -2745,13 +2756,17 @@ if (require.main === module) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);
       documentRepository = createDocumentRepository(pool);
-      templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository });
+      instrumentRepository = createInstrumentRepository(pool);
+      templateService = createTemplateService({ pool, templates: templateRepository, documents: documentRepository, instruments: instrumentRepository });
       const readableDocuments = createReadableDocuments({ templates: templateRepository, documents: documentRepository });
       documentSearch = createDocumentSearch({ readableDocuments, documents: documentRepository, settings: templateRepository.getSettings });
       citationRepository = createCitationRepository(pool);
       citationService = createCitationService({ readableDocuments, documents: documentRepository, citations: citationRepository });
       createDocumentIndexer(documentRepository).start();
-      publishStoredBeleidskompasLive().catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err));
+      publishStoredBeleidskompasLive()
+        .catch((err) => console.error("[govchat-admin] Could not publish deployed template:", err))
+        .then(() => instrumentRepository.loadDefaults(defaultInstruments))
+        .catch((err) => console.error("[govchat-admin] Could not load the default instruments:", err));
     },
   });
   server.listen(PORT, "0.0.0.0", () => {
