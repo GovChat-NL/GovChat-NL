@@ -74,9 +74,11 @@ test("the seed has no prompts, so an empty prompt stays empty; the steps are the
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
-  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined });
+  assert.deepEqual(flow.steps[1].substeps[1], { id: "1.9", title: "Nieuw", description: "", prompt: "", answer_format: "", document_ids: undefined, search_level: undefined });
   // A substep keeps its own choice of documents, as far as the step still has them.
   const chosen = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", document_ids: [1, 2], substeps: [{ id: "a", document_ids: ["2", "9"] }, { id: "b" }] }] }).steps[0].substeps;
   assert.deepEqual(chosen.map((s) => s.document_ids), [["2"], undefined]);
+  const levels = normalizeBeleidskompasFlow({ steps: [{ id: "stap1", substeps: [{ id: "a", search_level: 4 }, { id: "b", search_level: 9 }] }] }).steps[0].substeps;
+  assert.deepEqual(levels.map((s) => s.search_level), [4, undefined]);
   assert.ok(!("webhook_token" in flow) && !("workflow_id" in flow.steps[1]));
 });
