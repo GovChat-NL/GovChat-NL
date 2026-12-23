@@ -507,7 +507,7 @@ function buildStepAgentWorkflow(step) {
 
     codeNode('Opdracht opbouwen', at(1, 1), {
       constants: { CITING_INSTRUCTION: stepAgent.CITING_INSTRUCTION, SEARCH_LEVELS: stepAgent.SEARCH_LEVELS, TOOL_NAMES },
-      functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readStepTemplate', 'buildAssignment'],
+      functions: ['asksForReport', 'buildSystemPrompt', 'buildUserPrompt', 'readTemplate', 'buildAssignment'],
       run: 'return [{ json: buildAssignment({ input: $json, toolNames: TOOL_NAMES }) }];',
     }),
 
