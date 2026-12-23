@@ -2271,7 +2271,12 @@ const sendFeedbackResult = (label, work) => async (req, res) => {
   }
 };
 
-app.post("/api/beleidskompas-feedback", sendFeedbackResult("Answer feedback", (req) => answerFeedback.submit({ body: req.body })));
+app.post(
+  "/api/beleidskompas-feedback",
+  sendFeedbackResult("Answer feedback", (req) =>
+    resolveUserFromVerifiedRefreshToken(req) ? answerFeedback.submit({ body: req.body }) : { status: 401, body: { error: "Unauthorized" } },
+  ),
+);
 app.get("/api/beleidskompas-feedback", requireAuth, sendFeedbackResult("Answer feedback", () => answerFeedback.list()));
 app.post(
   "/api/beleidskompas-general-feedback",
@@ -2714,7 +2719,7 @@ server.on("upgrade", (req, socket, head) => {
 });
 
 // The tests require this file for its functions; only a direct start runs the service.
-module.exports = { app, normalizeBeleidskompasFlow, publicBeleidskompasConfig };
+module.exports = { app, normalizeBeleidskompasFlow, publicBeleidskompasConfig, resolveUserFromVerifiedRefreshToken };
 
 if (require.main === module) {
   setInterval(cleanupImageJobs, 10 * 60 * 1000);
