@@ -497,7 +497,7 @@
               "documents": "={{ $('Gegevens voor de agents klaarzetten').first().json.documents }}",
               "findings": "={{ $('Gegevens voor de agents klaarzetten').first().json.findings }}",
               "conversation": "={{ $('Gegevens voor de agents klaarzetten').first().json.conversation }}",
-              "template": "={{ $('Gegevens voor de agents klaarzetten').first().json.agent_template }}"
+              "agent_template": "={{ $('Gegevens voor de agents klaarzetten').first().json.agent_template }}"
             },
             "matchingColumns": [],
             "schema": [
@@ -574,8 +574,8 @@
                 "type": "string"
               },
               {
-                "id": "template",
-                "displayName": "template",
+                "id": "agent_template",
+                "displayName": "agent_template",
                 "required": true,
                 "defaultMatch": false,
                 "display": true,

@@ -99,10 +99,10 @@ function readTemplate(text) {
  *  - step_id, substep_label, assignment: filled in by the orchestrator's
  *    model; substep_label is the number of the substep as a person sees it,
  *    like 1.2
- *  - case_id, user_id, documents, findings, conversation, template: filled
+ *  - case_id, user_id, documents, findings, conversation, agent_template: filled
  *    in by the orchestrator workflow; `documents` lists the documents the
  *    user added in this chat, `findings` holds the earlier reports in full,
- *    `template` what readTemplate reads
+ *    `agent_template` what readTemplate reads
  *  - `toolNames` is the name the model sees of each tool, by the name of the
  *    tool in the template
  *
@@ -117,7 +117,7 @@ function buildAssignment({ input, toolNames }) {
 
   const invalid = (error) => ({ case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error });
 
-  const template = readTemplate(given.template);
+  const template = readTemplate(given.agent_template);
   if (!template) return invalid('De agent van een stap kreeg geen template mee.');
 
   // The orchestrator's model names the step by its id, so it can name one that does not exist.

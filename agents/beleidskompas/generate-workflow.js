@@ -386,7 +386,7 @@ function makeWorkflow({ id, name, active, nodes, connections }) {
 
 // What the orchestrator passes to the step agent. The first three are
 // filled in by the orchestrator's model, the rest by its workflow.
-const STEP_AGENT_INPUTS = ['step_id', 'substep_label', 'assignment', 'case_id', 'user_id', 'documents', 'findings', 'conversation', 'template'];
+const STEP_AGENT_INPUTS = ['step_id', 'substep_label', 'assignment', 'case_id', 'user_id', 'documents', 'findings', 'conversation', 'agent_template'];
 
 const STEP_AGENT_WORKFLOW_ID = 'govchat-beleidskompas-step-agent';
 const STEP_AGENT_WORKFLOW_NAME = 'Beleidskompas - Agent van een stap';
@@ -606,7 +606,7 @@ function stepAgentToolNode(position) {
       { name: 'documents', value: `${context}.documents`, optional: true },
       { name: 'findings', value: `${context}.findings`, optional: true },
       { name: 'conversation', value: `${context}.conversation`, optional: true },
-      { name: 'template', value: `${context}.agent_template` },
+      { name: 'agent_template', value: `${context}.agent_template` },
     ],
   });
 }

@@ -209,7 +209,7 @@ test('a request for a report passes through the Code nodes of the orchestrator a
   assert.equal(context.findings, state.reports[idOf('1.1')].text);
 
   // What the orchestrator's tool call hands the step agent, for step 2.
-  const toolInput = { step_id: 'stap2', substep_label: '2.1', assignment: 'uitwerken', case_id: context.case_id, user_id: context.user_id, findings: context.findings, conversation: context.conversation, template: context.agent_template };
+  const toolInput = { step_id: 'stap2', substep_label: '2.1', assignment: 'uitwerken', case_id: context.case_id, user_id: context.user_id, findings: context.findings, conversation: context.conversation, agent_template: context.agent_template };
   const assignment = runCode(agent, 'Opdracht opbouwen', toolInput);
   assert.deepEqual([assignment.mode, assignment.step_id, assignment.model], ['report', 'stap2', 'een-model']);
   assert.ok(assignment.user_prompt.includes(`Bevindingen tot nu toe:\n${state.reports[idOf('1.1')].text}`));
@@ -255,7 +255,7 @@ test('a referral that could not be stored is reported like an answer that could 
 });
 
 test('an invalid assignment skips the agent and still gives the orchestrator a result', () => {
-  const assignment = runCode(agent, 'Opdracht opbouwen', { step_id: 'stap9', substep_label: '9.1', assignment: 'uitwerken', case_id: 'c1', user_id: 'u1', findings: '', conversation: '', template: JSON.stringify({ steps: [] }) });
+  const assignment = runCode(agent, 'Opdracht opbouwen', { step_id: 'stap9', substep_label: '9.1', assignment: 'uitwerken', case_id: 'c1', user_id: 'u1', findings: '', conversation: '', agent_template: JSON.stringify({ steps: [] }) });
   assert.equal(assignment.valid, false);
   assert.equal(runCode(agent, 'Resultaat voor de orchestrator', assignment, { 'Opdracht opbouwen': assignment }).kind, 'error');
 });
