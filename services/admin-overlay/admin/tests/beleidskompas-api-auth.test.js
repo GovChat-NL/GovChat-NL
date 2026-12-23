@@ -81,6 +81,7 @@ const KINDS = {
   "POST /api/beleidskompas/cases/:id/reports": "n8n",
   "POST /api/beleidskompas/cases/:id/turns": "n8n",
   "POST /api/beleidskompas/search": "n8n",
+  "POST /api/beleidskompas/section": "n8n",
   "POST /api/beleidskompas/instruments/score": "n8n",
 
   "GET /api/beleidskompas/state": "admin",
