@@ -177,3 +177,29 @@ test("the page's endpoints answer 503 without a repository", async () => {
   const handlers = createBeleidskompasHandlers({ repository: null, internalToken: TOKEN, resolveUser: () => ({ id: "user-a" }) });
   assert.equal((await handlers.myCases({ headers: {}, cookies: {} })).status, 503);
 });
+
+test("activity records explicit opens and the first report completing a substep", async (t) => {
+  const events = [];
+  t.mock.method(console, "log", (line) => events.push(JSON.parse(line)));
+  let version = 0;
+  const repository = fakeRepository({ getState: { id: "c" }, addReport: () => ({ version: ++version }) });
+  const handlers = createBeleidskompasHandlers({
+    repository, internalToken: TOKEN, resolveUser: () => ({ id: "owner" }),
+    storeCitations: async () => ({ text: "private report" }),
+  });
+  const req = withToken({ params: { id: "c" }, body: { user_id: "owner", substep_id: "s1" } });
+  await handlers.newCaseOpened(req);
+  await handlers.myCase(req);
+  await handlers.myCase({ ...req, query: { view: "open" }, body: { user_id: "someone-else" } });
+  await handlers.getCase({ ...req, query: { report_substep: "s1" } });
+  await handlers.addReport(req);
+  await handlers.addReport(req);
+  repository.addReport = async () => { throw new HttpError(503, "Store unavailable"); };
+  assert.equal((await handlers.addReport(req)).status, 503);
+  assert.deepEqual(events.map((e) => e.action), ["case.opened", "case.selected", "report.requested", "report.saved", "substep.completed", "report.saved", "report.save_failed"]);
+  assert.equal(events[0].actor_id, "owner");
+  assert.equal(events[0].case_id, undefined);
+  assert.equal(events[1].case_id, "c");
+  assert.equal(events[4].actor_role, "service");
+  assert.ok(!JSON.stringify(events).includes("private report"));
+});

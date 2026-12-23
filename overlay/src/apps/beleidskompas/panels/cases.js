@@ -2,7 +2,16 @@
 // cases is on the overview (panels/overview.js).
 
 import { requireElement } from "../../../shared/dom.js";
-import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase } from "../beleidskompas-api.js";
+import { fetchCaseCitations, fetchCaseState, fetchLastMessage, markCaseSeen, readCaseState, renameCase, withRetries } from "../beleidskompas-api.js";
+
+export async function loadCase(conversationId) {
+  const [caseState, citations, last] = await withRetries(() => Promise.all([
+    fetchCaseState(conversationId, { opened: true }),
+    fetchCaseCitations(conversationId),
+    fetchLastMessage(conversationId),
+  ]));
+  return { caseState, citations, last };
+}
 
 export function setupCases(store, { showError }) {
   const { state } = store;
@@ -25,24 +34,18 @@ export function setupCases(store, { showError }) {
 
   /** Opens a case from the store - shared by the "resume on reopen" path
    *  and clicking a case on the overview. The chat shows the
-   *  conversation, the reports go to their substeps, and the substep with
-   *  the newest report becomes the active one, so the case continues where
-   *  it was left. Returns the last message of the case in LibreChat. */
-  async function resumeConversation(conversationId) {
-    const [caseState, citations, last] = await Promise.all([
-      fetchCaseState(conversationId),
-      fetchCaseCitations(conversationId),
-      fetchLastMessage(conversationId),
-    ]);
+   *  conversation, the reports go to their substeps, and a link opens its
+   *  requested substep. Otherwise the case resumes at the newest report. */
+  function displayCase(conversationId, stepId, { caseState, citations, last }) {
     const { results, messages, lastReportSubstepId } = readCaseState(caseState);
     store.leaveCase();
     store.setConversationId(conversationId);
     setConversationTitle(caseState.title);
     store.setLastMessageId(last.id);
     store.replaceMessages([{ role: "assistant", text: "Casus geopend. Stel een vraag of werk een deelstap uit.", notice: true }, ...messages]);
-    if (lastReportSubstepId) store.setActiveSubstep(store.substeps.findIndex((s) => s.id === lastReportSubstepId));
+    const requested = store.substeps.findIndex((s) => s.id === stepId);
+    store.setActiveSubstep(requested >= 0 ? requested : store.substeps.findIndex((s) => s.id === lastReportSubstepId));
     store.replaceResults(results, citations);
-    return last;
   }
 
   // What the user has on the screen is no longer new: the chat of the open
@@ -90,5 +93,5 @@ export function setupCases(store, { showError }) {
     convoTitleEl.contentEditable = state.conversationId ? "plaintext-only" : "false";
   });
 
-  return { resumeConversation, refreshState };
+  return { displayCase, refreshState };
 }

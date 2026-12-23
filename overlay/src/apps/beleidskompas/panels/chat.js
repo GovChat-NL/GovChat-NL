@@ -7,7 +7,7 @@
 
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
-import { addCaseDocument, composePrompt, fetchCaseState, listenForAnswer, removeCaseDocument, runningRequest, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
+import { recordNewCaseOpened, addCaseDocument, composePrompt, fetchCaseState, listenForAnswer, removeCaseDocument, runningRequest, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
 import { formatTime } from "../format/dates.js";
 import { INSTRUMENT_SCORES_KIND, instrumentScoresHTML, readInstrumentScores, showInstrumentsOnClick } from "../format/instrument-scores.js";
 import { formatRichText } from "../format/rich-text.js";
@@ -409,6 +409,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
 
   newChatBtn.addEventListener("click", () => {
     store.startNewSession();
+    recordNewCaseOpened().catch(console.error);
     noteEl.hidden = false;
   });
   failedEl.addEventListener("click", (e) => {

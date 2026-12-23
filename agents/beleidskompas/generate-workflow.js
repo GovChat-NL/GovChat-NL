@@ -241,6 +241,7 @@ function readStateNode(name, position, source) {
     query: {
       user_id: expression(`${source}.user_id`),
       max_turns: String(orchestrator.MAX_TURNS),
+      report_substep: expression(`${source}.kind === "report" ? ${source}.substep_id : ""`),
     },
   });
 }

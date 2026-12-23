@@ -261,6 +261,10 @@
               {
                 "name": "max_turns",
                 "value": "100"
+              },
+              {
+                "name": "report_substep",
+                "value": "={{ $('Verzoek voorbereiden').first().json.kind === \"report\" ? $('Verzoek voorbereiden').first().json.substep_id : \"\" }}"
               }
             ]
           }
