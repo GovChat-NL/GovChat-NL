@@ -63,6 +63,8 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
 
     assert.equal(await repository.getState({ caseId: "conv-1", userId: "user-b" }), null, "another user cannot see the case");
     await assert.rejects(repository.ensureCase({ id: "conv-1", userId: "user-b" }), (err) => err.status === 403);
+    await assert.rejects(repository.setTitle({ caseId: "conv-1", userId: "user-b", title: "x" }), (err) => err.status === 404);
+    await assert.rejects(repository.deleteCase({ caseId: "conv-1", userId: "user-b" }), (err) => err.status === 404);
     await assert.rejects(repository.addTurn({ caseId: "conv-1", userId: "user-a", role: "system", text: "x" }), (err) => err.status === 400);
 
     await repository.setCaseText({ caseId: "conv-2", userId: "user-a", text: "Tweede casus." });
