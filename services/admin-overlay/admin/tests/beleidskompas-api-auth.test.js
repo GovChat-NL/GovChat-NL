@@ -68,6 +68,7 @@ const KINDS = {
   "DELETE /api/beleidskompas/my/cases/:id": "user",
   "POST /api/beleidskompas/my/cases/:id/documents": "user",
   "DELETE /api/beleidskompas/my/cases/:id/documents/:docId": "user",
+  "POST /api/beleidskompas/my/cases/:id/factsheets/:stepId": "user",
   "GET /api/beleidskompas/my/cases/:id/citations": "user",
   "GET /api/beleidskompas/my/cases/:id/documents/:docId/file": "user",
   "POST /api/beleidskompas-feedback": "user",
@@ -213,7 +214,7 @@ test("user B cannot reach a case of user A, also not by naming user A in the req
   });
   const routes = beleidskompasRoutes(ownApp);
   const onCase = Object.keys(KINDS).filter((route) => route.includes("/my/cases/:id"));
-  assert.equal(onCase.length, 9);
+  assert.equal(onCase.length, 10);
 
   for (const route of onCase) {
     pool.asked.length = 0;

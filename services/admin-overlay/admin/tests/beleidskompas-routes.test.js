@@ -15,7 +15,7 @@ function fakeRepository(answers = {}) {
     if (answer instanceof Error) throw answer;
     return typeof answer === "function" ? answer(args) : answer;
   };
-  return { calls, listCases: make("listCases"), getState: make("getState"), ensureCase: make("ensureCase"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), setStarred: make("setStarred"), deleteCase: make("deleteCase"), addReport: make("addReport"), addTurn: make("addTurn") };
+  return { calls, listCases: make("listCases"), getState: make("getState"), ensureCase: make("ensureCase"), setCaseText: make("setCaseText"), setTitle: make("setTitle"), setStarred: make("setStarred"), deleteCase: make("deleteCase"), addReport: make("addReport"), addTurn: make("addTurn"), setFactsheet: make("setFactsheet") };
 }
 
 const TOKEN = "store-secret";
@@ -202,4 +202,49 @@ test("activity records explicit opens and the first report completing a substep"
   assert.equal(events[1].case_id, "c");
   assert.equal(events[4].actor_role, "service");
   assert.ok(!JSON.stringify(events).includes("private report"));
+});
+
+test("the factsheet of a step is made from the reports of all its substeps and replaces the old one", async () => {
+  const flow = { factsheet_prompt: "Vat samen.", steps: [{ id: "stap1", nr: 1, title: "Probleem", substeps: [{ id: "1.1", title: "A" }, { id: "1.2", title: "B" }, { id: "1.3", title: "C" }] }] };
+  let reports = { "1.1": { text: "Een [^1]." }, "1.2": { text: "Twee." } };
+  const repository = fakeRepository({
+    getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1", reports } : null),
+    setFactsheet: ({ stepId, text }) => ({ step_id: stepId, text, created_at: "t1" }),
+  });
+  const asked = [];
+  const handlers = createBeleidskompasHandlers({
+    repository,
+    resolveUser: () => ({ id: "user-a" }),
+    getLive: async () => ({ flow, settings: { default_model: "model-x" } }),
+    storeCitations: async ({ text }) => ({ text: text.replace(" [^9]", "") }),
+    writeFactsheet: async (args) => { asked.push(args); return "Kort [^1]. Verzonnen [^9]."; },
+  });
+  const make = (caseId, stepId) => handlers.makeMyFactsheet({ headers: {}, params: { id: caseId, stepId }, query: {}, body: {} });
+
+  // A step with a substep without a report gets no factsheet, and the model is not asked.
+  assert.deepEqual(await make("conv-1", "stap1"), { status: 400, body: { error: "Werk eerst deelstap 1.3 uit." } });
+  assert.equal(asked.length, 0);
+  assert.equal((await make("conv-1", "stap9")).status, 404);
+  assert.equal((await make("conv-2", "stap1")).status, 404);
+
+  reports = { ...reports, "1.3": { text: "Drie." } };
+  assert.deepEqual(await make("conv-1", "stap1"), { status: 200, body: { step_id: "stap1", text: "Kort [^1]. Verzonnen.", created_at: "t1" } });
+  assert.deepEqual(asked[0].reports, { "1.1": "Een [^1].", "1.2": "Twee.", "1.3": "Drie." });
+  assert.equal(asked[0].model, "model-x");
+  assert.deepEqual(repository.calls.at(-1), { name: "setFactsheet", args: { caseId: "conv-1", userId: "user-a", stepId: "stap1", text: "Kort [^1]. Verzonnen." } });
+});
+
+test("making a factsheet needs a LibreChat login, and a failing model stores nothing", async () => {
+  const repository = fakeRepository({ getState: { id: "conv-1", reports: { "1.1": { text: "Een." } } } });
+  const handlers = createBeleidskompasHandlers({
+    repository,
+    resolveUser: (req) => (req.headers.user ? { id: req.headers.user } : null),
+    getLive: async () => ({ flow: { steps: [{ id: "stap1", nr: 1, title: "P", substeps: [{ id: "1.1", title: "A" }] }] }, settings: {} }),
+    storeCitations: async ({ text }) => ({ text }),
+    writeFactsheet: async () => { throw new Error("The chat model answered with status 500"); },
+  });
+  const req = (headers) => ({ headers, params: { id: "conv-1", stepId: "stap1" }, query: {}, body: {} });
+  assert.equal((await handlers.makeMyFactsheet(req({}))).status, 401);
+  assert.equal((await handlers.makeMyFactsheet(req({ user: "user-a" }))).status, 500);
+  assert.ok(!repository.calls.some((c) => c.name === "setFactsheet"));
 });

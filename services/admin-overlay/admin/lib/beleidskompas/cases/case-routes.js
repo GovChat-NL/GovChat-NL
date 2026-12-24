@@ -28,8 +28,13 @@ const { logActivity } = require("../shared/activity");
 
 const { HttpError } = require("../shared/errors");
 const { createTokenCheck } = require("../shared/internal-token");
+const { writeFactsheet: writeWithModel } = require("../factsheets/write-factsheet");
 
-function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
+// "1.3 en 1.5"
+const SUBSTEP_LIST = new Intl.ListFormat("nl", { type: "conjunction" });
+
+/** `writeFactsheet` asks the chat model for a factsheet; the tests replace it. */
+function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations, writeFactsheet = writeWithModel }) {
   const refuseToken = createTokenCheck(internalToken);
 
   /** The answer when a request from n8n may not go through, or null when
@@ -145,6 +150,28 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return { ok: true };
       }),
 
+    // The user asks for the factsheet of a step, once every substep of the
+    // step has a report. A new factsheet replaces the old one; when making
+    // it fails, the old one stays.
+    makeMyFactsheet: (req) =>
+      handleMine(req, async (userId) => {
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
+        if (!state) throw new HttpError(404, "Unknown case");
+        const { flow, settings } = await getLive();
+        const step = flow?.steps.find((s) => s.id === p(req).stepId);
+        if (!step) throw new HttpError(404, "Unknown step");
+        const missing = step.substeps.flatMap((s, i) => (state.reports[s.id] ? [] : [`${step.nr}.${i + 1}`]));
+        if (missing.length) throw new HttpError(400, `Werk eerst deelstap ${SUBSTEP_LIST.format(missing)} uit.`);
+        const reports = Object.fromEntries(step.substeps.map((s) => [s.id, state.reports[s.id].text]));
+        const written = await writeFactsheet({ flow, step, reports, model: settings.default_model });
+        // Markers that point to no citation of the case go.
+        const { text } = await storeCitations({ caseId: state.id, stepId: step.id, text: written });
+        if (!text.trim()) throw new HttpError(502, "Het model gaf een lege factsheet");
+        const factsheet = await repository.setFactsheet({ caseId: state.id, userId, stepId: step.id, text });
+        logActivity("factsheet.made", "user", { actor_id: userId, case_id: state.id, step_id: step.id });
+        return factsheet;
+      }),
+
     listCases: (req) => handle(req, () => repository.listCases({ userId: userOf(req), limit: q(req).limit })),
 
     // The orchestrator also reads new cases, so an unknown case is empty
@@ -227,6 +254,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.delete("/api/beleidskompas/my/cases/:id", route(handlers.deleteMyCase));
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
+  app.post("/api/beleidskompas/my/cases/:id/factsheets/:stepId", route(handlers.makeMyFactsheet));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));
   app.get("/api/beleidskompas/cases/:id", route(handlers.getCase));
   app.put("/api/beleidskompas/cases/:id/text", route(handlers.setText));

@@ -1454,7 +1454,8 @@
 }
 
 #gc-bk-redo,
-#gc-bk-request-report {
+#gc-bk-request-report,
+#gc-bk-make-factsheet {
   padding: 8px 12px;
   font-family: inherit;
   font-size: 12px;
@@ -1468,12 +1469,14 @@
 }
 
 #gc-bk-redo:hover:not(:disabled),
-#gc-bk-request-report:hover:not([aria-disabled="true"]) {
+#gc-bk-request-report:hover:not([aria-disabled="true"]),
+#gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
   background: #cbd5e1;
 }
 
 #gc-bk-redo:disabled,
-#gc-bk-request-report[aria-disabled="true"] {
+#gc-bk-request-report[aria-disabled="true"],
+#gc-bk-make-factsheet[aria-disabled="true"] {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -1484,7 +1487,8 @@
 .gc-bk-step-buttons[data-lead="redo"] > #gc-bk-redo,
 .gc-bk-step-buttons[data-lead="next"] > #gc-bk-request-report,
 .gc-bk-step-buttons > #gc-bk-redo.is-working,
-.gc-bk-step-buttons > #gc-bk-request-report.is-working {
+.gc-bk-step-buttons > #gc-bk-request-report.is-working,
+.gc-bk-step-buttons > #gc-bk-make-factsheet.is-working {
   color: #fff;
   background: #15803d;
 }
@@ -1495,9 +1499,37 @@
 }
 
 .gc-bk-step-buttons > #gc-bk-redo.is-working:disabled,
-.gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"] {
+.gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"],
+.gc-bk-step-buttons > #gc-bk-make-factsheet.is-working[aria-disabled="true"] {
   opacity: 1;
   cursor: progress;
+}
+
+/* Rapport | Factsheet: which of the two the step card shows. */
+.gc-bk-card-view {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 2px;
+  background: #e2e8f0;
+  border-radius: 8px;
+}
+
+.gc-bk-card-view button {
+  padding: 4px 12px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.gc-bk-card-view button[aria-pressed="true"] {
+  color: #0f172a;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
 }
 
 .gc-bk-step-stale {
@@ -2526,14 +2558,29 @@
 }
 
 .dark #gc-bk-redo,
-.dark #gc-bk-request-report {
+.dark #gc-bk-request-report,
+.dark #gc-bk-make-factsheet {
   color: #f9fafb;
   background: #374151;
 }
 
 .dark #gc-bk-redo:hover:not(:disabled),
-.dark #gc-bk-request-report:hover:not([aria-disabled="true"]) {
+.dark #gc-bk-request-report:hover:not([aria-disabled="true"]),
+.dark #gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
   background: #4b5563;
+}
+
+.dark .gc-bk-card-view {
+  background: #374151;
+}
+
+.dark .gc-bk-card-view button {
+  color: #d1d5db;
+}
+
+.dark .gc-bk-card-view button[aria-pressed="true"] {
+  color: #f9fafb;
+  background: #111827;
 }
 
 .dark .gc-bk-progress[data-tone="excellent"] {

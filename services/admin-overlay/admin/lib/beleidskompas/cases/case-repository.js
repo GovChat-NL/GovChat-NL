@@ -158,7 +158,7 @@ function createCaseRepository(query) {
     if (substepId) await query("INSERT INTO substeps_seen (case_id, substep_id) VALUES ($1, $2) ON CONFLICT (case_id, substep_id) DO UPDATE SET seen_at = now()", [id, String(substepId)]);
   }
 
-  /** Deletes a case with everything under it: texts, reports, turns, documents and citations go with it by cascade. */
+  /** Deletes a case with everything under it: texts, reports, factsheets, turns, documents and citations go with it by cascade. */
   async function deleteCase({ caseId, userId }) {
     const result = await query("DELETE FROM cases WHERE id = $1 AND user_id = $2 RETURNING id", [
       requireText(caseId, "case id"), requireText(userId, "user id"),
@@ -166,14 +166,27 @@ function createCaseRepository(query) {
     if (!result.rows.length) throw new HttpError(404, "Unknown case");
   }
 
+  /** Stores the factsheet of a step of the case, in place of the one it
+   *  had, and returns it with the time it was made. */
+  async function setFactsheet({ caseId, userId, stepId, text }) {
+    const { id } = await requireOwnedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
+    const { rows } = await query(
+      `INSERT INTO factsheets (case_id, step_id, text) VALUES ($1, $2, $3)
+       ON CONFLICT (case_id, step_id) DO UPDATE SET text = EXCLUDED.text, created_at = now()
+       RETURNING step_id, text, created_at`,
+      [id, requireText(stepId, "step id"), requireText(text, "text")],
+    );
+    return rows[0];
+  }
+
   /** The state of a case: the case row, the newest case text, the newest
-   *  report per substep and the conversation (the last `maxTurns` turns, in
+   *  report per substep, the factsheet per step and the conversation (the last `maxTurns` turns, in
    *  order). Null when there is no such case for this user. */
   async function getState({ caseId, userId, maxTurns }) {
     const row = await ownedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     if (!row) return null;
     const limit = Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
-    const [texts, reports, turns, documents] = await Promise.all([
+    const [texts, reports, turns, documents, factsheets] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
         `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new, ${PROGRESS} AS progress
@@ -188,6 +201,7 @@ function createCaseRepository(query) {
       ),
       // The documents the user added in this chat (see documents/document-repository.js).
       query("SELECT id::text, filename, index_status, index_error, summary FROM documents WHERE case_id = $1 ORDER BY id", [row.id]),
+      query("SELECT step_id, text, created_at FROM factsheets WHERE case_id = $1", [row.id]),
     ]);
     const byId = {};
     for (const r of reports.rows) {
@@ -209,6 +223,7 @@ function createCaseRepository(query) {
       updated_at: row.updated_at,
       case_text: texts.rows[0] ? { version: texts.rows[0].version, text: texts.rows[0].text, created_at: texts.rows[0].created_at } : null,
       reports: byId,
+      factsheets: Object.fromEntries(factsheets.rows.map((f) => [f.step_id, { text: f.text, created_at: f.created_at }])),
       documents: documents.rows,
       turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, kind: t.kind || null, data: t.data || null, created_at: t.created_at })),
     };
@@ -240,7 +255,7 @@ function createCaseRepository(query) {
     return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
   }
 
-  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, getState, listCases };
+  return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, setFactsheet, getState, listCases };
 }
 
 module.exports = { createCaseRepository };

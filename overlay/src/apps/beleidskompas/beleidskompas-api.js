@@ -319,6 +319,17 @@ export async function fetchCaseState(caseId, { opened = false } = {}) {
   return resp.json();
 }
 
+/** Makes the factsheet of a step of a case from the reports of its
+ *  substeps, in place of the one it had. Throws with the reason the store
+ *  gives when it is not made. */
+export async function makeFactsheet(caseId, stepId) {
+  const resp = await fetch(`${STORE_URL}/cases/${encodeURIComponent(caseId)}/factsheets/${encodeURIComponent(stepId)}`, { method: "POST" });
+  if (!resp.ok) {
+    const data = await resp.json().catch(() => ({}));
+    throw new Error(data.error || `HTTP ${resp.status}`);
+  }
+}
+
 /** The citations of a case: what the markers in its reports and answers
  *  point to. */
 export async function fetchCaseCitations(caseId) {
@@ -376,7 +387,7 @@ export function readCaseState(state) {
     substepId: t.asked_from || "",
     ts: t.created_at,
   }));
-  return { results, messages, lastReportSubstepId };
+  return { results, messages, lastReportSubstepId, factsheets: state?.factsheets || {} };
 }
 
 /** Gives a case a name of the user's own: first in the store, then in
