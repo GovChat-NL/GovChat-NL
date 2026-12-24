@@ -6,6 +6,7 @@
 // first. The list is read from the store every time the overview
 // opens.
 
+import { DELETE_ICON, STAR_ICON } from "../../../shared/icons.js";
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { markCaseSeen, recordNewCaseOpened, deleteCase, listBeleidskompasCases, runningSubsteps, starCase, withRetries } from "../beleidskompas-api.js";
@@ -15,10 +16,6 @@ import { openStepInfo } from "../popups.js";
 
 // How many cases without a star start with their progress showing.
 const OPEN_WITHOUT_STAR = 5;
-
-const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linejoin="round" d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>';
-
-const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
 /** `versionId` is the template version the page runs on, and
  *  `openCase` opens a case in the workspace. */
