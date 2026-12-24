@@ -69,6 +69,7 @@ const KINDS = {
   "POST /api/beleidskompas/my/cases/:id/documents": "user",
   "DELETE /api/beleidskompas/my/cases/:id/documents/:docId": "user",
   "POST /api/beleidskompas/my/cases/:id/factsheets/:stepId": "user",
+  "GET /api/beleidskompas/my/cases/:id/export/:kind/:format": "user",
   "GET /api/beleidskompas/my/cases/:id/citations": "user",
   "GET /api/beleidskompas/my/cases/:id/documents/:docId/file": "user",
   "POST /api/beleidskompas-feedback": "user",
@@ -133,7 +134,7 @@ async function call(handlers, { cookies = {}, headers = {}, params = {}, query =
     setHeader() {},
     redirect(location) { answer.status = 302; answer.body = location; },
   };
-  const req = { cookies, headers, params: { id: "conv-a", docId: "7", templateId: "1", versionId: "1", ...params }, query, body };
+  const req = { cookies, headers, params: { id: "conv-a", docId: "7", templateId: "1", versionId: "1", kind: "rapport", format: "pdf", ...params }, query, body };
   for (const handle of handlers) {
     let next = false;
     await handle(req, res, () => { next = true; });
@@ -214,7 +215,7 @@ test("user B cannot reach a case of user A, also not by naming user A in the req
   });
   const routes = beleidskompasRoutes(ownApp);
   const onCase = Object.keys(KINDS).filter((route) => route.includes("/my/cases/:id"));
-  assert.equal(onCase.length, 10);
+  assert.equal(onCase.length, 11);
 
   for (const route of onCase) {
     pool.asked.length = 0;

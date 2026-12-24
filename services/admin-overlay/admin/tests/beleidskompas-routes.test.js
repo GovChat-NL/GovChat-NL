@@ -249,3 +249,20 @@ test("making a factsheet needs a LibreChat login, and a failing model stores not
   assert.equal((await handlers.makeMyFactsheet(req({ user: "user-a" }))).status, 500);
   assert.ok(!repository.calls.some((c) => c.name === "setFactsheet"));
 });
+
+test("the page exports the Rapport or the Factsheet of its own case as Word or PDF", async () => {
+  const repository = fakeRepository({ getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1", title: "T", reports: {}, factsheets: {} } : null) });
+  const handlers = createBeleidskompasHandlers({
+    repository,
+    resolveUser: () => ({ id: "user-a" }),
+    getLive: async () => ({ flow: { steps: [{ id: "stap1", nr: 1, title: "P", substeps: [{ id: "a", title: "A" }] }] } }),
+    getCitations: async () => [],
+  });
+  const exportOf = (id, kind, format) => handlers.exportMyCase({ headers: {}, params: { id, kind, format }, query: {}, body: {} });
+  const answer = await exportOf("conv-1", "factsheet", "pdf");
+  assert.equal(answer.status, 200);
+  assert.equal(answer.body.file.filename, "T - Factsheet.pdf");
+  assert.equal((await exportOf("conv-1", "rapport", "txt")).status, 404);
+  assert.equal((await exportOf("conv-1", "samenvatting", "pdf")).status, 404);
+  assert.equal((await exportOf("conv-2", "rapport", "docx")).status, 404);
+});

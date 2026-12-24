@@ -15,7 +15,7 @@ import { progressLevel } from "../format/progress.js";
 import { hideTip, showTip } from "../tooltip.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
-import { makeFactsheet } from "../beleidskompas-api.js";
+import { caseExportUrl, makeFactsheet } from "../beleidskompas-api.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
 function adviceHTML(advice, cited) {
@@ -61,6 +61,7 @@ export function setupStepCard(store, { requestReport, refreshState, showError })
   const redoBtn = requireElement("gc-bk-redo");
   const factsheetBtn = requireElement("gc-bk-make-factsheet");
   const viewEl = requireElement("gc-bk-card-view");
+  const exportEl = requireElement("gc-bk-export");
   const staleEl = requireElement("gc-bk-report-stale");
   const reportStatusEl = requireElement("gc-bk-report-status");
   const reportBusyEl = requireElement("gc-bk-report-busy");
@@ -100,6 +101,12 @@ export function setupStepCard(store, { requestReport, refreshState, showError })
     if (factsheetView) {
       redoBtn.hidden = true;
       progressEl.hidden = true;
+    }
+    // The whole Rapport or Factsheet of the case, as it is stored now.
+    exportEl.hidden = !state.conversationId;
+    exportEl.firstElementChild.textContent = factsheetView ? "Factsheet exporteren:" : "Rapport exporteren:";
+    for (const link of exportEl.querySelectorAll("a")) {
+      link.href = state.conversationId ? caseExportUrl(state.conversationId, factsheetView ? "factsheet" : "rapport", link.dataset.format) : "";
     }
 
     prevBtn.disabled = state.activeSubstep <= 0;

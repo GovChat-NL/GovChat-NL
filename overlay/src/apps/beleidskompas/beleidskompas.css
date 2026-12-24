@@ -1505,6 +1505,16 @@
   cursor: progress;
 }
 
+.gc-bk-export {
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.gc-bk-export a {
+  color: inherit;
+  font-weight: 600;
+}
+
 /* Rapport | Factsheet: which of the two the step card shows. */
 .gc-bk-card-view {
   display: inline-flex;

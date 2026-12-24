@@ -29,12 +29,14 @@ const { logActivity } = require("../shared/activity");
 const { HttpError } = require("../shared/errors");
 const { createTokenCheck } = require("../shared/internal-token");
 const { writeFactsheet: writeWithModel } = require("../factsheets/write-factsheet");
+const { exportCase, FORMATS } = require("../exports/case-export");
 
 // "1.3 en 1.5"
 const SUBSTEP_LIST = new Intl.ListFormat("nl", { type: "conjunction" });
 
-/** `writeFactsheet` asks the chat model for a factsheet; the tests replace it. */
-function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations, writeFactsheet = writeWithModel }) {
+/** `writeFactsheet` asks the chat model for a factsheet; the tests replace it.
+ *  `getCitations(caseId, numbers)` gives the citations of a case with those numbers. */
+function createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations, getCitations, writeFactsheet = writeWithModel }) {
   const refuseToken = createTokenCheck(internalToken);
 
   /** The answer when a request from n8n may not go through, or null when
@@ -172,6 +174,21 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         return factsheet;
       }),
 
+    // The Rapport or the Factsheet of the user's case as a Word or PDF
+    // file, with what is stored now. The answer has `file`, which mount
+    // sends as the file itself.
+    exportMyCase: (req) =>
+      handleMine(req, async (userId) => {
+        const { kind, format } = p(req);
+        if (!["rapport", "factsheet"].includes(kind) || !FORMATS[format]) throw new HttpError(404, "Unknown export");
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
+        if (!state) throw new HttpError(404, "Unknown case");
+        const { flow } = await getLive();
+        const file = await exportCase({ state, flow, kind, format, getCitations: (numbers) => getCitations(state.id, numbers) });
+        logActivity("case.exported", "user", { actor_id: userId, case_id: state.id, kind, format });
+        return { file };
+      }),
+
     listCases: (req) => handle(req, () => repository.listCases({ userId: userOf(req), limit: q(req).limit })),
 
     // The orchestrator also reads new cases, so an unknown case is empty
@@ -238,12 +255,16 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
 /** Ties the handlers to an express app under `/api/beleidskompas`. The
  *  page's endpoints get the whole request, because `resolveUser` reads the
  *  cookies. */
-function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments, storeCitations }) {
-  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations });
+function mount(app, { repository, internalToken, resolveUser, getLive, getDocuments, storeCitations, getCitations }) {
+  const handlers = createBeleidskompasHandlers({ repository, internalToken, resolveUser, getLive, getDocuments, storeCitations, getCitations });
   const route = (handler) => (req, res) =>
-    handler({ headers: req.headers, params: req.params, query: req.query, body: req.body, cookies: req.cookies }).then((answer) =>
-      res.status(answer.status).json(answer.body),
-    );
+    handler({ headers: req.headers, params: req.params, query: req.query, body: req.body, cookies: req.cookies }).then((answer) => {
+      const file = answer.status === 200 && answer.body.file;
+      if (!file) return res.status(answer.status).json(answer.body);
+      res.setHeader("Content-Type", file.mime);
+      res.setHeader("Content-Disposition", `attachment; filename*=UTF-8''${encodeURIComponent(file.filename)}`);
+      res.send(file.content);
+    });
   app.get("/api/beleidskompas/live", route(handlers.live));
   app.post("/api/beleidskompas/my/cases/opened", route(handlers.newCaseOpened));
   app.get("/api/beleidskompas/my/cases", route(handlers.myCases));
@@ -255,6 +276,7 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.post("/api/beleidskompas/my/cases/:id/documents", route(handlers.addMyDocument));
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
   app.post("/api/beleidskompas/my/cases/:id/factsheets/:stepId", route(handlers.makeMyFactsheet));
+  app.get("/api/beleidskompas/my/cases/:id/export/:kind/:format", route(handlers.exportMyCase));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));
   app.get("/api/beleidskompas/cases/:id", route(handlers.getCase));
   app.put("/api/beleidskompas/cases/:id/text", route(handlers.setText));

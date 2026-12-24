@@ -330,6 +330,12 @@ export async function makeFactsheet(caseId, stepId) {
   }
 }
 
+/** The address of the Rapport or the Factsheet (`kind`) of a case as a
+ *  Word or PDF file (`format`: "docx" or "pdf"). */
+export function caseExportUrl(caseId, kind, format) {
+  return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/export/${kind}/${format}`;
+}
+
 /** The citations of a case: what the markers in its reports and answers
  *  point to. */
 export async function fetchCaseCitations(caseId) {

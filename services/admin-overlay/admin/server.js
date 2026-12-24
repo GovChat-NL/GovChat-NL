@@ -2751,6 +2751,7 @@ if (require.main === module) {
     getLive: liveBeleidskompasTemplate,
     getDocuments: () => documentRepository,
     storeCitations: (report) => citationService.storeCitations(report),
+    getCitations: (caseId, numbers) => citationRepository.getCitations(caseId, numbers),
     onReady(pool) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);
