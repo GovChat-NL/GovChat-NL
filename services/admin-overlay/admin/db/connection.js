@@ -11,6 +11,7 @@
  * installations out there.
  */
 
+const { migrations: sql, transactions } = require("./queries");
 const fs = require("fs");
 const path = require("path");
 
@@ -62,19 +63,19 @@ function listMigrations(dir = MIGRATIONS_DIR) {
  *  belong together on one connection; migrate below takes care of that for
  *  a pool. */
 async function applyMigrations(query, migrations = listMigrations()) {
-  await query("CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())", []);
-  const { rows } = await query("SELECT name FROM schema_migrations", []);
+  await query(sql.createLedger, []);
+  const { rows } = await query(sql.listApplied, []);
   const done = new Set(rows.map((r) => r.name));
   const applied = [];
   for (const migration of migrations) {
     if (done.has(migration.name)) continue;
-    await query("BEGIN", []);
+    await query(transactions.begin, []);
     try {
       await query(migration.sql, []);
-      await query("INSERT INTO schema_migrations (name) VALUES ($1)", [migration.name]);
-      await query("COMMIT", []);
+      await query(sql.recordApplied, [migration.name]);
+      await query(transactions.commit, []);
     } catch (err) {
-      await query("ROLLBACK", []);
+      await query(transactions.rollback, []);
       throw new Error(`Migration ${migration.name} failed: ${err.message}`);
     }
     applied.push(migration.name);

@@ -58,7 +58,7 @@ test("deleteCase only confirms a row deleted for its owner", async () => {
 test("setCaseText adds a version, but not when the text equals the newest version", async () => {
   const db = fakeDatabase({
     "FROM cases WHERE id": ownedBy(CASE),
-    "SELECT version, text FROM case_texts": [{ version: 2, text: "De casus." }],
+    "SELECT version, text, created_at FROM case_texts": [{ version: 2, text: "De casus." }],
     "INSERT INTO case_texts": [{ version: 3 }],
   });
   const repository = createCaseRepository(db.query);
@@ -115,7 +115,7 @@ test("addTurn numbers the turns, creates the case when needed, and only accepts 
 test("getState puts the newest case text, the newest report per substep and the turns together", async () => {
   const db = fakeDatabase({
     "FROM cases WHERE id": ownedBy({ ...CASE, title: "Beleidskompas - Laadpalen" }),
-    "FROM case_texts": [{ version: 2, text: "De casus.", created_at: "t1" }],
+    "SELECT version, text, created_at FROM case_texts": [{ version: 2, text: "De casus.", created_at: "t1" }],
     "FROM reports": [
       { substep_id: "1.1", version: 3, text: "Rapport 1.1", retrieval_trace: null, created_at: "t2" },
       { substep_id: "1.2", version: 1, text: "Rapport 1.2", retrieval_trace: { x: 1 }, created_at: "t3" },

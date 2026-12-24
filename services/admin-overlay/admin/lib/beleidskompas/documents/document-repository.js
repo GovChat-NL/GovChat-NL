@@ -16,6 +16,7 @@
  * createDocumentRepository takes the pg pool of the Beleidskompas database.
  */
 
+const { documents: sql } = require("../../../db/queries");
 const crypto = require("crypto");
 const path = require("path");
 const { UPLOAD_FORMATS } = require("./extract");
@@ -23,8 +24,6 @@ const { HttpError } = require("../shared/errors");
 const { isId, requireId } = require("../shared/ids");
 const { inTransaction } = require("../shared/transaction");
 const { normalizeTags } = require("../shared/tags");
-
-const documentColumns = "id::text, template_id::text, filename, content_type AS mime_type, size AS size_bytes, preview_text, tags, index_status, index_error, available, created_at AS uploaded_at";
 
 // How many chunks each of the two searches of searchChunks hands to the
 // ranking. A chunk outside both lists cannot be found.
@@ -49,10 +48,7 @@ function withoutNul(text) {
 function createDocumentRepository(pool) {
   /** The documents of the library of a template, or of every library without `templateId`. */
   async function listDocuments(templateId) {
-    return (await pool.query(
-      `SELECT ${documentColumns} FROM documents WHERE case_id IS NULL AND ($1::int IS NULL OR template_id = $1) ORDER BY created_at DESC, id DESC`,
-      [templateId ? requireId(templateId) : null],
-    )).rows;
+    return (await pool.query(sql.listLibrary, [templateId ? requireId(templateId) : null])).rows;
   }
 
   /** Stores a file, or returns the document that already holds the same
@@ -73,15 +69,7 @@ function createDocumentRepository(pool) {
     const isText = mime.startsWith("text/") || /\.(md|txt)$/i.test(filename);
     const preview = isText ? content.toString("utf8").slice(0, 4000) : "";
     return (await db.query(
-      `INSERT INTO documents (sha256, filename, content_type, size, preview_text, content, case_id, template_id, tags) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (sha256, case_id, template_id) DO UPDATE SET available = true,
-         filename = CASE WHEN documents.available THEN documents.filename ELSE EXCLUDED.filename END,
-         content_type = CASE WHEN documents.available THEN documents.content_type ELSE EXCLUDED.content_type END,
-         content = CASE WHEN documents.available THEN documents.content ELSE EXCLUDED.content END,
-         preview_text = CASE WHEN documents.available THEN documents.preview_text ELSE EXCLUDED.preview_text END,
-         index_status = CASE WHEN documents.available THEN documents.index_status ELSE 'pending' END,
-         created_at = CASE WHEN documents.available THEN documents.created_at ELSE now() END
-       RETURNING ${documentColumns}`,
+      sql.upload,
       [crypto.createHash("sha256").update(content).digest("hex"), filename, mime, content.length, preview, content, doc.case_id || null, doc.template_id ? requireId(doc.template_id) : null, normalizeTags(doc.tags)],
     )).rows[0];
   }
@@ -91,7 +79,7 @@ function createDocumentRepository(pool) {
   async function updateDocument(documentId, { filename, tags }) {
     if (filename !== undefined && !String(filename).trim()) throw new HttpError(400, "Bestandsnaam is verplicht");
     const { rows } = await pool.query(
-      `UPDATE documents SET filename = COALESCE($2, filename), tags = COALESCE($3, tags) WHERE id = $1 AND case_id IS NULL AND available RETURNING ${documentColumns}`,
+      sql.updateMetadata,
       [requireId(documentId), filename === undefined ? null : String(filename).trim(), tags === undefined ? null : normalizeTags(tags)],
     );
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
@@ -101,12 +89,12 @@ function createDocumentRepository(pool) {
   /** The documents of the library of a template that are not deleted,
    *  each with its file in `content`. */
   async function listFiles(templateId) {
-    return (await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE template_id = $1 AND available ORDER BY id`, [requireId(templateId)])).rows;
+    return (await pool.query(sql.listFiles, [requireId(templateId)])).rows;
   }
 
   /** A document of the library with its file in `content`. */
   async function getDocument(documentId) {
-    const { rows } = await pool.query(`SELECT ${documentColumns}, content FROM documents WHERE id = $1 AND case_id IS NULL AND available`, [requireId(documentId)]);
+    const { rows } = await pool.query(sql.getDocument, [requireId(documentId)]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }
@@ -116,41 +104,31 @@ function createDocumentRepository(pool) {
   async function deleteDocument(documentId) {
     const id = requireId(documentId);
     return inTransaction(pool, async (db) => {
-      await db.query("LOCK TABLE live IN SHARE MODE"); // A deploy cannot make it live meanwhile.
-      const { rows: [live] } = await db.query(
-        `SELECT t.name, v.version FROM live
-         JOIN version_documents vd ON vd.version_id = live.version_id AND vd.document_id = $1
-         JOIN template_versions v ON v.id = live.version_id
-         JOIN templates t ON t.id = live.template_id`,
-        [id],
-      );
+      await db.query(sql.lockLive); // A deploy cannot make it live meanwhile.
+      const { rows: [live] } = await db.query(sql.getLiveVersion, [id]);
       if (live) throw new HttpError(409, `Document zit in de live versie van ${live.name} (v${live.version}) en kan niet worden verwijderd`);
-      const result = await db.query("UPDATE documents SET available = false, content = '', preview_text = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING template_id", [id]);
+      const result = await db.query(sql.markUnavailable, [id]);
       if (!result.rows[0]) throw new HttpError(404, "Document niet gevonden");
-      await db.query("DELETE FROM document_chunks WHERE document_id = $1", [id]);
+      await db.query(sql.deleteChunks, [id]);
       return result.rows[0].template_id;
     });
   }
 
   /** A document that was being indexed when the service stopped waits again. */
   async function requeueInterrupted() {
-    await pool.query("UPDATE documents SET index_status = 'pending' WHERE index_status = 'indexing'");
+    await pool.query(sql.requeueInterrupted);
   }
 
   /** Marks the next waiting document as indexing and returns its id, or
    *  null when none is waiting. */
   async function takePending() {
-    const { rows } = await pool.query(
-      `UPDATE documents SET index_status = 'indexing', index_error = ''
-       WHERE id = (SELECT id FROM documents WHERE index_status = 'pending' AND available ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED)
-       RETURNING id`,
-    );
+    const { rows } = await pool.query(sql.takePending);
     return rows.length ? rows[0].id : null;
   }
 
   /** `{ filename, content, case_id }` of a document, or null when it no longer exists. */
   async function getFile(documentId) {
-    const { rows } = await pool.query("SELECT filename, content, case_id FROM documents WHERE id = $1 AND available", [documentId]);
+    const { rows } = await pool.query(sql.getFile, [documentId]);
     return rows[0] || null;
   }
 
@@ -160,12 +138,11 @@ function createDocumentRepository(pool) {
   async function saveChunks(documentId, chunks, indexVersion) {
     await inTransaction(pool, async (db) => {
       // Locks the row, so a delete runs before or after, and its chunks never come back.
-      if (!(await db.query("SELECT 1 FROM documents WHERE id = $1 AND available FOR UPDATE", [documentId])).rows[0]) return;
-      await db.query("DELETE FROM document_chunks WHERE document_id = $1", [documentId]);
+      if (!(await db.query(sql.lockAvailable, [documentId])).rows[0]) return;
+      await db.query(sql.deleteChunks, [documentId]);
       for (const chunk of chunks) {
         await db.query(
-          `INSERT INTO document_chunks (document_id, chunk_number, heading, text, location, page, embedding, embedding_model, index_version)
-           VALUES ($1, $2, $3, $4, $5, $6, $7::halfvec, $8, $9)`,
+          sql.insertChunk,
           [
             documentId,
             chunk.number,
@@ -179,24 +156,21 @@ function createDocumentRepository(pool) {
           ],
         );
       }
-      await db.query("UPDATE documents SET index_status = 'ready', index_error = '' WHERE id = $1", [documentId]);
+      await db.query(sql.setIndexStatus, [documentId, "ready", ""]);
     });
   }
 
   async function saveSummary(documentId, summary) {
-    await pool.query("UPDATE documents SET summary = $2 WHERE id = $1", [documentId, withoutNul(summary)]);
+    await pool.query(sql.saveSummary, [documentId, withoutNul(summary)]);
   }
 
   async function markFailed(documentId, reason) {
-    await pool.query("UPDATE documents SET index_status = 'failed', index_error = $2 WHERE id = $1", [documentId, reason]);
+    await pool.query(sql.setIndexStatus, [documentId, "failed", reason]);
   }
 
   /** Lets a document wait again, so it is indexed once more. */
   async function requeue(documentId) {
-    const { rows } = await pool.query(
-      "UPDATE documents SET index_status = 'pending', index_error = '' WHERE id = $1 AND case_id IS NULL AND available RETURNING id",
-      [requireId(documentId)],
-    );
+    const { rows } = await pool.query(sql.requeue, [requireId(documentId)]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
@@ -222,33 +196,9 @@ function createDocumentRepository(pool) {
       // until it has found enough chunks of documentIds. The index holds
       // no document ids: without this setting it would stop after its 40
       // nearest chunks of the whole table, whatever document they are of.
-      await db.query("SET LOCAL hnsw.iterative_scan = strict_order");
+      await db.query(sql.setIterativeScan);
       const { rows } = await db.query(
-        `WITH by_meaning AS (
-           SELECT id, row_number() OVER (ORDER BY embedding <=> $1::halfvec) AS place
-           FROM document_chunks
-           WHERE document_id = ANY($3::int[])
-           ORDER BY embedding <=> $1::halfvec
-           LIMIT $4
-         ),
-         by_words AS (
-           SELECT c.id, row_number() OVER (ORDER BY ts_rank_cd(c.search_words, q.words) DESC, c.id) AS place
-           FROM document_chunks c,
-                -- plainto_tsquery asks for every word; a question is a sentence, so one word is enough.
-                (SELECT replace(plainto_tsquery('dutch', $2)::text, '&', '|')::tsquery AS words) q
-           WHERE c.document_id = ANY($3::int[]) AND c.search_words @@ q.words
-           ORDER BY ts_rank_cd(c.search_words, q.words) DESC, c.id
-           LIMIT $4
-         )
-         SELECT c.id::text, c.document_id::text, d.filename, c.chunk_number, c.heading, c.text, c.location, c.page,
-                (1 - (c.embedding <=> $1::halfvec))::float8 AS similarity,
-                (COALESCE(1.0 / ($5::int + m.place), 0) + COALESCE(1.0 / ($5::int + w.place), 0))::float8 AS score
-         FROM by_meaning m
-         FULL JOIN by_words w USING (id)
-         JOIN document_chunks c USING (id)
-         JOIN documents d ON d.id = c.document_id
-         ORDER BY score DESC, c.id
-         LIMIT $6`,
+        sql.searchChunks,
         [toVector(embedding), question, documentIds.map(requireId), CANDIDATES_PER_SEARCH, RANK_CONSTANT, limit],
       );
       return rows;
@@ -269,29 +219,19 @@ function createDocumentRepository(pool) {
     const ids = chunkIds.filter(isId);
     if (!ids.length || !documentIds.length) return [];
 
-    const { rows } = await pool.query(
-      `SELECT c.id::text, c.document_id::text, d.filename, c.heading, c.text, c.location, c.page
-       FROM document_chunks c
-       JOIN documents d ON d.id = c.document_id
-       WHERE c.id = ANY($1::bigint[]) AND c.document_id = ANY($2::int[])`,
-      [ids, documentIds.map(requireId)],
-    );
+    const { rows } = await pool.query(sql.getChunks, [ids, documentIds.map(requireId)]);
     return rows;
   }
 
   /** The ids of the documents of a case that are ready to search. */
   async function caseDocumentIds(caseId) {
-    const { rows } = await pool.query("SELECT id::text FROM documents WHERE case_id = $1 AND index_status = 'ready' ORDER BY id", [String(caseId)]);
+    const { rows } = await pool.query(sql.readyCaseDocumentIds, [String(caseId)]);
     return rows.map((row) => row.id);
   }
 
   /** Removes a document from a case of `userId`, with its chunks. */
   async function deleteCaseDocument({ caseId, userId, documentId }) {
-    const { rows } = await pool.query(
-      `DELETE FROM documents d USING cases c
-       WHERE d.id = $1 AND d.case_id = c.id AND c.id = $2 AND c.user_id = $3 RETURNING d.id`,
-      [requireId(documentId), String(caseId), String(userId)],
-    );
+    const { rows } = await pool.query(sql.deleteCaseDocument, [requireId(documentId), String(caseId), String(userId)]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
   }
 
@@ -299,13 +239,7 @@ function createDocumentRepository(pool) {
    *  `caseId`. The case has to be of `userId`, and the document of that
    *  case or a library document of the live version. */
   async function getCaseFile({ caseId, userId, documentId }) {
-    const { rows } = await pool.query(
-      `SELECT d.filename, d.content_type AS mime_type, d.content FROM documents d
-       JOIN cases c ON c.id = $2 AND c.user_id = $3
-       WHERE d.id = $1 AND (d.case_id = c.id OR (d.case_id IS NULL AND EXISTS (
-         SELECT 1 FROM version_documents vd JOIN live ON live.version_id = vd.version_id WHERE vd.document_id = d.id)))`,
-      [requireId(documentId), String(caseId), String(userId)],
-    );
+    const { rows } = await pool.query(sql.getCaseFile, [requireId(documentId), String(caseId), String(userId)]);
     if (!rows[0]) throw new HttpError(404, "Document niet gevonden");
     return rows[0];
   }

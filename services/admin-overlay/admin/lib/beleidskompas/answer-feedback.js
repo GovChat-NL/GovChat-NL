@@ -1,5 +1,7 @@
 "use strict";
 
+const { feedback: sql } = require("../../db/queries");
+
 /**
  * Answer feedback: 👍/👎 with an optional comment on one answer, stored without
  * user or e-mail. `kind` says what kind of message the feedback is about, and
@@ -22,7 +24,7 @@ function createAnswerFeedbackHandlers({ getQuery, max = 500 }) {
     if (!query) return unavailable;
 
     const field = (name, length) => String((body && body[name]) || "").trim().slice(0, length);
-    await query("INSERT INTO answer_feedback (rating, comment, step_id, substep_id, version_id, kind) VALUES ($1, $2, $3, $4, $5, $6)", [
+    await query(sql.insertAnswer, [
       rating,
       field("comment", 2000),
       field("step_id", 64),
@@ -30,17 +32,14 @@ function createAnswerFeedbackHandlers({ getQuery, max = 500 }) {
       field("version_id", 64),
       field("kind", 32),
     ]);
-    await query("DELETE FROM answer_feedback WHERE id NOT IN (SELECT id FROM answer_feedback ORDER BY created_at DESC, id DESC LIMIT $1)", [max]);
+    await query(sql.trimAnswers, [max]);
     return { status: 201, body: { ok: true } };
   }
 
   async function list() {
     const query = getQuery();
     if (!query) return unavailable;
-    const { rows } = await query(
-      "SELECT id::text, rating, comment, step_id, substep_id, version_id, kind, created_at FROM answer_feedback ORDER BY created_at DESC, id DESC",
-      [],
-    );
+    const { rows } = await query(sql.listAnswers, []);
     const items = rows.map((r) => ({ ...r, about: KINDS[r.kind] || r.kind, created_at: new Date(r.created_at).toISOString() }));
     const up = items.filter((i) => i.rating === "up").length;
     return { status: 200, body: { items, totals: { total: items.length, up, down: items.length - up } } };

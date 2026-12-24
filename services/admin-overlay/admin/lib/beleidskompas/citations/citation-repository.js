@@ -12,9 +12,8 @@
  * createCitationRepository takes the pg pool of the Beleidskompas database.
  */
 
+const { citations: sql } = require("../../../db/queries");
 const { withOneRetry } = require("../shared/retry");
-
-const citationColumns = "number, source, document_id::text, filename, heading, location, page, text, quote_start, quote_end";
 
 /** A row as the callers get it: with the place of the quote in the chunk
  *  as `quote_range`, which is `{ start, end }`, or null when the quote was
@@ -36,19 +35,12 @@ function createCitationRepository(pool) {
     const quoteStart = citation.quote_range ? citation.quote_range.start : null;
     const quoteEnd = citation.quote_range ? citation.quote_range.end : null;
 
-    const existing = await pool.query(
-      `SELECT number FROM citations
-       WHERE case_id = $1 AND document_id = $2::int AND text = $3
-         AND quote_start IS NOT DISTINCT FROM $4::int AND quote_end IS NOT DISTINCT FROM $5::int`,
-      [caseId, citation.document_id, citation.text, quoteStart, quoteEnd],
-    );
+    const existing = await pool.query(sql.findNumber, [caseId, citation.document_id, citation.text, quoteStart, quoteEnd]);
     if (existing.rows[0]) return existing.rows[0].number;
 
     const inserted = await withOneRetry(() =>
       pool.query(
-        `INSERT INTO citations (case_id, number, source, document_id, filename, heading, location, page, text, quote_start, quote_end)
-         SELECT $1, COALESCE(MAX(number), 0) + 1, $2, $3::int, $4, $5, $6, $7::int, $8, $9::int, $10::int FROM citations WHERE case_id = $1
-         RETURNING number`,
+        sql.insert,
         [caseId, citation.source, citation.document_id, citation.filename, citation.heading, citation.location, citation.page, citation.text, quoteStart, quoteEnd],
       ),
     );
@@ -60,10 +52,7 @@ function createCitationRepository(pool) {
   async function getCitations(caseId, numbers) {
     if (!numbers.length) return [];
 
-    const { rows } = await pool.query(
-      `SELECT ${citationColumns} FROM citations WHERE case_id = $1 AND number = ANY($2::int[]) ORDER BY number`,
-      [caseId, numbers],
-    );
+    const { rows } = await pool.query(sql.getByNumbers, [caseId, numbers]);
     return rows.map(toCitation);
   }
 
@@ -71,13 +60,7 @@ function createCitationRepository(pool) {
    *  has to be of user `userId`: a case of another user has no citations
    *  here, like a case that does not exist. */
   async function listCitations({ caseId, userId }) {
-    const { rows } = await pool.query(
-      `SELECT ${citationColumns} FROM citations
-       JOIN cases ON cases.id = citations.case_id
-       WHERE citations.case_id = $1 AND cases.user_id = $2
-       ORDER BY number`,
-      [caseId, userId],
-    );
+    const { rows } = await pool.query(sql.listOwned, [caseId, userId]);
     return rows.map(toCitation);
   }
 
