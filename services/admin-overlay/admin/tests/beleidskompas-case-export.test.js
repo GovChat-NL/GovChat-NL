@@ -18,12 +18,13 @@ const state = {
 const asked = [];
 const getCitations = async (numbers) => (asked.push(numbers), numbers.map((n) => ({ number: n, filename: `bron${n}.pdf`, page: n, heading: "Kop" })));
 
-test("blocks reads headings, paragraphs with bold and list items from markdown", () => {
-  assert.deepEqual(blocks("## Kop\nTekst **vet**.\n\n1. een\n   - sub"), [
+test("blocks reads headings, paragraphs, list items with an underlined lead-in, and tables from markdown", () => {
+  assert.deepEqual(blocks("## Kop\nTekst **vet**.\n\n1. een\n   - **Lead:** sub\n\n| A | B |\n|---|---|\n| 1 | 2 |"), [
     { type: "heading", level: 2, runs: [{ text: "Kop" }] },
     { type: "paragraph", runs: [{ text: "Tekst " }, { text: "vet", bold: true }, { text: "." }] },
     { type: "item", level: 0, label: "1.", runs: [{ text: "een" }] },
-    { type: "item", level: 1, label: "•", runs: [{ text: "sub" }] },
+    { type: "item", level: 1, label: "•", runs: [{ text: "Lead:", bold: false, underline: true }, { text: " sub" }] },
+    { type: "table", rows: [[[{ text: "A" }], [{ text: "B" }]], [[{ text: "1" }], [{ text: "2" }]]] },
   ]);
 });
 
@@ -36,11 +37,11 @@ test("the Rapport has every substep, the Factsheet every step, with the sources 
 
   const word = await exportCase({ state, flow, kind: "rapport", format: "docx", getCitations });
   const xml = unzip(word.content);
-  for (const part of ["Rapport: Laadpalen", "Stap 1 Belang", "1.1 Probleem", "CO₂", "[3]", "1.2 Doelen", "Deze deelstap is nog niet uitgewerkt.", "2.1 Rolbepaling", "Bronnen", "[4] bron4.pdf, p. 4, Kop"]) assert.ok(xml.includes(part), part);
+  for (const part of ["RAPPORT", "Laadpalen", "Inhoud", "1. Belang", "1.1 Probleem", "CO₂", "[3]", "1.2 Doelen", "Deze deelstap is nog niet uitgewerkt.", "2.1 Rolbepaling", "Bronnen", "[4] bron4.pdf, p. 4, Kop"]) assert.ok(xml.includes(part), part);
   assert.ok(!xml.includes("[^3]"));
 
   const factsheet = unzip((await exportCase({ state, flow, kind: "factsheet", format: "docx", getCitations })).content);
-  for (const part of ["Factsheet: Laadpalen", "Van deze stap is nog geen factsheet gemaakt.", "2.1 Rol", "Stimuleren → faciliteren [4]", "[4] bron4.pdf"]) assert.ok(factsheet.includes(part), part);
+  for (const part of ["FACTSHEET", "Laadpalen", "Van deze stap is nog geen factsheet gemaakt.", "2.1 Rol", "Stimuleren → faciliteren [4]", "[4] bron4.pdf"]) assert.ok(factsheet.includes(part), part);
   assert.ok(!factsheet.includes("1.1 Probleem"));
 });
 
