@@ -444,6 +444,8 @@ function normalizeBeleidskompasFlow(input) {
       description: String(step.description ?? fb.description ?? "").trim(),
       info: String(step.info ?? fb.info ?? "").trim(),
       prompt: textOrDefault(step.prompt, fb.prompt),
+      // The prompt the factsheet of this step is made with, from the reports of its substeps.
+      factsheet_prompt: textOrDefault(step.factsheet_prompt, fb.factsheet_prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
       document_ids: documentIds,
@@ -479,9 +481,6 @@ function normalizeBeleidskompasFlow(input) {
     report_prompt: textOrDefault(src.report_prompt, fallback.report_prompt),
     conversation_prompt: textOrDefault(src.conversation_prompt, fallback.conversation_prompt),
     orchestrator_prompt: textOrDefault(src.orchestrator_prompt, fallback.orchestrator_prompt),
-    factsheet_prompt: textOrDefault(src.factsheet_prompt, fallback.factsheet_prompt),
-    factsheet_example: textOrDefault(src.factsheet_example, fallback.factsheet_example),
-    factsheet_guidelines: textOrDefault(src.factsheet_guidelines, fallback.factsheet_guidelines),
     sources: normalizeTags(src.sources || fallback.sources),
     steps,
   };

@@ -53,7 +53,7 @@ const flowText = () => JSON.stringify(store.flow, function (k, v) {
 });
 
 const PART_LABELS = { title: "Titel", disclaimer: "Disclaimer", specialist_contact: "Contactgegevens", rules: "Opmaakregels",
-  report_prompt: "Report prompt", conversation_prompt: "Conversation prompt", orchestrator_prompt: "Orchestrator prompt", factsheet_prompt: "Factsheet prompt", factsheet_example: "Voorbeeld factsheet", factsheet_guidelines: "Richtlijnen factsheet", report_disclaimer: "Disclaimer onder stapresultaat" };
+  report_prompt: "Report prompt", conversation_prompt: "Conversation prompt", orchestrator_prompt: "Orchestrator prompt", report_disclaimer: "Disclaimer onder stapresultaat" };
 
 // What differs from the saved version, short: the general fields, then the steps, matched by id and named by their number now.
 function changedParts() {

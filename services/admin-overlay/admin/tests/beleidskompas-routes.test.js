@@ -205,7 +205,7 @@ test("activity records explicit opens and the first report completing a substep"
 });
 
 test("the factsheet of a step is made from the reports of all its substeps and replaces the old one", async () => {
-  const flow = { factsheet_prompt: "Vat samen.", steps: [{ id: "stap1", nr: 1, title: "Probleem", substeps: [{ id: "1.1", title: "A" }, { id: "1.2", title: "B" }, { id: "1.3", title: "C" }] }] };
+  const flow = { steps: [{ id: "stap1", nr: 1, title: "Probleem", factsheet_prompt: "Vat samen.", substeps: [{ id: "1.1", title: "A" }, { id: "1.2", title: "B" }, { id: "1.3", title: "C" }] }] };
   let reports = { "1.1": { text: "Een [^1]." }, "1.2": { text: "Twee." } };
   const repository = fakeRepository({
     getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1", reports } : null),
@@ -231,6 +231,7 @@ test("the factsheet of a step is made from the reports of all its substeps and r
   assert.deepEqual(await make("conv-1", "stap1"), { status: 200, body: { step_id: "stap1", text: "Kort [^1]. Verzonnen.", created_at: "t1" } });
   assert.deepEqual(asked[0].reports, { "1.1": "Een [^1].", "1.2": "Twee.", "1.3": "Drie." });
   assert.equal(asked[0].model, "model-x");
+  assert.equal(asked[0].step.factsheet_prompt, "Vat samen.");
   assert.deepEqual(repository.calls.at(-1), { name: "setFactsheet", args: { caseId: "conv-1", userId: "user-a", stepId: "stap1", text: "Kort [^1]. Verzonnen." } });
 });
 

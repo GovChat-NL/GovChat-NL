@@ -65,7 +65,7 @@ export function renderFlow({ store, render, markDirty }) {
     // Adds a new step at the end and opens it. A random id, like a new substep.
     onAdd: () => {
       const id = `step_${randomCode()}`;
-      steps.push({ id, title: "", description: "", info: "", prompt: "", tools: ["document_search"], substeps: [] });
+      steps.push({ id, title: "", description: "", info: "", prompt: "", factsheet_prompt: "", tools: ["document_search"], substeps: [] });
       store.ui.stepId = id;
       changed();
       const el = stepEl(steps.length - 1);
@@ -86,15 +86,7 @@ export function renderFlow({ store, render, markDirty }) {
     text(flow, "report_disclaimer", 2, "Staat onder elk stapresultaat."),
   );
 
-  // The texts the factsheet of a step is made with, from the reports of its substeps.
-  const factsheet = card(
-    "Factsheet",
-    text(flow, "factsheet_prompt", 6, "De opdracht voor het model dat van de uitwerkingen van de deelstappen van een stap de factsheet maakt."),
-    text(flow, "factsheet_example", 10, "Een voorbeeld van een factsheet. Het model neemt hier de toon en het detailniveau van over, niet de opbouw."),
-    text(flow, "factsheet_guidelines", 6, "Eén regel per regel. Gelden voor elke factsheet."),
-  );
-
-  return { notice, content: h("div", { class: "stack" }, rules, prompts, factsheet, list) };
+  return { notice, content: h("div", { class: "stack" }, rules, prompts, list) };
 }
 
 const LABELS = {
@@ -102,9 +94,6 @@ const LABELS = {
   report_prompt: "Report prompt",
   conversation_prompt: "Conversation prompt",
   orchestrator_prompt: "Orchestrator prompt",
-  factsheet_prompt: "Factsheet prompt",
-  factsheet_example: "Voorbeeld factsheet",
-  factsheet_guidelines: "Richtlijnen",
   report_disclaimer: "Disclaimer onder stapresultaat",
 };
 
@@ -121,6 +110,7 @@ function stepEditor(step, { store, markDirty, render }) {
     field("Beschrijving", bound(step, "description", { multiline: true, rows: 2, onInput: markDirty }), "Getoond in het overzicht en de uitleg van de stap op de Beleidskompas-pagina."),
     field("Toelichting", bound(step, "info", { multiline: true, rows: 6, onInput: markDirty }), "Getoond achter de infoknop van de stap op de Beleidskompas-pagina. Ondersteunt markdown: koppen (##), vet (**tekst**) en lijsten (- of 1.)."),
     field("Instructies", bound(step, "prompt", { multiline: true, rows: 6, onInput: markDirty }), "De rol van het model voor deze stap."),
+    field("Factsheet prompt", bound(step, "factsheet_prompt", { multiline: true, rows: 10, onInput: markDirty }), "De opdracht voor de factsheet van deze stap, gemaakt van de uitwerkingen van zijn deelstappen: de koppen en vragen en hoe kort of uitgebreid."),
   );
 
   const docList = h(

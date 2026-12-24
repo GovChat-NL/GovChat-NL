@@ -163,7 +163,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
         const missing = step.substeps.flatMap((s, i) => (state.reports[s.id] ? [] : [`${step.nr}.${i + 1}`]));
         if (missing.length) throw new HttpError(400, `Werk eerst deelstap ${SUBSTEP_LIST.format(missing)} uit.`);
         const reports = Object.fromEntries(step.substeps.map((s) => [s.id, state.reports[s.id].text]));
-        const written = await writeFactsheet({ flow, step, reports, model: settings.default_model });
+        const written = await writeFactsheet({ step, reports, model: settings.default_model });
         // Markers that point to no citation of the case go.
         const { text } = await storeCitations({ caseId: state.id, stepId: step.id, text: written });
         if (!text.trim()) throw new HttpError(502, "Het model gaf een lege factsheet");
