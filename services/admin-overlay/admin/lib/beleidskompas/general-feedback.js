@@ -1,13 +1,13 @@
 "use strict";
 
+const { feedback: sql } = require("../../db/queries");
+
 /**
  * General feedback: free text about Beleidskompas as a whole, stored with the
  * sender's e-mail address so an admin can reply. `getQuery()` is null until the
  * database is ready (then 503). Items older than `retentionDays` are deleted on
  * every submit and list.
  */
-
-const PURGE_SQL = "DELETE FROM general_feedback WHERE created_at < now() - make_interval(days => $1)";
 
 /** The sender's e-mail address. The page sends its LibreChat login token
  *  ("Authorization: Bearer …") and we ask LibreChat's /api/user whose it is;
@@ -38,19 +38,16 @@ function createGeneralFeedbackHandlers({ getQuery, retentionDays = 365 }) {
     const query = getQuery();
     if (!query) return unavailable;
 
-    await query(PURGE_SQL, [retentionDays]);
-    await query("INSERT INTO general_feedback (email, text, category) VALUES ($1, $2, $3)", [email, text, category]);
+    await query(sql.purgeGeneral, [retentionDays]);
+    await query(sql.insertGeneral, [email, text, category]);
     return { status: 201, body: { ok: true } };
   }
 
   async function list() {
     const query = getQuery();
     if (!query) return unavailable;
-    await query(PURGE_SQL, [retentionDays]);
-    const { rows } = await query(
-      "SELECT id::text, email, text, category, created_at FROM general_feedback ORDER BY created_at DESC, id DESC",
-      [],
-    );
+    await query(sql.purgeGeneral, [retentionDays]);
+    const { rows } = await query(sql.listGeneral, []);
     return { status: 200, body: { items: rows.map((r) => ({ ...r, created_at: new Date(r.created_at).toISOString() })) } };
   }
 
