@@ -169,6 +169,8 @@ function createTemplateRepository(pool, defaultSettings = {}) {
       if (snapshot.steps.some((step) => !step.substeps?.length)) throw new HttpError(409, "Deze versie heeft een stap zonder deelstappen en kan niet live gaan");
       // The step agent works from a substep's instructions; save already fills an empty title.
       if (snapshot.steps.some((step) => step.substeps.some((sub) => !String(sub.prompt || "").trim()))) throw new HttpError(409, "Er zijn deelstappen zonder instructies; deze versie kan niet live gaan");
+      // The instructions of a step are the role of its agent.
+      if (snapshot.steps.some((step) => !String(step.prompt || "").trim())) throw new HttpError(409, "Er zijn stappen zonder instructies; deze versie kan niet live gaan");
       const deleted = await db.query("SELECT 1 FROM version_documents vd JOIN documents d ON d.id = vd.document_id WHERE vd.version_id = $1 AND NOT d.available LIMIT 1", [versionId]);
       if (deleted.rows[0]) throw new HttpError(409, "Deze versie verwijst naar een verwijderd document en kan niet live gaan");
       await db.query("INSERT INTO live (template_id, version_id) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET template_id = EXCLUDED.template_id, version_id = EXCLUDED.version_id", [templateId, versionId]);

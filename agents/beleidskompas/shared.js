@@ -43,7 +43,7 @@ const REQUEST_META_LABEL = 'beleidskompas-request';
 // Starts the last line of the text of a failure; the code of the failure
 // follows it. The page knows a failure by it
 // and shows it in its notice, not in the chat (it gets the line through
-// steps.json). Markdown reads it as a link definition and shows nothing.
+// orchestrator-markers.json). Markdown reads it as a link definition and shows nothing.
 const FAILURE_MARKER = '[beleidskompas-error]: #';
 // The same for a warning that comes with an answer: the answer stands before
 // this line, the code and the text of the warning after it.

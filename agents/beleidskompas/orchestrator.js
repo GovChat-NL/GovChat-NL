@@ -67,8 +67,12 @@ const MESSAGES = {
 };
 
 // The failures a retry cannot help with: the page shows these without its
-// retry button (it gets the list through steps.json).
+// retry button (it gets the list through orchestrator-markers.json).
 const NO_RETRY = ['store_missing', 'unknown_step'];
+
+// The tool with which the orchestrator calls the step agent. The model
+// passes the id of the step in `step_id`.
+const STEP_AGENT_TOOL = 'stap_agent';
 
 // The tool with which the orchestrator refers the user to the kennisteam.
 // The model passes what the user needs help with, in a few words.
@@ -106,19 +110,15 @@ function incomingMessage(body) {
   return String(b.currentMessage || b.chatInput || b.question || '');
 }
 
-/** The name of the tool that calls the agent of a step. */
-function stepToolName(step) {
-  return `${step.id}_agent`;
-}
-
 /** The system prompt of the orchestrator agent: `promptText` with the list
- *  of step agents filled in. `steps` are the steps of the template that
- *  have an agent, as stepFromTemplate gives them. */
+ *  of steps filled in. The model names a step by the id at the start of its
+ *  line when it calls the step agent. `steps` are the steps of the template,
+ *  as stepFromTemplate gives them. */
 function buildOrchestratorPrompt(steps, promptText) {
   const list = steps
     .map((step, index) => {
       const substeps = step.substeps.map((substep) => `${substep.label} ${substep.title}`).join(', ');
-      return `- ${stepToolName(step)}: stap ${step.nr || index + 1}, ${step.title} (${substeps})`;
+      return `- ${step.id}: stap ${step.nr || index + 1}, ${step.title} (${substeps})`;
     })
     .join('\n');
   return String(promptText || '').replaceAll('{{steps}}', list);
@@ -192,15 +192,14 @@ function prepareRequest({ body, headers, env, now }) {
  *  From the template: the instruction of the orchestrator (`system_prompt`),
  *  the referral to the kennisteam with how to reach it filled in (`referral`,
  *  empty when the template does not say how: then there is no referral),
- *  the model, and per step what its agent needs (`step_templates`, as JSON
- *  text, because an input of a workflow is text). Only the steps in
- *  `stepIds` count, the steps that have an agent.
+ *  the model, and what the step agent needs (`agent_template`, with every
+ *  step, as JSON text, because an input of a workflow is text).
  *
  *  `request` is what prepareRequest returned, `state` what the store
  *  answered and `live` what the admin answered. Without the store or the
  *  template there is no answer: the result is then `ok: false` with a
  *  message for the chat. */
-function buildContext({ request, state, live, stepIds }) {
+function buildContext({ request, state, live }) {
   const flow = live && live.flow;
   const templateError = nodeError(live) || (flow && Array.isArray(flow.steps) ? null : 'No template in the answer of the admin');
   if (templateError) return failure(request, `template: ${templateError}`, 'store_failed');
@@ -209,7 +208,7 @@ function buildContext({ request, state, live, stepIds }) {
   if (stateError) return failure(request, `state: ${stateError}`, 'store_failed');
 
   const steps = flow.steps
-    .filter((step) => step && Array.isArray(step.substeps) && stepIds.includes(step.id))
+    .filter((step) => step && Array.isArray(step.substeps))
     .map((step) => stepFromTemplate(flow, step.id));
   const substeps = steps.flatMap((step) => step.substeps);
   const order = substeps.map((substep) => substep.id);
@@ -219,17 +218,14 @@ function buildContext({ request, state, live, stepIds }) {
   if (request.kind === 'report' && !substep_id) return failure(request, 'No substep recognised in the request', 'unknown_step');
 
   const model = String((live.settings && live.settings.default_model) || '').trim() || 'govchat-default';
-  const step_templates = {};
-  for (const step of steps) {
-    step_templates[step.id] = JSON.stringify({
-      model,
-      rules: String(flow.rules || ''),
-      report_prompt: String(flow.report_prompt || ''),
-      conversation_prompt: String(flow.conversation_prompt || ''),
-      report_disclaimer: String(flow.report_disclaimer || ''),
-      step,
-    });
-  }
+  const agent_template = JSON.stringify({
+    model,
+    rules: String(flow.rules || ''),
+    report_prompt: String(flow.report_prompt || ''),
+    conversation_prompt: String(flow.conversation_prompt || ''),
+    report_disclaimer: String(flow.report_disclaimer || ''),
+    steps,
+  });
 
   const reports = state.reports;
   // Only reports of substeps in the template: the page hides the others too.
@@ -278,8 +274,9 @@ function buildContext({ request, state, live, stepIds }) {
     referral: String(flow.specialist_contact || '').trim() && MESSAGES.referral.replace('{{contact}}', String(flow.specialist_contact).trim()),
     // The id of every substep by the number a person sees, which is what the models write.
     substep_ids: Object.fromEntries(substeps.map((substep) => [substep.label, substep.id])),
+    step_ids: steps.map((step) => step.id),
     model,
-    step_templates,
+    agent_template,
   };
 }
 
@@ -313,7 +310,10 @@ function buildAnswer({ context, agent, now }) {
   const tools = toolCalls(agent);
   const error = nodeError(agent);
   const text = error ? '' : String((agent && agent.output) || '').trim();
-  const called = tools.map((t) => /^(.+)_agent$/.exec(String(t.tool || ''))).find(Boolean);
+  // The model can first name a step that does not exist and then correct
+  // itself, so the answer belongs to the first call with a step of the template.
+  const stepIdOf = (t) => String((t.input && t.input.step_id) || '').trim();
+  const called = tools.find((t) => t.tool === STEP_AGENT_TOOL && context.step_ids.includes(stepIdOf(t)));
 
   // The topic is the one text the model passed to the tool, whatever n8n
   // named it. It goes inside a sentence, so it ends without a full stop.
@@ -332,7 +332,7 @@ function buildAnswer({ context, agent, now }) {
     case_id: context.case_id,
     user_id: context.user_id,
     mode: context.kind === 'report' ? 'report' : 'conversation',
-    step_id: called ? called[1] : null,
+    step_id: called ? stepIdOf(called) : null,
     asked_from: context.substep_id || null,
     tools,
     referral: referred ? context.referral.replace('{{topic}}', topic ? ` bij ${topic}` : '') : '',
@@ -352,6 +352,7 @@ function finishAnswer({ answer, saveError }) {
 }
 
 module.exports = {
+  STEP_AGENT_TOOL,
   MESSAGES,
   NO_RETRY,
   REFERRAL_TOOL,
@@ -360,7 +361,6 @@ module.exports = {
   TITLE_SYSTEM_PROMPT,
   MAX_TURNS,
   incomingMessage,
-  stepToolName,
   buildOrchestratorPrompt,
   prepareRequest,
   buildContext,

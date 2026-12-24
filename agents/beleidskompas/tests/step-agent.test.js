@@ -5,7 +5,8 @@ const assert = require('node:assert/strict');
 
 const { DISCLAIMER } = require('../shared');
 const { CITING_INSTRUCTION, CHAT_SOURCES_INSTRUCTION, SEARCH_LEVELS, buildAssignment, processReply, buildResult, buildToolOutputForChat } = require('../step-agent');
-const { STEPS, TOOL_NAMES } = require('../generate-workflow');
+const { TOOL_NAMES } = require('../generate-workflow');
+const STEPS = [require('../steps/step1').STEP, require('../steps/step2').STEP, require('../steps/step3').STEP, require('../steps/step4').STEP];
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 // The id of a default substep, by its number in the default template.
@@ -15,27 +16,28 @@ const idOf = (label) =>
 
 const [step1, step2] = STEPS;
 
-/** What the orchestrator passes of the template for one step: the step as
+/** What the orchestrator passes of the template: every step as
  *  stepFromTemplate gives it, with a label per substep. */
-function templateFor(step, template = TEST_TEMPLATE) {
+function templateFor(template = TEST_TEMPLATE) {
   return JSON.stringify({
     model: 'een-model',
     rules: template.rules,
     report_prompt: template.report_prompt,
     conversation_prompt: template.conversation_prompt,
     report_disclaimer: DISCLAIMER,
-    step: stepFromTemplate(template, step.id),
+    steps: template.steps.map((step) => stepFromTemplate(template, step.id)),
   });
 }
 
 const input = {
+  step_id: step1.id,
   substep_label: '1.2',
   assignment: 'uitwerken',
   case_id: 'c1',
   user_id: 'u1',
   findings: '**Stap 1 · 1.1**\n\n### Probleemdefinitie\n**Probleem:** x',
   conversation: 'Gebruiker: hallo',
-  template: templateFor(step1),
+  agent_template: templateFor(),
 };
 
 test('the assignment for a report holds only the asked substep, with its answer format, and the earlier reports in full', () => {
@@ -66,7 +68,7 @@ test('every substep of every step gets a complete assignment', () => {
   for (const step of STEPS) {
     for (const substep of step.substeps) {
       const label = `${step.nr}.${step.substeps.indexOf(substep) + 1}`;
-      const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, substep_label: label, template: templateFor(step) } });
+      const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, step_id: step.id, substep_label: label } });
       assert.equal(a.mode, 'report', label);
       assert.equal(a.substep_id, substep.id, label);
       assert.ok(a.system_prompt.includes(`Deelstap ${label}: ${substep.title}`), label);
@@ -75,13 +77,18 @@ test('every substep of every step gets a complete assignment', () => {
   }
 });
 
-test('a report for a substep of another step, or an assignment without a template, is invalid', () => {
-  const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, template: templateFor(step2) } });
+test('a report for a substep of another step, a step that does not exist, or an assignment without a template, is invalid', () => {
+  const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, step_id: step2.id } });
   assert.deepEqual([a.mode, a.valid, a.error], ['invalid', false, 'Stap 2 kent deelstap "1.2" niet. Bekende deelstappen: 2.1.']);
   assert.deepEqual(buildResult({ assignment: a, reply: null, saved: null }), { kind: 'error', error: a.error });
 
+  // The error names the steps that exist, so the orchestrator's model can correct itself.
+  const unknown = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, step_id: 'stap9' } });
+  const known = TEST_TEMPLATE.steps.map((step) => `${step.id} (${step.title})`).join(', ');
+  assert.deepEqual([unknown.mode, unknown.valid, unknown.error], ['invalid', false, `Stap "stap9" bestaat niet. Bekende stappen: ${known}.`]);
+
   // Without the template of the admin there is nothing to work with.
-  const none = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, template: '' } });
+  const none = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, agent_template: '' } });
   assert.deepEqual([none.mode, none.valid], ['invalid', false]);
 });
 
@@ -109,7 +116,7 @@ test('the agent is told how to cite for a report, and to name sources without pa
 test('a search level adds its text to the report of its own substep only; at level 2 the report reads as before', () => {
   const [first, second, ...rest] = TEST_TEMPLATE.steps[0].substeps;
   const withLevel = (level) => ({ ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [first, { ...second, search_level: level }, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] });
-  const prompt = (template, changes) => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, ...changes, template: templateFor(step1, template) } }).system_prompt;
+  const prompt = (template, changes) => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, ...changes, agent_template: templateFor(template) } }).system_prompt;
 
   assert.equal(prompt(withLevel(2), {}), prompt(TEST_TEMPLATE, {}));
   assert.ok(prompt(withLevel(4), {}).includes(`Deelstap 1.2: ${second.title}\n${second.prompt}\n${SEARCH_LEVELS[4]}\n\n`));
@@ -122,7 +129,7 @@ test('the model names a moved substep by its new label, and the report is stored
   // Overheidsinterventie, the second substep, is moved to the top of step 1.
   const [first, second, ...rest] = TEST_TEMPLATE.steps[0].substeps;
   const moved = { ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [second, first, ...rest] }, ...TEST_TEMPLATE.steps.slice(1)] };
-  const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, substep_label: '1.1', template: templateFor(step1, moved) } });
+  const a = buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, substep_label: '1.1', agent_template: templateFor(moved) } });
 
   assert.deepEqual([a.mode, a.substep_id, a.substep_label, a.substep_title], ['report', idOf('1.2'), '1.1', 'Overheidsinterventie']);
   assert.ok(a.system_prompt.includes('Deelstap 1.1: Overheidsinterventie'));
@@ -225,7 +232,7 @@ test('the agent is told which tools it has: those of the substep when it has its
     steps: TEST_TEMPLATE.steps.map((step) => (step.id === 'stap3' ? { ...step, substeps: [{ ...first, tools: ['instrument_info'] }, { ...rest[0], tools: [] }, ...rest.slice(1)] } : step)),
   };
   const step3 = STEPS[2];
-  const ask = (substep_label, assignment = 'uitwerken') => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, substep_label, assignment, template: templateFor(step3, template) } }).system_prompt;
+  const ask = (substep_label, assignment = 'uitwerken') => buildAssignment({ toolNames: TOOL_NAMES, input: { ...input, step_id: step3.id, substep_label, assignment, agent_template: templateFor(template) } }).system_prompt;
 
   assert.ok(ask('3.1').includes('Je gebruikt alleen deze tools: Instrumentinfo.'));
   assert.ok(ask('3.2').includes('Je hebt geen tools.'));

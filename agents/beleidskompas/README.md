@@ -1,6 +1,6 @@
 # Beleidskompas
 
-Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchestrator die elk bericht ontvangt, en per stap een agent die het werk doet. Allemaal zijn het AI Agent nodes met een taalmodel en tools.
+Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchestrator die elk bericht ontvangt, en een agent van een stap die het werk doet. Die ene agent werkt voor elke stap. Allemaal zijn het AI Agent nodes met een taalmodel en tools.
 
 | Bestand | Wat erin staat |
 |---|---|
@@ -15,7 +15,7 @@ Hier staat de broncode van de n8n-workflows van Beleidskompas. Er is een orchest
 
 ## De workflows worden gegenereerd
 
-n8n leest alleen workflow-bestanden in JSON. `generate-workflow.js` maakt die uit deze map en zet ze in [`n8n/workflows/beleidskompas/`](../n8n/workflows/beleidskompas/). Het script maakt ook `steps.json`, de lijst van stappen voor de Beleidskompas-pagina, en `default-template.json`, het template waarmee de beheeromgeving begint.
+n8n leest alleen workflow-bestanden in JSON. `generate-workflow.js` maakt die uit deze map en zet ze in [`n8n/workflows/beleidskompas/`](../n8n/workflows/beleidskompas/). Het script maakt ook `orchestrator-markers.json`, waarmee de Beleidskompas-pagina een fout of waarschuwing van de orchestrator herkent, en `default-template.json`, het template waarmee de beheeromgeving begint.
 
 Pas de workflows niet met de hand aan, ook niet in n8n. Het script overschrijft ze. Een wijziging hoort in deze map.
 
@@ -23,11 +23,11 @@ Pas de workflows niet met de hand aan, ook niet in n8n. Het script overschrijft 
 
 In de workflows staan geen prompts. Bij elk bericht haalt de orchestrator het template op dat in de beheeromgeving is gepubliceerd (`GET /api/beleidskompas/live`). Daarin staan de stappen met hun deelstappen, de prompts, de regels, de disclaimer en het model. Een beheerder die iets aanpast en publiceert, ziet dat bij het volgende bericht terug.
 
-De orchestrator geeft elke agent van een stap zijn deel van het template mee. Zo werken ze binnen één bericht met dezelfde versie.
+De orchestrator geeft de agent van een stap het template mee, met alle stappen, en het id van de stap. De agent pakt daarmee zelf zijn stap. Zo werken ze binnen één bericht met dezelfde versie.
 
 De bestanden in `steps/` zijn alleen het begin. De prompts staan in de database van de beheeromgeving, in een eigen tabel; een nieuwe database krijgt ze uit migratie `0013-prompts.sql`.
 
-Een stap uit het template werkt alleen als hij een eigen workflow heeft. Dit script maakt er een voor elke stap in `steps/`.
+In de workflows staan ook geen stappen. Een stap die een beheerder toevoegt, werkt bij het volgende bericht, zonder dit script te draaien of n8n te herstarten.
 
 ## Hoe een bericht loopt
 
@@ -35,14 +35,16 @@ Elk bericht voor Beleidskompas komt binnen bij de orchestrator. Dat geldt voor d
 
 1. De workflow controleert het token en haalt het bericht uit elkaar. De pagina zet achter de zichtbare tekst een onzichtbaar blok met de deelstap en wat de gebruiker typte. Zonder getypte tekst is het een verzoek om een uitwerking.
 2. De workflow haalt het template op bij de beheeromgeving en de stand van de casus uit de opslag. De orchestrator krijgt de rapporten tot nu toe en de laatste honderd beurten van het gesprek. Wat de gebruiker over de casus heeft verteld, staat in dat gesprek.
-3. De orchestrator kiest de stap en roept de agent van die stap aan. Gaat een vraag over meer stappen, dan roept hij er meer aan. Zijn instructie komt uit het template.
+3. De orchestrator kiest de stap en roept de agent van een stap aan met de tool `stap_agent`, met het id van die stap. Gaat een vraag over meer stappen, dan roept hij de tool vaker aan. Zijn instructie komt uit het template, met de lijst van de stappen en hun id.
 4. De agent van de stap doet het werk. Hij krijgt het gesprek en de eerdere rapporten volledig mee. Bij een uitwerking zijn dat de rapporten tot en met de gevraagde deelstap, bij een vraag alle rapporten.
 5. Bij een uitwerking slaat de agent van de stap het rapport zelf op. Wat de pagina toont, is dus wat de agent van de stap schreef. De orchestrator krijgt het rapport te lezen.
 6. De orchestrator schrijft het bericht voor de chat. Na een uitwerking zegt hij wat er nog ontbreekt.
 
 Een titelverzoek van LibreChat gaat niet naar de orchestrator. Een Basic LLM Chain node maakt de titel met één aanroep van het model.
 
-Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het model vult alleen de deelstap en de opdracht in.
+Welke casus en welke gebruiker het is, geeft de workflow door aan een tool. Het model vult alleen de stap, de deelstap en de opdracht in.
+
+De agent van een stap heeft alle tools uit `tools/`, want n8n legt de tools van een agent vast bij het importeren. Welke tools een stap en een deelstap mogen gebruiken, kiest de beheerder in de Flow builder. De agent krijgt die keuze in zijn opdracht, en de beheeromgeving weigert een aanroep van een tool die niet is aangevinkt.
 
 Elke agent heeft alle tools uit `tools/`, want n8n legt de tools van een agent vast bij het importeren. Welke tools een stap en een deelstap mogen gebruiken, kiest de beheerder in de Flow builder. De agent krijgt die keuze in zijn opdracht, en de beheeromgeving weigert een aanroep van een tool die niet is aangevinkt.
 

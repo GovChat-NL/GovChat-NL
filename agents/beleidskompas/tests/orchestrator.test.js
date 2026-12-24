@@ -8,14 +8,13 @@ const {
   MESSAGES,
   REFERRAL_TOOL,
   NEW_INFORMATION_TOOL,
-  buildOrchestratorPrompt,
   prepareRequest,
   buildContext,
   buildTitle,
   buildAnswer,
   finishAnswer,
 } = require('../orchestrator');
-const { STEPS } = require('../generate-workflow');
+const STEPS = [require('../steps/step1').STEP, require('../steps/step2').STEP, require('../steps/step3').STEP, require('../steps/step4').STEP];
 const { stepFromTemplate } = require('../template');
 const { TEST_TEMPLATE } = require('./fixtures/template-fixture');
 
@@ -26,7 +25,6 @@ const env = { N8N_WEBHOOK_TOKEN: 'geheim', BELEIDSKOMPAS_STORE_URL: 'http://stor
 const headers = { authorization: 'Bearer geheim' };
 // What the admin answers: the published template and its settings.
 const live = { version_id: 'v1', flow: TEST_TEMPLATE, settings: { default_model: 'een-model' } };
-const stepIds = STEPS.map((step) => step.id);
 
 // The id of a default substep, by its number in the default template.
 const idOf = (label) =>
@@ -93,7 +91,7 @@ test('a title request is recognised in the message and in the system prompt, and
 
 test('the context holds every report in full, the conversation and the request', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.3'), message: '' }) });
-  const context = buildContext({ request, state, live, stepIds });
+  const context = buildContext({ request, state, live });
 
   assert.equal(context.ok, true);
   assert.equal(context.conversation, 'Gebruiker: hallo\nBeleidskompas: dag');
@@ -111,70 +109,68 @@ test('the agents get the list of the documents the user added in the chat that a
     { id: '10', filename: 'cijfers.xlsx', index_status: 'ready', summary: '' },
   ];
   const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.1'), message: 'Wat staat er in de nota?' }) });
-  const context = buildContext({ request, state: { ...state, documents }, live, stepIds });
+  const context = buildContext({ request, state: { ...state, documents }, live });
 
   assert.equal(context.documents, '- "nota.pdf": Een nota over subsidie.\n- "cijfers.xlsx": geen beschrijving');
   assert.ok(context.prompt.startsWith(`Documenten die de gebruiker in dit gesprek heeft toegevoegd (de agent van een stap kan erin zoeken):\n${context.documents}\n\nBevindingen tot nu toe:`));
-  assert.equal(buildContext({ request, state, live, stepIds }).documents, '');
+  assert.equal(buildContext({ request, state, live }).documents, '');
 });
 
 test('the agent of a step gets the reports up to and including the substep of a report, and all of them for a question', () => {
   const later = { ...state, reports: { [idOf('2.1')]: { version: 1, text: 'Rapport 2.1' }, ...state.reports } };
 
-  const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state: later, live, stepIds });
+  const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state: later, live });
   assert.equal(report.findings, `${report11}\n\n${report12}`);
   assert.ok(report.prompt.includes('Rapport 2.1'), 'the orchestrator reads every report');
 
-  const question = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Waarom?' }) }), state: later, live, stepIds });
+  const question = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Waarom?' }) }), state: later, live });
   assert.equal(question.findings, `${report11}\n\n${report12}\n\nRapport 2.1`);
 });
 
 test('a report of a substep that is no longer in the template reaches no model', () => {
   const withOld = { ...state, reports: { '1.1': { version: 1, text: 'Oud rapport' }, ...state.reports } };
   for (const message of ['', 'Waarom?']) {
-    const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message }) }), state: withOld, live, stepIds });
+    const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message }) }), state: withOld, live });
     assert.ok(!context.findings.includes('Oud rapport') && !context.prompt.includes('Oud rapport'));
   }
 });
 
 test('a typed message says where the user is', () => {
   const request = prepare({ currentMessage: 'Waarom beperkt?' });
-  const context = buildContext({ request, state, live, stepIds });
+  const context = buildContext({ request, state, live });
   assert.ok(context.prompt.endsWith('Bericht van de gebruiker (de gebruiker zit in deelstap onbekend):\nWaarom beperkt?'));
 });
 
 test('a new case has no reports and no conversation yet', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: idOf('1.1'), message: '' }) });
-  const context = buildContext({ request, state: { id: 'c1', reports: {}, turns: [] }, live, stepIds });
+  const context = buildContext({ request, state: { id: 'c1', reports: {}, turns: [] }, live });
   assert.equal(context.prompt, 'Bevindingen tot nu toe: (nog geen deelstap uitgewerkt)\n\nVerzoek: werk deelstap 1.1 uit.');
   assert.equal(context.findings, '');
 });
 
 test('when the store or the template cannot be read, there is no answer but a message for the chat', () => {
   const request = prepare({ currentMessage: 'Vraag' });
-  const unreadable = buildContext({ request, state: { error: { message: 'ECONNREFUSED' } }, live, stepIds });
+  const unreadable = buildContext({ request, state: { error: { message: 'ECONNREFUSED' } }, live });
   assert.deepEqual([unreadable.ok, unreadable.text, unreadable.error], [false, asFailure('store_failed'), 'state: ECONNREFUSED']);
-  const noTemplate = buildContext({ request, state, live: { error: { message: 'HTTP 503' } }, stepIds });
+  const noTemplate = buildContext({ request, state, live: { error: { message: 'HTTP 503' } } });
   assert.deepEqual([noTemplate.ok, noTemplate.text, noTemplate.error], [false, asFailure('store_failed'), 'template: HTTP 503']);
 });
 
 test('a request for a report of a substep that does not exist is refused with a message for the chat', () => {
   const request = prepare({ currentMessage: pageMessage({ substep_id: '9.9', message: '' }) });
-  const refused = buildContext({ request, state, live, stepIds });
+  const refused = buildContext({ request, state, live });
   assert.deepEqual([refused.ok, refused.text, refused.answer], [false, asFailure('unknown_step'), asFailure('unknown_step')]);
 });
 
 test('the context holds what the agents need from the template', () => {
   const edited = { ...live, flow: { ...TEST_TEMPLATE, rules: 'Een eigen regel.', orchestrator_prompt: 'Eigen instructie.\n{{steps}}' } };
-  const context = buildContext({ request: prepare({ currentMessage: 'Vraag' }), state, live: edited, stepIds: ['stap1', 'stap2'] });
+  const context = buildContext({ request: prepare({ currentMessage: 'Vraag' }), state, live: edited });
 
   assert.equal(context.model, 'een-model');
-  assert.ok(context.system_prompt.startsWith('Eigen instructie.\n- stap1_agent: stap 1, Publiek en provinciaal belang (1.1 Probleemdefinitie, '));
-  // A step of the template without an agent cannot be asked.
-  assert.deepEqual(Object.keys(context.step_templates), ['stap1', 'stap2']);
-  assert.ok(!context.system_prompt.includes('stap3_agent'));
-  const forStep2 = JSON.parse(context.step_templates.stap2);
-  assert.deepEqual([forStep2.model, forStep2.rules, forStep2.step], ['een-model', 'Een eigen regel.', stepFromTemplate(TEST_TEMPLATE, 'stap2')]);
+  assert.ok(context.system_prompt.startsWith('Eigen instructie.\n- stap1: stap 1, Publiek en provinciaal belang (1.1 Probleemdefinitie, '));
+  const forAgent = JSON.parse(context.agent_template);
+  assert.deepEqual([forAgent.model, forAgent.rules], ['een-model', 'Een eigen regel.']);
+  assert.deepEqual(forAgent.steps, TEST_TEMPLATE.steps.map((step) => stepFromTemplate(TEST_TEMPLATE, step.id)));
 });
 
 test('the models read the number of a substep in the list, while the page sends its id', () => {
@@ -184,24 +180,27 @@ test('the models read the number of a substep in the list, while the page sends 
   const flow = { ...TEST_TEMPLATE, steps: [{ ...TEST_TEMPLATE.steps[0], substeps: [second, first, ...rest, added] }, ...TEST_TEMPLATE.steps.slice(1)] };
   const moved = { ...live, flow };
 
-  const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live: moved, stepIds });
+  const report = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live: moved });
   assert.equal(report.substep_id, idOf('1.2'));
   assert.ok(report.prompt.endsWith('Verzoek: werk deelstap 1.1 uit.'));
   assert.ok(report.system_prompt.includes('(1.1 Overheidsinterventie, 1.2 Probleemdefinitie, '));
 
-  const question = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: 'sub_k3x9q2m7', message: 'Klopt dit?' }) }), state, live: moved, stepIds });
+  const question = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: 'sub_k3x9q2m7', message: 'Klopt dit?' }) }), state, live: moved });
   assert.equal(question.substep_id, 'sub_k3x9q2m7');
   assert.ok(question.prompt.endsWith('Bericht van de gebruiker (de gebruiker zit in deelstap 1.6):\nKlopt dit?'));
 });
 
 // --- The orchestrator's prompt ---
 
-test('the system prompt of the orchestrator lists the agent of every step with its substeps', () => {
-  const steps = TEST_TEMPLATE.steps.map((step) => stepFromTemplate(TEST_TEMPLATE, step.id));
-  const prompt = buildOrchestratorPrompt(steps, TEST_TEMPLATE.orchestrator_prompt);
-  assert.ok(!prompt.includes('{{'));
-  assert.ok(prompt.includes('- stap1_agent: stap 1, Publiek en provinciaal belang (1.1 Probleemdefinitie, '));
-  for (const step of STEPS) assert.ok(prompt.includes(`- stap${step.nr}_agent: stap ${step.nr}, ${step.title} (`));
+test('the system prompt of the orchestrator lists every step of the template by its id, also a step the admin added', () => {
+  const added = { id: 'step_x7k2', nr: 5, title: 'Evaluatie', prompt: 'Je evalueert.', substeps: [{ id: 'sub_e1', title: 'Terugblik', prompt: 'Kijk terug.', answer_format: '### Terugblik' }] };
+  const template = { ...TEST_TEMPLATE, steps: [...TEST_TEMPLATE.steps, added] };
+  const context = buildContext({ request: prepare({ currentMessage: 'Vraag' }), state, live: { ...live, flow: template } });
+
+  assert.ok(!context.system_prompt.includes('{{'));
+  for (const step of STEPS) assert.ok(context.system_prompt.includes(`- ${step.id}: stap ${step.nr}, ${step.title} (`), step.id);
+  assert.ok(context.system_prompt.includes('- step_x7k2: stap 5, Evaluatie (5.1 Terugblik)'));
+  assert.deepEqual(JSON.parse(context.agent_template).steps.map((step) => step.id), [...STEPS.map((step) => step.id), 'step_x7k2']);
 });
 
 // --- buildTitle ---
@@ -220,10 +219,10 @@ test('without a usable reply the title is made from the first words of the case'
 
 // --- buildAnswer ---
 
-const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live, stepIds });
+const context = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: '' }) }), state, live });
 
 test('the answer after a report: the message of the orchestrator and the step it called', () => {
-  const agent = { output: ' Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog. ', intermediateSteps: [{ action: { tool: 'stap1_agent', toolInput: { substep_label: '1.2', assignment: 'uitwerken' } } }] };
+  const agent = { output: ' Deelstap 1.2 is uitgewerkt. Het budget ontbreekt nog. ', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap1', substep_label: '1.2', assignment: 'uitwerken' } } }] };
   const answer = buildAnswer({ context, agent, now: 18500 });
 
   assert.deepEqual(answer, {
@@ -232,7 +231,7 @@ test('the answer after a report: the message of the orchestrator and the step it
     mode: 'report',
     step_id: 'stap1',
     asked_from: idOf('1.2'),
-    tools: [{ tool: 'stap1_agent', input: { substep_label: '1.2', assignment: 'uitwerken' } }],
+    tools: [{ tool: 'stap_agent', input: { step_id: 'stap1', substep_label: '1.2', assignment: 'uitwerken' } }],
     referral: '',
     new_information: [],
     duration_ms: 17500,
@@ -243,7 +242,7 @@ test('the answer after a report: the message of the orchestrator and the step it
 });
 
 test('an answer in which the orchestrator called the new information tool names the substeps the user gave new information about', () => {
-  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live, stepIds });
+  const typed = buildContext({ request: prepare({ currentMessage: pageMessage({ substep_id: idOf('1.2'), message: 'Het gaat om Daalhof.' }) }), state, live });
   const call = (tool, toolInput) => ({ action: { tool, toolInput } });
   const inform = (given, steps) => buildAnswer({ context: given, agent: { output: 'Ok.', intermediateSteps: steps }, now: 2000 }).new_information;
 
@@ -253,14 +252,14 @@ test('an answer in which the orchestrator called the new information tool names 
   // A question calls no tool.
   assert.deepEqual(inform(typed, []), []);
   // A substep that is worked out in the same turn has the information in its report.
-  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap1_agent', { substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
+  assert.deepEqual(inform(typed, [call(NEW_INFORMATION_TOOL, '1.1, 1.2'), call('stap_agent', { step_id: 'stap1', substep_label: '1.1', assignment: 'uitwerken' })]), [idOf('1.2')]);
   // A request for a report holds no message of the user, so no new information.
   assert.deepEqual(inform(context, [call(NEW_INFORMATION_TOOL, '1.1')]), []);
 });
 
 test('an answer in which the orchestrator called the kennisteam tool carries the referral, with the contact text from the template', () => {
   const withAddress = { ...live, flow: { ...live.flow, specialist_contact: 'kennisteam@provincie.example\n043 123 45 67\nKamer 2.14' } };
-  const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress, stepIds });
+  const helpContext = buildContext({ request: prepare({ currentMessage: 'Ik snap niet wat ik hier moet doen.' }), state, live: withAddress });
   const contact = 'Neem dan contact op met het kennisteam:\nkennisteam@provincie.example\n043 123 45 67\nKamer 2.14';
   assert.equal(helpContext.referral, `Wil je hulp{{topic}}? ${contact}`);
 
@@ -277,16 +276,21 @@ test('an answer in which the orchestrator called the kennisteam tool carries the
   assert.equal(answered.referral, '');
 
   // Without contact text in the template there is no referral, also when the agent called the tool.
-  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_contact: '' } }, stepIds });
+  const noAddress = buildContext({ request: prepare({ currentMessage: 'Kan iemand mij helpen?' }), state, live: { ...live, flow: { ...live.flow, specialist_contact: '' } } });
   assert.equal(noAddress.referral, '');
   assert.equal(buildAnswer({ context: noAddress, agent: { output: 'Ok.', intermediateSteps: [{ action: { tool: REFERRAL_TOOL, toolInput: 'de stappen' } }] }, now: 2000 }).referral, '');
 });
 
 test('the answer to a question that involved two steps names the first one', () => {
-  const messageContext = buildContext({ request: prepare({ currentMessage: 'Past de rol bij het probleem?' }), state, live, stepIds });
-  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap2_agent', toolInput: {} } }, { action: { tool: 'stap1_agent', toolInput: {} } }] };
+  const messageContext = buildContext({ request: prepare({ currentMessage: 'Past de rol bij het probleem?' }), state, live });
+  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap2' } } }, { action: { tool: 'stap_agent', toolInput: { step_id: 'stap1' } } }] };
   const answer = buildAnswer({ context: messageContext, agent, now: 2000 });
   assert.deepEqual([answer.mode, answer.step_id, answer.asked_from, answer.tools.length], ['conversation', 'stap2', null, 2]);
+});
+
+test('the answer belongs to the first step that exists, when the orchestrator first named a step that does not', () => {
+  const agent = { output: 'Ja.', intermediateSteps: [{ action: { tool: 'stap_agent', toolInput: { step_id: 'stap9' } } }, { action: { tool: 'stap_agent', toolInput: { step_id: 'stap3' } } }] };
+  assert.equal(buildAnswer({ context, agent, now: 2000 }).step_id, 'stap3');
 });
 
 test('a failing or silent orchestrator gives a message for the chat, not an empty answer', () => {

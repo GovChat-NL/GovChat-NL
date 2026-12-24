@@ -163,7 +163,13 @@ async function saveVersion() {
     await reload();
     // Same rules as deployVersion on the server; saving is still allowed.
     const steps = version.snapshot.steps || [];
-    const problem = !steps.length ? "deze versie heeft geen stappen en kan nog niet live" : steps.some((s) => !s.substeps?.length) ? "deze versie heeft een stap zonder deelstappen en kan nog niet live" : steps.some((s) => s.substeps.some((sub) => !String(sub.prompt || "").trim())) ? "er zijn deelstappen zonder instructies; deze versie kan nog niet live" : "";
+    const problems = [
+      [!steps.length, "deze versie heeft geen stappen en kan nog niet live"],
+      [steps.some((s) => !s.substeps?.length), "deze versie heeft een stap zonder deelstappen en kan nog niet live"],
+      [steps.some((s) => s.substeps?.some((sub) => !String(sub.prompt || "").trim())), "er zijn deelstappen zonder instructies; deze versie kan nog niet live"],
+      [steps.some((s) => !String(s.prompt || "").trim()), "er zijn stappen zonder instructies; deze versie kan nog niet live"],
+    ];
+    const problem = problems.find(([found]) => found)?.[1] || "";
     toast(`Opgeslagen als ${versionLabel(template(), version.id)}. ${problem ? `Let op: ${problem}.` : "Live zetten doe je via Deploy live."}`, problem ? "warning" : "success");
     render();
   } catch (err) {

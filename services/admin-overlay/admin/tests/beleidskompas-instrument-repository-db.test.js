@@ -20,7 +20,7 @@ const PROFILE = {
   stakeholders: ["inwoners"],
 };
 
-const FLOW = { title: "Test", steps: [{ id: "stap1", substeps: [{ id: "1.1", prompt: "Werk uit" }] }] };
+const FLOW = { title: "Test", steps: [{ id: "stap1", prompt: "Rol", substeps: [{ id: "1.1", prompt: "Werk uit" }] }] };
 
 function instrument(instrumentId, { name = instrumentId.toUpperCase(), files = [] } = {}) {
   const sections = files.length ? [{ title: "Proces", label: "C", pieces: files.map((file) => ({ type: "image", file, caption: "" })), sections: [] }] : [];

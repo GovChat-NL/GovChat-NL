@@ -104,7 +104,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     document = (await uploaded.json()).document;
     assert.deepEqual([(await api.listDocuments(first.id))[0].preview_text, document.template_id], [content.toString(), first.id]);
     assert.deepEqual((await api.updateDocument(document.id, { tags: [" visie ", "visie", "", "provincie"] })).document.tags, ["visie", "provincie"]);
-    const flow = { title: "Edited", steps: [{ id: "one", document_ids: [document.id], tools: ["document_search", "instrument_info"], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [], tools: ["document_search"] }] }] };
+    const flow = { title: "Edited", steps: [{ id: "one", prompt: "Rol", document_ids: [document.id], tools: ["document_search", "instrument_info"], substeps: [{ id: "all", prompt: "Werk uit" }, { id: "none", prompt: "Werk uit", document_ids: [], tools: ["document_search"] }] }] };
     saved = (await api.saveVersion(first.id, flow, "An edit", NO_KOFFER)).version;
     assert.equal(saved.version, 2);
     second = await api.saveAsNewTemplate("Second template", flow, first.id);
@@ -152,6 +152,8 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
     await assert.rejects(api.saveVersion(first.id, { steps: [{ id: "one", tools: ["nope"], substeps: [{ id: "s" }] }] }, "Onbekende tool", NO_KOFFER), /Onbekende tool "nope"/);
     const noPrompt = (await api.saveVersion(first.id, { steps: [{ id: "one", substeps: [{ id: "s", prompt: "Werk uit" }, { id: "t", prompt: " " }] }] }, "No instructions", NO_KOFFER)).version;
     await assert.rejects(api.deployVersion(first, noPrompt.id), /deelstappen zonder instructies/);
+    const noRole = (await api.saveVersion(first.id, { steps: [{ id: "one", prompt: " ", substeps: [{ id: "s", prompt: "Werk uit" }] }] }, "No role", NO_KOFFER)).version;
+    await assert.rejects(api.deployVersion(first, noRole.id), /Er zijn stappen zonder instructies/);
     assert.equal(published, null, "a refused deploy publishes nothing");
     await api.deployVersion(first, saved.id);
     assert.equal(published.title, "Edited");
@@ -232,7 +234,7 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   await t.test("a document outside the live version can be deleted, and a version that used it cannot go live", async () => {
     const third = await api.saveAsNewTemplate("Third template", { title: "Third", steps: [] });
     const old = await upload(third.id, "old.md", "# Not live");
-    const version = (await api.saveVersion(third.id, { title: "Third", steps: [{ id: "one", document_ids: [old.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] }, undefined, NO_KOFFER)).version;
+    const version = (await api.saveVersion(third.id, { title: "Third", steps: [{ id: "one", prompt: "Rol", document_ids: [old.id], substeps: [{ id: "all", prompt: "Werk uit" }] }] }, undefined, NO_KOFFER)).version;
     await api.deleteDocument(old.id);
     const { templates } = (await api.getState()).state;
     assert.deepEqual(templates.find((t) => t.id === third.id).versions.find((v) => v.id === version.id).deleted_documents.map((d) => d.filename), ["old.md"], "the version gets the badge");

@@ -1,11 +1,11 @@
 'use strict';
 
 /**
- * The agent of a step (the "Agent stap N" workflows in n8n, one per step
- * definition in steps/).
+ * The agent of a step: one workflow in n8n that works for every step of
+ * the template.
  *
- * The orchestrator calls a step's agent as a tool. The workflow then does
- * three things, each with a function from this file:
+ * The orchestrator calls the agent as a tool and names the step by its id.
+ * The workflow then does three things, each with a function from this file:
  *
  * 1. buildAssignment  - decide what the agent is told (before the agent)
  * 2. processReply     - take the agent's reply apart (after the agent)
@@ -18,8 +18,9 @@
  * its answer goes back as it is.
  *
  * The workflow holds no texts of its own. The orchestrator passes what the
- * agent needs from the template the admin published: the step with its
- * substeps, the rules, the prompt texts, the disclaimer and the model.
+ * agent needs from the template the admin published: the steps with their
+ * substeps, the rules, the prompt texts, the disclaimer and the model. The
+ * agent takes its own step from those steps.
  *
  * generate-workflow.js copies these functions into the Code nodes.
  */
@@ -92,11 +93,10 @@ function buildUserPrompt({ input, task }) {
 /** What the orchestrator passed of the template, or null when it is not
  *  there or cannot be read. It travels as JSON text, because an input of a
  *  workflow is text. */
-function readStepTemplate(text) {
+function readTemplate(text) {
   try {
     const template = JSON.parse(String(text || ''));
-    const complete = template && template.step && Array.isArray(template.step.substeps);
-    return complete ? template : null;
+    return template && Array.isArray(template.steps) ? template : null;
   } catch (_) {
     return null;
   }
@@ -105,12 +105,13 @@ function readStepTemplate(text) {
 /** What the agent is told.
  *
  *  `input` is what the orchestrator's tool call passed:
- *  - substep_label, assignment: filled in by the orchestrator's model;
- *    substep_label is the number of the substep as a person sees it, like 1.2
- *  - case_id, user_id, documents, findings, conversation, template: filled
+ *  - step_id, substep_label, assignment: filled in by the orchestrator's
+ *    model; substep_label is the number of the substep as a person sees it,
+ *    like 1.2
+ *  - case_id, user_id, documents, findings, conversation, agent_template: filled
  *    in by the orchestrator workflow; `documents` lists the documents the
  *    user added in this chat, `findings` holds the earlier reports in full,
- *    `template` what readStepTemplate reads
+ *    `agent_template` what readTemplate reads
  *  - `toolNames` is the name the model sees of each tool, by the name of the
  *    tool in the template
  *
@@ -118,17 +119,23 @@ function readStepTemplate(text) {
  *  - "report": work out the one substep that was named
  *  - "conversation": answer a question, about the named substep or, when
  *    none is named, about the whole step
- *  - "invalid": the template is missing, or a report was asked for a
- *    substep this step does not have */
+ *  - "invalid": the template is missing, the template has no step with
+ *    step_id, or a report was asked for a substep this step does not have */
 function buildAssignment({ input, toolNames }) {
   const given = input || {};
 
-  const template = readStepTemplate(given.template);
-  if (!template) {
-    const error = 'De agent van deze stap kreeg geen template mee.';
-    return { case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error };
+  const invalid = (error) => ({ case_id: given.case_id, user_id: given.user_id, mode: 'invalid', valid: false, error });
+
+  const template = readTemplate(given.agent_template);
+  if (!template) return invalid('De agent van een stap kreeg geen template mee.');
+
+  // The orchestrator's model names the step by its id, so it can name one that does not exist.
+  const stepId = String(given.step_id || '').trim();
+  const step = template.steps.find((candidate) => candidate.id === stepId);
+  if (!step) {
+    const known = template.steps.map((candidate) => `${candidate.id} (${candidate.title})`).join(', ');
+    return invalid(`Stap "${stepId}" bestaat niet. Bekende stappen: ${known}.`);
   }
-  const step = template.step;
 
   // The orchestrator's model names the substep by its label. The store uses the id.
   const substepLabel = String(given.substep_label || '').trim();
@@ -329,7 +336,7 @@ module.exports = {
   asksForReport,
   buildSystemPrompt,
   buildUserPrompt,
-  readStepTemplate,
+  readTemplate,
   buildAssignment,
   unwrapCodeBlock,
   processReply,

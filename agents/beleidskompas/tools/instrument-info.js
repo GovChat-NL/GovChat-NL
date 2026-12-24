@@ -20,8 +20,8 @@ module.exports = {
   address: '/instruments/info',
 
   // The step and the substep tell the admin whether this step may use the tool.
-  body: ({ step, substepId }) => ({
-    step_id: JSON.stringify(step.id),
+  body: ({ stepId, substepId }) => ({
+    step_id: stepId,
     substep_id: substepId,
     name: "$fromAI('instrument', 'De naam van het instrument, zoals de gebruiker of de opdracht die noemt', 'string')",
   }),
