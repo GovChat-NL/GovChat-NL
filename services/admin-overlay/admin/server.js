@@ -444,6 +444,8 @@ function normalizeBeleidskompasFlow(input) {
       description: String(step.description ?? fb.description ?? "").trim(),
       info: String(step.info ?? fb.info ?? "").trim(),
       prompt: textOrDefault(step.prompt, fb.prompt),
+      // The prompt the factsheet of this step is made with, from the reports of its substeps.
+      factsheet_prompt: textOrDefault(step.factsheet_prompt, fb.factsheet_prompt),
       doc_tags: normalizeTags(step.doc_tags || fb.doc_tags),
       // Documents picked in the Flow builder, which the search for this step looks in. Missing = not picked yet.
       document_ids: documentIds,
@@ -2749,6 +2751,7 @@ if (require.main === module) {
     getLive: liveBeleidskompasTemplate,
     getDocuments: () => documentRepository,
     storeCitations: (report) => citationService.storeCitations(report),
+    getCitations: (caseId, numbers) => citationRepository.getCitations(caseId, numbers),
     onReady(pool) {
       beleidskompasPool = pool;
       templateRepository = createTemplateRepository(pool, defaultBeleidskompasState().settings);

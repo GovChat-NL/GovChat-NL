@@ -84,6 +84,13 @@ export function createStore(steps) {
     // The citations of the open case. A marker like [^3] in a report or an
     // answer points to the citation with that number.
     citations: [],
+    // The factsheet per step of the open case: `{ text, created_at }` under the id of the step.
+    factsheets: {},
+    // What the step card shows: "report", the report of the substep, or
+    // "factsheet", the factsheet of its step. Stays while the user browses the case.
+    cardView: "report",
+    // The id of the step a factsheet is being made for, or "" when none is.
+    factsheetUnderWay: "",
   };
 
   const listeners = new Map();
@@ -144,8 +151,10 @@ export function createStore(steps) {
    *   `resultsBySubstepId` gets an empty report.
    * - `citations` are the citations of the case. A marker like [^3] in a
    *   report points to the citation with that number.
+   * - `factsheets` has the factsheet of every step that has one, under the
+   *   id of the step.
    */
-  function replaceResults(resultsBySubstepId, citations = []) {
+  function replaceResults(resultsBySubstepId, citations = [], factsheets = {}) {
     state.results = {};
     for (const substep of substeps) {
       // The report of the substep, or an empty report when it has none.
@@ -153,7 +162,23 @@ export function createStore(steps) {
     }
 
     state.citations = citations;
+    state.factsheets = factsheets;
     changed("steps", "screen");
+  }
+
+  /** The factsheet of a step, or null when it has none. */
+  function factsheetOf(stepId) {
+    return state.factsheets[stepId] || null;
+  }
+
+  function setCardView(view) {
+    state.cardView = view;
+    changed("steps");
+  }
+
+  function setFactsheetUnderWay(stepId) {
+    state.factsheetUnderWay = String(stepId || "");
+    changed("steps");
   }
 
   /** The citations `text` points to with its markers, in the order of the
@@ -247,11 +272,13 @@ export function createStore(steps) {
     state.session += 1;
     state.asking = "";
     state.askingReport = false;
+    state.factsheetUnderWay = "";
   }
 
   /** The screen leaves the open case, to open another one. */
   function leaveCase() {
     forgetRequest();
+    state.cardView = "report";
     changed("steps");
   }
 
@@ -260,6 +287,8 @@ export function createStore(steps) {
     state.lastMessageId = null;
     state.results = emptyResults(substeps);
     state.citations = [];
+    state.factsheets = {};
+    state.cardView = "report";
     state.activeSubstep = 0;
     state.messages = [createMessage("assistant", "Nieuwe sessie gestart. Beschrijf je casus en we lopen de stappen samen door.", { notice: true })];
     setConversationId(null);
@@ -280,6 +309,9 @@ export function createStore(steps) {
     substepResult,
     substepDone,
     replaceResults,
+    factsheetOf,
+    setCardView,
+    setFactsheetUnderWay,
     citationsOf,
     setAsking,
     reportUnderWay,

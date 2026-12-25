@@ -133,7 +133,7 @@ async function openBeleidskompas(config, help, apps) {
   const { displayCase, refreshState } = setupCases(store, { showError: (text) => showError(text) });
   const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
-  setupStepCard(store, { requestReport });
+  setupStepCard(store, { requestReport, refreshState, showError });
   const navigation = setupCaseNavigation(store, {
     loadCase,
     displayCase(caseId, stepId, data) {

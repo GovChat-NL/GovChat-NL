@@ -175,3 +175,31 @@ test("startNewSession forgets the case and starts again at the first substep", (
     assert.equal(store.state.messages[0].role, "assistant");
   });
 });
+
+test("the card shows the report or the factsheet of the step; the choice stays within a case and resets for another", () => {
+  withSessionStorage(() => {
+    const store = createStore(STEPS);
+    const seen = [];
+    store.subscribe("steps", () => seen.push("steps"));
+    store.replaceResults({ "1.1": { report_text: "klaar" } }, [], { stap1: { text: "Kort.", created_at: "t1" } });
+    assert.deepEqual(store.factsheetOf("stap1"), { text: "Kort.", created_at: "t1" });
+    assert.equal(store.factsheetOf("stap2"), null);
+
+    store.setCardView("factsheet");
+    store.setActiveSubstep(2);
+    assert.equal(store.state.cardView, "factsheet");
+    store.setFactsheetUnderWay("stap2");
+    assert.equal(store.state.factsheetUnderWay, "stap2");
+    assert.ok(seen.length >= 4);
+
+    // Another case: the request under way is no longer this screen's, and the card shows reports again.
+    store.leaveCase();
+    assert.equal(store.state.cardView, "report");
+    assert.equal(store.state.factsheetUnderWay, "");
+
+    store.setCardView("factsheet");
+    store.startNewSession();
+    assert.equal(store.state.cardView, "report");
+    assert.equal(store.factsheetOf("stap1"), null);
+  });
+});

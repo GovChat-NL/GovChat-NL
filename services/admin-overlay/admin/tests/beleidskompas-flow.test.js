@@ -70,7 +70,7 @@ test("the seed has no prompts, so an empty prompt stays empty; the steps are the
   });
   assert.equal(flow.rules, seed.rules);
   assert.deepEqual(flow.steps.map((s) => [s.id, s.nr]), [["step_new", 1], ["stap1", 2]]);
-  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", doc_tags: [], document_ids: undefined, tools: undefined, substeps: [] });
+  assert.deepEqual(flow.steps[0], { id: "step_new", nr: 1, title: "Stap 1", description: "", info: "", prompt: "", factsheet_prompt: "", doc_tags: [], document_ids: undefined, tools: undefined, substeps: [] });
   assert.equal(flow.steps[1].prompt, seed.steps[0].prompt);
   assert.equal(flow.steps[1].substeps[0].prompt, "eigen");
   assert.equal(flow.steps[1].substeps[0].answer_format, seed.steps[0].substeps[0].answer_format);
