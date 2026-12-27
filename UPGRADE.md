@@ -64,6 +64,18 @@ Namen herkennen vraagt de detectieservice van Anonimiseren; de app zelf hoeft
 niet aan te staan. De detectieservice heeft een nieuw endpoint
 `/detect-text`, dus werk die image ook bij. Zie
 [docs/persoonsgegevens-verbergen.md](docs/persoonsgegevens-verbergen.md).
+# Feedback en ideeën (december 2026)
+
+Gebruikers kunnen met een formulier een idee voor een app of functie, een
+probleem, een compliment of iets anders naar de beheerders sturen. Het
+formulier opent met een knop in de chat en met de regel *Mis je een app? Deel
+je idee* in het appmenu. GovChat Admin heeft een nieuwe pagina **Inzicht →
+Feedback en ideeën** met de berichten, een status en notitie per bericht en een
+CSV-export. De functie staat standaard uit en bewaart dan niets. Je zet hem aan
+onderaan die pagina of met `GOVCHAT_FEEDBACK_FORM_ENABLED`. Naam en
+e-mailadres worden alleen bewaard als de gebruiker contact toestaat. Zie
+[docs/feedback-en-ideeen.md](docs/feedback-en-ideeen.md).
+
 # Feedback voorstellen in de chat (december 2026)
 
 De chat kan een kant-en-klare feedback voorstellen als uit het gesprek blijkt

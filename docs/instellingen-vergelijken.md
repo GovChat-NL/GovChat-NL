@@ -29,6 +29,7 @@ Het onderdeel **toegang-apps** kan namen of e-mailadressen bevatten. Daarvan kom
 | `spraaktaal` | Taal van de spraakherkenning |
 | `rondleiding` | De rondleiding |
 | `mededelingen` | Mededelingen aan gebruikers |
+| `feedback` | Instellingen van Feedback en ideeën (niet de ingestuurde berichten) |
 | `vertaler` | Instellingen van de Vertaler |
 | `handleiding` | De handleiding |
 | `transcriptie` | Instellingen van Transcriptie |

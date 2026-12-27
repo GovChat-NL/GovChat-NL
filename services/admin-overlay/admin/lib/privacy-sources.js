@@ -17,6 +17,7 @@ const LOCAL_SOURCES = Object.freeze([
   { id: "office", label: "Office-documenten", description: "Word-, PowerPoint- en Excel-bestanden die de assistent maakte", module: "office-store" },
   { id: "datasets", label: "Datasets", description: "Tabellen met cijfers die de assistent tijdelijk bewaarde voor een grafiek of werkmap", module: "dataset-store" },
   { id: "rondleiding", label: "Rondleiding", description: "Welke stappen van de rondleiding de gebruiker heeft gezien", module: "tour-progress" },
+  { id: "feedback", label: "Feedback en ideeën", description: "Berichten die de gebruiker instuurde via Feedback en ideeën, met naam en e-mailadres als de gebruiker contact toestond", module: "feedback-form-store" },
   { id: "afbeeldingen", label: "Afbeeldingstaken", description: "Opdrachten voor afbeeldingen die nog in de wachtrij of in de bewaartermijn staan", module: "server" },
 ].map(Object.freeze));
 
