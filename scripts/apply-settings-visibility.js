@@ -65,7 +65,7 @@ function declaration(ast, predicate) {
 function patchSettings(source, config) {
   const ast = parse(source);
   const registry = declaration(ast, n => n?.type === 'ArrayExpression' && n.elements.some(e => text(property(e, 'id')) === 'atCommand'));
-  const tabs = declaration(ast, n => n?.type === 'ArrayExpression' && n.elements.some(e => text(property(e, 'labelKey')) === 'com_ui_settings_tab_langfuse'));
+  const tabs = declaration(ast, n => n?.type === 'ArrayExpression' && n.elements.some(e => text(property(e, 'labelKey')) === (catalog.tabAnchor || 'com_ui_settings_tab_langfuse')));
   const ids = registry.init.elements.map(e => text(property(e, 'id')));
   if (JSON.stringify(ids) !== JSON.stringify(catalog.entries.map(e => e.id))) {
     throw new Error('LibreChat settings catalog changed; review the pinned image before upgrading');
@@ -191,25 +191,39 @@ function patchLeaves(source, definitions) {
   const matched = new Set();
   const candidates = [];
   walk(ast, (n, parents) => { if (jsx(n)) candidates.push({ node: n, parents }); });
+  // Wraps a record of a list (`[{…}, …]`) that carries every anchor as an exact literal.
+  function wrapRecords(leaf, anchors) {
+    let count = 0;
+    walk(ast, (node, parents) => {
+      if (node.type !== 'ObjectExpression') return;
+      // A record is a list element, or (only where the catalog says so) the right-hand
+      // side of a condition that is one: `[show && {…}]`. The whole element is wrapped.
+      const parent = parents[parents.length - 1], list = parents[parents.length - 2];
+      const conditional = leaf.conditional === true && parent?.type === 'LogicalExpression' && parent.right === node &&
+        list?.type === 'ArrayExpression' && list.elements.includes(parent);
+      if (!conditional && !parents.some(p => p.type === 'ArrayExpression' && p.elements.includes(node))) return;
+      const element = conditional ? parent : node;
+      // Exact localization literals: share must never also match share_public.
+      const literals = new Set();
+      walk(node, child => {
+        if (child.type === 'Literal' || child.type === 'TemplateLiteral') literals.add(text(child));
+      });
+      if (!anchors.every(a => literals.has(a))) return;
+      changes.push({ start:element.start, end:element.start, value:`...(__govchatLeaf(${jsLiteral(leaf.id)})?[` });
+      changes.push({ start:element.end, end:element.end, value:']:[])' });
+      matched.add(leaf.id);
+      count++;
+    });
+    if (count > 1) throw new Error(`Unsupported leaf ${leaf.id}: ${count} matches`);
+    return count;
+  }
   for (const leaf of definitions) {
     if (leaf.type === 'permission') {
-      let count = 0;
-      walk(ast, (node, parents) => {
-        if (node.type !== 'ObjectExpression' || !parents.some(p => p.type === 'ArrayExpression' && p.elements.includes(node))) return;
-        // Exact localization literals: share must never also match share_public.
-        const literals = new Set();
-        walk(node, child => {
-          if (child.type === 'Literal' || child.type === 'TemplateLiteral') literals.add(text(child));
-        });
-        if (!leaf.anchors.every(a => literals.has(a))) return;
-        changes.push({ start:node.start, end:node.start, value:`...(__govchatLeaf(${jsLiteral(leaf.id)})?[` });
-        changes.push({ start:node.end, end:node.end, value:']:[])' });
-        matched.add(leaf.id);
-        count++;
-      });
-      if (count > 1) throw new Error(`Unsupported leaf ${leaf.id}: ${count} matches`);
+      wrapRecords(leaf, leaf.anchors);
       continue;
     }
+    // A field that one release writes out and another renders from a record: both forms.
+    if (leaf.record && leaf.record.every(a => source.includes(a))) wrapRecords(leaf, leaf.record);
     // Fingerprints use source keys/props, never translated text or mangled names.
     const found = candidates.filter(({ node, parents }) => {
       const body = source.slice(node.start, node.end);

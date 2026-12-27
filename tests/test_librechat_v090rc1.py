@@ -39,10 +39,14 @@ class LibreChatV090Rc1Tests(unittest.TestCase):
             self.assertEqual(services[name]["environment"]["N8N_LIBRECHAT_SYSTEM_CONTEXT"], "true")
         self.assertNotIn("ports", services["librechat"])
 
-    def test_overlay_has_no_settings_catalog_of_another_release(self):
-        env = self.config(OVERLAY)["librechat"]["environment"]
-        self.assertNotIn("GOVCHAT_SETTINGS_CATALOG", env)
-        self.assertFalse([name for name in env if name.startswith("GOVCHAT_SETTINGS_")])
+    def test_overlay_selects_the_settings_catalog_of_this_release(self):
+        # Without its own catalog LibreChat does not start: the settings screen of
+        # v0.9.0 differs from the one the default catalog was reviewed for.
+        service = self.config(OVERLAY)["librechat"]
+        self.assertEqual(service["environment"]["GOVCHAT_SETTINGS_CATALOG"],
+                         "/app/govchat-overlay/settings-catalog.v0.9.0-rc1.json")
+        targets = [volume["target"] for volume in service["volumes"]]
+        self.assertIn("/app/govchat-overlay/settings-catalog.v0.9.0-rc1.json", targets)
 
     def test_own_image_replaces_both_services(self):
         services = self.config(OVERLAY, LIBRECHAT_V090RC1_IMAGE="govchat-manual-native:v0.9.0-rc1")

@@ -80,12 +80,26 @@ na. De punten die een overheidsinstallatie het vaakst raken:
   alle oude servers voordat de nieuwe verkeer krijgt.
 - **MongoDB.** Minimaal versie 4.4. De stack van GovChat-NL gebruikt 8.0.
 
+## Zichtbaarheid van instellingen
+
+Het instellingenscherm van LibreChat is in 0.9.0 anders ingedeeld. De overlay gebruikt daarom
+een eigen, voor v0.9.0-rc1 nagekeken catalogus; de [volledige lijst](settings-visibility-catalog-v0.9.0-rc1.md)
+(Engels) noemt elke schakelaar. De werking is dezelfde als in
+[Zichtbaarheid van instellingen](settings-visibility.md), en je kunt de overlay combineren met
+`docker-compose.override.yml`.
+
+- **Nieuw en standaard verborgen:** het tabblad *Integraties* (vervangt Langfuse en de
+  koppelingen met Slack, kanalen en pull requests), de lijst met opgeslagen herinneringen
+  (het geheugen staat in GovChat-NL uit) en het wijzigen van de weergavenaam (die komt uit de
+  directory).
+- **Nieuw en standaard zichtbaar:** voorkeuren voor de zijbalk, de plaats van meldingen, het
+  meelezen met een antwoord, gearchiveerde gesprekken en handsfree spreken.
+- **Vervallen schakelaars:** instellingen die LibreChat heeft verwijderd of verplaatst, zoals
+  het tabblad Langfuse. Staat zo'n schakelaar nog in je `.env`, dan start LibreChat gewoon; de
+  waarde wordt gecontroleerd en heeft geen effect meer.
+
 ## Wat nog niet werkt op deze route
 
-- **Zichtbaarheid van instellingen.** De [catalogus](settings-visibility.md) waarmee je
-  instellingen van LibreChat voor gebruikers verbergt, is per LibreChat-versie nagekeken.
-  Voor v0.9.0-rc1 is die er nog niet, omdat het instellingenscherm tot de definitieve 0.9.0
-  nog kan veranderen. Combineer deze overlay daarom niet met `docker-compose.override.yml`.
 - **Helm-chart.** De chart volgt de standaardversie; deze route is er alleen voor Docker
   Compose.
 

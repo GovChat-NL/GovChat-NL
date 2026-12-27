@@ -26,6 +26,9 @@ function options(c = catalog) {
     ...c.entries.map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
     ...c.leaves.map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
     ...(c.retired || []).map(e => ({ kind: 'ITEM', id: e.id, default: e.visible !== false })),
+    // Tabs and sections an earlier release had; accepted, validated, without effect.
+    ...(c.retiredTabs || []).map(id => ({ kind: 'TAB', id, default: true, retired: true })),
+    ...(c.retiredSections || []).map(id => ({ kind: 'SECTION', id, default: true, retired: true })),
   ].map(e => ({ ...e, name: envName(e.kind, e.id) }));
 }
 

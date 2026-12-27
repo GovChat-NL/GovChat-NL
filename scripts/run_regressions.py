@@ -88,10 +88,14 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "scripts/build-settings-catalog.v0.8.9.cjs", "tests/settings-catalog-generator.test.js",
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
-# Opt-in LibreChat v0.9.0-rc1 route: its own native contracts.
+# Opt-in LibreChat v0.9.0-rc1 route: its own native contracts and settings catalog.
 NEW_FILES.update({"overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch",
-                  "tests/manual/v0.9.0-rc1/native-submit-harness.cjs"})
-FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
+                  "tests/manual/v0.9.0-rc1/native-submit-harness.cjs",
+                  "scripts/settings-catalog.v0.9.0-rc1.json", "scripts/settings-release.v0.9.0-rc1.json",
+                  "scripts/build-settings-catalog.v0.9.0-rc1.cjs",
+                  "tests/settings-visibility-v0.9.0-rc1.test.js"})
+FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md",
+              "docs/settings-visibility-catalog-v0.9.0-rc1.md"})
 # tests/orchestrator/utility-tool-chaining.test.js checks that the setting is documented.
 FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utility-tools.md"})
 FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
@@ -152,13 +156,16 @@ V089_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/
                              "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
                              "tests/settings-catalog-generator.test.js"]
 V089_ENV = ["MANUAL_NATIVE_RELEASE=v0.8.9", "GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json"]
-# Opt-in v0.9.0-rc1 route: the same release-aware contracts in its own image. Settings
-# visibility has no reviewed catalog for this release yet and is left out.
+# Opt-in v0.9.0-rc1 route: the same release-aware contracts in its own image, with the
+# settings catalog reviewed for this release.
 V090RC1_NATIVE_IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1"
 V090RC1_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
                                 "tests/native-chat-footer.test.js", "tests/branding/link-preview-image.test.js",
-                                "tests/librechat-tool-event-overlay.test.js"]
-V090RC1_ENV = ["MANUAL_NATIVE_RELEASE=v0.9.0-rc1"]
+                                "tests/librechat-tool-event-overlay.test.js",
+                                "tests/settings-visibility-v0.9.0-rc1.test.js",
+                                "tests/settings-catalog-generator.test.js"]
+V090RC1_ENV = ["MANUAL_NATIVE_RELEASE=v0.9.0-rc1",
+               "GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.9.0-rc1.json"]
 LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
                                "tests/orchestrator/document-library-*.test.cjs"]
 # Stdlib-only synthetic suites for the OpenBesluitvorming ingest and the TOPdesk

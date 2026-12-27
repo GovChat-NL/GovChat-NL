@@ -422,9 +422,12 @@ class RunnerTests(unittest.TestCase):
         for name in ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
                      "tests/librechat-tool-event-overlay.test.js"]:
             self.assertIn(name, command)
-        # No reviewed settings catalog for this release yet: those contracts stay out.
+        # Settings visibility runs with the catalog reviewed for this release; the tests
+        # written for the v0.8.8 and v0.8.9 settings screens stay with their own lanes.
+        self.assertIn("tests/settings-visibility-v0.9.0-rc1.test.js", command)
+        self.assertIn("tests/settings-catalog-generator.test.js", command)
         self.assertNotIn("tests/settings-visibility.test.js", command)
-        self.assertFalse(any(entry.startswith("GOVCHAT_SETTINGS_CATALOG=") for entry in command))
+        self.assertIn("GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.9.0-rc1.json", command)
         projects = [c for c in commands if runner.V090RC1_NATIVE_IMAGE in c
                     and "tests/document-processing/project-context.test.cjs" in c]
         self.assertEqual(len(projects), 1)

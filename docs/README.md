@@ -145,6 +145,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
 | [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
+| [Zichtbaarheid op v0.9.0-rc1](librechat-v0.9.0-rc1.md#zichtbaarheid-van-instellingen) | Hetzelfde voor de release candidate; de [volledige lijst](settings-visibility-catalog-v0.9.0-rc1.md) (Engels) |
 | [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
 | [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers, de controlevragen en Wat is er nieuw na een update |
 | [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
