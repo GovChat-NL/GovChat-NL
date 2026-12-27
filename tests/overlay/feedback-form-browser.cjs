@@ -46,6 +46,10 @@ const APP_HTML = `<!doctype html><html lang="nl"><head><meta charset="utf-8"><me
 <body><div id="root"><main><header><span>Vertaler</span><nav aria-label="Appnavigatie"><span data-govchat-launcher-mount="vertaler"></span></nav></header>
 <div class="thread"><div class="turn"><h1>Vertaler</h1><p>Plak een tekst en kies een taal.</p></div></div></main></div></body></html>`;
 
+// Eén keer gelezen bij het starten; de routes hieronder lezen geen bestanden per verzoek.
+const APPS_JSON = fs.readFileSync(path.join(root, 'overlay/defaults/apps.json'), 'utf8');
+const ADMIN_PAGE = applyAdminShell(fs.readFileSync(path.join(admin, 'views/feedback.html'), 'utf8'), 'feedback.html', { version: 'test', account: { name: 'Bram Beheerder', roles: ['Volledig beheer'] } });
+
 async function start({ enabled = true } = {}) {
   const publishDir = tmp();
   const settings = createFeedbackFormSettings({ dataDir: tmp(), publishDir, env: { GOVCHAT_FEEDBACK_FORM_ENABLED: String(enabled), GOVCHAT_FEEDBACK_FORM_INTRO: 'Een storing meld je bij de servicedesk; dat gaat sneller.' } });
@@ -56,7 +60,7 @@ async function start({ enabled = true } = {}) {
   app.get(/^\/c\//, (req, res) => res.type('html').send(CHAT_HTML));
   app.get('/vertaler/', (req, res) => res.type('html').send(APP_HTML));
   app.use('/govchat-overlay/src', express.static(path.join(root, 'overlay/src')));
-  app.get('/govchat-overlay/apps.json', (req, res) => res.sendFile(path.join(root, 'overlay/defaults/apps.json')));
+  app.get('/govchat-overlay/apps.json', (req, res) => res.type('json').send(APPS_JSON));
   app.use('/govchat-overlay', express.static(publishDir));
   app.post('/api/auth/refresh', (req, res) => res.json({ token: 'nep-sessie' }));
   // nginx zet /govchat-api/ om naar /api/ van GovChat Admin.
@@ -70,7 +74,7 @@ async function start({ enabled = true } = {}) {
       next();
     },
     requireAdmin: (req, res, next) => next(), isAuthenticated: () => true,
-    sendView: (res, name) => res.type('html').send(applyAdminShell(fs.readFileSync(path.join(admin, 'views', name), 'utf8'), name, { version: 'test', account: { name: 'Bram Beheerder', roles: ['Volledig beheer'] } })),
+    sendView: res => res.type('html').send(ADMIN_PAGE),
   });
   app.use((req, res) => res.status(404).json({ ok: false }));
   const server = http.createServer(app);
