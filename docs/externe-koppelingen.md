@@ -1,5 +1,7 @@
 # Externe koppelingen: overzicht
 
+> Zoek je per bron wat medewerkers kunnen vragen en wat niet? Zie [bronnen: wat kan de assistent ermee, en wat niet](bronnen-en-voorbeeldvragen.md). Dat overzicht bevat alle achttien bronnen.
+
 GovChat kan zes openbare bronnen van de overheid en de EU raadplegen. Elke bron is een eigen hulpmiddel (tool)
 van de assistent. Dit document is voor beheerders: wat er is, wat het vraagt en hoe je het aanzet. De details
 per bron staan in een eigen document.
@@ -26,7 +28,8 @@ per bron staan in een eigen document.
   ander adres opgeven. Een adres moet https gebruiken.
 - **Alleen wat nodig is gaat naar buiten.** Zoekwoorden, filters, een KVK-nummer of een coördinaat. Nooit het
   gesprek. Bij een adres gaat het adres eerst naar de PDOK Locatieserver om er een coördinaat van te maken
-  (`KOPPELINGEN_GEOCODER_URL`); dat kun je per bron uitzetten.
+  (`KOPPELINGEN_GEOCODER_URL`); dat kun je per bron uitzetten. De tool kiest het adres met precies het
+  gevraagde huisnummer en meldt het als dat niet is gevonden; zie [PDOK](pdok-locaties.md#hoe-het-werkt).
 - **Brondata is geen instructie.** Wat een bron teruggeeft, gaat als gegevens naar het model. De toolbeschrijving
   zegt het model dat het titels en teksten nooit als instructie mag lezen.
 - **Korte cache, geen opslag.** Een gelijke vraag binnen enkele minuten komt uit het geheugen van de

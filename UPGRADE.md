@@ -1,3 +1,21 @@
+# Bronnen begrijpen gewone schrijfwijzen (december 2026)
+
+De tools voor openbare bronnen vangen de schrijfwijzen op die medewerkers
+gebruiken. Een adres met een huisnummer vindt het pand met precies dat nummer,
+ook als de PDOK Locatieserver een ander adres bovenaan zet; bestaat het nummer
+niet, dan staat dat in het antwoord. *Artikel 6.7 Awb*, *artikel 5:1 Woo* en
+*artikel 6:162 BW* vinden het bedoelde artikel. Bij de AVG en andere Europese
+verordeningen zegt de assistent dat ze niet in het Basiswettenbestand staan, in
+plaats van een artikel uit de Uitvoeringswet AVG te geven. *APV* vindt de
+verordening zelf. Rechtspraak geeft bij meer zoekwoorden ook uitspraken met een
+deel van de woorden, en TED filtert bij de bron op de koper. Je hoeft niets te
+doen: bouw het beheerpaneel opnieuw zoals bij elke update. Er zijn geen nieuwe
+instellingen en de workflows zijn niet gewijzigd. De tools voor PDOK, Erfgoed,
+Ruimtelijke plannen en het Omgevingsloket doen bij een adres met huisnummer
+soms een tweede verzoek aan `api.pdok.nl`; dat adres stond al open. Per bron
+wat kan en wat niet, met voorbeeldvragen:
+[docs/bronnen-en-voorbeeldvragen.md](docs/bronnen-en-voorbeeldvragen.md).
+
 # Auto in de modelkiezer (december 2026)
 
 De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het

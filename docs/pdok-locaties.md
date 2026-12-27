@@ -39,6 +39,15 @@ Het verzoek kent twee acties:
 | `search` (standaard) | `query` (verplicht, hooguit 200 tekens), `type` (optioneel, één waarde of een lijst), `limit` (1 tot 10, standaard 5) |
 | `reverse` | `lat` en `lon` (verplicht, WGS84 in decimale graden), `type` (optioneel), `distance` (meters, 1 tot 5000, standaard 200), `limit` |
 
+De Locatieserver sorteert op een eigen score en zet het gevraagde huisnummer niet altijd bovenaan: bij
+*Limburglaan 10 Maastricht* staat *Limburglaan 5B-10* eerst, en bij *Markt 1 Sittard* staat *Oude Markt 1A-1* eerst.
+Staat er een huisnummer in de zoekterm, dan zoekt de tool daarom het adres dat precies past
+([pdok-address.js](../services/admin-overlay/admin/lib/pdok-address.js)). Staat het niet in de eerste resultaten,
+dan volgt één tweede vraag aan de Locatieserver, met een filter op dat huisnummer. Het precieze adres komt
+bovenaan. Bestaat het niet, dan meldt het antwoord in `let_op` dat het adres niet precies is gevonden. Dezelfde
+keuze gebruiken de tools die een adres omzetten naar een coördinaat: Erfgoed, Ruimtelijke plannen en het
+Omgevingsloket.
+
 Toegestane waarden voor `type`: `adres`, `postcode`, `straat`, `woonplaats`, `gemeente`, `provincie`, `waterschap`,
 `wijk`, `buurt` en `perceel`. Zonder `type` geeft `reverse` de gebieden waarin het punt ligt, van klein naar groot.
 

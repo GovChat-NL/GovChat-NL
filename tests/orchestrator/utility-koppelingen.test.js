@@ -180,6 +180,16 @@ test("rechtspraak: zoekt bij de Raad van State, filtert lokaal en leest een uits
   const longer = await short.run({ action: "zoeken", zoekterm: "woonwagen" }, settings.rechtspraak);
   assert.deepEqual(longer.uitspraken.map((item) => item.ecli), ["ECLI:NL:RVS:2026:1002"]);
 
+  // Staan niet alle woorden in één uitspraak, dan komen de uitspraken met een deel van de woorden, en dat staat erbij.
+  const wide = await service.run({ action: "zoeken", zoekterm: "windturbine dwangsom" }, settings.rechtspraak);
+  assert.deepEqual(wide.uitspraken.map((item) => item.ecli).sort(), ["ECLI:NL:RVS:2026:1001", "ECLI:NL:RVS:2026:1002"]);
+  assert.match(wide.verruimd, /deel van de woorden/);
+  assert.equal(found.verruimd, undefined, "een treffer met alle woorden wordt niet verruimd");
+  const nothing = await service.run({ action: "zoeken", zoekterm: "kwispeldraad zeppelin" }, settings.rechtspraak);
+  assert.equal(nothing.aantal, 0);
+  assert.equal(nothing.verruimd, undefined);
+  assert.match(nothing.hint, /Geen uitspraken gevonden/);
+
   const read = await service.run({ action: "uitspraak", ecli: "ecli:nl:rvs:2026:1001" }, { ...settings.rechtspraak, max_text_chars: 1000 });
   assert.equal(new URL(calls.at(-1).url).searchParams.get("id"), "ECLI:NL:RVS:2026:1001");
   assert.equal(read.uitspraak.instantie, "Raad van State");
@@ -374,14 +384,17 @@ test("ted: zoekvraag uit gecontroleerde onderdelen, koperfilter en links", async
   const result = await service.run({ action: "zoeken", zoekterm: "laadpalen (OR) \"x\"", land: "nld", soort: "gunning", koper: "provincie" }, settings.ted);
   assert.equal(calls[0].url, "https://api.ted.europa.eu/v3/notices/search");
   const body = JSON.parse(calls[0].options.body);
-  assert.equal(body.query, "FT~(laadpalen) AND buyer-country IN (NLD) AND notice-type IN (can-standard can-social can-desg can-tran can-modif) AND publication-date>=20241218 SORT BY publication-date DESC");
-  assert.equal(body.limit, 100, "met een koperfilter worden meer resultaten opgehaald");
+  assert.equal(body.query, "FT~(laadpalen) AND buyer-country IN (NLD) AND notice-type IN (can-standard can-social can-desg can-tran can-modif) AND publication-date>=20241218 AND buyer-name~(provincie) SORT BY publication-date DESC", "de koper gaat mee in de zoekvraag aan de bron");
+  assert.equal(body.limit, 10);
+  assert.equal(result.zoekopdracht.koper, "provincie");
   assert.ok(body.fields.includes("buyer-name"));
-  assert.equal(result.aantal, 1);
+  assert.equal(result.aantal, 2, "de bron filtert op koper; de tool filtert niet nog eens");
+  await service.run({ action: "zoeken", zoekterm: "laadpalen", koper: "Limburg) OR (x" }, settings.ted);
+  assert.match(JSON.parse(calls.at(-1).options.body).query, /AND buyer-name~\(limburg\) SORT BY/, "tekens uit de zoektaal en operatoren gaan niet mee");
   assert.deepEqual(result.aanbestedingen[0], { publicatienummer: "123456-2026", titel: "Levering en plaatsing van laadpalen", koper: "Provincie Voorbeeld", land: "NLD",
     publicatiedatum: "2026-05-01", soort: "gunning", cpv: ["31158100"], url: "https://ted.europa.eu/nl/notice/-/detail/123456-2026" });
   const plain = await service.run({ action: "zoeken", cpv: ["31158100-1"], van: "2026-01-01", tot: "2026-06-30" }, { ...settings.ted, default_country: "BEL" });
-  assert.equal(JSON.parse(calls[1].options.body).query, "buyer-country IN (BEL) AND classification-cpv IN (31158100) AND publication-date>=20260101 AND publication-date<=20260630 SORT BY publication-date DESC");
+  assert.equal(JSON.parse(calls.at(-1).options.body).query, "buyer-country IN (BEL) AND classification-cpv IN (31158100) AND publication-date>=20260101 AND publication-date<=20260630 SORT BY publication-date DESC");
   assert.equal(plain.aanbestedingen[1].url, "https://ted.europa.eu/nl/notice/-/detail/223456-2026");
   assert.equal(plain.aanbestedingen[1].titel, "Charging points");
   assert.equal(plain.totaal_bij_bron, 3);

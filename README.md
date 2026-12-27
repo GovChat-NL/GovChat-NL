@@ -110,6 +110,8 @@ Elke app heeft op de website een eigen pagina met schermafbeeldingen: zie [apps]
 | **TOPdesk** | Kennisitems bevragen, met een controle op toegang. Optioneel | [TOPdesk-kennisitems](docs/topdesk-knowledge-items.md), [bedrijfsautorisatie](docs/topdesk-company-graph-security.md) |
 | **Officiële bekendmakingen** | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen via de open zoekdienst van KOOP. Er wordt niets bewaard. Staat standaard uit; instellingen via `N8N_BEKENDMAKINGEN_*` of GovChat Admin | [officiële bekendmakingen zoeken](docs/officiele-bekendmakingen.md) |
 
+Daarnaast raadpleegt de assistent openbare bronnen zoals wetten.overheid.nl, lokale regelgeving, CBS StatLine, PDOK, de Rechtspraak, de KVK, TED en de RDW. Alle achttien bronnen staan in één tabel, met per bron voorbeeldvragen die werken en vragen die niet werken, in [bronnen: wat kan en wat niet](docs/bronnen-en-voorbeeldvragen.md).
+
 Wat elke koppeling doet, of ze standaard aan staat en wat er naar buiten gaat, staat op [koppelingen](https://govchat-nl.github.io/docs/functies/koppelingen).
 
 ### Beheer

@@ -28,6 +28,7 @@ Met **Zonder genoemde organisatie in de eigen regelgeving zoeken** aan (de stand
 
 - **Geen juridisch advies.** De assistent citeert en legt uit, maar beoordeelt niet of iets in een concreet geval mag. De handleiding en de toolbeschrijving zeggen dat ook.
 - **Alleen de CVDR.** Landelijke wetten staan in het Basiswettenbestand (de wettentool). Afzonderlijke besluiten zoals vergunningen en verkeersbesluiten staan in de [officiële bekendmakingen](officiele-bekendmakingen.md). Omgevingsplannen en de omgevingsverordening onder de Omgevingswet staan in het [Omgevingsloket](omgevingsloket.md).
+- **Afkortingen en schrijfwijzen.** *APV* en *ASV* zoeken ook op *algemene plaatselijke verordening* en *algemene subsidieverordening*, en de verordening zelf staat dan boven regels die haar alleen noemen. Andere afkortingen kent de tool niet: gebruik dan woorden uit de titel. Een artikelnummer mag met een punt of een dubbele punt (*2:10* vindt *2.10*), en een lid mag erbij staan.
 - **Vertraging bij wijzigingen.** Een organisatie levert een wijziging zelf aan de CVDR aan. De geconsolideerde tekst kan daardoor enkele dagen achterlopen op de bekendmaking. Gebruikers controleren de tekst daarom via de link.
 - **Regelingen zonder artikelen**, zoals sommige beleidsregels, kan de assistent doorzoeken maar niet per artikel ophalen. Het resultaat geeft dan passages.
 - **Lange artikelen** worden na 12.000 tekens afgekapt; het antwoord meldt dat met `afgekapt`.

@@ -9,6 +9,7 @@
 const { Parser } = require("htmlparser2");
 const { ToolError, invalid, text, createSourceClient } = require("./utility-common");
 const { currentDate } = require("./utility-time");
+const { normalArticle, findArticle } = require("./artikelnummer");
 
 const SRU = "https://zoekservice.overheid.nl/sru/Search";
 const REPOSITORY = "https://repository.officiele-overheidspublicaties.nl";
@@ -139,7 +140,33 @@ async function search(client, query, date, limit) {
   const laws = [...rank(abbreviation.laws, term), ...rank(titles.laws, term)].filter((law) => !seen.has(law.bwb_id) && seen.add(law.bwb_id));
   return { total: seen.size, laws: laws.slice(0, limit), fetched_at: titles.fetched_at, cache: titles.cache };
 }
+// Europese verordeningen gelden rechtstreeks en staan niet in het Basiswettenbestand. Zonder deze controle
+// geeft "AVG" de Uitvoeringswet AVG terug, en dat is een andere tekst met andere artikelnummers.
+const EUROPEAN = Object.freeze([
+  { names: ["avg", "gdpr", "algemene verordening gegevensbescherming"], title: "Algemene verordening gegevensbescherming (AVG)", celex: "32016R0679", national: "Uitvoeringswet Algemene verordening gegevensbescherming" },
+  { names: ["ai-verordening", "ai verordening", "ai act", "ai-act", "verordening artificiële intelligentie", "verordening kunstmatige intelligentie"], title: "AI-verordening", celex: "32024R1689", national: null },
+  { names: ["dsa", "digital services act", "digitaledienstenverordening"], title: "Digitaledienstenverordening (DSA)", celex: "32022R2065", national: "Uitvoeringswet digitaledienstenverordening" },
+  { names: ["data act", "dataverordening"], title: "Dataverordening (Data Act)", celex: "32023R2854", national: null },
+  { names: ["eidas", "eidas-verordening"], title: "eIDAS-verordening", celex: "32014R0910", national: null },
+]);
+function europeanRegulation(value) {
+  const wanted = value.toLocaleLowerCase("nl").replace(/\s+/g, " ").trim();
+  return EUROPEAN.find((item) => item.names.includes(wanted)) || null;
+}
+function europeanMessage(found) {
+  return `${found.title} is a European regulation and is not in the Basiswettenbestand. Do not quote it from memory; refer the user to EUR-Lex: https://eur-lex.europa.eu/legal-content/NL/TXT/?uri=CELEX:${found.celex}`
+    + (found.national ? `. The Dutch implementing act is available: use law "${found.national}" if the user means that act.` : ".");
+}
+// "artikel 6:162 BW": het Burgerlijk Wetboek bestaat uit boeken, elk een eigen regeling. Het getal voor de
+// dubbele punt is het boek.
+function civilCodeBook(law, article) {
+  if (!/^(bw|burgerlijk wetboek)$/i.test(law.trim())) return law;
+  const book = /^(7a|10|[1-8])[:.]/i.exec(article);
+  return book ? `Burgerlijk Wetboek Boek ${book[1].toUpperCase()}` : law;
+}
 async function resolveLaw(client, value, date) {
+  const european = europeanRegulation(value);
+  if (european) throw new ToolError("NOT_IN_SOURCE", europeanMessage(european), 404);
   const found = await search(client, value, date, 5);
   const law = found.laws.find((item) => item.text_location);
   if (!law) throw new ToolError("NOT_FOUND", "No law or regulation found that is valid on this date; search first and use its bwb_id", 404);
@@ -214,7 +241,6 @@ function parseArticles(xml) {
   parser.end(xml);
   return articles.filter((item) => item.number);
 }
-function normalArticle(value) { return value.toLocaleLowerCase("nl").replace(/^(artikel|art\.?)\s*/, "").replace(/\s+/g, ""); }
 function snippet(textValue, words) {
   const lower = textValue.toLocaleLowerCase("nl");
   const at = Math.max(0, Math.min(...words.map((word) => lower.indexOf(word)).filter((index) => index >= 0)) - 120);
@@ -252,16 +278,20 @@ async function wettenTool(body, config, client, { now = () => Date.now(), index 
     const limit = body.limit ?? 5;
     if (!Number.isInteger(limit) || limit < 1 || limit > 10) invalid("limit must be an integer from 1 to 10");
     const found = await search(client, query, date, limit);
-    return { ...base, query, total: found.total, results: found.laws.map((law) => lawSummary(law, date)), fetched_at: found.fetched_at, cache: found.cache };
+    const european = europeanRegulation(query);
+    return { ...base, query, total: found.total, results: found.laws.map((law) => lawSummary(law, date)), ...(european ? { hint: europeanMessage(european) } : {}), fetched_at: found.fetched_at, cache: found.cache };
   }
   const lawQuery = text(body.law, "law", 200);
   if (action === "article") {
     const wanted = text(body.article, "article", 40);
     const number = normalArticle(wanted);
     if (!ARTICLE.test(number)) invalid("article must be an article number such as 5.1, 8:1 or 3a");
-    const { law, alternatives } = await resolveLaw(client, lawQuery, date);
+    const { law, alternatives } = await resolveLaw(client, civilCodeBook(lawQuery, number), date);
     const parsed = await lawText(client, law);
-    const article = parsed.articles.find((item) => normalArticle(item.number) === number);
+    // In het Burgerlijk Wetboek staat artikel 6:162 als artikel 162 in Boek 6.
+    const book = /^Burgerlijk Wetboek Boek (\w+)$/i.exec(law.title);
+    const inBook = book && number.toLocaleLowerCase("nl").startsWith(`${book[1].toLocaleLowerCase("nl")}:`) ? number.slice(book[1].length + 1) : null;
+    const article = findArticle(parsed.articles, number) || (inBook ? findArticle(parsed.articles, inBook) : null);
     if (!article) throw new ToolError("NOT_FOUND", `Article ${number} was not found in ${law.title}; use find to search the text`, 404);
     const truncated = article.text.length > MAX_TEXT;
     return {
@@ -290,4 +320,4 @@ function createWettenClient(options = {}) {
   return createSourceClient({ timeoutMs: 15000, maxBytes: 32 * 1024 * 1024, maxEntries: 8, ...options });
 }
 
-module.exports = { allowedSource, cqlTerm, validDate, plain, rejectDtd, parseSearch, parseArticles, articleLink, lawLink, wettenTool, createWettenClient, NOTICE };
+module.exports = { allowedSource, cqlTerm, validDate, plain, rejectDtd, parseSearch, parseArticles, articleLink, lawLink, europeanRegulation, civilCodeBook, wettenTool, createWettenClient, NOTICE };

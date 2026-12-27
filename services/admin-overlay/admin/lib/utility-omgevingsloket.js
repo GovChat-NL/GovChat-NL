@@ -5,6 +5,7 @@
 // RD-coördinaat. De API-sleutel komt uitsluitend uit de omgeving en gaat nooit naar het model of het log.
 // Zie docs/omgevingsloket.md.
 const { ToolError, invalid, text } = require("./utility-common");
+const { findAddress, INEXACT_NOTE } = require("./pdok-address");
 
 const DEFAULT_API_BASE = "https://service.omgevingswet.overheid.nl";
 const API_PATH = "/publiek/omgevingsinformatie/api/ontsluiten/v2";
@@ -253,18 +254,24 @@ function createOmgevingsloketService({ env = process.env, fetchImpl = globalThis
     // Alleen letters, cijfers en gewone leestekens: tekens uit de zoektaal van de bron gaan er niet heen.
     const query = address.replace(/[^\p{L}\p{N}\s,.'-]/gu, " ").replace(/\s+/g, " ").trim();
     if (!query) invalid("Geef een adres met straat, huisnummer en plaats, of een postcode");
-    const url = new URL(geocoderBase + "/free");
-    url.searchParams.set("q", query);
-    url.searchParams.set("rows", "1");
-    url.searchParams.set("fl", "weergavenaam,type,centroide_rd,gemeentenaam,provincienaam");
-    url.searchParams.set("fq", "type:(adres OR postcode OR weg OR woonplaats OR perceel)");
-    const result = await request(url.href, { label: "De PDOK Locatieserver" });
-    const hit = result.data?.response?.docs?.[0];
+    const search = async (extra) => {
+      const url = new URL(geocoderBase + "/free");
+      url.searchParams.set("q", query);
+      url.searchParams.set("rows", "10");
+      url.searchParams.set("fl", "weergavenaam,type,centroide_rd,gemeentenaam,provincienaam");
+      // Een gerichte tweede vraag: alleen adressen met precies dit huisnummer.
+      url.searchParams.append("fq", extra ? "type:adres" : "type:(adres OR postcode OR weg OR woonplaats OR perceel)");
+      if (extra) url.searchParams.append("fq", `huisnummer:${extra.huisnummer}`);
+      const docs = (await request(url.href, { label: "De PDOK Locatieserver" })).data?.response?.docs;
+      return Array.isArray(docs) ? docs.filter(object) : [];
+    };
+    // De bron zet niet altijd het gevraagde huisnummer bovenaan; kies het adres dat precies past.
+    const { hit, exact } = await findAddress(query, search);
     if (!object(hit)) throw new ToolError("LOCATION_NOT_FOUND", "Dit adres of deze plaats is niet gevonden. Vraag om een vollediger adres (straat, huisnummer en plaats) of een postcode.", 404);
     const match = /^POINT\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$/.exec(string(hit.centroide_rd));
     if (!match) throw new ToolError("SOURCE_INVALID_RESPONSE", "De PDOK Locatieserver gaf geen bruikbare coördinaat", 502);
     return { x: Number(match[1]), y: Number(match[2]), weergavenaam: string(hit.weergavenaam).slice(0, 200), soort: string(hit.type),
-      gemeente: string(hit.gemeentenaam) || null, provincie: string(hit.provincienaam) || null };
+      gemeente: string(hit.gemeentenaam) || null, provincie: string(hit.provincienaam) || null, ...(exact === false ? { huisnummer_gevonden: false } : {}) };
   }
 
   async function locatie(body, settings) {
@@ -293,7 +300,7 @@ function createOmgevingsloketService({ env = process.env, fetchImpl = globalThis
     const precise = ["adres", "perceel", "coordinaat"].includes(place.soort);
     return envelope({ action: "locatie",
       locatie: { gevonden_als: place.weergavenaam, soort: place.soort, gemeente: place.gemeente, provincie: place.provincie, rd: { x, y },
-        ...(precise ? {} : { let_op: "Dit is geen exact adres. Er is gezocht op één punt in het midden van deze straat, postcode of plaats; op andere plekken kunnen andere documenten gelden." }) },
+        ...(place.huisnummer_gevonden === false ? { let_op: INEXACT_NOTE } : precise ? {} : { let_op: "Dit is geen exact adres. Er is gezocht op één punt in het midden van deze straat, postcode of plaats; op andere plekken kunnen andere documenten gelden." }) },
       zoekopdracht: { bestuurslaag: layer?.toLowerCase() || null, soort: kind || null, organisatie: organisation || null },
       aantal: Math.min(sorted.length, limit), documenten: sorted.slice(0, limit),
       meer_beschikbaar: sorted.length > limit || !found.exhausted, aantal_per_bestuurslaag: perLayer, gevonden_soorten: found.types }, found.fetched_at);

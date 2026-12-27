@@ -11,6 +11,7 @@ const { Parser } = require("htmlparser2");
 const { ToolError, invalid, text, createSourceClient } = require("./utility-common");
 const { cqlTerm, validDate, plain, rejectDtd, parseArticles } = require("./utility-wetten");
 const { currentDate } = require("./utility-time");
+const { normalArticle, findArticle } = require("./artikelnummer");
 const { ORGANISATIETYPEN, MAX_ORGANISATIONS, validateLokaleRegelgeving, lokaleRegelgevingDefaults } = require("./lokale-regelgeving-settings");
 
 const SRU = "https://zoekservice.overheid.nl/sru/Search";
@@ -164,11 +165,19 @@ function current(regulations, date) {
   }
   return [...byWork.values()];
 }
-// An exact title wins, then the shortest title: the base regulation ("Algemene
-// subsidieverordening ...") is usually shorter than decisions based on it.
+// Afkortingen die medewerkers gebruiken maar die zelden in de titel van de regeling staan.
+const TITLE_ABBREVIATIONS = Object.freeze({ apv: "algemene plaatselijke verordening", asv: "algemene subsidieverordening" });
+function expandedTitle(title) { return TITLE_ABBREVIATIONS[(title || "").toLocaleLowerCase("nl")] || null; }
+// An exact title wins, then the shortest title: the base regulation ("Algemene subsidieverordening ...") is
+// usually shorter than decisions based on it. After an abbreviation (APV) the regulation that carries the
+// full name comes before rules that only mention the abbreviation ("Nadere regels ... APV").
 function rank(regulations, query) {
   const wanted = (query || "").toLocaleLowerCase("nl");
-  const score = (item) => (item.title.toLocaleLowerCase("nl") === wanted ? 0 : 1);
+  const full = expandedTitle(wanted);
+  const score = (item) => {
+    const title = item.title.toLocaleLowerCase("nl");
+    return title === wanted ? 0 : full && title.startsWith(full) ? 1 : 2;
+  };
   return [...regulations].sort((a, b) => score(a) - score(b) || a.title.length - b.title.length || a.work.localeCompare(b.work));
 }
 async function sru(client, cql) {
@@ -186,8 +195,13 @@ function summary(item, date) {
 async function search(client, { title, fullText, orgs, date, limit }) {
   const conditions = [title && `dcterms.title all "${title}"`, fullText && `keyword all "${fullText}"`, organisationCql(orgs)];
   const found = await sru(client, validOn(conditions, date));
-  const regulations = rank(current(found.regulations, date), title);
-  return { total: found.total, regulations: regulations.slice(0, limit), fetched_at: found.fetched_at, cache: found.cache };
+  // "APV" staat zelden in de titel van de verordening zelf: zoek ook op de voluit geschreven naam.
+  const expanded = expandedTitle(title);
+  const full = expanded ? await sru(client, validOn([`dcterms.title all "${expanded}"`, fullText && `keyword all "${fullText}"`, organisationCql(orgs)], date)) : null;
+  const seen = new Set();
+  const all = [...found.regulations, ...(full ? full.regulations : [])].filter((item) => !seen.has(`${item.work}_${item.version}`) && seen.add(`${item.work}_${item.version}`));
+  const regulations = rank(current(all, date), title);
+  return { total: full ? Math.max(found.total, full.total, regulations.length) : found.total, regulations: regulations.slice(0, limit), fetched_at: found.fetched_at, cache: found.cache };
 }
 async function resolveRegulation(client, value, orgs, date) {
   const id = value.trim().match(CVDR_ID);
@@ -232,9 +246,6 @@ async function regulationText(client, regulation) {
   const articles = parseArticles(result.data);
   return { articles, paragraphs: articles.length ? [] : parseParagraphs(result.data), fetched_at: result.fetched_at, cache: result.cache };
 }
-function normalArticle(value) {
-  return value.toLocaleLowerCase("nl").replace(/^(artikel|art\.?)\s*/, "").replace(/\s+/g, "").replace(/\.$/, "");
-}
 function snippet(textValue, wanted) {
   const lower = textValue.toLocaleLowerCase("nl");
   // Staan de zoekwoorden alleen in de titel van het artikel, dan begint het fragment bij het begin van de tekst.
@@ -266,7 +277,7 @@ async function lokaleRegelgevingTool(body, config, client, { now = () => Date.no
     if (!ARTICLE.test(wanted)) invalid("artikel must be an article number such as 4, 2.4 or 3a");
     const { regulation, alternatives } = await resolveRegulation(client, value, orgs, date);
     const parsed = await regulationText(client, regulation);
-    const article = parsed.articles.find((item) => normalArticle(item.number) === wanted);
+    const article = findArticle(parsed.articles, wanted);
     if (!article) throw new ToolError("NOT_FOUND", `Article ${wanted} was not found in ${regulation.title}; use doorzoeken to search the text`, 404);
     const truncated = article.text.length > MAX_TEXT;
     return {
@@ -301,4 +312,4 @@ function createLokaleRegelgevingClient(options = {}) {
   return createSourceClient({ timeoutMs: 15000, maxBytes: 16 * 1024 * 1024, maxEntries: 8, ...options });
 }
 
-module.exports = { ORGANISATIETYPEN, allowedSource, parseSearch, snippet, validateLokaleRegelgeving, lokaleRegelgevingDefaults, lokaleRegelgevingTool, createLokaleRegelgevingClient, NOTICE };
+module.exports = { ORGANISATIETYPEN, allowedSource, parseSearch, snippet, rank, validateLokaleRegelgeving, lokaleRegelgevingDefaults, lokaleRegelgevingTool, createLokaleRegelgevingClient, NOTICE };

@@ -18,12 +18,19 @@ Met de optionele [wettenindex](wettenindex.md) komt er een vierde actie bij, `di
 
 Een regeling mag worden aangeduid met de officiële afkorting (Woo, Awb), de titel of het BWB-id (zoals `BWBR0045754`). Met `date` (`JJJJ-MM-DD`) vraagt de assistent de tekst op die op een eerdere of latere datum gold. Zonder datum geldt vandaag, in de standaardtijdzone van de assistent.
 
+De tool herkent de gewone schrijfwijzen van een artikel:
+
+- *Artikel 6.7 Awb* vindt artikel 6:7, en *artikel 5:1 Woo* vindt artikel 5.1. Een punt telt als een dubbele punt als er zo precies één artikel past.
+- Een lid of onderdeel mag erbij staan (*artikel 160 lid 1 onder a*): de tool haalt het hele artikel op.
+- Het Burgerlijk Wetboek bestaat uit boeken, elk een eigen regeling. Bij *artikel 6:162 BW* kiest de tool Boek 6 en daarin artikel 162.
+
 Elk antwoord bevat een link naar wetten.overheid.nl, de datum vanaf wanneer deze versie geldt en de melding dat dit geen juridisch advies is. Vindt de tool een artikel of regeling niet, dan geeft hij een foutmelding. De toolbeschrijving vraagt de assistent dan om dat eerlijk te zeggen en geen tekst te verzinnen.
 
 ## Grenzen
 
 - **Geen juridisch advies.** De assistent citeert en legt uit, maar beoordeelt niet of iets in een concreet geval mag. De handleiding en de toolbeschrijving zeggen dat ook.
 - **Alleen het Basiswettenbestand.** Rechtspraak en wetsvoorstellen zitten er niet in. Verordeningen, beleidsregels en mandaatbesluiten van gemeenten, provincies en waterschappen zoekt de assistent met een aparte tool op; zie [lokale regelgeving opzoeken](lokale-regelgeving.md).
+- **Geen Europese verordeningen.** De AVG, de AI-verordening, de digitaledienstenverordening (DSA), de Dataverordening en eIDAS gelden rechtstreeks en staan niet in het Basiswettenbestand. Vraagt iemand naar *artikel 6 AVG*, dan geeft de tool de fout `NOT_IN_SOURCE` met een link naar de tekst op EUR-Lex, en de assistent zegt dat hij die tekst niet kan citeren. Zonder deze controle kwam artikel 6 van de Uitvoeringswet AVG terug, en dat is een andere tekst. De Uitvoeringswet AVG zelf (*UAVG*) staat wel in de bron.
 - **Vertraging bij wijzigingen.** Rond 1 januari en 1 juli wijzigen veel regelingen. De geconsolideerde tekst kan dan enkele dagen achterlopen. Gebruikers controleren de tekst daarom via de link.
 - **Lange artikelen** worden na 12.000 tekens afgekapt; het antwoord meldt dat met `truncated`.
 

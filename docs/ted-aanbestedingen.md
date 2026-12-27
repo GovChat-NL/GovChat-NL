@@ -17,7 +17,7 @@ De tool staat **standaard uit**. Zie ook het [overzicht van externe koppelingen]
 | `cpv` | Een of meer CPV-codes van acht cijfers. Geef een zoekterm of een CPV-code. |
 | `land` | Landcode van drie letters (NLD, BEL, DEU). Zonder land geldt het standaardland van de beheerder, of heel Europa. |
 | `soort` | `aankondiging`, `gunning`, `vooraankondiging` of `marktconsultatie`. |
-| `koper` | Deel van de naam van de aanbestedende dienst, zoals *provincie*. Dit filter past de tool toe op de honderd nieuwste resultaten. |
+| `koper` | Deel van de naam van de aanbestedende dienst, zoals *provincie*. De naam gaat mee in de zoekvraag aan TED, zodat ook oudere aankondigingen van die koper meetellen. |
 | `van`, `tot` | Publicatiedatum. Standaard de laatste twee jaar. |
 
 Per aanbesteding krijgt het model het publicatienummer, de titel, de koper, het land, de datum, de soort, de
