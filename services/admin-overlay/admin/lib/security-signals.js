@@ -83,7 +83,7 @@ function costSignal({ spend, factor, now }) {
  * de fouten van de laatste zeven dagen. `spend` is null zonder kostensleutel,
  * { error } bij een storing, anders { results }.
  */
-function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, settings, now = Date.now() }) {
+function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, tools = null, attacks = null, settings, now = Date.now() }) {
   const lastHour = now - HOUR, lastDay = now - DAY;
   const failed = audit.filter(entry => entry.event === 'mislukte aanmelding' && time(entry) >= lastDay);
   const failedHour = failed.filter(entry => time(entry) >= lastHour).length;
@@ -148,6 +148,19 @@ function computeSignals({ audit = [], errors = [], spend = null, secrets = [], b
     const failing = apps.apps.filter(app => !app.hidden && app.tasks >= 10 && app.failureRate >= 20);
     signals.push({ id: 'apps', label: 'Mislukte taken per app (7 dagen)', group: 'Werking', value: failing.length, state: failing.length ? 'waarschuwing' : 'ok',
       detail: failing.length ? failing.map(app => `${app.label}: ${pct(app.failureRate)} van ${app.tasks} taken mislukt`).join('; ') + '.' : 'Geen app met 20% of meer mislukte taken.' });
+  }
+  if (Array.isArray(tools?.tools)) {
+    const failing = tools.tools.filter(tool => tool.calls >= 10 && tool.failureRate >= 20);
+    signals.push({ id: 'hulpmiddelen', label: 'Mislukte aanroepen per hulpmiddel (7 dagen)', group: 'Werking', value: failing.length, state: failing.length ? 'waarschuwing' : 'ok',
+      detail: failing.length ? failing.map(tool => `${tool.label}: ${pct(tool.failureRate)} van ${tool.calls} aanroepen mislukt${tool.codes[0] ? ` (vooral ${tool.codes[0].code})` : ''}`).join('; ') + '.' : `${tools.calls} aanroepen, geen hulpmiddel met 20% of meer mislukt.` });
+  }
+  // Mogelijke aanvallen van de laatste 24 uur (lib/attack-patterns.js); "let op" alleen ter informatie.
+  if (attacks) {
+    const serious = attacks.findings.filter(f => f.severity !== 'let op');
+    signals.push({ id: 'aanvallen', label: 'Mogelijke aanvallen (24 uur)', group: 'Toegang', value: serious.length,
+      state: attacks.counts.ernstig ? 'ernstig' : attacks.counts.waarschuwing ? 'waarschuwing' : 'ok',
+      detail: serious.length ? serious.slice(0, 3).map(f => `${f.title}${f.place ? ` (${f.place})` : ''}`).join('; ') + (serious.length > 3 ? ` en ${serious.length - 3} meer` : '') + '. Het paneel blokkeert zelf niets.' : `Geen patronen herkend die op een aanval wijzen${attacks.counts['let op'] ? `; ${plural(attacks.counts['let op'], 'punt', 'punten')} om op te letten op het dashboard` : ''}.`,
+      items: serious.map(f => `${f.kind}|${f.first}`) });
   }
   if (backup) signals.push({ id: 'backup', label: 'Back-up', group: 'Werking', state: backup.state === 'storing' ? 'ernstig' : backup.state === 'onbekend' ? 'onbekend' : 'ok', detail: backup.detail });
   return signals;

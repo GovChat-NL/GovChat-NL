@@ -42,6 +42,38 @@ Je mag adressen, netwerken (`192.0.2.0/24`) en de namen `loopback`, `linklocal` 
 
 Deze waarde staat alleen in `.env`, niet op de pagina: een verkeerde waarde zou bezoekers hun adres laten kiezen. Herstart GovChat Admin na een wijziging.
 
+## Mogelijke aanvallen
+
+Het paneel zoekt in de gegevens die het al heeft naar patronen die op een aanval kunnen wijzen. Je ziet ze in het blok *Mogelijke aanvallen* op het [dashboard](dashboard.md), als stip op de tijdlijn en als signaal op [Signalering](signalering.md#signalen). Elke vondst heeft een ernst, een uitleg waarom het paneel hem herkent en een advies. Het is een aanwijzing, geen bewijs: **het paneel blokkeert zelf niets**. Jij beslist of je een adres blokkeert in de firewall of de proxy.
+
+![Het blok Mogelijke aanvallen op het dashboard, met verzonnen gegevens](img/dashboard-aanvallen.png)
+
+| Patroon | Herkend aan | Ernst |
+|---|---|---|
+| Wachtwoord raden (brute force) | Vanaf één adres in een uur zoveel mislukte aanmeldingen als de grens van Signalering (`GOVCHAT_ALERT_FAILED_LOGINS_PER_HOUR`, standaard 20; staat die uit, dan 10) | Waarschuwing, ernstig bij vijf keer de grens |
+| Aanmelding gelukt na een reeks mislukte pogingen | Een geslaagde aanmelding vanaf een adres met minstens 3 mislukte pogingen in het uur ervoor | Waarschuwing, ernstig als dat adres ook wachtwoorden raadde |
+| Verspreid wachtwoorden proberen (password spraying) | Mislukte aanmeldingen vanaf minstens 5 verschillende adressen binnen een uur, elk onder de grens | Waarschuwing, ernstig bij 20 adressen of meer |
+| Veel verschillende accounts vanaf één adres (credential stuffing) | Minstens 3 verschillende accounts met een mislukte aanmelding vanaf één adres; alleen zichtbaar bij aanmelden via de identiteitsprovider | Waarschuwing |
+| Verkenning van buiten de toegestane netwerken | Minstens 5 geweigerde verzoeken in een uur, of op 5 verschillende adressen van het paneel, vanaf één adres | Let op |
+| Onmogelijke reis | Dezelfde beheerder meldt aan vanuit twee plaatsen die meer dan 500 km uit elkaar liggen, sneller dan 900 km per uur | Waarschuwing |
+| Aanmelding uit een nieuw land | Een beheerder meldt voor het eerst aan vanuit een ander land | Let op |
+| Piek in mislukte aanmeldingen op de chat | Op een dag minstens 20 en minstens drie keer het gemiddelde van de week ervoor (alleen als de kaart aan staat) | Let op, waarschuwing bij negen keer het gemiddelde |
+| Piek in teksten die het filter tegenhield | Op een dag minstens 5 keer `CONTENT_FILTERED` of `MODEL_REFUSED`, en minstens drie keer het gemiddelde van de week ervoor | Let op |
+
+Het gedeelde wachtwoord is geen persoon. Voor aanmeldingen daarmee zoekt het paneel daarom niet naar onmogelijke reizen of nieuwe landen.
+
+Een vondst over het beheerpaneel noemt het adres, net als de lijst met mislukte aanmeldingen op deze pagina. Een vondst over de chat noemt nooit een adres: daarvoor bewaart het paneel alleen tellingen per dag en plaats.
+
+### Wat het paneel niet betrouwbaar kan herkennen
+
+- **IP-spoofing.** Een aanmelding loopt over TCP; met een vervalst adres komt de verbinding niet tot stand. Wat wel kan, is een vervalste `X-Forwarded-For`-kop. Daartegen helpt de controle *Echte adres van de bezoeker*: het paneel neemt het adres alleen over van proxy's die je vertrouwt (zie [Het echte adres achter de proxy](#het-echte-adres-achter-de-proxy)).
+- **VPN, Tor en botnets.** Het paneel ziet het adres waar het verkeer vandaan komt. Achter een VPN of Tor is dat niet de echte plaats, en een botnet gebruikt duizenden gewone adressen. Een onmogelijke reis kan dus ook een collega met een VPN zijn.
+- **Prompt-injectie.** Gesprekken en teksten worden niet bewaard. Het paneel ziet alleen dat het filter van de aanbieder iets tegenhield, niet wat er werd gevraagd.
+- **Misbruik met een geldig account.** Wie met een echt account en wachtwoord aanmeldt, valt niet op door mislukte pogingen. Gebruik tweestapsverificatie bij je identiteitsprovider.
+- **Aanvallen op de chat per adres.** Voor de chat zijn alleen pieken te zien.
+
+De grenzen zijn vast, behalve die voor wachtwoord raden. Zo blijft er één knop voor mislukte aanmeldingen per uur.
+
 ## Netwerken die het paneel mogen bereiken
 
 Onder **Instellingen** op de pagina (of met `GOVCHAT_ADMIN_ALLOWED_NETWORKS`) beperk je het beheerpaneel tot vaste netwerken, bijvoorbeeld het kantoornetwerk en de VPN:

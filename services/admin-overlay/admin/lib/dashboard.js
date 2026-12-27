@@ -20,10 +20,13 @@ const MAX_BLOCKS = 30;
 // id, titel, wat het toont, onderwerp, standaardgrootte, en de pagina met de details.
 const BLOCKS = Object.freeze([
   { id: 'aandacht', title: 'Wat vraagt aandacht', topic: 'Algemeen', size: 'breed', page: 'signalering', description: 'Signalen, controles en sleutels die niet in orde zijn, het ernstigste eerst.' },
+  { id: 'kerncijfers', title: 'Kerncijfers', topic: 'Algemeen', size: 'breed', page: 'signalering', description: 'Fouten, aanroepen van hulpmiddelen, taken, mislukte aanmeldingen en kosten in één rij, met het verloop per dag.' },
   { id: 'signalen', title: 'Signalen', topic: 'Algemeen', size: 'middel', page: 'signalering', description: 'Alle signalen van de pagina Signalering met hun uitkomst.' },
+  { id: 'fouten', title: 'Fouten per soort', topic: 'Algemeen', size: 'middel', page: 'foutmeldingen', description: 'Hoe vaak elke fout voorkwam in de gekozen periode, per foutcode, met de onderdelen waar hij optrad.' },
   { id: 'aanmeldingen', title: 'Aanmeldingen op het beheerpaneel', topic: 'Cybersecurity', size: 'middel', page: 'beveiliging', description: 'Gelukte en mislukte aanmeldingen per dag, week en maand, en mislukte pogingen per uur.' },
+  { id: 'aanvallen', title: 'Mogelijke aanvallen', topic: 'Cybersecurity', size: 'breed', page: 'beveiliging', description: 'Patronen die op een aanval kunnen wijzen, zoals wachtwoord raden, een onmogelijke reis of een piek in mislukte aanmeldingen, met uitleg en advies. Het paneel blokkeert zelf niets.' },
   { id: 'adressen', title: 'Adressen met mislukte pogingen', topic: 'Cybersecurity', size: 'middel', page: 'beveiliging', description: 'De adressen met de meeste mislukte aanmeldingen in 7 dagen, met de plaats.' },
-  { id: 'plaatsen', title: 'Plaatsen van bezoek en aanmeldingen', topic: 'Cybersecurity', size: 'middel', page: 'beveiliging', description: 'Aantallen per laag van de kaart en de plaatsen met de meeste aanmeldingen of pogingen (alleen als de kaart aan staat).' },
+  { id: 'plaatsen', title: 'Waar verbindingen vandaan komen', topic: 'Cybersecurity', size: 'breed', page: 'beveiliging', description: 'Een draaiende wereldbol met de plaatsen van bezoek, aanmeldingen en mislukte pogingen, en de plaatsen met de meeste verbindingen. Alleen als de kaart aan staat; nooit losse adressen.' },
   { id: 'controle', title: 'Controle van de instellingen', topic: 'Cybersecurity', size: 'middel', page: 'beveiliging', description: 'De uitkomst van de beveiligingscontrole per onderdeel.' },
   { id: 'sessies', title: 'Actieve sessies', topic: 'Cybersecurity', size: 'klein', page: 'beveiliging', description: 'Wie nu is aangemeld op het beheerpaneel.' },
   { id: 'wijzigingen', title: 'Gevoelige wijzigingen', topic: 'Cybersecurity', size: 'middel', page: 'beveiliging', description: 'De laatste wijzigingen aan accounts, beveiliging, toegang en meldingen.' },
@@ -32,10 +35,11 @@ const BLOCKS = Object.freeze([
   { id: 'kanalen', title: 'Kanalen voor meldingen', topic: 'Cybersecurity', size: 'klein', page: 'signalering', description: 'Of mail, webhook en SIEM zijn ingesteld en werken.' },
   { id: 'bereik', title: 'Bereik', topic: 'Gebruik', size: 'klein', page: 'gebruik', description: 'Actieve gebruikers deze maand, de vorige maand en het deel van de doelgroep.' },
   { id: 'vragen', title: 'Gebruik per maand', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Gebruikers, gesprekken en vragen per maand over het laatste jaar.' },
-  { id: 'apps', title: 'Apps buiten de chat', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Taken, mislukte taken en duur per app over 30 dagen.' },
+  { id: 'apps', title: 'Apps buiten de chat', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Taken, mislukte taken en duur per app in de gekozen periode.' },
   { id: 'chatapps', title: 'Apps en hulpmiddelen in de chat', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Gebruikers deze maand per app en per hulpmiddel in de chat.' },
   { id: 'responstijd', title: 'Responstijd per model', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Mediane tijd tot het antwoord deze week en ervoor, met een waarschuwing als een model trager wordt.' },
   { id: 'uploads', title: 'Uploads', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Geüploade bestanden per week en per soort.' },
+  { id: 'hulpmiddelen', title: 'Hulpmiddelen van de assistent', topic: 'Gebruik', size: 'middel', page: 'gebruik', description: 'Geslaagde en mislukte aanroepen per hulpmiddel in de gekozen periode, met de foutcodes.' },
   { id: 'waardering', title: 'Waardering', topic: 'Gebruik', size: 'middel', page: 'waardering', description: 'Duimpjes omhoog en omlaag per model, app en hulpmiddel in de laatste 4 weken.' },
   { id: 'kosten', title: 'Kosten deze maand', topic: 'Kosten', size: 'klein', page: 'gebruik', description: 'Kosten tot nu toe, de verwachting voor de maand en de kosten per gebruiker.' },
   { id: 'budget', title: 'Maandbudget', topic: 'Kosten', size: 'klein', page: 'gebruik', description: 'Hoeveel van het maandbudget is gebruikt en wat de verwachting is.' },
@@ -50,9 +54,9 @@ const preset = (...ids) => Object.freeze(ids.map(entry => {
   return Object.freeze({ id, size: size || byId.get(id).size });
 }));
 const PRESETS = Object.freeze({
-  overzicht: Object.freeze({ label: 'Overzicht', description: 'Wat aandacht vraagt, bereik, kosten en de belangrijkste cijfers over gebruik.', blocks: preset('aandacht', 'bereik', 'kosten', 'budget', 'apps', 'responstijd', 'aanmeldingen', 'sleutels') }),
-  cybersecurity: Object.freeze({ label: 'Cybersecurity', description: 'Aanmeldingen, plaatsen, controle, sessies, wijzigingen, sleutels en meldingen.', blocks: preset('aandacht', 'aanmeldingen', 'adressen', 'plaatsen', 'controle', 'wijzigingen', 'sessies', 'kanalen', 'sleutels', 'meldingen') }),
-  gebruik: Object.freeze({ label: 'Gebruik', description: 'Bereik, gebruik per maand, apps, responstijd, uploads en waardering.', blocks: preset('bereik', 'vragen', 'chatapps', 'apps', 'responstijd', 'uploads', 'waardering') }),
+  overzicht: Object.freeze({ label: 'Overzicht', description: 'Kerncijfers, wat aandacht vraagt, mogelijke aanvallen, bereik, kosten, fouten, hulpmiddelen en de belangrijkste cijfers over gebruik.', blocks: preset('kerncijfers', 'aandacht', 'aanvallen', 'bereik', 'kosten', 'budget', 'fouten', 'hulpmiddelen', 'apps', 'responstijd', 'aanmeldingen', 'sleutels') }),
+  cybersecurity: Object.freeze({ label: 'Cybersecurity', description: 'Kerncijfers, mogelijke aanvallen, de wereldbol, aanmeldingen, controle, sessies, wijzigingen, sleutels en meldingen.', blocks: preset('kerncijfers', 'aanvallen', 'plaatsen', 'aandacht', 'aanmeldingen', 'adressen', 'controle', 'wijzigingen', 'sessies', 'kanalen', 'sleutels', 'meldingen') }),
+  gebruik: Object.freeze({ label: 'Gebruik', description: 'Kerncijfers, bereik, gebruik per maand, hulpmiddelen, apps, responstijd, uploads en waardering.', blocks: preset('kerncijfers', 'bereik', 'vragen', 'chatapps', 'hulpmiddelen', 'apps', 'responstijd', 'uploads', 'waardering') }),
   kosten: Object.freeze({ label: 'Kosten', description: 'Kosten deze maand, budget, kosten per model en per maand.', blocks: preset('kosten', 'budget', 'bereik', 'modelkosten', 'kostenverloop') }),
 });
 const PRESET_KEYS = Object.keys(PRESETS);

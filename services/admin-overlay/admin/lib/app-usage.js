@@ -112,10 +112,10 @@ function createAppUsage({ dataDir, now = () => Date.now(), saveDelayMs = 30_000,
    * vergelijking voor de duur. Apps met minder verschillende gebruikers dan
    * `minGroup` in de periode tonen geen aantallen.
    */
-  function summary({ days = 30, minGroup = 5 } = {}) {
+  function summary({ days = 30, dayKeys = null, minGroup = 5 } = {}) {
     const all = load().days;
     const at = now();
-    const wanted = Array.from({ length: days }, (_, index) => dayKey(at - (days - 1 - index) * DAY));
+    const wanted = Array.isArray(dayKeys) ? dayKeys : Array.from({ length: days }, (_, index) => dayKey(at - (days - 1 - index) * DAY));
     const recent = new Set(wanted.slice(-7));
     const before = new Set(Array.from({ length: 28 }, (_, index) => dayKey(at - (7 + index) * DAY)));
     const apps = [];

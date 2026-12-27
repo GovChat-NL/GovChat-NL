@@ -164,9 +164,19 @@ function createSecurityGeo({ dataDir, lookup, now = () => Date.now(), saveDelayM
     return { days, minGroup, from, layers };
   }
 
+  /** Tellingen per dag voor één laag: [{ day, n, u }], in de volgorde van `dayKeys`. */
+  function daily(layer, dayKeys) {
+    return dayKeys.map((day) => {
+      const rows = state.days[day]?.[layer] || {};
+      let n = 0, u = 0;
+      for (const row of Object.values(rows)) { n += row.n; u += row.u; }
+      return { day, n, u };
+    });
+  }
+
   function flush() { if (timer) { clearTimeout(timer); write(); } }
 
-  return { record, prune, summary, flush, filename };
+  return { record, prune, summary, daily, flush, filename };
 }
 
 module.exports = { LAYERS, createSecurityGeo, dayOf };

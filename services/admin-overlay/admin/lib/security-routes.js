@@ -8,6 +8,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { matcher, plainAddress } = require('./client-address');
 const { configChecks, loginSummary, sensitiveChanges, summarizeChecks } = require('./security-overview');
+const { detectAttacks, findingsPerDay, LIMITS } = require('./attack-patterns');
+const { periodFromQuery, between, shift } = require('./period');
 
 const API = '/api/admin/security';
 const KEYS = Object.freeze(['enabled', 'mapEnabled', 'minGroup', 'adminFailureCities', 'retentionDays', 'allowedNetworks']);
@@ -22,7 +24,7 @@ function sameOrigin(req) {
 
 function registerSecurityRoutes(app, {
   settings, audit, geo, geoLookup, visitLog = () => null, sessions, snapshot, isAuthenticated, requireAdmin, sendView,
-  now = () => Date.now(),
+  errors = () => [], failedPerHour = () => 0, now = () => Date.now(),
 }) {
   app.get('/beveiliging', requireAdmin, (req, res) => sendView(res, 'beveiliging.html', {}));
 
@@ -77,6 +79,29 @@ function registerSecurityRoutes(app, {
     const days = [1, 7, 30, 90].includes(Number(req.query.dagen)) ? Number(req.query.dagen) : 7;
     geo.prune(values.retentionDays);
     res.json({ ok: true, ...geo.summary({ days: Math.min(days, values.retentionDays), minGroup: values.minGroup, alwaysShowAdminFailures: values.adminFailureCities }), geo: geoLookup ? geoLookup.status() : null, visitLog: visitLog() });
+  });
+
+  // Mogelijke aanvallen in de gekozen periode (hooguit 90 dagen). Zie lib/attack-patterns.js.
+  app.get(`${API}/aanvallen`, (req, res) => {
+    const values = settings.values();
+    if (!values.enabled) return res.status(409).json({ ok: false, error: { code: 'DISABLED', message: 'Het beveiligingsoverzicht staat uit. Zet het aan onder Instellingen.' } });
+    let period;
+    try { period = periodFromQuery(req.query, { now: now(), fallback: 7, maxDays: 90 }); }
+    catch (e) { return res.status(400).json({ ok: false, error: { code: e.code, message: e.message } }); }
+    const from = Date.parse(`${period.from}T00:00:00Z`) - 2 * 3_600_000, to = Date.parse(`${period.to}T23:59:59Z`);
+    const chatDays = between(shift(period.from, -7), period.to);
+    const result = detectAttacks({
+      audit: audit.all(), errors: errors(from - 8 * 86_400_000), failedPerHour: failedPerHour(),
+      chatFailures: values.mapEnabled ? geo.daily('chat_mislukt', chatDays) : [],
+      locate: (ip) => (geoLookup ? geoLookup.lookup(ip) : { kind: 'onbekend' }), from, to, now: now(),
+    });
+    const days = between(period.from, period.to);
+    res.json({
+      ok: true, period: { from: period.from, to: period.to, custom: period.custom }, ...result,
+      perDay: findingsPerDay(result.findings, days), days,
+      sources: { beheer: true, chat: Boolean(values.mapEnabled), filter: true },
+      limits: LIMITS.map(([title, text]) => ({ title, text })),
+    });
   });
 
   app.delete(`${API}/sessies/:code`, (req, res) => {

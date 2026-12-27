@@ -5,6 +5,7 @@
 // hun gegevens zelf op bij de bestaande API's van Beveiliging, Signalering,
 // Gebruik en Waardering.
 const { BLOCKS, PRESETS, SIZES, MAX_BLOCKS, KEYS } = require('./dashboard');
+const { periodFromQuery } = require('./period');
 
 const API = '/api/admin/dashboard';
 
@@ -15,7 +16,7 @@ function sameOrigin(req) {
   return allowed && (!site || ['same-origin', 'none'].includes(site));
 }
 
-function registerDashboardRoutes(app, { store, settings, adminOf = () => null, actorOf = () => '', isAuthenticated, requireAdmin, sendView }) {
+function registerDashboardRoutes(app, { store, settings, timeline = null, adminOf = () => null, actorOf = () => '', isAuthenticated, requireAdmin, sendView }) {
   app.get('/mijn-dashboard', requireAdmin, (req, res) => sendView(res, 'mijn-dashboard.html', {}));
   app.get('/maandrapport', requireAdmin, (req, res) => sendView(res, 'maandrapport.html', {}));
 
@@ -44,6 +45,12 @@ function registerDashboardRoutes(app, { store, settings, adminOf = () => null, a
     };
   };
 
+  // Totalen per dag voor de tijdlijn waarmee je een periode kiest.
+  app.get(`${API}/tijdlijn`, (req, res) => {
+    if (!timeline) return res.status(404).json({ ok: false, error: { message: 'Niet beschikbaar' } });
+    const { days } = periodFromQuery({ dagen: req.query.dagen }, { allowed: [30, 90, 180, 365], fallback: 90 });
+    res.json({ ok: true, ...timeline(days) });
+  });
   app.get(API, (req, res) => {
     try { res.json(overview(req)); } catch (e) { fail(res, e, 'Het dashboard kon niet worden geladen'); }
   });

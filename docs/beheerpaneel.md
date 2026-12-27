@@ -34,7 +34,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Groep | Pagina | Wat stel je er in |
 |---|---|---|
 | | Overzicht | Startpagina met het inrichtingsoverzicht, een tegel per onderdeel en snelle instellingen voor de spraaktaal, [gedeelde links](LINK_PREVIEWS.md) en de rondleiding |
-| | Dashboard | Een eigen dashboard met blokken over beveiliging, gebruik en kosten, voorinstellingen, een standaardindeling voor iedereen en het maandrapport; zie [dashboard](dashboard.md) |
+| | Dashboard | Een eigen dashboard met blokken over beveiliging, gebruik en kosten, een licht of donker thema, een periodekiezer met tijdlijn, mogelijke aanvallen met uitleg, een wereldbol van verbindingen, voorinstellingen, een standaardindeling voor iedereen en het maandrapport; zie [dashboard](dashboard.md) |
 | | Maandrapport | Gebruik, kosten, kwaliteit en beveiliging over één maand, om op te slaan als PDF; zie [dashboard](dashboard.md#maandrapport) |
 | | Status | Of de chat, de taalmodellen, de workflows en de documentverwerking bereikbaar zijn, wanneer de laatste back-up is gemaakt en of het [uitwijkmodel](uitwijkmodel.md) is gebruikt; onder *Eigen monitoring* zet je de [metrics](monitoring.md) aan |
 | Assistent | Assistent en modellen | Naam in de chat, modelkeuze, masterprompt, limieten voor afbeeldingen en documentbijlagen, [tekstherkenning en beschrijving van afbeeldingen in documentuploads](tekstherkenning.md), het [uitwijkmodel](uitwijkmodel.md) voor als een model niet reageert, hulpmiddelen in de chat (zoals [wetten opzoeken](wetten-opzoeken.md), [lokale regelgeving opzoeken](lokale-regelgeving.md), [overheidsorganisaties](overheidsorganisaties.md), het [Algoritmeregister](algoritmeregister.md) en [RDW-voertuiggegevens](rdw-voertuiggegevens.md)) |
@@ -53,9 +53,9 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Alt-teksten | De app aanzetten, het model, de instructie, de maximale lengte en de bewaartermijn; zie [Alt-teksten](alt-teksten.md) |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |
-| Inzicht | Gebruik | Per maand actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, en tokens en geschatte kosten per model, met CSV-export; zie [gebruik en kosten](inzicht-gebruik.md) |
+| Inzicht | Gebruik | Per maand actieve gebruikers, gesprekken, gebruik per app en hulpmiddel, geslaagde en mislukte aanroepen van de hulpmiddelen van de assistent, en tokens en geschatte kosten per model, met CSV-export; zie [gebruik en kosten](inzicht-gebruik.md) |
 | | Waardering | Duim omhoog en omlaag per week, per model, app en hulpmiddel, met markeringen bij wijzigingen aan de assistent; zie [waardering](inzicht-waardering.md). Hier zet je ook [feedbacksuggesties](feedbacksuggesties.md) in de chat aan |
-| Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
+| Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, het aantal fouten per soort, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
 | Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
 | Toegang en controle | Archief en bewaartermijnen | Bewaartermijnen, gegevens voor de MDTO-metagegevens, de knop *Bewaren voor het archief* en de verantwoording van vernietiging; zie [Archief en bewaartermijnen](archief.md) |

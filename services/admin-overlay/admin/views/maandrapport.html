@@ -98,7 +98,7 @@
 
   let data = {};
   async function load() {
-    const names = { usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback", security: "api/admin/security", alerts: "api/admin/alerts?aantal=200" };
+    const names = { usage: "api/admin/insights/usage", kwaliteit: "api/admin/insights/usage/kwaliteit", apps: "api/admin/insights/usage/apps?dagen=30", feedback: "api/admin/insights/feedback", security: "api/admin/security", alerts: "api/admin/alerts?aantal=200", fouten: "api/admin/error-references/soorten?dagen=30", hulpmiddelen: "api/admin/insights/usage/hulpmiddelen?dagen=30" };
     const results = await Promise.allSettled(Object.values(names).map(api));
     Object.keys(names).forEach((key, i) => { data[key] = results[i].status === "fulfilled" ? { ok: results[i].value } : { error: results[i].reason }; });
     const select = $("month");
@@ -143,6 +143,16 @@
     if (data.apps.ok) {
       const used = data.apps.ok.apps.filter(a => a.used && !a.hidden);
       if (used.length) report.append(el("h3", { className: "note" }, "Apps buiten de chat, laatste 30 dagen"), table([["App"], ["Taken", "num"], ["Mislukt", "num"], ["Mediaan duur", "num"]], used.map(a => [[a.label], [num.format(a.tasks), "num"], [`${num.format(a.failed)} (${dec.format(a.failureRate)}%)`, "num"], [a.medianSeconds === null || a.medianSeconds === undefined ? "–" : num.format(a.medianSeconds) + " s", "num"]]), "Apps buiten de chat"));
+    }
+    if (data.hulpmiddelen.ok?.calls) {
+      const t = data.hulpmiddelen.ok;
+      report.append(el("h3", { className: "note" }, `Hulpmiddelen van de assistent, laatste 30 dagen: ${num.format(t.calls)} aanroepen, ${num.format(t.failed)} mislukt (${dec.format(t.failureRate)}%)`),
+        table([["Hulpmiddel"], ["Aanroepen", "num"], ["Geslaagd", "num"], ["Mislukt", "num"], ["Foutcodes"]], t.tools.map(x => [[x.label], [num.format(x.calls), "num"], [num.format(x.ok), "num"], [x.failed ? `${num.format(x.failed)} (${dec.format(x.failureRate)}%)` : "0", "num"], [x.codes.slice(0, 3).map(c => `${c.code} (${num.format(c.count)})`).join(", ") || "–"]]), "Hulpmiddelen van de assistent"));
+    }
+    if (data.fouten.ok) {
+      const f = data.fouten.ok;
+      report.append(el("h3", { className: "note" }, `Fouten per soort, laatste 30 dagen: ${num.format(f.total)}`));
+      if (f.kinds.length) report.append(table([["Soort"], ["Code"], ["Aantal", "num"], ["Waar"]], f.kinds.slice(0, 15).map(k => [[k.label], [k.key], [num.format(k.count), "num"], [k.parts.map(p => `${p.part} (${num.format(p.count)})`).join(", ")]]), "Fouten per soort"));
     }
     if (data.kwaliteit.ok) {
       const r = data.kwaliteit.ok.responses;
