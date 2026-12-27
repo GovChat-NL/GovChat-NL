@@ -54,6 +54,7 @@ Beheerrecords die alleen vermelden wie ze heeft aangemaakt (`createdBy`, `update
 | --- | --- |
 | Versimpelaar | Opdrachten, vereenvoudigde teksten en geüploade documenten |
 | Vertaler | Vertaalopdrachten, resultaten en geüploade documenten |
+| Vergelijken | Vergelijkingen: de teksten van beide versies, de was-wordt-tabel en de toelichtingen |
 | Anonimiseren | Geüploade documenten, voorstellen en beslissingen |
 | Transcriptie | Opnames, transcripten, uitwerkingen, eigen instellingen, en vermeldingen in de deellijst van andermans vergadering |
 | Office-documenten | Word-, PowerPoint- en Excel-bestanden die de assistent maakte of aanpaste, en tijdelijk bewaarde kopieën van geüploade Office-bestanden |

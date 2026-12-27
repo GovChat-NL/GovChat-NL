@@ -45,6 +45,7 @@ const SECTIONS = [
   { id: "rondleiding", files: ["private/tour.json"] },
   { id: "mededelingen", files: ["private/announcement-settings.json"] },
   { id: "vertaler", files: ["private/vertaler-settings.json"] },
+  { id: "vergelijken", files: ["private/vergelijken-settings.json"] },
   { id: "foutmeldingen", files: ["private/error-reference-settings.json"] },
   { id: "monitoring", files: ["private/metrics-settings.json"] },
   { id: "inzicht", files: ["private/insights-settings.json"] },

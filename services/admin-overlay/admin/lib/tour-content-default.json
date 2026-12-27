@@ -181,6 +181,11 @@
         "text": "Met de app Alt-teksten laat je een voorstel maken voor de alternatieve tekst van afbeeldingen, ook in Word en PDF. Je beoordeelt zelf elk voorstel. De app staat onder Apps.",
         "prompt": ""
       },
+      "vergelijken": {
+        "title": "Documenten vergelijken",
+        "text": "Met de app Vergelijken zet je twee versies van een document naast elkaar en krijg je een was-wordt-tabel, ook als Word-bestand. De app staat onder Apps.",
+        "prompt": ""
+      },
       "vertaler": {
         "title": "Teksten en documenten vertalen",
         "text": "Met de app Vertaler vertaal je een tekst of een document naar een andere taal. De app staat onder Apps.",
@@ -284,6 +289,22 @@
     "alt-teksten-eerder": {
       "title": "Je uploads",
       "text": "Uploads waar je mee bezig bent, staan hier. Je kunt later verder gaan."
+    },
+    "vergelijken-versies": {
+      "title": "Oude en nieuwe versie",
+      "text": "Zet links de oude versie en rechts de nieuwe. Je kunt een tekst plakken of een document uploaden. Controleer de uitgelezen tekst."
+    },
+    "vergelijken-starten": {
+      "title": "Vergelijken",
+      "text": "Klik hier voor de was-wordt-tabel. Het vergelijken gebeurt zonder AI. De tabel noemt elke wijziging en de plek, zoals het artikel en het lid."
+    },
+    "vergelijken-werkwijze": {
+      "title": "Jij controleert",
+      "text": "De app vergelijkt alleen de tekst, geen opmaak of tabellen. Leg de tabel naast je documenten voordat je hem gebruikt. Een toelichting van AI is een voorstel."
+    },
+    "vergelijken-eerder": {
+      "title": "Je vergelijkingen",
+      "text": "Je vergelijkingen staan hier. Je kunt later verder gaan of de tabel opnieuw downloaden."
     },
     "transcriptie-bron": {
       "title": "Wat neem je op?",

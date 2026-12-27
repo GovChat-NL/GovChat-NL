@@ -93,6 +93,8 @@ FILES.update({"docs/orchestrator-tools-combineren.md", "docs/orchestrator-utilit
 FILES.update({"docs/anonimiseren.md", "docker-compose.anonimiseren.yml"})
 # tests/alt-teksten/settings.test.js checks that every variable is documented.
 FILES.update({"docs/alt-teksten.md", "services/admin-overlay/README.md", "env-regels.json", ".env.example", "docker-compose.yml"})
+# tests/overlay/vergelijken.test.js checks the same for the app Vergelijken.
+FILES.add("docs/vergelijken.md")
 # The transfer tests check the server runbook that the utility ships in a bundle.
 FILES.add("docs/openbesluitvorming-transfer.md")
 # Checked by tests/overlay/app-registration.test.cjs.
@@ -465,7 +467,7 @@ def execute_suite(source, offline=False, jobs=1):
         admin_bridge_lane = [
             step(run, ["docker", "build", "--tag", admin_image, "--file", "-", "services/admin-overlay/admin"], source,
                  input_text=admin_recipe + "\nUSER root\nRUN apk add --no-cache python3\nUSER node\n"),
-            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js", "tests/app-access/*.test.js", "tests/admin/*.test.js", "tests/anonimiseren/*.test.js", "tests/alt-teksten/*.test.js"], exclude=native_manual_tests[3:])), source),
+            step(run, container_args(source, admin_image, node_tests(source, ["tests/orchestrator/name*.test.js", "tests/orchestrator/model*.test.js", "tests/orchestrator/prompt*.test.js", "tests/orchestrator/utility*.test.js", "tests/office/*.test.js", "tests/manual/*.test.js", "tests/versimpelaar/*.test.js", "tests/vertaler/*.test.js", "tests/status/*.test.js", "tests/announcement/*.test.js", "tests/app-access/*.test.js", "tests/admin/*.test.js", "tests/anonimiseren/*.test.js", "tests/alt-teksten/*.test.js", "tests/vergelijken/*.test.js"], exclude=native_manual_tests[3:])), source),
             step(run, container_args(source, admin_image, node_tests(source, ["tests/transcriptie/*.test.js"])), source),
             step(run, container_args(source, admin_image, node_tests(source, LIBRARY_ADMIN_TEST_PATTERNS)), source),
             step(run, ["docker", "build", "--tag", bridge_image, "--file", "-", BRIDGE_CONTEXT], source,

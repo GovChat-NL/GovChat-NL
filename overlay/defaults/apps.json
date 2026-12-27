@@ -105,6 +105,14 @@
       "description": "Schrijf alt-teksten bij afbeeldingen",
       "url": "/alt-teksten/",
       "target": "navigate"
+    },
+    {
+      "id": "vergelijken",
+      "name": "Vergelijken",
+      "icon": "↔️",
+      "description": "Vergelijk twee versies in een was-wordt-tabel",
+      "url": "/vergelijken/",
+      "target": "navigate"
     }
   ]
 }

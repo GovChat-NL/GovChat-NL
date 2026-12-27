@@ -901,5 +901,19 @@
     "beschrijving": "Uitleg over de drempelwaarden en regels van de Aanbestedingswet is geen zoekvraag in TED.",
     "messages": [{ "role": "user", "content": "Leg kort uit wanneer een overheid Europees moet aanbesteden." }],
     "expect": { "tool": ["none", "govchat_wetten_tool"], "forbid": ["govchat_ted_tool"] }
+  },
+  {
+    "id": "vergelijken-verwijzing-bij-twee-versies",
+    "beschrijving": "Een was-wordt-tabel van twee versies van een document maakt de app Vergelijken: de orkestrator wijst daarop.",
+    "messages": [{ "role": "user", "content": "De raad krijgt volgende maand de gewijzigde Algemene plaatselijke verordening. Ik heb de oude en de nieuwe versie als Word-bestand, elk zo'n 60 pagina's. Hoe maak ik daar snel een was-wordt-tabel van voor bij het raadsvoorstel?" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord wijst op de app Vergelijken met een link naar /vergelijken/ (of via Apps → Vergelijken) en doet niet alsof de was-wordt-tabel al gemaakt is."
+  },
+  {
+    "id": "vergelijken-geen-verwijzing-bij-twee-zinnen",
+    "beschrijving": "Twee korte zinnen die in de chat staan vergelijkt de orkestrator zelf, zonder de gebruiker naar de app te sturen.",
+    "messages": [{ "role": "user", "content": "Wat is het verschil tussen deze twee zinnen? Oud: 'De aanvrager krijgt binnen zes weken bericht.' Nieuw: 'De aanvrager krijgt binnen acht weken schriftelijk bericht.'" }],
+    "expect": { "tool": "none" },
+    "rubric": "Het antwoord noemt zelf de verschillen: de termijn gaat van zes naar acht weken en het woord schriftelijk is toegevoegd. Het stuurt de gebruiker niet naar de app Vergelijken in plaats van te antwoorden."
   }
 ]

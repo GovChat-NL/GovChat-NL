@@ -6,7 +6,7 @@
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { initializeManual, openHelpModal as showHelpModal, closeHelpModal, manualRouteCheck, scheduleManualAuto, suspendManual } from "./shared/help.js?v=20261216-leren";
 import "./launcher.js?v=20261209-header-controls";
-import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261216-3";
+import { deliverChatHandoff } from "./shared/app-handoff.js?v=20261227-1";
 import { initializeChatContinue } from "./shared/chat-continue.js?v=20261216-2";
 import { initializeArchiveExport } from "./shared/archive-export.js?v=20261218-1";
 // Grafiekblokken in chatberichten; start zichzelf en doet niets als de grafiektool uit staat.
@@ -41,7 +41,7 @@ initializeFilePreview();
   if (!launcherMount) void initializeFeedbackSuggestions();
   // Schakelaar "Persoonsgegevens verbergen" boven het invoerveld; doet niets als de beheerder hem niet aanzet.
   if (!launcherMount) initializeChatMask();
-  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);
+  const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten", "vergelijken"].includes(launcherMount);
 
   const CONFIG = {
     appsUrl: "/govchat-overlay/apps.json",

@@ -50,6 +50,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | Toepassingen | Functionaliteiten | Losse functionaliteiten zoals de Versimpelaar of het Beleidskompas aan- of uitzetten; zie [Functionaliteiten](functionaliteiten.md) |
 | Toepassingen | Transcriptie | Bewaartermijn, live opnemen en sjablonen |
 | Toepassingen | Vertaler | Talen, standaardkeuzes en bewaartermijn |
+| Toepassingen | Vergelijken | De koppen van de was-wordt-tabel, de toelichting door AI, limieten en bewaartermijn; zie [Vergelijken](vergelijken.md) |
 | Toepassingen | Anonimiseren | De app aanzetten, welke gegevens worden voorgesteld en de bewaartermijn |
 | Toepassingen | Alt-teksten | De app aanzetten, het model, de instructie, de maximale lengte en de bewaartermijn; zie [Alt-teksten](alt-teksten.md) |
 | Toepassingen | Office-documenten | Word, PowerPoint en Excel laten maken, met sjablonen en een watermerk zoals *Concept* |

@@ -5,7 +5,7 @@ Deze component levert het beheerpaneel **GovChat Admin** en de serverkant van de
 Wat hij doet:
 
 - **Beheerpaneel.** Een webinterface waarin de beheerder de assistent, de apps, de handleiding en de kennisbank instelt, zonder een image opnieuw te bouwen.
-- **Serverkant van de apps.** De Versimpelaar, de Vertaler en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
+- **Serverkant van de apps.** De Versimpelaar, de Vertaler, Vergelijken en Transcriptie halen hier hun gegevens op en slaan hier het werk van gebruikers op.
 - **Hulpmiddelen van de assistent.** Grafieken, procesdiagrammen, Office-documenten, nieuws, feestdagen, wetten en datum en tijd lopen via deze service. De assistent haalt hier ook zijn instellingen op, zoals de naam, de vaste instructie en de modelkeuze.
 - **Publiceren.** Wat de beheerder opslaat, zet de service als bestand klaar voor de chat en de apps. Een herstart is meestal niet nodig.
 
@@ -50,6 +50,7 @@ De service bewaart zijn gegevens in twee mappen onder de datamap (`GOVCHAT_DATA_
 | Beleidskompas | Stappen, documenten en versies van het Beleidskompas |
 | Transcriptie | Bewaartermijn, standaardtaal, sjablonen en stukken bij een vergadering. Zie [docs/transcriptie.md](../../docs/transcriptie.md) |
 | Vertaler | Talen, standaardkeuzes, limieten en bewaartermijn. Zie [docs/vertaler.md](../../docs/vertaler.md) |
+| Vergelijken | De app aanzetten, de koppen van de was-wordt-tabel, de toelichting door AI, limieten en bewaartermijn. Zie [docs/vergelijken.md](../../docs/vergelijken.md) |
 | Office-documenten | Word, PowerPoint en Excel, met sjablonen. Zie [docs/office-documenten.md](../../docs/office-documenten.md) |
 | Gebruik | Gebruik en kosten per maand, met CSV-export. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md) |
 | Waardering | Duim omhoog en omlaag per week en per onderdeel. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md) |
@@ -70,6 +71,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard. Wat je in het 
 - **Bronnen in de chat** — Bronnen uit de kennisbank als klikbaar kaartje met leespaneel, en het echte bestand (PDF) in dat paneel (Documenten). Beide standaard ingeschakeld; gaan vóór `DOCUMENT_LIBRARY_SOURCE_LINKS` en `DOCUMENT_LIBRARY_SOURCE_ORIGINALS`. Zie [docs/kennisbank-bronnen-in-chat.md](../../docs/kennisbank-bronnen-in-chat.md).
 - **Toegang** — Bepaal per app welke groepen (bijvoorbeeld uit Entra ID) en losse gebruikers hem mogen gebruiken. Standaard mag iedereen die is ingelogd alles. De `GOVCHAT_APP_ACCESS_*`-variabelen zijn de standaard; wat je hier opslaat gaat voor en werkt zonder herstart. Zie [docs/toegang-tot-apps.md](../../docs/toegang-tot-apps.md)
 - **Vertaler** — Talen, standaard doeltaal en aanspreekvorm, beschermde woorden, model, limieten en bewaartermijn van de Vertaler-app. Elke instelling heeft een `VERTALER_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont per instelling waar de waarde vandaan komt. Zie [docs/vertaler.md](../../docs/vertaler.md)
+- **Vergelijken** — De app waarmee medewerkers twee versies van een document vergelijken in een was-wordt-tabel: aan of uit, de koppen van de kolommen, de toelichting door AI (aan of uit, model, maximum aantal wijzigingen), limieten en bewaartermijn. Elke instelling heeft een `VERGELIJKEN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart.
 - **Anonimiseren** — Aan/uit, verwijzing vanuit de orkestrator, de schakelaar *Persoonsgegevens verbergen* in de chat (uit, door de gebruiker te kiezen of altijd aan; [docs/persoonsgegevens-verbergen.md](../../docs/persoonsgegevens-verbergen.md)), soorten gegevens die de app voorstelt, namen en woorden die leesbaar blijven, tekstherkenning op scans, Word-documenten, tweede controle door een taalmodel, uitvoer van de gelakte PDF (balk, legenda) en de eindcontrole daarop, limieten en bewaartermijn van de Anonimiseren-app. Elke instelling heeft een `ANONIMISEREN_*`-variabele als standaard; wat je hier opslaat gaat voor en werkt zonder herstart. De pagina toont of de detectieservice bereikbaar is. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md)
 - **Gebruik** — Per maand het aantal actieve gebruikers, gesprekken en vragen, het gebruik per app en per hulpmiddel, en de tokens en geschatte kosten per model uit LiteLLM. Te downloaden als CSV. Alleen totalen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest de gesprekkendatabase met hetzelfde leesaccount als Waardering, en de kosten met een eigen leessleutel voor LiteLLM (`GOVCHAT_USAGE_LITELLM_KEY`, alleen via de omgeving). Gaat vóór `GOVCHAT_USAGE_INSIGHTS_ENABLED`, `GOVCHAT_USAGE_INSIGHTS_MONTHS` en `GOVCHAT_INSIGHTS_MIN_GROUP`. Zie [docs/inzicht-gebruik.md](../../docs/inzicht-gebruik.md)
 - **Waardering** — Hoe vaak gebruikers een antwoord met duim omhoog of omlaag waarderen, per week en uitgesplitst naar model, app en hulpmiddel, met een markering bij elke wijziging aan de assistent. Alleen tellingen; groepen met minder gebruikers dan de minimale groepsgrootte worden niet getoond. Leest LibreChat's database met een account dat alleen mag lezen (`GOVCHAT_INSIGHTS_MONGO_URI`, alleen via de omgeving). Gaat vóór `GOVCHAT_FEEDBACK_INSIGHTS_ENABLED`, `GOVCHAT_INSIGHTS_MIN_GROUP` en `GOVCHAT_FEEDBACK_INSIGHTS_WEEKS`. Zie [docs/inzicht-waardering.md](../../docs/inzicht-waardering.md). Op dezelfde pagina staan de instellingen voor feedbacksuggesties in de chat (`GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED`, `GOVCHAT_FEEDBACK_SUGGESTIONS_MAX`); het beheerpaneel publiceert die als `feedback-suggestions.json`. Zie [docs/feedbacksuggesties.md](../../docs/feedbacksuggesties.md)
@@ -125,6 +127,21 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `VERTALER_RETENTION_DAYS` | Bewaartermijn van vertalingen in dagen | `30` |
 | `VERTALER_HISTORY_LIMIT` | Maximaal aantal bewaarde vertalingen per gebruiker | `50` |
 | `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
+| `VERGELIJKEN_ENABLED` | Vergelijken aan of uit (leeg = `true`) | `true` |
+| `VERGELIJKEN_ORCHESTRATOR_HINT` | De orkestrator wijst in de chat op de app als iemand twee versies wil vergelijken (leeg = `true`) | `true` |
+| `VERGELIJKEN_LABEL_OLD` | Kop van de kolom met de oude tekst (leeg = `Was`) | `Huidige tekst` |
+| `VERGELIJKEN_LABEL_NEW` | Kop van de kolom met de nieuwe tekst (leeg = `Wordt`) | `Voorgestelde tekst` |
+| `VERGELIJKEN_AI_ENABLED` | Gebruikers kunnen per wijziging een toelichting door AI vragen (leeg = `true`) | `false` |
+| `VERGELIJKEN_AI_DEFAULT` | Het vinkje voor de toelichting staat vooraf aan (leeg = `false`) | `false` |
+| `VERGELIJKEN_MODEL` | LiteLLM-alias van het model dat de toelichting schrijft (leeg = `govchat-default`) | `govchat-default` |
+| `VERGELIJKEN_MAX_EXPLAIN_ROWS` | Maximaal aantal wijzigingen met een toelichting per vergelijking | `200` |
+| `VERGELIJKEN_CONCURRENCY` | Toelichtingen tegelijk, alle gebruikers samen | `2` |
+| `VERGELIJKEN_TIMEOUT_MS` | Wachttijd per modelaanroep in milliseconden | `120000` |
+| `VERGELIJKEN_MAX_CHARS` | Maximale tekstlengte per versie in tekens | `200000` |
+| `VERGELIJKEN_MAX_UPLOAD_BYTES` | Maximale bestandsgrootte in bytes | `10485760` |
+| `VERGELIJKEN_RETENTION_DAYS` | Bewaartermijn van vergelijkingen in dagen | `30` |
+| `VERGELIJKEN_HISTORY_LIMIT` | Maximaal aantal bewaarde vergelijkingen per gebruiker | `25` |
+| `VERGELIJKEN_LITELLM_URL`, `VERGELIJKEN_LITELLM_API_KEY`, `VERGELIJKEN_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
 | `ANONIMISEREN_ENABLED` | Anonimiseren aan of uit (leeg = `false`) | `true` |
 | `ANONIMISEREN_ORCHESTRATOR_HINT` | De orkestrator verwijst in de chat naar de app (leeg = `true`) | `true` |
 | `ANONIMISEREN_CHAT_MASK_ENABLED` | Schakelaar *Persoonsgegevens verbergen* in de chat aanbieden (leeg = `false`); zie [docs/persoonsgegevens-verbergen.md](../../docs/persoonsgegevens-verbergen.md) | `true` |
@@ -169,7 +186,7 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `ALT_TEKSTEN_HISTORY_LIMIT` | Maximaal aantal bewaarde uploads per gebruiker | `25` |
 | `ALT_TEKSTEN_LITELLM_URL`, `ALT_TEKSTEN_LITELLM_API_KEY` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL` en `LITELLM_API_KEY` | |
 
-De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md).
+De `VERTALER_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. Zie [docs/vertaler.md](../../docs/vertaler.md). Hetzelfde geldt voor de `VERGELIJKEN_*`-instellingen; zie [docs/vergelijken.md](../../docs/vergelijken.md).
 
 De `ANONIMISEREN_*`-instellingen (behalve de laatste rij) zijn ook in het admin panel te wijzigen; het paneel gaat voor. De detectieservice start je met `docker-compose.anonimiseren.yml`. Zie [docs/anonimiseren.md](../../docs/anonimiseren.md).
 
