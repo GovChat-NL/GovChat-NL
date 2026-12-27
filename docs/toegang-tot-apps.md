@@ -39,6 +39,8 @@ Opgeslagen keuzes staan in `private/app-access.json` in de datamap van de admins
 
 Bij een ongeldige waarde in een omgevingsvariabele of een beschadigd opslagbestand blijven de apps **dicht** tot het is hersteld. De pagina **Toegang** en het logboek van de adminservice noemen de oorzaak. Opslaan in het paneel herstelt het direct.
 
+Wil je niet de toegang maar het gebruik begrenzen, zie dan [limieten per gebruiker en groep](limieten.md). Die gebruiken dezelfde groepen.
+
 ## Entra ID klaarzetten
 
 GovChat leest de groepen uit het token waarmee de gebruiker is ingelogd. Daarvoor moet `OPENID_REUSE_TOKENS` aanstaan (de standaard in `docker-compose.yml`) en moeten de groepen in het token staan:

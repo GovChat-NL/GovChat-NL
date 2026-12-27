@@ -57,6 +57,7 @@ Beheerders melden aan met hun eigen account bij de identiteitsprovider van de or
 | | Waardering | Duim omhoog en omlaag per week, per model, app en hulpmiddel, met markeringen bij wijzigingen aan de assistent; zie [waardering](inzicht-waardering.md). Hier zet je ook [feedbacksuggesties](feedbacksuggesties.md) in de chat aan |
 | Inzicht | Foutmeldingen | Een fout opzoeken met de referentiecode uit een melding, het aantal fouten per soort, de laatste fouten en de bewaartermijn; zie [referentiecodes](referentiecodes.md) |
 | Toegang en controle | Toegang tot apps | Welke groepen welke apps mogen gebruiken |
+| Toegang en controle | Limieten | Hoeveel vragen en afbeeldingen een gebruiker of groep per dag en per maand mag gebruiken, ook per model, met het gebruik per groep; zie [limieten](limieten.md) |
 | Toegang en controle | AVG-verzoeken | Alle gegevens van één medewerker exporteren of verwijderen; zie [AVG-verzoeken](avg-verzoeken.md) |
 | Toegang en controle | Archief en bewaartermijnen | Bewaartermijnen, gegevens voor de MDTO-metagegevens, de knop *Bewaren voor het archief* en de verantwoording van vernietiging; zie [Archief en bewaartermijnen](archief.md) |
 | Toegang en controle | Beheerders en rollen | Wie mag aanmelden en wat elke rol mag wijzigen; zie [beheerders en rollen](beheerders-en-rollen.md) |

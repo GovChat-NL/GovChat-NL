@@ -83,7 +83,7 @@ function costSignal({ spend, factor, now }) {
  * de fouten van de laatste zeven dagen. `spend` is null zonder kostensleutel,
  * { error } bij een storing, anders { results }.
  */
-function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, tools = null, attacks = null, settings, now = Date.now() }) {
+function computeSignals({ audit = [], errors = [], spend = null, secrets = [], backup = null, quality = null, apps = null, tools = null, attacks = null, limits = null, settings, now = Date.now() }) {
   const lastHour = now - HOUR, lastDay = now - DAY;
   const failed = audit.filter(entry => entry.event === 'mislukte aanmelding' && time(entry) >= lastDay);
   const failedHour = failed.filter(entry => time(entry) >= lastHour).length;
@@ -137,6 +137,17 @@ function computeSignals({ audit = [], errors = [], spend = null, secrets = [], b
     signals.push({ id: 'budget', label: 'Maandbudget voor de taalmodellen', group: 'Kosten', value: reach.budgetUsed, month: reach.month,
       state: reach.budgetState === 'info' ? 'info' : reach.budgetState,
       detail: `${pct(reach.budgetUsed)} van ${money(reach.budget)} gebruikt in ${reach.month}; verwachting voor de hele maand ${money(reach.projected)} (${pct(reach.budgetProjected)}).` });
+  }
+  // Limieten per gebruiker en groep (docs/limieten.md): een groep die zijn maandlimiet nadert of bereikt.
+  if (limits?.enabled) {
+    const kindLabel = kind => (kind === 'questions' ? 'vragen' : kind === 'images' ? 'afbeeldingen' : `vragen aan ${kind.slice(6)}`);
+    const capped = limits.groups.flatMap(group => group.rows.filter(row => row.limit).map(row => ({ ...row, group: group.name || group.id, id: group.id })));
+    const full = capped.filter(row => row.state === 'op'), near = capped.filter(row => row.state === 'bijna');
+    const name = row => `${row.group}: ${row.used} van ${row.limit} ${kindLabel(row.kind)} (${pct(row.percent)})`;
+    signals.push({ id: 'limieten', label: 'Limieten per groep', group: 'Kosten', value: full.length + near.length, month: limits.month,
+      state: full.length ? 'ernstig' : near.length ? 'waarschuwing' : 'ok', items: [...full, ...near].map(row => `${row.id}:${row.kind}:${row.state}`),
+      detail: full.length || near.length ? [...full, ...near].slice(0, 5).map(name).join('; ') + '.'
+        : capped.length ? `Geen groep zit op ${limits.warnPercent || 100}% of meer van zijn maandlimiet (${plural(capped.length, 'limiet', 'limieten')} voor een groep samen).` : 'Er is geen groep met een maandlimiet voor de groep samen.' });
   }
   if (Array.isArray(quality?.responses)) {
     const slow = quality.responses.filter(model => model.slower);

@@ -77,6 +77,10 @@ modelkiezer kiest GovChat per vraag: het lichtste model voor korte, eenvoudige v
 zwaarder model voor schrijfwerk, lange teksten, bijlagen en analyses. Handmatig Luna, Terra of
 Sol kiezen blijft altijd mogelijk. Auto staat standaard uit.
 
+Heb je bij [Limieten](limieten.md) een limiet per model ingesteld en heeft een gebruiker die voor het
+gekozen model bereikt, dan neemt Auto een lichter model waar nog ruimte is, en anders een zwaarder.
+Bij een handmatig gekozen model krijgt de gebruiker de melding dat de limiet voor dat model bereikt is.
+
 ### Instellen
 
 In **GovChat Admin → Assistent en modellen → Auto**, of met omgevingsvariabelen. Net als bij de

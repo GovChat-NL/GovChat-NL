@@ -9,7 +9,7 @@ Tot en met december 2026 vielen deze tokens terug op `N8N_WEBHOOK_TOKEN` als ze 
 | Variabele | Wie stuurt het | Wie controleert het | Waarvoor |
 |---|---|---|---|
 | `N8N_WEBHOOK_TOKEN` | de bridge | n8n | Chatverzoeken naar de orkestrator en Beleidskompas. |
-| `CRAWLER_INTERNAL_TOKEN` | n8n, de bridge en LibreChat | het beheerpaneel | Interne routes van het beheerpaneel: prompt en modelkeuze, utility-tools, Office-tools, handleiding, projectcontext en de crawler. |
+| `CRAWLER_INTERNAL_TOKEN` | n8n, de bridge en LibreChat | het beheerpaneel | Interne routes van het beheerpaneel: prompt en modelkeuze, [limieten](limieten.md) op modellen en afbeeldingen, utility-tools, Office-tools, handleiding, projectcontext en de crawler. |
 | `OBV_STATS_TOKEN` | n8n | de statistiekdienst | Statistieken over OpenBesluitvorming. |
 | `VERSIMPELAAR_WEBHOOK_TOKEN` | het beheerpaneel en n8n | n8n en het beheerpaneel | De Versimpelaar-webhook en het bewaren van chatresultaten in de Versimpelaar-geschiedenis. |
 | `IMAGE_JOBS_WEBHOOK_TOKEN` | het beheerpaneel | n8n | Afbeeldingen maken via de wachtrij. Alleen nodig als `IMAGE_JOBS_ENABLED=true`. |

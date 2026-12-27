@@ -1,4 +1,5 @@
 'use strict';
+const { imageLimitNode } = require('./image-limit-workflow');
 
 // Self-contained functions are serialized into Code nodes, not imported at runtime.
 function validatedImageSource(source, owner, publicBase, fs, path) {
@@ -128,13 +129,16 @@ function applyImageEditWorkflow(workflow) {
   const editRoute = { id: 'RouteImageEditModel', name: 'Route Image Edit Model', type: 'n8n-nodes-base.switch', typeVersion: 3.2, position: [-220, 80],
     parameters: { rules: { values: variants.map(kind => ({ conditions: { options: { caseSensitive: true, leftValue: '', typeValidation: 'strict', version: 2 },
       conditions: [{ id: kind, leftValue: '={{ $json.editRequestKind }}', rightValue: kind, operator: { type: 'string', operation: 'equals' } }], combinator: 'and' } })) }, options: {} } };
-  for (const node of [editPrepare, route, editRoute, ...edits]) {
+  // Limiet op afbeeldingen (docs/limieten.md): na de controle van het verzoek, vóór de aanroep van het model.
+  const limit = imageLimitNode();
+  for (const node of [editPrepare, limit, route, editRoute, ...edits]) {
     const index = workflow.nodes.findIndex(n => n.name === node.name);
     if (index < 0) workflow.nodes.push(node); else workflow.nodes[index] = node;
   }
   const edge = name => ({ node: name, type: 'main', index: 0 });
   workflow.connections['Prepare Image Request'] = { main: [[edge(editPrepare.name)]] };
-  workflow.connections[editPrepare.name] = { main: [[edge(route.name)]] };
+  workflow.connections[editPrepare.name] = { main: [[edge(limit.name)]] };
+  workflow.connections[limit.name] = { main: [[edge(route.name)]] };
   workflow.connections[route.name] = { main: [[edge(editRoute.name)], [edge(generate.name)]] };
   workflow.connections[editRoute.name] = { main: edits.map(node => [edge(node.name)]) };
   for (const node of edits) workflow.connections[node.name] = { main: [[edge(response.name)]] };

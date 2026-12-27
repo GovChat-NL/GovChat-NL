@@ -28,6 +28,7 @@ Het paneel berekent de signalen elke vijf minuten. Gebeurtenissen uit het [wijzi
 | Sleutels | Zie hieronder | Ouder dan 365 dagen, of 30 dagen voor de vervaldatum |
 | Back-up | Statusbestand van de [back-up](back-up-en-herstel.md) | Ouder dan twee dagen |
 | Maandbudget | [Inzicht → Gebruik](inzicht-gebruik.md) | Verwachte kosten boven het budget (info vanaf 80%) |
+| Limieten per groep | [Limieten](limieten.md) | Een groep heeft 80% van zijn maandlimiet gebruikt (*Let op*) of de limiet bereikt (*Ernstig*). Alleen als limieten aan staan |
 | Responstijd van de modellen | Inzicht → Gebruik | Mediaan deze week 150% van de vier weken ervoor |
 | Mislukte taken per app | Inzicht → Gebruik | 20% of meer van minstens 10 taken in 7 dagen |
 | Mislukte aanroepen per hulpmiddel | Inzicht → Gebruik (hulpmiddelen van de assistent) | 20% of meer van minstens 10 aanroepen in 7 dagen |

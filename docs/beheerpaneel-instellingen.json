@@ -583,6 +583,17 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "limieten",
+      "naam": "Limieten",
+      "groep": "Toegang en controle",
+      "wat": "Hoeveel vragen en afbeeldingen een gebruiker per dag en per maand mag gebruiken, ook per model: als standaard voor iedereen, per groep of rol uit het inlogtoken (per persoon en voor de groep samen) en als uitzondering per e-mailadres. De pagina toont het gebruik van deze maand per groep, zonder personen.",
+      "documenten": ["docs/limieten.md"],
+      "bestanden": ["private/usage-limits.json", "private/usage-limit-counters.json"],
+      "omgevingsvariabelen": ["GOVCHAT_LIMITS_ENABLED", "GOVCHAT_LIMITS_USER_DAILY", "GOVCHAT_LIMITS_USER_MONTHLY", "GOVCHAT_LIMITS_IMAGES_DAILY", "GOVCHAT_LIMITS_IMAGES_MONTHLY", "GOVCHAT_LIMITS_MODELS", "GOVCHAT_LIMITS_GROUPS", "GOVCHAT_LIMITS_USERS", "GOVCHAT_LIMITS_WARN_PERCENT", "GOVCHAT_LIMITS_MESSAGE"],
+      "terug": "Terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
       "pagina": "beheerders",
       "naam": "Beheerders en rollen",
       "groep": "Toegang en controle",

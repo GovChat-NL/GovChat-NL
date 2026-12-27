@@ -84,6 +84,7 @@ const NAV_GROUPS = [
     { page: "beveiliging", label: "Beveiliging", icon: "alert" },
     { page: "signalering", label: "Signalering", icon: "bell" },
     { page: "app-access-editor", label: "Toegang tot apps", icon: "lock" },
+    { page: "limieten", label: "Limieten", icon: "clock" },
     { page: "avg-verzoeken", label: "AVG-verzoeken", icon: "shield" },
     { page: "archief", label: "Archief en bewaartermijnen", icon: "archive" },
     { page: "beheerders", label: "Beheerders en rollen", icon: "users" },

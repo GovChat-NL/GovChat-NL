@@ -1548,6 +1548,34 @@
           "aliases": [],
           "codes": [],
           "messages": []
+        },
+        {
+          "id": "probleem-limiet",
+          "title": "Je hebt je limiet bereikt",
+          "content": "<p>Je organisatie kan instellen hoeveel vragen en afbeeldingen je per dag en per maand mag gebruiken, ook per model. Een vraag in de chat en een nieuwe taak in een app, zoals een vertaling, tellen elk als één vraag. Bereik je een limiet, dan staat in de melding welke limiet het is en wanneer je weer verder kunt.</p><ul><li><strong>Per dag:</strong> morgen kun je weer verder.</li><li><strong>Per maand:</strong> je kunt weer verder vanaf de eerste dag van de volgende maand.</li><li><strong>Voor een model:</strong> kies in de modelkiezer een ander model. Die vraag is niet meegeteld.</li><li><strong>Voor afbeeldingen:</strong> vragen stellen kan nog wel.</li><li><strong>Voor je groep:</strong> de limiet geldt voor je afdeling of team samen.</li></ul><p>Werk dat al loopt in een app kun je afmaken en downloaden. Opnieuw versturen helpt niet. Heb je voor je werk meer nodig, neem dan contact op met je beheerder of de helpdesk.</p>",
+          "requires": [
+            "chat"
+          ],
+          "rights": [],
+          "related": [
+            "model-keuze",
+            "ondersteuning"
+          ],
+          "items": [],
+          "aliases": [
+            "limiet",
+            "limiet-bereikt",
+            "te-veel-vragen",
+            "quotum",
+            "maximum-aantal-vragen"
+          ],
+          "codes": [
+            "LIMIT_REACHED"
+          ],
+          "messages": [
+            "Je hebt je limiet van",
+            "De limiet van"
+          ]
         }
       ],
       "aliases": [],
@@ -5691,6 +5719,23 @@
           "aliases": [],
           "codes": [
             "invalid_user_key"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-limit_reached",
+          "title": "Melding bij de gevraagde productactie: LIMIT_REACHED",
+          "content": "<p>Herkenbare melding/code: LIMIT_REACHED</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "LIMIT_REACHED"
           ],
           "messages": [],
           "requires": [],

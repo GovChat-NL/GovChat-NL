@@ -147,6 +147,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers, de controlevragen en Wat is er nieuw na een update |
 | [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |
 | [Toegang tot apps](toegang-tot-apps.md) | Per app bepalen welke groepen of gebruikers hem mogen gebruiken |
+| [Limieten per gebruiker en groep](limieten.md) | Vragen en afbeeldingen per dag en per maand begrenzen, per gebruiker, per groep uit Entra ID en per model |
 | [Statuspagina](statuspagina.md) | Zien of de onderdelen bereikbaar zijn |
 | [Beheerders en rollen](beheerders-en-rollen.md) | Beheerders met hun eigen account laten aanmelden, met een rol per groep |
 | [Eigen monitoring](monitoring.md) | Verzoeken, antwoordtijden en fouten in Prometheus en Grafana, met voorbeelddashboard en meldingen |

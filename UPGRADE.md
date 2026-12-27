@@ -1,3 +1,20 @@
+# Limieten per gebruiker en groep (december 2026)
+
+Naast het maandbudget voor de hele organisatie kun je nu begrenzen wat één
+gebruiker of afdeling mag gebruiken: een aantal vragen en afbeeldingen per dag
+en per maand, ook per model. Een afdeling is een groep of rol uit het
+inlogtoken, bij Entra ID dezelfde groepen als bij Toegang tot apps. Limieten
+staan standaard uit; zonder instelling verandert er niets. Je stelt ze in onder
+**GovChat Admin → Limieten** of met `GOVCHAT_LIMITS_*`. Er is niets in te
+vullen op de server. De proxy vraagt het beheerpaneel voortaan bij elk
+chatbericht of het door mag; staat het beheerpaneel uit of reageert het niet,
+dan gaat het bericht gewoon door. Na de update het beheerpaneel opnieuw bouwen
+en de workflows opnieuw importeren (de orkestrator en de afbeeldingenworkflow
+zijn gewijzigd); de proxy wordt door de bestaande migratie vernieuwd. Gebruik
+je een eigen proxy in plaats van `nginx/librechat-overlay.conf`, neem dan het
+blok met `limit-check` over, anders gelden de limieten niet voor de chat. Zie
+[docs/limieten.md](docs/limieten.md).
+
 # Auto in de modelkiezer (december 2026)
 
 De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het
