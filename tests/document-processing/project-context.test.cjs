@@ -1,12 +1,16 @@
 'use strict';
-// Installed native v0.8.9 helpers; fixture-only model dependencies, no live auth/DB.
+// Installed native helpers of the image (v0.8.9 and later); fixture-only model
+// dependencies, no live auth/DB. From v0.9.0 a project can be shared: the context names
+// each file with the person who added it, and the handlers ask an access grant.
 const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
 const { test } = require('node:test');
 const api = createRequire('/app/package.json')('@librechat/api');
+const shared = typeof api.projectReaderFor === 'function';
+const fileIds = (context) => shared ? context.files.map((file) => file.file_id) : context.file_ids;
 
 function fixture() {
-  const project = { _id: 'project-a', instructions: 'Respond with AMBER guidance.',
+  const project = { _id: 'project-a', user: 'user-a', instructions: 'Respond with AMBER guidance.',
     contextRevision: 1, file_ids: ['file-a'] };
   return { project, deps: {
     getConvo: async () => null,
@@ -25,7 +29,8 @@ test('native project guidance reflects persisted fixture updates on a fresh turn
   const next = await api.resolveChatProjectContext(params, deps);
   assert.ok(api.formatChatProjectInstructions(next).includes('VIOLET guidance'));
   assert.ok(!api.formatChatProjectInstructions(next).includes('AMBER guidance'));
-  assert.deepEqual(next.file_ids, ['file-a']);
+  assert.deepEqual(fileIds(next), ['file-a']);
+  if (shared) assert.deepEqual(next.files, [{ file_id: 'file-a', user: 'user-a' }]);
 });
 
 test('existing conversation membership wins over client project substitution', async () => {
@@ -34,7 +39,7 @@ test('existing conversation membership wins over client project substitution', a
     requestedProjectId: 'project-b', conversationId: 'conversation-a', includeResources: false,
     resolvedConversation: { conversationId: 'conversation-a', chatProjectId: 'project-a' } }, deps);
   assert.equal(context.projectId, 'project-a');
-  assert.deepEqual(context.file_ids, ['file-a']);
+  assert.deepEqual(fileIds(context), ['file-a']);
 });
 
 test('foreign owner and tenant cannot obtain project guidance', async () => {
@@ -55,7 +60,7 @@ test('unscoped existing conversation does not inherit requested project instruct
 
 test('installed project handler saves/reloads instructions and enforces revision and length', async () => {
   const id = '000000000000000000000001';
-  const saved = { _id: id, name: 'Synthetic project', instructions: '', contextRevision: 0, file_ids: [] };
+  const saved = { _id: id, user: 'user-a', name: 'Synthetic project', instructions: '', contextRevision: 0, file_ids: [] };
   const deps = {
     getChatProject: async (user, projectId) => user === 'user-a' && projectId === id ? structuredClone(saved) : null,
     updateChatProject: async (user, projectId, input) => {
@@ -64,6 +69,12 @@ test('installed project handler saves/reloads instructions and enforces revision
       Object.assign(saved, input, { contextRevision: saved.contextRevision + 1 });
       return structuredClone(saved);
     },
+    // v0.9.0: the owner holds every permission bit; nobody else has a grant.
+    getChatProjectGrant: async (viewer, projectId) => viewer?.id === 'user-a' && projectId === id
+      ? { project: structuredClone(saved), owner: true, permissions: 15 } : null,
+    countChatProjectShares: async () => 0,
+    releaseLostChats: async () => {},
+    getUserNames: async () => new Map(),
   };
   const handlers = api.createProjectHandlers(deps);
   const response = () => ({ statusCode: 0, body: null,

@@ -172,7 +172,10 @@ async function upKern({ envFile, scrub, env, budgetUsd }) {
   }
   console.log('Kern starten...');
   const started = docker([...composeArgs(envFile), 'up', '-d', '--quiet-pull'], { scrub, timeoutMs: 1500000 });
-  if (started.status !== 0) throw new Error('docker compose up is mislukt');
+  if (started.status !== 0) {
+    printStartupLog(envFile, scrub);
+    throw new Error('docker compose up is mislukt');
+  }
   await createRunKey(env, budgetUsd, [KERN_MODEL]);
   await waitForLibreChat();
 }
@@ -191,7 +194,10 @@ async function up({ envFile, scrub, env, budgetUsd }) {
   }
   console.log('Stack starten (images bouwen kan enkele minuten duren)...');
   const started = docker([...composeArgs(envFile), 'up', '-d', '--quiet-pull', ...SERVICES], { scrub, timeoutMs: 1500000 });
-  if (started.status !== 0) throw new Error('docker compose up is mislukt');
+  if (started.status !== 0) {
+    printStartupLog(envFile, scrub);
+    throw new Error('docker compose up is mislukt');
+  }
 
   console.log('Wachten tot de workflows zijn geïmporteerd...');
   await waitFor('n8n-bootstrap', () => inspect('librechat-n8n-bootstrap', '{{.State.Status}}') === 'exited', { timeoutMs: 1200000 });
@@ -252,6 +258,18 @@ function printBootstrapLog(envFile, scrub, { realModel = Boolean(process.env.E2E
   return true;
 }
 
+/**
+ * Als de stack niet start, zegt Compose alleen welke container niet gezond werd. Zet
+ * het einde van het logboek van LibreChat in de joblog, met dezelfde regels als
+ * printBootstrapLog: gefilterd, en nooit bij een run met een echt model.
+ */
+function printStartupLog(envFile, scrub, { realModel = Boolean(process.env.E2E_ANTHROPIC_API_KEY), write = (text) => process.stdout.write(text) } = {}) {
+  if (realModel) return false;
+  const output = docker([...composeArgs(envFile), 'logs', '--no-color', '--tail', '120', 'librechat'], { quiet: true, timeoutMs: 60000 }).output;
+  write(`Laatste regels van librechat:\n${scrub(output).trimEnd()}\n`);
+  return true;
+}
+
 /** Containerlogboeken, gefilterd. Alleen bedoeld voor runs met het nepmodel. */
 function collectLogs({ envFile, scrub, targetDir }) {
   privateDir(targetDir);
@@ -271,4 +289,4 @@ function privateDir(dir) {
 }
 
 module.exports = { ADMIN_URL, BASE_URL, KERN_MODEL, NOT_IN_KERN, isKern, kernServices, privateDir, BRIDGE_REVISION, LITELLM_URL, PROJECT, REPO_ROOT, SERVICES, STUB_URL,
-  collectLogs, composeArgs, printBootstrapLog, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };
+  collectLogs, composeArgs, printBootstrapLog, printStartupLog, containers, down, httpJson, librechatVersion, paths, readEnvFile, serviceLogs, up, waitFor, waitHealthy };

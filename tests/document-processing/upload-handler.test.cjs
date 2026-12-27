@@ -44,6 +44,8 @@ function harness({ patch = true, extraction = async () => ({ text: readable }), 
       counters.extraction++; return extraction(params);
     } },
     './retention': { getAgentFileRetentionExpiry: async () => ({}) },
+    // v0.9.0: uploads to a code environment, not part of this handler's text route.
+    './Code/uploads': { uploadRegistry: {} },
     './strategies': { getStrategyFunctions: source => ({ handleFileUpload: async ({ file }) => {
       if (source === lc.FileSources.document_parser) {
         counters.fallback++; return { text: garbage };

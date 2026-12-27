@@ -391,6 +391,9 @@ test('een mislukte bootstrap zet het gefilterde logboek in de joblog, maar nooit
   assert.deepEqual(written, []);
   const source = fs.readFileSync(path.join(__dirname, 'lib', 'stack.js'), 'utf8');
   assert.match(source, /printBootstrapLog\(envFile, scrub\);\s*throw new Error\('n8n-bootstrap is mislukt'\)/);
+  // Hetzelfde voor een stack die niet start: het logboek van LibreChat, nooit bij een echt model.
+  assert.equal(stack.printStartupLog('/bestaat/niet.env', String, { realModel: true, write: (text) => written.push(text) }), false);
+  assert.equal(source.match(/printStartupLog\(envFile, scrub\);\s*throw new Error\('docker compose up is mislukt'\)/g).length, 2);
 });
 
 test('gebruikersronde: foutteksten, maten van de pagina en de markering van de rondleiding', () => {
