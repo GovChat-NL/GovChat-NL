@@ -155,7 +155,7 @@ test("locatie turns an address into an RD point, asks the source with the CRS he
   // Tekens uit de zoektaal van de locatiedienst worden verwijderd; het typefilter stelt de server zelf samen.
   assert.equal(geo.url.searchParams.get("q"), "Markt 1 Voorbeeldstad OR type AND x");
   assert.equal(geo.url.searchParams.get("fq"), "type:(adres OR postcode OR weg OR woonplaats OR perceel)");
-  assert.equal(geo.url.searchParams.get("rows"), "1");
+  assert.equal(geo.url.searchParams.get("rows"), "10", "meer dan één resultaat, om het adres met het gevraagde huisnummer te kunnen kiezen");
   // De sleutel van het DSO gaat niet naar PDOK.
   assert.equal(geo.headers["x-api-key"], undefined);
   assert.deepEqual(search.body, { geometrie: { type: "Point", coordinates: [176123.457, 318765.432] } });
@@ -178,7 +178,9 @@ test("locatie warns for an imprecise place, refuses unknown places and can be li
   assert.match(result.locatie.let_op, /geen exact adres/);
   const none = service({ geocoder: [] });
   await assert.rejects(none.service.run({ action: "locatie", adres: "Onbekendeweg 1" }, settings()), { code: "LOCATION_NOT_FOUND", status: 404 });
-  assert.equal(none.calls.length, 1, "zonder locatie gaat er niets naar het DSO");
+  assert.equal(none.calls.length, 2, "de tweede vraag zoekt gericht op het huisnummer");
+  assert.ok(none.calls.every((call) => call.url.hostname === "api.pdok.nl"), "zonder locatie gaat er niets naar het DSO");
+  assert.deepEqual(none.calls[1].url.searchParams.getAll("fq"), ["type:adres", "huisnummer:1"]);
   const broken = service({ geocoder: [{ weergavenaam: "X", type: "adres", centroide_rd: "POINT(a b)" }] });
   await assert.rejects(broken.service.run({ action: "locatie", adres: "Markt 1" }, settings()), { code: "SOURCE_INVALID_RESPONSE" });
   const off = service();

@@ -5,6 +5,7 @@
 // coördinaat het dichtstbijzijnde adres of het gebied waarin het punt ligt.
 // Openbare bron zonder sleutel; er gaat alleen de zoekterm of het coördinaat heen.
 const { ToolError, invalid, text } = require("./utility-common");
+const { findAddress } = require("./pdok-address");
 
 const BASE = "https://api.pdok.nl";
 const PATH = "/bzk/locatieserver/search/v3_1";
@@ -107,6 +108,20 @@ async function pdokTool(body, client) {
     const params = [["q", query], ["rows", limit], ["fl", FIELDS]];
     if (types) params.push(["fq", `type:(${types.join(" OR ")})`]);
     output = { query, ...(await request(client, "free", params)) };
+    // De bron zet het gevraagde huisnummer niet altijd bovenaan ("Limburglaan 5B-10" boven "Limburglaan 10").
+    // Zoek het adres dat precies past en zet dat eerst; lukt dat niet, zeg het erbij.
+    if (!types || types.includes("adres")) {
+      const named = (item) => ({ ...item, weergavenaam: item.naam, gemeentenaam: item.gemeente });
+      const found = await findAddress(query, async (extra) => {
+        if (!extra) return output.results.map(named);
+        const exact = await request(client, "free", [["q", query], ["rows", MAX_LIMIT], ["fl", FIELDS], ["fq", "type:adres"], ["fq", `huisnummer:${extra.huisnummer}`]]);
+        return exact.results.map(named);
+      });
+      if (found.exact) {
+        const { weergavenaam, gemeentenaam, ...best } = found.hit;
+        output.results = [best, ...output.results.filter((item) => item.naam !== best.naam)].slice(0, limit);
+      } else if (found.exact === false) output.let_op = "Het adres met dit huisnummer is niet precies gevonden. De resultaten zijn de beste treffers van de bron; controleer het adres of vraag om de postcode.";
+    }
   } else {
     const lat = coordinate(body.lat, "lat", BOUNDS.lat), lon = coordinate(body.lon, "lon", BOUNDS.lon);
     // Zonder type: de gebieden waarin het punt ligt. Met type adres: het dichtstbijzijnde adres.

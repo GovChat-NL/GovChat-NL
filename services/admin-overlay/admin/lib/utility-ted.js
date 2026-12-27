@@ -101,6 +101,14 @@ function createTedService({ env = process.env, fetchImpl = globalThis.fetch, now
     if (until) parts.push(`publication-date<=${compactDate(until)}`);
     filters.van = from;
     filters.tot = until || null;
+    if (body.koper !== undefined) {
+      // De koper gaat mee in de zoekvraag aan de bron, zodat ook oudere aankondigingen van die koper meetellen.
+      const words = plainTerms(body.koper, "koper", 80).split(" ").map((word) => word.replace(/[^\p{L}\p{N}-]/gu, "").toLocaleLowerCase("nl"))
+        .filter((word) => /[\p{L}\p{N}]{2,}/u.test(word) && !["and", "or", "not"].includes(word)).slice(0, 6);
+      if (!words.length) invalid("koper moet (een deel van) de naam van de aanbestedende dienst zijn");
+      parts.push(`buyer-name~(${words.join(" ")})`);
+      filters.koper = words.join(" ");
+    }
     if (!filters.zoekterm && !filters.cpv) invalid("Geef een zoekterm of een CPV-code; zoeken op alleen land of periode is te breed");
     return { query: `${parts.join(" AND ")} SORT BY publication-date DESC`, filters };
   }
@@ -108,9 +116,7 @@ function createTedService({ env = process.env, fetchImpl = globalThis.fetch, now
   async function zoeken(body, settings) {
     const { query, filters } = buildQuery(body, settings);
     const limit = Math.min(integerOf(body.limiet, "limiet", { min: 1, max: 25, fallback: settings.max_results }), settings.max_results);
-    const buyer = body.koper === undefined ? null : plainTerms(body.koper, "koper", 80).toLocaleLowerCase("nl");
-    // Met een koperfilter vraagt de tool meer resultaten op en filtert lokaal op de naam van de koper.
-    const result = await search(query, buyer ? 100 : limit);
+    const result = await search(query, limit);
     const notices = result.data?.notices;
     if (!object(result.data) || !Array.isArray(notices)) throw new ToolError("SOURCE_INVALID_RESPONSE", "TED gaf een onverwacht antwoord", 502);
     const items = notices.filter(object).map((notice) => {
@@ -122,12 +128,11 @@ function createTedService({ env = process.env, fetchImpl = globalThis.fetch, now
           ? string(Array.isArray(notice["publication-date"]) ? notice["publication-date"][0] : notice["publication-date"]).slice(0, 10) : null,
         soort: kindOf(notice["notice-type"]), cpv: list(notice["classification-cpv"], 5), url: htmlLink || NOTICE_URL + number };
     }).filter(Boolean);
-    const matches = buyer ? items.filter((item) => (item.koper || "").toLocaleLowerCase("nl").includes(buyer)) : items;
+    const matches = items;
     const total = Number.isSafeInteger(result.data.totalNoticeCount) ? result.data.totalNoticeCount : null;
-    return { ok: true, tool: "ted", action: "zoeken", zoekopdracht: { ...filters, koper: buyer },
+    return { ok: true, tool: "ted", action: "zoeken", zoekopdracht: { koper: null, ...filters },
       aantal: Math.min(matches.length, limit), aanbestedingen: matches.slice(0, limit),
-      totaal_bij_bron: buyer ? null : total, meer_beschikbaar: matches.length > limit || (!buyer && total !== null && total > limit),
-      ...(buyer && total !== null && total > 100 ? { let_op: "Het koperfilter is toegepast op de 100 nieuwste resultaten. Maak de zoekterm of periode specifieker voor een volledig beeld." } : {}),
+      totaal_bij_bron: total, meer_beschikbaar: matches.length > limit || (total !== null && total > limit),
       ...(matches.length ? {} : { hint: "Geen aanbestedingen gevonden. Probeer een ander woord (ook in het Engels), een CPV-code, een langere periode of laat het land of de koper weg." }),
       notice: NOTICE, bron: { naam: SOURCE_NAME, licentie: "Hergebruik toegestaan (beschikking 2011/833/EU)" }, fetched_at: result.fetched_at };
   }

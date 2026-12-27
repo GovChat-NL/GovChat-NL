@@ -5,6 +5,7 @@
 // Een API-sleutel komt alleen uit de omgeving, gaat alleen naar de eigen bron (geen redirects) en komt
 // nooit in een antwoord, het log of het beheerpaneel. Zie docs/externe-koppelingen.md.
 const { ToolError, invalid, text } = require("./utility-common");
+const { findAddress, INEXACT_NOTE } = require("./pdok-address");
 
 const DEFAULT_GEOCODER_BASE = "https://api.pdok.nl/bzk/locatieserver/search/v3_1";
 // Ruime rechthoeken om Europees Nederland.
@@ -136,13 +137,19 @@ function createSourceRequest({ label, fetchImpl = globalThis.fetch, now = () => 
 async function geocode(request, geocoderBase, address) {
   const query = text(address, "adres", 200).replace(/[^\p{L}\p{N}\s,.'-]/gu, " ").replace(/\s+/g, " ").trim();
   if (!query) invalid("Geef een adres met straat, huisnummer en plaats, of een postcode");
-  const url = new URL(`${geocoderBase}/free`);
-  url.searchParams.set("q", query);
-  url.searchParams.set("rows", "1");
-  url.searchParams.set("fl", "weergavenaam,type,centroide_rd,centroide_ll,gemeentenaam,provincienaam");
-  url.searchParams.set("fq", "type:(adres OR postcode OR weg OR woonplaats OR perceel)");
-  const result = await request(url.href);
-  const hit = result.data?.response?.docs?.[0];
+  const search = async (extra) => {
+    const url = new URL(`${geocoderBase}/free`);
+    url.searchParams.set("q", query);
+    url.searchParams.set("rows", "10");
+    url.searchParams.set("fl", "weergavenaam,type,centroide_rd,centroide_ll,gemeentenaam,provincienaam");
+    // Een gerichte tweede vraag: alleen adressen met precies dit huisnummer.
+    url.searchParams.append("fq", extra ? "type:adres" : "type:(adres OR postcode OR weg OR woonplaats OR perceel)");
+    if (extra) url.searchParams.append("fq", `huisnummer:${extra.huisnummer}`);
+    const docs = (await request(url.href)).data?.response?.docs;
+    return Array.isArray(docs) ? docs.filter(object) : [];
+  };
+  // De bron zet niet altijd het gevraagde huisnummer bovenaan; kies het adres dat precies past.
+  const { hit, exact } = await findAddress(query, search);
   if (!object(hit)) throw new ToolError("LOCATION_NOT_FOUND", "Dit adres of deze plaats is niet gevonden. Vraag om een vollediger adres (straat, huisnummer en plaats) of een postcode.", 404);
   const point = (value) => {
     const match = /^POINT\((-?\d+(?:\.\d+)?) (-?\d+(?:\.\d+)?)\)$/.exec(string(value));
@@ -152,11 +159,12 @@ async function geocode(request, geocoderBase, address) {
   const ll = point(hit.centroide_ll);
   if (!rd || !ll) throw new ToolError("SOURCE_INVALID_RESPONSE", "De PDOK Locatieserver gaf geen bruikbare coördinaat", 502);
   return { x: rd[0], y: rd[1], lon: ll[0], lat: ll[1], weergavenaam: string(hit.weergavenaam).slice(0, 200) || null, soort: string(hit.type) || null,
-    gemeente: string(hit.gemeentenaam) || null, provincie: string(hit.provincienaam) || null };
+    gemeente: string(hit.gemeentenaam) || null, provincie: string(hit.provincienaam) || null, ...(exact === false ? { huisnummer_gevonden: false } : {}) };
 }
 
 const PRECISE = Object.freeze(["adres", "perceel", "coordinaat"]);
 function locationNote(place) {
+  if (place.huisnummer_gevonden === false) return { let_op: INEXACT_NOTE };
   return PRECISE.includes(place.soort) ? {} : { let_op: "Dit is geen exact adres. Er is gezocht op één punt in het midden van deze straat, postcode of plaats; op andere plekken kan iets anders gelden." };
 }
 

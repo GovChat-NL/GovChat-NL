@@ -146,11 +146,25 @@ function createRechtspraakService({ env = process.env, fetchImpl = globalThis.fe
       if (!terms.length || raw.length < PAGE_SIZE) { exhausted = true; break; }
       if (matches.length > limit) break;
     }
+    // Staan niet alle woorden in één uitspraak, dan volgen de uitspraken met de meeste van de woorden.
+    // "Woo dwangsom" geeft anders niets, terwijl er over beide veel uitspraken zijn.
+    let widened = false;
+    if (!matches.length && terms.length > 1) {
+      const count = (item) => {
+        const haystack = `${item.titel || ""} ${item.inhoudsindicatie || ""}`.toLocaleLowerCase("nl");
+        return patterns.filter((pattern) => pattern.test(haystack)).length;
+      };
+      const partial = entries.map((item, index) => ({ item, index, hits: count(item) })).filter((entry) => entry.hits > 0)
+        .sort((a, b) => b.hits - a.hits || a.index - b.index);
+      matches.push(...partial.slice(0, limit + 1).map((entry) => entry.item));
+      widened = matches.length > 0;
+    }
     const result = { fetched_at: fetchedAt };
     const scanned = entries.length;
     return envelope({ action: "zoeken",
       zoekopdracht: { instantie: instantie.naam, rechtsgebied: body.rechtsgebied === undefined ? null : String(body.rechtsgebied).trim().toLowerCase(), zoekterm: terms.join(" ") || null, van: from, tot: until },
       aantal: Math.min(matches.length, limit), uitspraken: matches.slice(0, limit), meer_beschikbaar: matches.length > limit,
+      ...(widened ? { verruimd: "Geen uitspraak bevat alle zoekwoorden in de titel of de inhoudsindicatie. Dit zijn uitspraken met een deel van de woorden; beoordeel per uitspraak of hij bij de vraag past en zeg erbij dat de zoekvraag is verruimd." } : {}),
       doorzocht: scanned, ...(terms.length && !exhausted && matches.length <= limit ? { let_op: `Alleen de ${scanned} meest recent bijgewerkte uitspraken in deze periode zijn doorzocht. Maak de periode korter of kies een rechtsgebied voor een volledig beeld.` } : {}),
       ...(matches.length ? {} : { hint: "Geen uitspraken gevonden. De zoekterm moet letterlijk in de titel of de inhoudsindicatie staan; probeer een ander of korter woord, een langere periode of laat het rechtsgebied weg." }) }, result.fetched_at);
   }

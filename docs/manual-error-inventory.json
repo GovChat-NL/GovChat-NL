@@ -10391,6 +10391,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/artikelnummer.js",
+      "sha256": "fff7b32184e11efbe925e18e3e99a59bc26cf7668025f7b9958062f02d3a280e",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/attack-patterns.js",
       "sha256": "0e30596310365c9e448bbebb7129e169178da81c200a22f99da2b3902adbcb30",
       "entries": [],
@@ -13502,6 +13509,13 @@
     },
     {
       "origin": "repo",
+      "path": "services/admin-overlay/admin/lib/pdok-address.js",
+      "sha256": "f15808fb70dfcf1859fbb8f381c252d8655d309334d6104b7855911937f1d4f1",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
       "path": "services/admin-overlay/admin/lib/period.js",
       "sha256": "fae2e0cd10608e4d59e07a661687f631f64a71c03a4ee2c709af6043fdbeab35",
       "entries": [],
@@ -14752,12 +14766,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-external.js",
-      "sha256": "282aae60b03dcd9d92995abf0095623590dab4acea334548cde8fc674cd61ba0",
+      "sha256": "0dde6324e67d8b997b973e13132500abf639cf8d6735c44e23922c3f15653831",
       "entries": [
         {
           "code": "SOURCE_TOO_LARGE",
           "message": "",
-          "line": 68,
+          "line": 69,
           "article": "err-source_too_large",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14767,7 +14781,7 @@
         {
           "code": "SOURCE_KEY_REJECTED",
           "message": "",
-          "line": 107,
+          "line": 108,
           "article": "err-source_key_rejected",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14777,7 +14791,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 108,
+          "line": 109,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -14787,7 +14801,7 @@
         {
           "code": "SOURCE_RATE_LIMITED",
           "message": "",
-          "line": 109,
+          "line": 110,
           "article": "err-source_rate_limited",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14797,7 +14811,7 @@
         {
           "code": "SOURCE_REJECTED_REQUEST",
           "message": "",
-          "line": 110,
+          "line": 111,
           "article": "err-source_rejected_request",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14807,7 +14821,7 @@
         {
           "code": "SOURCE_REDIRECT_REJECTED",
           "message": "",
-          "line": 111,
+          "line": 112,
           "article": "err-source_redirect_rejected",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14817,7 +14831,7 @@
         {
           "code": "SOURCE_HTTP_ERROR",
           "message": "",
-          "line": 112,
+          "line": 113,
           "article": "err-source_http_error",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14827,7 +14841,7 @@
         {
           "code": "SOURCE_TOO_LARGE",
           "message": "",
-          "line": 116,
+          "line": 117,
           "article": "err-source_too_large",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14837,7 +14851,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 121,
+          "line": 122,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14847,7 +14861,7 @@
         {
           "code": "SOURCE_TIMEOUT",
           "message": "",
-          "line": 129,
+          "line": 130,
           "article": "err-source_timeout",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14857,7 +14871,7 @@
         {
           "code": "SOURCE_UNAVAILABLE",
           "message": "",
-          "line": 129,
+          "line": 130,
           "article": "err-source_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -14867,7 +14881,7 @@
         {
           "code": "LOCATION_NOT_FOUND",
           "message": "",
-          "line": 146,
+          "line": 153,
           "article": "err-location_not_found",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -14877,7 +14891,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 153,
+          "line": 160,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15200,12 +15214,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-lokale-regelgeving.js",
-      "sha256": "5c033c5d12994470c9974887f77bb1b09e2e3a8c461d4aa50af0a33d5a0c5dfe",
+      "sha256": "1cb1979c7b1d7a8e485f007098fd94732aa7ad37b485d43cf4f4f89d2267efff",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 133,
+          "line": 134,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15215,7 +15229,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 134,
+          "line": 135,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15225,7 +15239,7 @@
         {
           "code": "Invalid search response",
           "message": "Invalid search response",
-          "line": 134,
+          "line": 135,
           "article": "err-invalid-search-response",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15235,7 +15249,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 199,
+          "line": 213,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15245,7 +15259,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 203,
+          "line": 217,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15255,7 +15269,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 206,
+          "line": 220,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15265,7 +15279,7 @@
         {
           "code": "Unsupported action; use zoeken, artikel or doorzoeken",
           "message": "Unsupported action; use zoeken, artikel or doorzoeken",
-          "line": 249,
+          "line": 260,
           "article": "err-unsupported-action--use-zoeken--artikel-or-doorzoeken",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15275,7 +15289,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 270,
+          "line": 281,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15354,12 +15368,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-omgevingsloket.js",
-      "sha256": "2f886ae6b663bb3706b2338b6019d3a9830c7a9020f3977b6fd852502875f199",
+      "sha256": "374692736aa63ee10922d1fb57ba898427566c0cafdb4dc761219a421a5c35b9",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 89,
+          "line": 90,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15369,7 +15383,7 @@
         {
           "code": "SOURCE_KEY_REJECTED",
           "message": "",
-          "line": 150,
+          "line": 151,
           "article": "err-source_key_rejected",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15379,7 +15393,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 151,
+          "line": 152,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15389,7 +15403,7 @@
         {
           "code": "SOURCE_RATE_LIMITED",
           "message": "",
-          "line": 152,
+          "line": 153,
           "article": "err-source_rate_limited",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15399,7 +15413,7 @@
         {
           "code": "SOURCE_REJECTED_REQUEST",
           "message": "",
-          "line": 153,
+          "line": 154,
           "article": "err-source_rejected_request",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15409,7 +15423,7 @@
         {
           "code": "SOURCE_HTTP_ERROR",
           "message": "",
-          "line": 154,
+          "line": 155,
           "article": "err-source_http_error",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15419,7 +15433,7 @@
         {
           "code": "SOURCE_TOO_LARGE",
           "message": "",
-          "line": 157,
+          "line": 158,
           "article": "err-source_too_large",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15429,7 +15443,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 159,
+          "line": 160,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15439,7 +15453,7 @@
         {
           "code": "SOURCE_TIMEOUT",
           "message": "",
-          "line": 166,
+          "line": 167,
           "article": "err-source_timeout",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15449,20 +15463,10 @@
         {
           "code": "SOURCE_UNAVAILABLE",
           "message": "",
-          "line": 166,
+          "line": 167,
           "article": "err-source_unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
-          "reachableAt": [],
-          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
-        },
-        {
-          "code": "SOURCE_NOT_CONFIGURED",
-          "message": "",
-          "line": 171,
-          "article": "err-source_not_configured",
-          "disposition": "error",
-          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
           "reachableAt": [],
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
@@ -15477,9 +15481,19 @@
           "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
         },
         {
+          "code": "SOURCE_NOT_CONFIGURED",
+          "message": "",
+          "line": 173,
+          "article": "err-source_not_configured",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 199,
+          "line": 200,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15489,7 +15503,7 @@
         {
           "code": "LOCATION_NOT_FOUND",
           "message": "",
-          "line": 263,
+          "line": 270,
           "article": "err-location_not_found",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15499,7 +15513,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 265,
+          "line": 272,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15509,7 +15523,7 @@
         {
           "code": "ADDRESS_LOOKUP_DISABLED",
           "message": "",
-          "line": 274,
+          "line": 281,
           "article": "err-address_lookup_disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15519,7 +15533,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 330,
+          "line": 337,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15529,7 +15543,7 @@
         {
           "code": "SOURCE_NOT_CONFIGURED",
           "message": "",
-          "line": 342,
+          "line": 349,
           "article": "err-source_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15668,12 +15682,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-pdok.js",
-      "sha256": "7bef7129c9e1658b49888ece6bbcb69fc8330d7cffa5b07a0c1ba46e7ce937f5",
+      "sha256": "a20a48ab62ad7872809a9ec444faf26cf31c8ad3e81f1fe8efc38466d4590544",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 64,
+          "line": 65,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15683,7 +15697,7 @@
         {
           "code": "Invalid PDOK result",
           "message": "Invalid PDOK result",
-          "line": 64,
+          "line": 65,
           "article": "err-invalid-pdok-result",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15693,7 +15707,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 92,
+          "line": 93,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15703,7 +15717,7 @@
         {
           "code": "Invalid PDOK response",
           "message": "Invalid PDOK response",
-          "line": 92,
+          "line": 93,
           "article": "err-invalid-pdok-response",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15713,7 +15727,7 @@
         {
           "code": "Unsupported pdok action; use search or reverse",
           "message": "Unsupported pdok action; use search or reverse",
-          "line": 100,
+          "line": 101,
           "article": "err-unsupported-pdok-action--use-search-or-reverse",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -15762,7 +15776,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-rechtspraak.js",
-      "sha256": "a8af574917e5f1011cd798f0b3c1b48f52c9b7ae85c97e2a0e858cb1529b0f60",
+      "sha256": "e42357919fe4fdc8dd21fb247edbcf4ae982632f52ffaecc5c76bec7457bfdcd",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
@@ -15807,7 +15821,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 164,
+          "line": 178,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15817,7 +15831,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 202,
+          "line": 216,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15827,7 +15841,7 @@
         {
           "code": "SOURCE_NOT_CONFIGURED",
           "message": "",
-          "line": 210,
+          "line": 224,
           "article": "err-source_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -15926,7 +15940,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-ted.js",
-      "sha256": "7bff79bfaf8cd8732a61b11ecaf4091c6fb092af60f5f635e2475fe90daa34c0",
+      "sha256": "c97cfaed7857b7cc8be5e6bf4fe20989440cfc70df0b90f4ea20671750c6512b",
       "entries": [
         {
           "code": "SOURCE_NOT_CONFIGURED",
@@ -15941,7 +15955,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 115,
+          "line": 121,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15951,7 +15965,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 146,
+          "line": 151,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -15961,7 +15975,7 @@
         {
           "code": "SOURCE_NOT_CONFIGURED",
           "message": "",
-          "line": 154,
+          "line": 159,
           "article": "err-source_not_configured",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -16157,12 +16171,12 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/utility-wetten.js",
-      "sha256": "99e668539f77fb607d54842371a0c12611af0b571912d66d7f8a54a324556ed6",
+      "sha256": "5dfe9288e6f212f750120e063ad0408e7e8f0211586a0b7a0105800af6e88cad",
       "entries": [
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 61,
+          "line": 62,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16172,7 +16186,7 @@
         {
           "code": "Invalid XML or forbidden DTD/entities",
           "message": "Invalid XML or forbidden DTD/entities",
-          "line": 61,
+          "line": 62,
           "article": "err-invalid-xml-or-forbidden-dtd-entities",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16182,7 +16196,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 93,
+          "line": 94,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16192,7 +16206,7 @@
         {
           "code": "SOURCE_INVALID_RESPONSE",
           "message": "",
-          "line": 94,
+          "line": 95,
           "article": "err-source_invalid_response",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16202,8 +16216,18 @@
         {
           "code": "Invalid search response",
           "message": "Invalid search response",
-          "line": 94,
+          "line": 95,
           "article": "err-invalid-search-response",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "NOT_IN_SOURCE",
+          "message": "",
+          "line": 169,
+          "article": "err-not_in_source",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
           "reachableAt": [],
@@ -16212,7 +16236,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 145,
+          "line": 172,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -16222,7 +16246,7 @@
         {
           "code": "Unsupported action; use search, article, find or discover",
           "message": "Unsupported action; use search, article, find or discover",
-          "line": 235,
+          "line": 261,
           "article": "err-unsupported-action--use-search--article--find-or-discover",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -16232,7 +16256,7 @@
         {
           "code": "INDEX_DISABLED",
           "message": "",
-          "line": 239,
+          "line": 265,
           "article": "err-index_disabled",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -16242,7 +16266,7 @@
         {
           "code": "NOT_FOUND",
           "message": "",
-          "line": 265,
+          "line": 295,
           "article": "err-not_found-920b8d07",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -39413,6 +39437,23 @@
           "aliases": [],
           "codes": [
             "NOT_FOUND"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-not_in_source",
+          "title": "Naslag: de gevraagde productactie: NOT_IN_SOURCE",
+          "content": "<p>Herkenbare melding/code: NOT_IN_SOURCE</p><h3>Betekenis</h3><p>De bron bevat “NOT_IN_SOURCE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NOT_IN_SOURCE"
           ],
           "messages": [],
           "requires": [],

@@ -83,6 +83,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Officiële bekendmakingen zoeken](officiele-bekendmakingen.md) | Vergunningen, verkeersbesluiten, verordeningen en Kamerstukken live zoeken, tellen en lezen bij KOOP |
 | [Adressen en gebieden opzoeken bij PDOK](pdok-locaties.md) | Adressen, postcodes, gemeenten, wijken, buurten en percelen opzoeken in de Locatieserver van het Kadaster |
 | [Omgevingsloket (DSO)](omgevingsloket.md) | Omgevingsdocumenten en regels op een locatie opzoeken in het Digitaal Stelsel Omgevingswet, met eigen API-sleutel |
+| [Bronnen: wat kan en wat niet](bronnen-en-voorbeeldvragen.md) | Alle achttien bronnen in één tabel, met per bron voorbeeldvragen die werken en vragen die niet werken |
 | [Externe koppelingen](externe-koppelingen.md) | Overzicht van Rechtspraak, KVK, Ruimtelijke plannen, KNMI, Erfgoed en TED: sleutels, uitgaand verkeer, aanzetten en het besluit per leefomgevingsbron |
 | [Uitspraken opzoeken bij de Rechtspraak](rechtspraak.md) | Uitspraken van de Raad van State en andere hoogste rechters, met ECLI en link |
 | [KVK Handelsregister](kvk-handelsregister.md) | Rechtsvorm en activiteiten op KVK-nummer uit de open dataset; zoeken op naam met eigen sleutel; persoonsgegevens en doelbinding |
