@@ -14,7 +14,7 @@ const { sampleWas, sampleWordt } = require('./fixtures');
 
 async function setup(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vergelijken-http-'));
-  const env = { LITELLM_API_KEY: 'synthetic-key', JWT_SECRET: 'a'.repeat(32) };
+  const env = { VERGELIJKEN_ENABLED: 'true', LITELLM_API_KEY: 'synthetic-key', JWT_SECRET: 'a'.repeat(32) };
   const settings = createVergelijkenSettings({ dataDir, env });
   const fetchImpl = async (url, init) => {
     const messages = JSON.parse(init.body).messages;
@@ -96,7 +96,7 @@ test('admin routes need the admin session, save overrides that win at once and s
   assert.equal((await raw('/vergelijken-editor')).status, 302);
   assert.equal(await (await raw('/vergelijken-editor', { headers: { cookie: 'admin=yes' } })).text(), 'vergelijken-editor.html');
   const before = await request(api, { headers: admin });
-  assert.ok(before.settings.every(row => row.source === 'default')); assert.equal(before.state.modelConfigured, true);
+  assert.ok(before.settings.every(row => row.source === (row.key === 'enabled' ? 'environment' : 'default'))); assert.equal(before.state.modelConfigured, true);
   assert.ok(!/synthetic-key/.test(JSON.stringify(before)));
   await request(api, { method: 'PUT', headers: { ...admin, origin: 'https://attacker.test' }, body: '{"overrides":{}}' }, 403);
   await request(api, { method: 'PUT', headers: { ...admin, 'sec-fetch-site': 'cross-site' }, body: '{"overrides":{}}' }, 403);
@@ -109,7 +109,7 @@ test('admin routes need the admin session, save overrides that win at once and s
   await request(api, { method: 'PUT', headers: admin, body: '{"overrides":{"enabled":false}}' });
   assert.equal((await request(base + '/config', { headers: alice }, 404)).error.code, 'DISABLED');
   const reset = await request(api, { method: 'DELETE', headers: admin });
-  assert.ok(reset.settings.every(row => row.source === 'default'));
+  assert.ok(reset.settings.every(row => row.source !== 'admin'));
   await request(base + '/config', { headers: alice });
   assert.deepEqual(published, [true, false, true], 'the tiles are republished after every change');
 });

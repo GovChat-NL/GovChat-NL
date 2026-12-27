@@ -31,7 +31,7 @@ function heading(value) {
 
 // One row per setting. `group` and `label` are used by the admin page.
 const SCHEMA = Object.freeze([
-  { key: 'enabled', env: 'VERGELIJKEN_ENABLED', fallback: true, parse: boolean, type: 'boolean', group: 'Algemeen', label: 'Vergelijken is beschikbaar voor gebruikers' },
+  { key: 'enabled', env: 'VERGELIJKEN_ENABLED', fallback: false, parse: boolean, type: 'boolean', group: 'Algemeen', label: 'Vergelijken is beschikbaar voor gebruikers' },
   { key: 'orchestratorHint', env: 'VERGELIJKEN_ORCHESTRATOR_HINT', fallback: true, parse: boolean, type: 'boolean', group: 'Algemeen', label: 'Laat de orkestrator in de chat naar deze app verwijzen', hint: 'Vraagt iemand in de chat om twee versies van een document te vergelijken of om een was-wordt-tabel, dan wijst de orkestrator op de app Vergelijken, met een link. Werkt alleen als de app aan staat.' },
   { key: 'labelOld', env: 'VERGELIJKEN_LABEL_OLD', fallback: 'Was', parse: heading, type: 'text', group: 'Tabel', label: 'Kop van de kolom met de oude tekst', hint: 'Bijvoorbeeld Was, Huidige tekst of Oude tekst. Staat in de app en in het Word-bestand.' },
   { key: 'labelNew', env: 'VERGELIJKEN_LABEL_NEW', fallback: 'Wordt', parse: heading, type: 'text', group: 'Tabel', label: 'Kop van de kolom met de nieuwe tekst', hint: 'Bijvoorbeeld Wordt, Voorgestelde tekst of Nieuwe tekst.' },

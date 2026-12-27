@@ -32,7 +32,7 @@ async function fakeModel(messages, delay) {
 
 function createDemo({ origin, delay = 600 } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vergelijken-demo-'));
-  const env = { LITELLM_API_KEY: 'demo', LITELLM_URL: 'http://demo.invalid', JWT_SECRET: 'd'.repeat(32), VERGELIJKEN_EXTRACTOR_URL: 'http://demo.invalid/extract' };
+  const env = { VERGELIJKEN_ENABLED: 'true', LITELLM_API_KEY: 'demo', LITELLM_URL: 'http://demo.invalid', JWT_SECRET: 'd'.repeat(32), VERGELIJKEN_EXTRACTOR_URL: 'http://demo.invalid/extract' };
   const fetchImpl = async (url, init) => {
     if (String(url).endsWith('/extract')) return Response.json({ text: Buffer.from(await init.body.get('file').arrayBuffer()).toString('utf8') });
     return Response.json(await fakeModel(JSON.parse(init.body).messages, delay));

@@ -2,6 +2,8 @@
 
 Vergelijken is een eigen toepassing naast de chat. Een medewerker zet twee versies van een verordening, beleidsnota, contract of ander document naast elkaar en krijgt een was-wordt-tabel: per wijziging de plek, de oude tekst en de nieuwe tekst. Gebruikers openen de app via **Start → Vergelijken**, via de app-launcher of op **/vergelijken/** binnen de GovChat-omgeving, met hun bestaande account. De app is geen chatgesprek en maakt geen LibreChat-conversatie aan.
 
+De app staat na installatie **uit**. Een beheerder zet hem aan in **GovChat Admin → Vergelijken** of met `VERGELIJKEN_ENABLED=true`.
+
 ## Aan de slag
 
 1. **Zet de oude versie links en de nieuwe versie rechts.** Plak de tekst of upload per kant één document. PDF, DOCX, DOC, ODT, RTF, TXT en MD worden ondersteund. De app toont de limieten voor bestandsgrootte en tekstlengte. Je mag de uitgelezen tekst aanpassen voordat je begint. Met de wisselknop draai je de twee kanten om.
@@ -52,7 +54,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat een beheerder op
 
 | Instelling in het paneel | Omgevingsvariabele | Standaard | Toegestaan |
 |---|---|---|---|
-| Vergelijken is beschikbaar voor gebruikers | `VERGELIJKEN_ENABLED` | `true` | `true` of `false`. Bij `false` verdwijnt de tegel meteen uit het app-menu en het startscherm |
+| Vergelijken is beschikbaar voor gebruikers | `VERGELIJKEN_ENABLED` | `false` | `true` of `false`. De tegel staat alleen in het app-menu als de app aan staat |
 | Laat de orkestrator in de chat naar deze app verwijzen | `VERGELIJKEN_ORCHESTRATOR_HINT` | `true` | `true` of `false`; werkt alleen als de app aan staat |
 | Kop van de kolom met de oude tekst | `VERGELIJKEN_LABEL_OLD` | `Was` | 1 tot 40 tekens, anders dan de andere kop |
 | Kop van de kolom met de nieuwe tekst | `VERGELIJKEN_LABEL_NEW` | `Wordt` | 1 tot 40 tekens |
@@ -97,10 +99,10 @@ Technisch is dit een korte instructie die per verzoek achter de masterprompt wor
 
 1. Neem de appbestanden en de proxyconfiguratie mee en herstart nginx.
 2. Bouw het image van de adminservice opnieuw en herstart die service. `docker-compose.yml` geeft de `VERGELIJKEN_*`-variabelen door.
-3. Wil je de toelichting door AI gebruiken, controleer dan of het model uit `VERGELIJKEN_MODEL` in LiteLLM bestaat.
-4. Nieuwe installaties tonen de app in de launcher. Heeft de organisatie de launcher al eens zelf opgeslagen, dan voegt de adminservice een app die nieuw is in een versie één keer toe. Zie [Apps in het menu en op het startscherm](apps-en-startscherm.md).
+3. Zet de app aan in **GovChat Admin → Vergelijken** of met `VERGELIJKEN_ENABLED=true`. De tegel verschijnt dan vanzelf in het app-menu. Zie [Apps in het menu en op het startscherm](apps-en-startscherm.md).
+4. Wil je de toelichting door AI gebruiken, controleer dan of het model uit `VERGELIJKEN_MODEL` in LiteLLM bestaat. Wil je dat niet, zet dan `VERGELIJKEN_AI_ENABLED=false`.
 
-Terugdraaien kan door `VERGELIJKEN_ENABLED=false` te zetten of de app uit de launcher te halen. Opgeslagen vergelijkingen staan in `vergelijken-state.json` in de datamap van de adminservice.
+Terugdraaien kan door de app weer uit te zetten. Opgeslagen vergelijkingen staan in `vergelijken-state.json` in de datamap van de adminservice.
 
 ## Validatie zonder live diensten
 

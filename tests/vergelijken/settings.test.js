@@ -13,10 +13,10 @@ function make(t, env = {}) {
   return { dataDir, env, settings: createVergelijkenSettings({ dataDir, env }) };
 }
 
-test('defaults: the app is on, the explanation by AI is offered but not ticked', t => {
+test('defaults: the app is off; once on, the explanation by AI is offered but not ticked', t => {
   const { settings } = make(t);
   const values = settings.current();
-  assert.deepEqual([values.enabled, values.orchestratorHint, values.aiEnabled, values.aiDefault], [true, true, true, false]);
+  assert.deepEqual([values.enabled, values.orchestratorHint, values.aiEnabled, values.aiDefault], [false, true, true, false]);
   assert.deepEqual([values.labelOld, values.labelNew, values.model], ['Was', 'Wordt', 'govchat-default']);
   assert.deepEqual([values.maxChars, values.maxUploadBytes, values.retentionDays, values.historyLimit, values.maxExplainRows], [200000, 10485760, 30, 25, 200]);
   assert.ok(settings.describe().settings.every(row => row.source === 'default'));

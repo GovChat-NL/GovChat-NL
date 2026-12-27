@@ -19,7 +19,7 @@ function model(calls = []) {
 }
 function make(t, { env = {}, fetchImpl = model(), ...rest } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vergelijken-service-'));
-  const fullEnv = { LITELLM_API_KEY: 'synthetic-key', LITELLM_URL: 'http://litellm.test', ...env };
+  const fullEnv = { VERGELIJKEN_ENABLED: 'true', LITELLM_API_KEY: 'synthetic-key', LITELLM_URL: 'http://litellm.test', ...env };
   const settings = createVergelijkenSettings({ dataDir, env: fullEnv });
   const service = createVergelijkenService({ dataDir, settings, env: fullEnv, fetchImpl, sleep: async () => {}, ...rest });
   t.after(() => { service.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });

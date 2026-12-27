@@ -131,11 +131,11 @@ test('the pointer to Vergelijken is for two versions of a document; short texts 
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vergelijken-hint-'));
   t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
   const hint = settings => { const current = settings.current(); return current.enabled === true && current.orchestratorHint === true; };
-  const settings = createVergelijkenSettings({ dataDir: path.join(dataDir, 'a'), env: {} });
-  assert.equal(hint(settings), true, 'on by default, like the app itself');
-  settings.save({ orchestratorHint: false });
-  assert.equal(hint(settings), false, 'the admin panel wins');
-  assert.equal(hint(createVergelijkenSettings({ dataDir: path.join(dataDir, 'b'), env: { VERGELIJKEN_ENABLED: 'false' } })), false, 'no pointer to an app that is off');
+  assert.equal(hint(createVergelijkenSettings({ dataDir: path.join(dataDir, 'a'), env: {} })), false, 'off by default, like the app itself');
+  const on = createVergelijkenSettings({ dataDir: path.join(dataDir, 'b'), env: { VERGELIJKEN_ENABLED: 'true' } });
+  assert.equal(hint(on), true);
+  on.save({ orchestratorHint: false });
+  assert.equal(hint(on), false, 'the admin panel wins over the environment');
   const server = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/server.js'), 'utf8');
   assert.match(server, /vergelijken: vergelijken\.enabled === true && vergelijken\.orchestratorHint === true/);
 });

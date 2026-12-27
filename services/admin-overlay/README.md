@@ -127,7 +127,7 @@ De volledige lijst met uitleg staat in [`.env.example`](../../.env.example). De 
 | `VERTALER_RETENTION_DAYS` | Bewaartermijn van vertalingen in dagen | `30` |
 | `VERTALER_HISTORY_LIMIT` | Maximaal aantal bewaarde vertalingen per gebruiker | `50` |
 | `VERTALER_LITELLM_URL`, `VERTALER_LITELLM_API_KEY`, `VERTALER_EXTRACTOR_URL` | Alleen via de omgeving; leeg valt terug op `LITELLM_URL`, `LITELLM_API_KEY` en `VERSIMPELAAR_EXTRACTOR_URL` | |
-| `VERGELIJKEN_ENABLED` | Vergelijken aan of uit (leeg = `true`) | `true` |
+| `VERGELIJKEN_ENABLED` | Vergelijken aan of uit (leeg = `false`) | `true` |
 | `VERGELIJKEN_ORCHESTRATOR_HINT` | De orkestrator wijst in de chat op de app als iemand twee versies wil vergelijken (leeg = `true`) | `true` |
 | `VERGELIJKEN_LABEL_OLD` | Kop van de kolom met de oude tekst (leeg = `Was`) | `Huidige tekst` |
 | `VERGELIJKEN_LABEL_NEW` | Kop van de kolom met de nieuwe tekst (leeg = `Wordt`) | `Voorgestelde tekst` |

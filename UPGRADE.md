@@ -128,11 +128,10 @@ versies van een verordening, beleidsnota of contract naast elkaar en krijgen
 een was-wordt-tabel, die ze kopiëren of als Word-bestand downloaden. De
 vergelijking gebeurt op de server zonder taalmodel. Alleen als een gebruiker om
 een toelichting per wijziging vraagt, gaan de gevonden wijzigingen naar het
-model uit `VERGELIJKEN_MODEL`. De app staat aan, net als de Vertaler, en
-verschijnt één keer vanzelf in het app-menu. Er is niets om te doen. Wil je de
-app niet, zet dan `VERGELIJKEN_ENABLED=false` of zet hem uit in GovChat Admin →
-Vergelijken; wil je alleen de toelichting door AI niet, zet dan
-`VERGELIJKEN_AI_ENABLED=false`. De proxy krijgt de nieuwe pagina
+model uit `VERGELIJKEN_MODEL`. De app staat uit. Er is niets om te doen: je
+zet hem aan in GovChat Admin → Vergelijken of met `VERGELIJKEN_ENABLED=true`.
+Wil je de toelichting door AI niet, zet dan `VERGELIJKEN_AI_ENABLED=false`.
+De proxy krijgt de nieuwe pagina
 `/vergelijken/` via de bestaande migratie `20261218-proxyconfig-vernieuwen`.
 Zie [docs/vergelijken.md](docs/vergelijken.md).
 
