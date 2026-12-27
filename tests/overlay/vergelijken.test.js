@@ -90,7 +90,7 @@ test('the table for the clipboard matches the comparison and escapes document te
   assert.match(markup, /<s>85,00<\/s>/); assert.match(markup, /<u>92,50<\/u>/);
   const hostile = core.compare({ was: 'Tekst met <script>alert(1)</script> erin.', wordt: 'Tekst met <img src=x onerror=alert(1)> erin.' }, { maxChars: 1000 });
   const unsafe = tableMarkup(hostile.rows.map(row => ({ ...row, note: { text: '<b>"x"</b>', source: 'ai' } })), { old: '<Was>', new: 'Wordt' }, true);
-  assert.doesNotMatch(unsafe, /<script|<img|<b>|<Was>/); assert.match(unsafe, /&lt;<s>script&gt;<\/s>/);
+  for (const tag of ['<script', '<img', '<b>', '<Was>']) assert.ok(!unsafe.includes(tag), `${tag} is escaped`); assert.match(unsafe, /&lt;<s>script&gt;<\/s>/);
   const minor = core.compare({ was: '1. De aanvraag wordt ingediend.\n\nHet bedrag is 10 euro.', wordt: '1. de aanvraag wordt ingediend;\n\nHet bedrag is 12 euro.' }, { maxChars: 1000 });
   assert.equal(minor.rows.filter(isMinor).length, 1); assert.equal(visibleRows(minor.rows, true).length, 1); assert.equal(visibleRows(minor.rows, false).length, 2);
   assert.deepEqual(versions(result), core.versions(result), 'the page rebuilds the versions like the server');

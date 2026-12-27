@@ -6,7 +6,6 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const cookieParser = require('cookie-parser');
 const { createVergelijkenSettings } = require('../../services/admin-overlay/admin/lib/vergelijken-settings');
 const { createVergelijkenService } = require('../../services/admin-overlay/admin/lib/vergelijken-service');
 const { registerVergelijkenRoutes, registerVergelijkenAdminRoutes } = require('../../services/admin-overlay/admin/lib/vergelijken-routes');
@@ -24,10 +23,11 @@ async function setup(t) {
   const service = createVergelijkenService({ dataDir, settings, env, fetchImpl });
   const published = [];
   const app = express();
-  app.use(cookieParser());
-  registerVergelijkenRoutes(app, { service, publicBaseUrl: 'https://govchat.test', requireUser: (req, res, next) => { const id = req.cookies.user; if (!['alice', 'bob'].includes(id)) return res.status(401).json({ ok: false }); req.librechatUser = { id }; next(); } });
+  // The test session is read from the Cookie header by hand, so the routes see a real cookie request.
+  const cookie = (req, name) => new RegExp(`(?:^|; )${name}=([a-z]+)`).exec(req.headers.cookie || '')?.[1];
+  registerVergelijkenRoutes(app, { service, publicBaseUrl: 'https://govchat.test', requireUser: (req, res, next) => { const id = cookie(req, 'user'); if (!['alice', 'bob'].includes(id)) return res.status(401).json({ ok: false }); req.librechatUser = { id }; next(); } });
   app.use(express.json({ limit: '1mb' }));
-  const isAuthenticated = req => req.cookies?.admin === 'yes';
+  const isAuthenticated = req => cookie(req, 'admin') === 'yes';
   registerVergelijkenAdminRoutes(app, { settings, service, isAuthenticated, requireAdmin: (req, res, next) => isAuthenticated(req) ? next() : res.redirect('/login'), sendView: (res, name) => res.type('html').send(name), onChange: () => published.push(settings.current().enabled) });
   const server = app.listen(0, '127.0.0.1'); await new Promise(r => server.once('listening', r));
   t.after(() => { service.close(); server.closeAllConnections(); server.close(); fs.rmSync(dataDir, { recursive: true, force: true }); });
