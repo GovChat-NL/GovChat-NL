@@ -59,7 +59,7 @@ test('launcher, proxy and policy know the page', () => {
   assert.match(nginx, /location = \/vergelijken \{\s+return 301 \/vergelijken\/;/);
   const upload = nginx.slice(nginx.indexOf('location = /govchat-api/vergelijken/uploads'));
   assert.match(upload.slice(0, upload.indexOf('\n  }')), /client_max_body_size 12m;/);
-  assert.match(read('overlay/src/launcher.js'), /\|vergelijken\)/);
+  assert.match(read('overlay/src/launcher.js'), /\|vergelijken\|/);
   assert.match(read('overlay/src/overlay.js'), /"vergelijken"/);
   assert.match(read('tests/vergelijken/ux-demo-server.cjs'), new RegExp(policy.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')), 'the demo serves the page under the same policy');
   for (const file of ['overlay/defaults/apps.json', 'services/admin-overlay/admin/defaults/apps.json']) {

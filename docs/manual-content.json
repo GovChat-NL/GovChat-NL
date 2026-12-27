@@ -177,13 +177,10 @@
         "aliases": [
           "was-wordt",
           "was-wordt-tabel",
-          "was wordt",
-          "vergelijken",
-          "versies vergelijken",
-          "wijzigingen",
+          "versies-vergelijken",
           "wijzigingstabel",
-          "verschillen",
-          "verordening wijzigen"
+          "documenten-vergelijken",
+          "wijzigingen-verordening"
         ],
         "codes": [],
         "messages": []
