@@ -10392,7 +10392,7 @@
     {
       "origin": "repo",
       "path": "services/admin-overlay/admin/lib/artikelnummer.js",
-      "sha256": "fff7b32184e11efbe925e18e3e99a59bc26cf7668025f7b9958062f02d3a280e",
+      "sha256": "edfdc650b01b1c876312eba3c7d5fa7600991e54ad40d32ee07646bf92575b0b",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },

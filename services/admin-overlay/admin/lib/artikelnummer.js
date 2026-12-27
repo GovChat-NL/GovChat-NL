@@ -4,10 +4,17 @@
 // 2.10; wie "artikel 6.7 Awb" of "artikel 5:1 Woo, eerste lid" vraagt, bedoelt hetzelfde artikel.
 
 // Alles vanaf een lid, onderdeel of sub hoort niet bij het artikelnummer: het hele artikel wordt opgehaald.
-const TAIL = /[\s,]*(\(|\b(lid|leden|onder|onderdeel|sub|aanhef|eerste|tweede|derde|vierde|vijfde|zesde|zevende|achtste|negende|tiende)\b).*$/u;
+const TAIL = /\(|\b(?:lid|leden|onder|onderdeel|sub|aanhef|eerste|tweede|derde|vierde|vijfde|zesde|zevende|achtste|negende|tiende)\b/u;
+// Een artikelnummer is kort; wat langer is, is geen artikelnummer en hoeft niet verder bekeken te worden.
+const MAX_LENGTH = 80;
 
 function normalArticle(value) {
-  return String(value).toLocaleLowerCase("nl").replace(/^(artikel|art\.?)\s*/, "").replace(TAIL, "").replace(/\s+/g, "").replace(/[.,]$/, "");
+  let text = String(value).slice(0, MAX_LENGTH).toLocaleLowerCase("nl").replace(/^(?:artikel|art\.?)/, "");
+  const tail = text.search(TAIL);
+  if (tail >= 0) text = text.slice(0, tail);
+  text = text.split(/\s/).join("");
+  while (text.endsWith(".") || text.endsWith(",")) text = text.slice(0, -1);
+  return text;
 }
 const loose = (value) => normalArticle(value).replace(/:/g, ".");
 
