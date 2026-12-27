@@ -35,6 +35,8 @@ const SECTIONS = [
   { id: "apps", files: ["apps.json"] },
   { id: "functionaliteiten", files: ["private/functionaliteiten.json"] },
   { id: "toegang-apps", files: ["private/app-access.json"], hashOnly: true },
+  // Groepen en e-mailadressen horen bij één organisatie; alleen vergelijken.
+  { id: "limieten", files: ["private/usage-limits.json"], hashOnly: true },
   // Netwerken en drempels horen bij één server; alleen vergelijken.
   { id: "beveiliging", files: ["private/security-settings.json"], hashOnly: true },
   { id: "signalering", files: ["private/alert-settings.json"], hashOnly: true },

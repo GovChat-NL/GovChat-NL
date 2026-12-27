@@ -14,7 +14,7 @@ Exporteren en vergelijken wijzigen niets. Vóór het berekenen haalt het hulpmid
 
 Een verschil in een geheim zie je hier dus niet. Gebruik daarvoor de controles op tokens.
 
-Het onderdeel **toegang-apps** kan namen of e-mailadressen bevatten. Daarvan komt alleen het controlegetal in de export, nooit de inhoud.
+De onderdelen **toegang-apps** en **limieten** kunnen namen of e-mailadressen bevatten. Daarvan komt alleen het controlegetal in de export, nooit de inhoud.
 
 | Onderdeel | Wat erin zit |
 |---|---|
@@ -25,6 +25,7 @@ Het onderdeel **toegang-apps** kan namen of e-mailadressen bevatten. Daarvan kom
 | `uitwijkmodel` | Het [uitwijkmodel](uitwijkmodel.md) per model (werkt na een herstart van het beheerpaneel) |
 | `apps` | De apps in het appmenu |
 | `toegang-apps` | Wie welke app mag gebruiken (alleen controlegetal) |
+| `limieten` | De [limieten per gebruiker en groep](limieten.md) (alleen controlegetal) |
 | `office` | Instellingen voor Office-documenten |
 | `spraaktaal` | Taal van de spraakherkenning |
 | `rondleiding` | De rondleiding |
@@ -86,7 +87,7 @@ docker compose restart govchat-overlay-admin
 
 - **Standaard mee:** alle onderdelen behalve de onderdelen hieronder.
 - **Standaard uit, omdat ze per server horen te verschillen:** `mededelingen`, `apps` (welke apps aan staan), `functionaliteiten` (welke functionaliteiten aan staan; dat hangt af van de toetsing op deze server, zie [functionaliteiten](functionaliteiten.md)), `crawler` en `bronnen-kennisbank`. Wil je ze toch overzetten, noem dan precies de onderdelen die je wilt, bijvoorbeeld `--onderdelen=orkestrator-prompt,apps`. Dan gaan alleen die mee.
-- **Nooit:** `toegang-apps`, omdat de export daarvan alleen een controlegetal bevat; `handleiding` en `beleidskompas`, omdat die een eigen opbouw met versies hebben. Gebruik daarvoor Importeren in GovChat Admin → Handleiding en de import van het Beleidskompas.
+- **Nooit:** `toegang-apps` en `limieten`, omdat de export daarvan alleen een controlegetal bevat; `handleiding` en `beleidskompas`, omdat die een eigen opbouw met versies hebben. Gebruik daarvoor Importeren in GovChat Admin → Handleiding en de import van het Beleidskompas.
 
 Staat een onderdeel op de andere server op de standaard, dan gaat het hier ook terug naar de standaard.
 

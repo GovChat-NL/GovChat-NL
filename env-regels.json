@@ -500,6 +500,36 @@
     "GOVCHAT_APP_ACCESS_CLAIMS": {
       "soort": "tekst"
     },
+    "GOVCHAT_LIMITS_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_LIMITS_USER_DAILY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_LIMITS_USER_MONTHLY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_LIMITS_IMAGES_DAILY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_LIMITS_IMAGES_MONTHLY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_LIMITS_MODELS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_LIMITS_GROUPS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_LIMITS_USERS": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_LIMITS_WARN_PERCENT": {
+      "soort": "getal"
+    },
+    "GOVCHAT_LIMITS_MESSAGE": {
+      "soort": "tekst"
+    },
     "GOVCHAT_ANNOUNCEMENT_ENABLED": {
       "soort": "janee"
     },

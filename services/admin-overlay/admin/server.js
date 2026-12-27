@@ -12,7 +12,9 @@ const { createNameStore } = require("./lib/orchestrator-name");
 const { registerNameRoutes } = require("./lib/orchestrator-name-routes");
 const { createAppAccess, createAppAccessStore, createTokenVerifier, strategyCookie } = require("./lib/app-access");
 const { registerAppAccessGuards, registerAppAccessRoutes } = require("./lib/app-access-routes");
-const { createModelStore } = require("./lib/orchestrator-models");
+const { createLimitsStore, createLimitCounters, createUsageLimits } = require("./lib/usage-limits");
+const { createMembers, createModelLimit, registerUsageLimitGuards, registerUsageLimitRoutes } = require("./lib/usage-limits-routes");
+const { createModelStore, SLOTS } = require("./lib/orchestrator-models");
 const { registerModelRoutes } = require("./lib/orchestrator-model-routes");
 const { createAutoModelStore } = require("./lib/auto-model");
 const { createDisabledWorkflowsStore, registerDisabledWorkflowRoutes } = require("./lib/disabled-workflows");
@@ -221,7 +223,7 @@ async function recentSpend() {
   return value;
 }
 // Inzicht → Gebruik levert budget, responstijd en apps; wordt verderop ingevuld.
-const usageForSignals = { quality: null, apps: null, tools: null };
+const usageForSignals = { quality: null, apps: null, tools: null, limits: null };
 // Mogelijke aanvallen in de laatste 24 uur, voor het signaal en de melding (lib/attack-patterns.js).
 function recentAttacks(now = Date.now()) {
   const days = [];
@@ -244,6 +246,7 @@ async function currentSignals() {
     apps: usageForSignals.apps ? usageForSignals.apps.summary({ days: 7, minGroup: 1 }) : null,
     tools: usageForSignals.tools ? usageForSignals.tools.summary({ days: 7 }) : null,
     attacks: securitySettings.values().enabled ? recentAttacks() : null,
+    limits: usageForSignals.limits ? usageForSignals.limits.overview() : null,
     settings: values,
   });
 }
@@ -446,8 +449,21 @@ app.use(["/api/manual", "/api/admin/manual", "/api/internal/manual"], (err, req,
 // Access per group: before the routes of the apps, so a restricted app
 // refuses a user without one of its groups before anything else happens.
 const appAccessStore = createAppAccessStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
-const appAccess = createAppAccess({ store: appAccessStore, verify: createTokenVerifier({ baseUrl: LIBRECHAT_INTERNAL_URL }) });
+const verifyChatUser = createTokenVerifier({ baseUrl: LIBRECHAT_INTERNAL_URL });
+const appAccess = createAppAccess({ store: appAccessStore, verify: verifyChatUser });
 registerAppAccessGuards(app, { access: appAccess });
+// Limieten per gebruiker en groep (docs/limieten.md): na de toegang per groep,
+// vóór de apps zelf. Staat standaard uit; dan gaat elk verzoek ongemoeid door.
+const limitsStore = createLimitsStore({ dataDir: DATA_DIR });
+const limitCounters = createLimitCounters({ dataDir: DATA_DIR });
+// De namen van de modellen komen uit de modelkeuze, die verderop wordt aangemaakt.
+const limitModels = { store: null };
+const limitModelList = () => { const config = limitModels.store.read(); return SLOTS.map(slot => ({ slot, label: config.models[slot].label, visible: Boolean(config.enabled && config.models[slot].visible) })); };
+const usageLimits = createUsageLimits({ store: limitsStore, counters: limitCounters, modelLabels: () => Object.fromEntries(limitModelList().map(model => [model.slot, model.label])) });
+const limitMembers = createMembers({ verify: verifyChatUser, claims: () => appAccessStore.read().claims });
+for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => limitCounters.flush());
+usageForSignals.limits = usageLimits;
+registerUsageLimitGuards(app, { limits: usageLimits, store: limitsStore, members: limitMembers, token: CRAWLER_INTERNAL_TOKEN, extractToken });
 // Register before the legacy global body parser: uploads remain bounded binary
 // requests, and authentication/CSRF checks happen before reading their bodies.
 // Versimpelaar and Vertaler hold the user's own texts and documents: LibreChat
@@ -2879,6 +2895,8 @@ registerNameRoutes(app, {
 });
 registerAppAccessRoutes(app, { store: appAccessStore, access: appAccess, isAuthenticated, requireAdminPage: requireAuth, sendView,
   readApps: () => readAppsConfig() });
+registerUsageLimitRoutes(app, { store: limitsStore, limits: usageLimits, isAuthenticated, requireAdminPage: requireAuth, sendView,
+  groupNames: () => appAccessStore.read().groups, models: limitModelList });
 registerSpeechLanguageRoutes(app, {
   store: createSpeechLanguageStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
   isAuthenticated,
@@ -2954,9 +2972,11 @@ registerDisabledWorkflowRoutes(app, {
 // Keuze Auto in de modelkiezer (docs/orchestrator-model-choice.md); tellingen bewaren bij afsluiten.
 const autoModelStore = createAutoModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 for (const signal of ["SIGTERM", "SIGINT"]) process.prependOnceListener(signal, () => autoModelStore.flush());
+limitModels.store = createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
 registerModelRoutes(app, {
-  store: createModelStore({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR }),
+  store: limitModels.store,
   auto: autoModelStore,
+  limit: createModelLimit({ limits: usageLimits, members: limitMembers }),
   isAuthenticated,
   token: CRAWLER_INTERNAL_TOKEN,
   extractToken,
@@ -3070,6 +3090,10 @@ app.post("/api/image-jobs", requireImageJobsAuth, (req, res) => {
   if (!allowedSizes.has(size) || !allowedQualities.has(quality)) {
     return res.status(400).json({ error: "Ongeldig formaat of kwaliteitsniveau" });
   }
+
+  // Limiet op afbeeldingen (docs/limieten.md): hier alleen kijken; de workflow telt de afbeelding.
+  const imageLimit = usageLimits.peek(limitMembers.byId(req.librechatUser.id), "images");
+  if (!imageLimit.allowed) return res.status(429).json({ error: imageLimit.message, code: imageLimit.code });
 
   const activeUserJobs = [...imageJobs.values()].filter(
     (job) => job.user_id === req.librechatUser.id && ["queued", "running"].includes(job.status),

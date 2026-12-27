@@ -96,6 +96,10 @@ De instellingen staan onderaan de pagina. Wat je daar opslaat, gaat voor de waar
 - *Hulpmiddelen van de assistent* telt alleen hulpmiddelen die via GovChat Admin lopen. Hulpmiddelen die n8n zelf uitvoert, zoals de kennisbank, staan bij *Per hulpmiddel* (als LibreChat ze vastlegt) en niet hier. De telling begint bij het bijwerken naar de versie die hem invoerde.
 - De responstijd is wat de gebruiker ervaart, niet alleen de snelheid van het model: een antwoord met veel hulpmiddelen duurt langer. Een stijging kan dus ook komen doordat medewerkers zwaardere vragen stellen.
 
+## Limieten per gebruiker of afdeling
+
+Het maandbudget hierboven gaat over de kosten van de hele organisatie en houdt niemand tegen. Wil je begrenzen wat één gebruiker of afdeling mag gebruiken, stel dan [limieten](limieten.md) in: een aantal vragen en afbeeldingen per dag en per maand, per gebruiker, per groep uit de identiteitsprovider en per model.
+
 ## Signalen
 
 Vier onderdelen van deze pagina geven ook een signaal op de pagina [Signalering](signalering.md), en daarmee desgewenst een melding: het maandbudget (bij een verwachte of echte overschrijding), een model dat trager wordt, een app waarin 20% of meer van de taken mislukt (minstens 10 taken in 7 dagen), en een hulpmiddel waarvan 20% of meer van de aanroepen mislukt (minstens 10 aanroepen in 7 dagen).

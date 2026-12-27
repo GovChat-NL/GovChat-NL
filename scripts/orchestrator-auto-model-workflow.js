@@ -20,8 +20,11 @@ const BLOCK = `${BLOCK_BEGIN}
 // in the chat model node, so an unreachable admin never blocks the conversation.
 // Auto: GovChat Admin kiest het model op kenmerken van het gesprek. Alleen getallen gaan mee,
 // geen tekst. Gegenereerd door scripts/orchestrator-auto-model-workflow.js.
+// Limiet per model (docs/limieten.md): het gebruikers-id van de bridge gaat mee. Is de limiet
+// voor het model bereikt, dan geeft GovChat Admin de melding terug en wordt die het antwoord.
 ${workflowFunctionSource(autoModelSignals)}
 let orchestratorModel = '';
+let orchestratorLimitMessage = '';
 try {
   const requestedSlot = String((isObj(raw.query) && raw.query.model) || '').trim().toLowerCase().slice(0, 32);
   let autoQuery = '';
@@ -29,13 +32,16 @@ try {
     const signals = autoModelSignals(messages);
     autoQuery = Object.keys(signals).map((key) => '&' + key + '=' + encodeURIComponent(String(signals[key]))).join('');
   }
-  const choice = await requestJson(overlayBaseUrl + '/api/internal/orchestrator/models?model=' + encodeURIComponent(requestedSlot) + autoQuery, {
+  const limitUserId = typeof payload === 'object' && payload ? String(payload.userId || '') : '';
+  const limitUser = /^[A-Za-z0-9_-]{8,64}$/.test(limitUserId) ? '&user=' + encodeURIComponent(limitUserId) : '';
+  const choice = await requestJson(overlayBaseUrl + '/api/internal/orchestrator/models?model=' + encodeURIComponent(requestedSlot) + autoQuery + limitUser, {
     method: 'GET',
     timeoutMs: 5000,
     headers: { authorization: 'Bearer ' + promptToken, 'cache-control': 'no-store' },
   });
   const candidate = String((choice && choice.litellm_model) || '').trim();
   if (/^[A-Za-z0-9][A-Za-z0-9._:\\/-]{0,127}$/.test(candidate)) orchestratorModel = candidate;
+  if (choice && typeof choice.limit_message === 'string') orchestratorLimitMessage = choice.limit_message.replace(/[\\x00-\\x1F\\x7F<>]/g, ' ').trim().slice(0, 600);
 } catch (_) {}
 ${BLOCK_END}`;
 
@@ -47,7 +53,11 @@ function applyAutoModel(workflow) {
   const begin = code.indexOf(BLOCK_BEGIN);
   const end = code.indexOf(BLOCK_END, begin);
   if (begin < 0 || end < 0) throw new Error("Blok MODEL CHOICE ontbreekt in Detect Image Messages; geen wijzigingen uitgevoerd");
-  detector.parameters.jsCode = code.slice(0, begin) + BLOCK + code.slice(end + BLOCK_END.length);
+  const next = code.slice(0, begin) + BLOCK + code.slice(end + BLOCK_END.length);
+  // De melding van een bereikte limiet gaat voor elk ander vooraf bepaald antwoord.
+  const answer = /let precomputedResponse = String\((?:orchestratorLimitMessage \|\| )?raw\.precomputed_response \|\| ''\);/;
+  if (!answer.test(next)) throw new Error("Regel met precomputedResponse ontbreekt in Detect Image Messages; geen wijzigingen uitgevoerd");
+  detector.parameters.jsCode = next.replace(answer, "let precomputedResponse = String(orchestratorLimitMessage || raw.precomputed_response || '');");
   return workflow;
 }
 

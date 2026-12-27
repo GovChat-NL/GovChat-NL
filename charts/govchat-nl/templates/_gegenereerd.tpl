@@ -2477,6 +2477,26 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_USERS" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_APP_ACCESS_CLAIMS
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_APP_ACCESS_CLAIMS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_USER_DAILY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_USER_DAILY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_USER_MONTHLY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_USER_MONTHLY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_IMAGES_DAILY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_IMAGES_DAILY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_IMAGES_MONTHLY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_IMAGES_MONTHLY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_MODELS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_MODELS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_GROUPS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_GROUPS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_USERS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_USERS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_WARN_PERCENT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_WARN_PERCENT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_LIMITS_MESSAGE
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_LIMITS_MESSAGE" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: VERTALER_ORCHESTRATOR_HINT

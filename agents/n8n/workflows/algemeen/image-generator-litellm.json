@@ -518,6 +518,19 @@
           480
         ],
         "continueOnFail": true
+      },
+      {
+        "id": "CheckImageLimit",
+        "name": "Check Image Limit",
+        "type": "n8n-nodes-base.code",
+        "typeVersion": 2,
+        "position": [
+          -540,
+          380
+        ],
+        "parameters": {
+          "jsCode": "function checkImageLimit(userId, env, http, https) {\n  const base = String(env.CRAWLER_ADMIN_BASE_URL || 'http://govchat-overlay-admin:3002').replace(/\\/$/, '');\n  const token = String(env.CRAWLER_INTERNAL_TOKEN || '').trim();\n  if (!token || !/^[A-Za-z0-9_-]{8,64}$/.test(String(userId || ''))) return Promise.resolve('');\n  return new Promise((resolve) => {\n    let target;\n    try { target = new URL(base + '/api/internal/limits/consume'); } catch (_) { return resolve(''); }\n    const body = JSON.stringify({ user: String(userId), kind: 'images' });\n    const request = (target.protocol === 'https:' ? https : http).request(target, {\n      method: 'POST', timeout: 5000,\n      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) },\n    }, (response) => {\n      let text = '';\n      response.setEncoding('utf8');\n      response.on('data', (chunk) => { if (text.length < 4000) text += chunk; });\n      response.on('end', () => {\n        if (response.statusCode !== 200) return resolve('');\n        try {\n          const verdict = JSON.parse(text);\n          if (verdict && verdict.allowed === false) return resolve(String(verdict.message || 'De limiet voor afbeeldingen is bereikt.').replace(/[\\x00-\\x1F\\x7F<>]/g, ' ').trim().slice(0, 600));\n        } catch (_) { /* onleesbaar antwoord houdt niemand tegen */ }\n        resolve('');\n      });\n    });\n    request.on('timeout', () => request.destroy());\n    request.on('error', () => resolve(''));\n    request.end(body);\n  });\n}\nconst item = $input.first();\nconst limitMessage = await checkImageLimit(item.json.userId, $env, require('http'), require('https'));\nif (limitMessage) throw new Error(limitMessage);\nreturn [item];"
+        }
       }
     ],
     "connections": {
@@ -569,7 +582,7 @@
         "main": [
           [
             {
-              "node": "Route Image Operation",
+              "node": "Check Image Limit",
               "type": "main",
               "index": 0
             }
@@ -664,6 +677,17 @@
           [
             {
               "node": "Build Image Response",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Check Image Limit": {
+        "main": [
+          [
+            {
+              "node": "Route Image Operation",
               "type": "main",
               "index": 0
             }

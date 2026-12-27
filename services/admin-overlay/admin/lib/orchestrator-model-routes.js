@@ -12,7 +12,10 @@ const { AUTO, RULES, chooseSlot, validateSettings } = require("./auto-model");
 // With a LiteLLM catalog, saving a model LiteLLM does not serve is refused and the
 // admin view reports missing models. Without a catalog (or when LiteLLM is down)
 // nothing is blocked; the check then reports "unavailable".
-function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, extractToken, catalog, log = console }) {
+// `limit` (optioneel) bewaakt de limiet per model (docs/limieten.md). n8n stuurt dan het
+// gebruikers-id mee (?user=). Is de limiet voor het model bereikt, dan staat in het antwoord
+// `limit_message`; de orkestrator geeft die tekst als antwoord in plaats van het model te vragen.
+function registerModelRoutes(app, { store, auto = null, limit = null, isAuthenticated, token, extractToken, catalog, log = console }) {
   async function modelCheck(config, fresh = false) {
     if (!catalog) return checkModels(config, null);
     try { return checkModels(config, await catalog.list({ fresh })); }
@@ -67,6 +70,17 @@ function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, 
   });
   app.get(runtimePath, (req, res) => {
     const requested = typeof req.query.model === "string" ? req.query.model.slice(0, 32) : "";
+    const user = typeof req.query.user === "string" ? req.query.user.slice(0, 64) : "";
+    // Telt de vraag voor het gekozen model. Bij een bereikte limiet gaat de al getelde vraag terug.
+    const limited = (answer) => {
+      if (!limit || !user) return answer;
+      try {
+        const verdict = limit.consume(user, answer.slot);
+        if (verdict.allowed) return answer;
+        limit.refundQuestion(user);
+        return { ...answer, limit_message: verdict.message };
+      } catch (error) { log.error(`[models] limiet: ${error.message}`); return answer; }
+    };
     try {
       const config = store.read();
       // Keuze Auto: n8n stuurt kenmerken van het gesprek mee (alleen getallen), GovChat Admin
@@ -76,11 +90,21 @@ function registerModelRoutes(app, { store, auto = null, isAuthenticated, token, 
         try { settings = auto.read(); } catch (error) { log.error(`[models] ${error.message}`); }
         if (settings?.enabled) {
           const chosen = chooseSlot(config, settings, req.query);
+          // Auto wijkt uit naar een lichter (en anders een zwaarder) model als de limiet voor zijn keuze bereikt is.
+          if (limit && user) {
+            try {
+              const allowed = settings.models.filter(slot => config.models[slot]?.visible);
+              const at = allowed.indexOf(chosen.slot);
+              const order = at < 0 ? [] : [...allowed.slice(0, at + 1).reverse(), ...allowed.slice(at + 1)];
+              const free = order.find(slot => limit.available(user, slot));
+              if (free && free !== chosen.slot) { chosen.slot = free; chosen.reason = `${chosen.reason}; limiet voor het eerst gekozen model bereikt`; }
+            } catch (error) { log.error(`[models] limiet: ${error.message}`); }
+          }
           auto.record(chosen);
-          return res.json({ slot: chosen.slot, litellm_model: config.models[chosen.slot].litellm_model, auto: true });
+          return res.json(limited({ slot: chosen.slot, litellm_model: config.models[chosen.slot].litellm_model, auto: true }));
         }
       }
-      res.json(resolveModel(config, requested));
+      res.json(limited(resolveModel(config, requested)));
     } catch { res.status(503).json({ error: "Modelkeuze ongeldig of onbereikbaar" }); }
   });
   // Auto: instellingen en hoe vaak Auto welk model koos (alleen tellingen per dag).

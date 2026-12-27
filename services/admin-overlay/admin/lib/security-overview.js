@@ -17,6 +17,7 @@ const SENSITIVE = Object.freeze([
   ["/api/orchestrator/tools", "Hulpmiddelen van de assistent"],
   ["/api/orchestrator/config", "Instellingen van de assistent"],
   ["/api/admin/app-access", "Toegang tot apps"],
+  ["/api/admin/limits", "Limieten per gebruiker en groep"],
   ["/api/config/apps", "Apps en startscherm"],
   ["/api/admin/accounts", "Beheerders en rollen"],
   ["/api/admin/security", "Beveiligingsinstellingen"],

@@ -33,6 +33,7 @@ const OPT_IN = Object.freeze({
 // Nooit met dit hulpmiddel.
 const NEVER = Object.freeze({
   "toegang-apps": "de export bevat alleen een controlegetal (namen en e-mailadressen blijven op de server)",
+  limieten: "de export bevat alleen een controlegetal (groepen en e-mailadressen blijven op de server)",
   handleiding: "gebruik Importeren in GovChat Admin → Handleiding; de opgeslagen handleiding heeft een eigen opbouw met versies",
   beleidskompas: "gebruik de import van het Beleidskompas in GovChat Admin; het heeft een eigen opbouw met versies",
 });

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Limieten - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  fieldset { border: 0; min-width: 0; }
+  input[type="text"], input[type="number"], input[type="email"], textarea { width: 100%; margin-top: .3rem; padding: .45rem .6rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea { min-height: 4rem; resize: vertical; line-height: 1.5; max-width: 44rem; }
+  .check { display: flex; gap: .6rem; align-items: center; font-size: .9rem; font-weight: 600; color: #334155; margin-top: .9rem; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .72rem; font-weight: 700; white-space: nowrap; }
+  .pill.ok { background: #dcfce7; color: #166534; } .pill.bijna { background: #fef3c7; color: #92400e; } .pill.op { background: #fee2e2; color: #991b1b; } .pill.geen, .pill.uit { background: #f1f5f9; color: #475569; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .notice { margin-top: .75rem; padding: .6rem .8rem; border-radius: 8px; font-size: .8rem; background: #fef3c7; color: #78350f; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; z-index: 70; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+  code { background: #f1f5f9; padding: .05rem .3rem; border-radius: 4px; font-size: .78rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .table-wrap { overflow-x: auto; max-width: 100%; }
+  table { width: 100%; border-collapse: collapse; font-size: .86rem; margin-top: .5rem; }
+  th { text-align: left; font-size: .72rem; text-transform: uppercase; letter-spacing: .04em; color: #64748b; padding: 0 .75rem .5rem 0; font-weight: 700; }
+  td { padding: .45rem .75rem .45rem 0; border-top: 1px solid #e2e8f0; font-variant-numeric: tabular-nums; vertical-align: middle; }
+  th[scope="row"] { text-transform: none; letter-spacing: 0; font-size: .86rem; color: #1e293b; padding: .45rem .75rem .45rem 0; border-top: 1px solid #e2e8f0; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  table.matrix input[type="number"] { margin-top: 0; width: 7.5rem; min-width: 5.5rem; }
+  .meter { height: .5rem; border-radius: 999px; background: #e2e8f0; overflow: hidden; min-width: 6rem; }
+  .meter span { display: block; height: 100%; background: #1a365d; } .meter.bijna span { background: #d97706; } .meter.op span { background: #b91c1c; }
+  .block { border: 1.5px solid #e2e8f0; border-radius: 10px; padding: .9rem 1rem; margin-top: .75rem; background: #f8fafc; }
+  .block-head { display: grid; grid-template-columns: minmax(140px, 1fr) minmax(220px, 1.4fr) auto; gap: .5rem; align-items: end; }
+  .block-head.single { grid-template-columns: minmax(220px, 1fr) auto; }
+  .block-head .id { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: .8rem; }
+  .empty { margin-top: .6rem; font-size: .8rem; color: #64748b; }
+  .row2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 0 1.25rem; }
+  .field { margin-top: 1rem; }
+  .field input[type="number"] { width: 8rem; }
+  details summary { cursor: pointer; font-weight: 700; color: #1a365d; font-size: 1rem; }
+  ul.plain { margin: .5rem 0 0 1.1rem; font-size: .82rem; color: #475569; line-height: 1.6; }
+  @media (max-width: 640px) { .block-head, .block-head.single { grid-template-columns: 1fr; } table.matrix input[type="number"] { width: 5.5rem; } }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Limieten</h1><p>Hoeveel vragen en afbeeldingen een gebruiker of groep per dag en per maand mag gebruiken.</p></div></header>
+
+  <div class="card">
+    <p class="muted">Een chatvraag of een nieuwe taak in een app (Vertaler, Versimpelaar, Anonimiseren, Alt-teksten, Transcriptie) telt als één vraag. Daarnaast kun je afbeeldingen en de vragen per model apart begrenzen. Wie zijn limiet bereikt, krijgt een melding met wanneer hij weer verder kan. Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (<code>.env</code>) en werkt direct, zonder herstart.</p>
+    <div class="meta"><span class="muted">Nu actief:</span> <span class="badge" id="source"></span> <span class="pill" id="onoff"></span></div>
+    <p class="notice" id="state" hidden></p>
+    <label class="check"><input type="checkbox" id="enabled"> Limieten gebruiken</label>
+    <p class="muted">Uit: niemand wordt begrensd en er wordt niets geteld.</p>
+  </div>
+
+  <div class="card">
+    <h2 id="overview-title">Deze maand</h2>
+    <p class="muted">Alleen aantallen. Wie de vragen stelde, staat er niet bij en wordt niet bewaard.</p>
+    <div class="kpis" id="kpis"></div>
+    <div id="group-usage"></div>
+    <details id="history-box" hidden style="margin-top:1rem"><summary style="font-size:.9rem">Eerdere maanden</summary><div class="table-wrap" id="history"></div></details>
+  </div>
+
+  <div class="card">
+    <h2>Standaard voor iedere gebruiker</h2>
+    <p class="muted">Geldt voor iedereen die is ingelogd, tenzij een groep of een uitzondering hieronder iets anders zegt. Laat een vak leeg voor geen limiet.</p>
+    <div class="table-wrap" id="default-matrix"></div>
+  </div>
+
+  <div class="card">
+    <h2>Groepen</h2>
+    <p class="muted">Een groep is een groep of rol uit het inlogtoken, net als bij <a href="app-access-editor">Toegang tot apps</a>: bij Microsoft Entra ID het <strong>object-id</strong> van een beveiligingsgroep of de <strong>waarde</strong> van een app-rol. Zo geef je een afdeling een eigen limiet. Laat een vak leeg om de standaard te volgen; <strong>0</strong> betekent geen limiet. Zit iemand in meer groepen, dan geldt per persoon de ruimste limiet. Een limiet voor de groep samen geldt voor alle leden.</p>
+    <div id="groups"></div>
+    <p class="empty" id="groups-empty" hidden>Er zijn nog geen groepen met een eigen limiet.</p>
+    <datalist id="known-groups"></datalist>
+    <div class="actions"><button class="btn btn-secondary" id="add-group" type="button">＋ Groep toevoegen</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Uitzonderingen per gebruiker</h2>
+    <p class="muted">Voor een enkele gebruiker die meer of minder mag dan zijn groep. Gebruik het e-mailadres waarmee iemand inlogt. Laat een vak leeg om de groep of de standaard te volgen; <strong>0</strong> betekent geen limiet.</p>
+    <div id="users"></div>
+    <p class="empty" id="users-empty" hidden>Er zijn geen uitzonderingen.</p>
+    <div class="actions"><button class="btn btn-secondary" id="add-user" type="button">＋ Uitzondering toevoegen</button></div>
+  </div>
+
+  <div class="card">
+    <h2>Melding en signaal</h2>
+    <div class="row2">
+      <div class="field">
+        <label for="message">Extra tekst bij de melding (optioneel)</label>
+        <textarea id="message" maxlength="300" aria-describedby="message-hint" placeholder="Bijvoorbeeld: Meer nodig? Vraag het aan via de servicedesk."></textarea>
+        <p class="muted" id="message-hint">Komt achter de melding die de gebruiker ziet, bijvoorbeeld <em>Je hebt je limiet van 50 vragen per dag bereikt. Morgen kun je weer verder.</em></p>
+      </div>
+      <div class="field">
+        <label for="warn">Waarschuwen als een groep zoveel procent van zijn maandlimiet heeft gebruikt</label>
+        <input type="number" id="warn" min="0" max="100" step="1" aria-describedby="warn-hint">
+        <p class="muted" id="warn-hint">Geeft een signaal op de pagina <a href="signalering">Signalering</a>, en een melding als je die hebt ingesteld. 0 waarschuwt alleen als de limiet is bereikt.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <details>
+      <summary>Hoe het werkt en wat er wordt bewaard</summary>
+      <ul class="plain">
+        <li><strong>Wie is wie.</strong> De gebruiker is het account waarmee iemand inlogt. De groepen en rollen komen uit het inlogtoken van je identiteitsprovider; welke claims daarvoor gelden, stel je in bij Toegang tot apps. Een nieuw lidmaatschap telt na opnieuw inloggen.</li>
+        <li><strong>Dag en maand.</strong> Een dag loopt tot middernacht en een maand tot de eerste van de volgende maand, in Nederlandse tijd.</li>
+        <li><strong>Per model.</strong> Een vraag telt als vraag en daarnaast voor het model dat hem beantwoordt. Is de limiet voor een model bereikt, dan vraagt de assistent om een ander model te kiezen; die vraag telt niet mee. Bij de keuze Auto kiest GovChat zelf een model waarvoor nog ruimte is.</li>
+        <li><strong>Afbeeldingen.</strong> Elke afbeelding die de assistent of de afbeeldingen-app maakt of bewerkt, telt als één.</li>
+        <li><strong>Wat er op schijf staat.</strong> Alleen tellingen van de lopende dag en maand, per gebruiker onder een onherkenbare sleutel die elke maand wisselt. Geen namen, e-mailadressen of vragen. Van eerdere maanden blijven alleen totalen over.</li>
+        <li><strong>Bij een storing.</strong> Zijn deze instellingen onleesbaar of is het beheerpaneel niet bereikbaar, dan wordt niemand tegengehouden.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="button">Opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const API = "api/admin/limits";
+  const $ = id => document.getElementById(id);
+  const SOURCES = { admin: "Opgeslagen in het beheerpaneel", environment: "Serverinstellingen (.env)", default: "Standaard: geen limieten" };
+  const STATES = { ok: "Binnen de limiet", bijna: "Bijna op", op: "Limiet bereikt", geen: "Geen limiet" };
+  const nf = new Intl.NumberFormat("nl-NL");
+  let kinds = [];          // [{ key, label, model }]
+  let state = { user: {}, groups: [], users: [] }; // per soort: { day, month } als tekst uit het invoerveld
+  let serial = 0;
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 6000); }
+  function el(tag, props, children) {
+    const node = Object.assign(document.createElement(tag), props || {});
+    for (const child of children || []) node.append(child);
+    return node;
+  }
+  // Instellingen (questions, images, models.<slot>) ↔ één rij per soort.
+  const pick = (set, kind) => (kind.model ? (set && set.models && set.models[kind.model]) : set && set[kind.key]);
+  function rowsFrom(set, fields) {
+    const out = {};
+    for (const kind of kinds) {
+      const entry = pick(set, kind);
+      out[kind.key] = {};
+      for (const field of fields) out[kind.key][field] = entry !== undefined && entry !== null && entry[field] !== undefined && entry[field] !== null ? String(entry[field]) : "";
+    }
+    return out;
+  }
+  function totalsFrom(set) {
+    const out = {};
+    for (const kind of kinds) { const value = pick(set, kind); out[kind.key] = value === undefined || value === null ? "" : String(value); }
+    return out;
+  }
+  function number(text, label) {
+    const value = String(text).trim();
+    if (!value) return null;
+    if (!/^\d{1,7}$/.test(value) || Number(value) > 1000000) throw new Error(label + ": vul een heel getal van 0 tot en met 1.000.000 in, of laat het vak leeg.");
+    return Number(value);
+  }
+  function setFrom(rows, who) {
+    const out = {};
+    for (const kind of kinds) {
+      const day = number(rows[kind.key].day, who + ", " + kind.label + " per dag"), month = number(rows[kind.key].month, who + ", " + kind.label + " per maand");
+      if (day === null && month === null) continue;
+      const entry = {}; if (day !== null) entry.day = day; if (month !== null) entry.month = month;
+      if (kind.model) (out.models = out.models || {})[kind.model] = entry; else out[kind.key] = entry;
+    }
+    return out;
+  }
+  function totalsOut(totals, who) {
+    const out = {};
+    for (const kind of kinds) {
+      const value = number(totals[kind.key], who + ", " + kind.label + " voor de groep samen");
+      if (value === null) continue;
+      if (kind.model) (out.models = out.models || {})[kind.model] = value; else out[kind.key] = value;
+    }
+    return out;
+  }
+  // Tabel met per soort een rij en per kolom een invoerveld.
+  function matrix(caption, columns, placeholder) {
+    const table = el("table", { className: "matrix" });
+    table.append(el("caption", { className: "sr-only", textContent: caption }));
+    table.append(el("thead", {}, [el("tr", {}, [el("th", { scope: "col", textContent: "Soort" }), ...columns.map(c => el("th", { scope: "col", textContent: c.label }))])]));
+    const body = el("tbody");
+    for (const kind of kinds) {
+      const cells = columns.map(column => {
+        const input = el("input", { type: "number", min: 0, max: 1000000, step: 1, inputMode: "numeric", value: column.get(kind.key), placeholder });
+        input.setAttribute("aria-label", caption + ": " + kind.label + ", " + column.label.toLowerCase());
+        input.addEventListener("input", () => column.set(kind.key, input.value));
+        return el("td", {}, [input]);
+      });
+      body.append(el("tr", {}, [el("th", { scope: "row", textContent: kind.label }), ...cells]));
+    }
+    table.append(body);
+    return el("div", { className: "table-wrap" }, [table]);
+  }
+  const personalColumns = rows => [
+    { label: "Per dag", get: k => rows[k].day, set: (k, v) => { rows[k].day = v; } },
+    { label: "Per maand", get: k => rows[k].month, set: (k, v) => { rows[k].month = v; } },
+  ];
+  function renderDefault() {
+    $("default-matrix").replaceChildren(matrix("Standaard per gebruiker", personalColumns(state.user), "geen limiet"));
+  }
+  function renderGroups() {
+    const box = $("groups"); box.replaceChildren();
+    state.groups.forEach((group, index) => {
+      const n = ++serial;
+      const name = el("input", { type: "text", value: group.name, maxLength: 100, placeholder: "Bijvoorbeeld Griffie", id: "group-name-" + n });
+      name.addEventListener("input", () => { group.name = name.value; });
+      const id = el("input", { type: "text", value: group.id, maxLength: 128, className: "id", placeholder: "00000000-0000-0000-0000-000000000000", id: "group-id-" + n, autocomplete: "off", spellcheck: false });
+      id.setAttribute("list", "known-groups");
+      id.addEventListener("change", () => {
+        group.id = id.value.trim();
+        const known = knownGroups.find(g => g.id === group.id);
+        if (known && known.name && !group.name) { group.name = known.name; name.value = known.name; }
+      });
+      const remove = el("button", { type: "button", className: "btn btn-danger", textContent: "Verwijderen" });
+      remove.setAttribute("aria-label", "Groep " + (group.name || group.id || index + 1) + " verwijderen");
+      remove.addEventListener("click", () => { state.groups.splice(index, 1); renderGroups(); });
+      const columns = [
+        { label: "Per persoon per dag", get: k => group.user[k].day, set: (k, v) => { group.user[k].day = v; } },
+        { label: "Per persoon per maand", get: k => group.user[k].month, set: (k, v) => { group.user[k].month = v; } },
+        { label: "Groep samen per maand", get: k => group.total[k], set: (k, v) => { group.total[k] = v; } },
+      ];
+      box.append(el("fieldset", { className: "block" }, [
+        el("legend", { className: "sr-only", textContent: "Groep " + (group.name || group.id || index + 1) }),
+        el("div", { className: "block-head" }, [
+          el("div", {}, [el("label", { htmlFor: name.id, textContent: "Naam" }), name]),
+          el("div", {}, [el("label", { htmlFor: id.id, textContent: "Kenmerk (groeps-id of rol)" }), id]),
+          remove,
+        ]),
+        matrix("Groep " + (group.name || group.id || index + 1), columns, "standaard"),
+      ]));
+    });
+    $("groups-empty").hidden = state.groups.length > 0;
+  }
+  function renderUsers() {
+    const box = $("users"); box.replaceChildren();
+    state.users.forEach((user, index) => {
+      const n = ++serial;
+      const email = el("input", { type: "email", value: user.email, maxLength: 254, placeholder: "voornaam.achternaam@organisatie.example", id: "user-email-" + n, autocomplete: "off", spellcheck: false });
+      email.addEventListener("input", () => { user.email = email.value; });
+      const remove = el("button", { type: "button", className: "btn btn-danger", textContent: "Verwijderen" });
+      remove.setAttribute("aria-label", "Uitzondering " + (user.email || index + 1) + " verwijderen");
+      remove.addEventListener("click", () => { state.users.splice(index, 1); renderUsers(); });
+      box.append(el("fieldset", { className: "block" }, [
+        el("legend", { className: "sr-only", textContent: "Uitzondering " + (user.email || index + 1) }),
+        el("div", { className: "block-head single" }, [el("div", {}, [el("label", { htmlFor: email.id, textContent: "E-mailadres" }), email]), remove]),
+        matrix("Uitzondering " + (user.email || index + 1), personalColumns(user.user), "volgt groep"),
+      ]));
+    });
+    $("users-empty").hidden = state.users.length > 0;
+  }
+  let knownGroups = [];
+  function renderOverview(overview) {
+    if (!overview) return;
+    $("overview-title").textContent = "Gebruik in " + overview.monthLabel;
+    const label = Object.fromEntries(kinds.map(k => [k.key, k.label]));
+    const total = key => overview.total[key] || { day: 0, month: 0 };
+    const kpi = (value, text) => el("div", { className: "kpi" }, [el("div", { className: "value", textContent: nf.format(value) }), el("div", { className: "label", textContent: text })]);
+    $("kpis").replaceChildren(
+      kpi(total("questions").month, "vragen deze maand"), kpi(total("questions").day, "vragen vandaag"), kpi(total("images").month, "afbeeldingen deze maand"),
+      kpi(overview.users.month, "gebruikers deze maand"), kpi(overview.users.refusedMonth, "gebruikers die deze maand een limiet bereikten"), kpi(overview.refused.day, "geweigerde verzoeken vandaag"));
+    const box = $("group-usage"); box.replaceChildren();
+    const rows = [];
+    for (const group of overview.groups) for (const row of group.rows) rows.push({ group, row });
+    if (rows.length) {
+      const body = el("tbody");
+      for (const { group, row } of rows) {
+        const meter = el("div", { className: "meter " + row.state }, [el("span", { style: "width:" + Math.min(100, row.percent || 0) + "%" })]);
+        meter.setAttribute("role", "img");
+        meter.setAttribute("aria-label", row.limit ? nf.format(row.percent) + " procent gebruikt" : "geen limiet");
+        body.append(el("tr", {}, [
+          el("th", { scope: "row", textContent: group.name || group.id }), el("td", { textContent: label[row.kind] || row.kind }),
+          el("td", { className: "num", textContent: nf.format(row.used) + (row.limit ? " van " + nf.format(row.limit) : "") }),
+          el("td", {}, row.limit ? [meter] : []), el("td", {}, [el("span", { className: "pill " + row.state, textContent: STATES[row.state] })]),
+        ]));
+      }
+      const table = el("table", {}, [el("caption", { className: "sr-only", textContent: "Gebruik per groep deze maand" }),
+        el("thead", {}, [el("tr", {}, [el("th", { scope: "col", textContent: "Groep" }), el("th", { scope: "col", textContent: "Soort" }), el("th", { scope: "col", className: "num", textContent: "Deze maand" }), el("th", { scope: "col", textContent: "Aandeel" }), el("th", { scope: "col", textContent: "Stand" })])]), body]);
+      box.append(el("div", { className: "table-wrap", style: "margin-top:1rem" }, [table]));
+    } else box.append(el("p", { className: "empty", textContent: "Er is nog geen gebruik per groep. Een groep telt mee zodra hij hieronder een limiet heeft." }));
+    $("history-box").hidden = !overview.history.length;
+    if (overview.history.length) {
+      const body = el("tbody");
+      for (const row of overview.history) body.append(el("tr", {}, [el("th", { scope: "row", textContent: row.label }),
+        el("td", { className: "num", textContent: nf.format((row.total.questions) || 0) }), el("td", { className: "num", textContent: nf.format((row.total.images) || 0) }),
+        el("td", { className: "num", textContent: nf.format(row.users) }), el("td", { className: "num", textContent: nf.format(row.refused) })]));
+      $("history").replaceChildren(el("table", {}, [el("caption", { className: "sr-only", textContent: "Eerdere maanden" }),
+        el("thead", {}, [el("tr", {}, [el("th", { scope: "col", textContent: "Maand" }), el("th", { scope: "col", className: "num", textContent: "Vragen" }), el("th", { scope: "col", className: "num", textContent: "Afbeeldingen" }), el("th", { scope: "col", className: "num", textContent: "Gebruikers" }), el("th", { scope: "col", className: "num", textContent: "Geweigerd" })])]), body]));
+    }
+  }
+  function load(data) {
+    kinds = [{ key: "questions", label: "Vragen" }, { key: "images", label: "Afbeeldingen" }]
+      .concat((data.models || []).map(m => ({ key: "model:" + m.slot, model: m.slot, label: "Vragen aan " + m.label + (m.visible ? "" : " (verborgen)") })));
+    knownGroups = data.knownGroups || [];
+    $("known-groups").replaceChildren(...knownGroups.map(g => el("option", { value: g.id, label: g.name || g.id })));
+    if (data.user) {
+      state = {
+        user: rowsFrom(data.user, ["day", "month"]),
+        groups: (data.groups || []).map(g => ({ id: g.id, name: g.name || (knownGroups.find(k => k.id === g.id) || {}).name || "", user: rowsFrom(g.user, ["day", "month"]), total: totalsFrom(g.total) })),
+        users: (data.users || []).map(u => ({ email: u.email, user: rowsFrom(u.user, ["day", "month"]) })),
+      };
+      $("enabled").checked = Boolean(data.enabled);
+      $("message").value = data.message || "";
+      $("warn").value = data.warnPercent;
+      $("source").textContent = SOURCES[data.source] || data.source; $("source").className = "badge " + data.source;
+      $("onoff").textContent = data.enabled ? "Limieten staan aan" : "Limieten staan uit"; $("onoff").className = "pill " + (data.enabled ? "ok" : "uit");
+      $("reset").hidden = data.source !== "admin";
+      renderDefault(); renderGroups(); renderUsers();
+    }
+    const problem = data.error || (data.environment && data.environment.error);
+    $("state").hidden = !problem; $("state").textContent = problem ? "Let op: " + problem : "";
+    renderOverview(data.overview);
+  }
+  function collect() {
+    if (state.groups.some(g => !g.id.trim())) throw new Error("Vul bij elke groep een kenmerk in, of verwijder de lege groep.");
+    if (state.users.some(u => !u.email.trim())) throw new Error("Vul bij elke uitzondering een e-mailadres in, of verwijder de lege regel.");
+    const warn = number($("warn").value, "Waarschuwen bij");
+    return {
+      enabled: $("enabled").checked, warnPercent: warn === null ? 0 : warn, message: $("message").value.trim(),
+      user: setFrom(state.user, "Standaard"),
+      groups: state.groups.map(g => { const who = g.name.trim() || g.id.trim(); return { id: g.id.trim(), name: g.name.trim(), user: setFrom(g.user, who), total: totalsOut(g.total, who) }; }),
+      users: state.users.map(u => ({ email: u.email.trim(), user: setFrom(u.user, u.email.trim()) })),
+    };
+  }
+  async function call(method, body) {
+    const response = await fetch(API, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const data = await response.json().catch(() => ({}));
+    if (response.status === 401) { window.location.href = "login"; throw new Error("Log opnieuw in"); }
+    if (!response.ok && !(method === "GET" && data.overview)) throw new Error(data.error || "Er ging iets mis");
+    return data;
+  }
+  const blank = fields => Object.fromEntries(kinds.map(k => [k.key, fields ? Object.fromEntries(fields.map(f => [f, ""])) : ""]));
+  $("add-group").addEventListener("click", () => { state.groups.push({ id: "", name: "", user: blank(["day", "month"]), total: blank() }); renderGroups(); $("groups").lastElementChild.querySelector("input").focus(); });
+  $("add-user").addEventListener("click", () => { state.users.push({ email: "", user: blank(["day", "month"]) }); renderUsers(); $("users").lastElementChild.querySelector("input").focus(); });
+  $("save").addEventListener("click", async () => {
+    try { load(await call("PUT", collect())); toast("Opgeslagen. De limieten gelden direct.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De limieten uit het beheerpaneel verwijderen? Daarna gelden de serverinstellingen weer.")) return;
+    try { load(await call("DELETE")); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  call("GET").then(load).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

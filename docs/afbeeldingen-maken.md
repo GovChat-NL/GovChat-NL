@@ -36,6 +36,7 @@ Staat de schakelaar voor de chat uit, dan blijft het hulpmiddel bestaan, maar an
 - Een gebruiker kan twee afbeeldingen tegelijk laten maken. Een derde aanvraag wordt geweigerd tot er een klaar is.
 - `IMAGE_JOBS_CONCURRENCY` bepaalt hoeveel afbeeldingen de adminservice tegelijk laat maken voor alle gebruikers samen. De standaard is 1; de rest wacht in de rij.
 - Een gebruiker ziet alleen zijn eigen aanvragen.
+- Met [limieten](limieten.md) stel je in hoeveel afbeeldingen een gebruiker of groep per dag en per maand mag maken. Dat geldt voor het venster en voor de chat. Wie zijn limiet bereikt, krijgt een melding met wanneer hij weer afbeeldingen kan maken.
 - Het beeldmodel en de aanbieder hebben eigen inhoudsregels en kunnen een beschrijving weigeren.
 
 ## Wat er wordt bewaard
