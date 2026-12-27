@@ -4,7 +4,7 @@ import { librechatFetch } from "../../shared/librechat-api.js";
 import { createController, isActive } from "../versimpelaar/controller.js";
 import { suggestTerms } from "../versimpelaar/insights.js";
 import { createApi, errorMessage, parseTerms, validateFile, warningKind } from "./api.js";
-import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
+import { HANDOFF_APPS, chatMaterial, loadHandoffTargets, setupContinueMenu, takeHandoff } from "../../shared/app-handoff.js?v=20261227-1";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import { startAppTour } from "../../shared/tour.js?v=20261218-2";
 

@@ -1,0 +1,34 @@
+{
+  "id": "vergelijken",
+  "naam": "Vergelijken",
+  "beschrijving": "Vergelijkt twee versies van een document en maakt een was-wordt-tabel, met een optionele toelichting per wijziging door AI.",
+  "contract": 1,
+  "versie": "1.0.0",
+  "kern": ">=27.03.0",
+  "standaard": "uit",
+  "vereist": {},
+  "workflows": [],
+  "apps": [
+    "vergelijken"
+  ],
+  "profielen": [
+    "govchat-admin"
+  ],
+  "api": [
+    "/api/vergelijken"
+  ],
+  "data": {
+    "taalmodel": "Geen voor de vergelijking; alleen voor de optionele toelichting LiteLLM (VERGELIJKEN_MODEL, standaard govchat-default)",
+    "externe_diensten": []
+  },
+  "tests": [
+    "tests/vergelijken/core.test.js",
+    "tests/vergelijken/service.test.js",
+    "tests/vergelijken/routes.test.js",
+    "tests/vergelijken/settings.test.js"
+  ],
+  "testgegevens": [
+    "functionaliteiten/vergelijken/testgegevens/verordening-was.txt",
+    "functionaliteiten/vergelijken/testgegevens/verordening-wordt.txt"
+  ]
+}

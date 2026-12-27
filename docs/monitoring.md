@@ -10,7 +10,7 @@ Alles staat standaard uit.
 
 | Bron | Wat | Aanzetten |
 | --- | --- | --- |
-| GovChat Admin | Verzoeken, antwoordtijden en fouten van het beheerpaneel en de apps (chat-koppelingen, Vertaler, Versimpelaar, Anonimiseren, Transcriptie, Beleidskompas), mislukte taken per foutcode, geheugen | `GOVCHAT_METRICS_ENABLED` of GovChat Admin → Status, plus `GOVCHAT_METRICS_TOKEN` |
+| GovChat Admin | Verzoeken, antwoordtijden en fouten van het beheerpaneel en de apps (chat-koppelingen, Vertaler, Versimpelaar, Vergelijken, Anonimiseren, Transcriptie, Beleidskompas), mislukte taken per foutcode, geheugen | `GOVCHAT_METRICS_ENABLED` of GovChat Admin → Status, plus `GOVCHAT_METRICS_TOKEN` |
 | n8n | Workflows, uitvoeringen, wachtrij en het Node.js-proces van n8n | `N8N_METRICS=true` |
 | LiteLLM | Verzoeken, tokens, kosten, wachttijd en fouten per model en leverancier | De Prometheus-callback in `litellm/config.yaml` (zie hieronder) |
 
@@ -27,7 +27,7 @@ De metrics van GovChat Admin:
 | `govchat_admin_resident_memory_bytes`, `govchat_admin_heap_used_bytes` | gauge | | Geheugengebruik |
 | `govchat_admin_event_loop_delay_seconds` | gauge | | Vertraging van de event loop; hoog betekent dat het beheerpaneel overbelast is |
 
-`part` is altijd een van deze vaste waarden: `chat`, `vertaler`, `versimpelaar`, `anonimiseren`, `alt-teksten`, `transcriptie`, `beleidskompas`, `start`, `beheer` of `overig`.
+`part` is altijd een van deze vaste waarden: `chat`, `vertaler`, `versimpelaar`, `anonimiseren`, `alt-teksten`, `vergelijken`, `transcriptie`, `beleidskompas`, `start`, `beheer` of `overig`.
 
 ## Privacy
 

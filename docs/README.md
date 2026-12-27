@@ -108,6 +108,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Afbeeldingen maken](afbeeldingen-maken.md) | Aanzetten, grenzen en bewaren |
 | [Versimpelaar: API](versimpelaar-api.md) (Engels) | De backend en de koppeling met n8n |
 | [Vertaler](vertaler.md) | Gebruik, controles, privacy en instellingen |
+| [Vergelijken](vergelijken.md) | Twee versies van een document in een was-wordt-tabel: gebruik, privacy en instellingen |
 | [Transcriptie](transcriptie.md) | Functies, architectuur, limieten en instellingen |
 | [Anonimiseren](anonimiseren.md) | Documenten lakken voor Woo-openbaarmaking |
 | [Alt-teksten](alt-teksten.md) | Alt-teksten bij afbeeldingen, ook in Word en PDF: gebruik, privacy en instellingen |

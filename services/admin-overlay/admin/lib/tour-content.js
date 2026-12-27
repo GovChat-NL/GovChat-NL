@@ -29,6 +29,7 @@ const WHATS_NEW_ITEMS = Object.freeze([
   { id: "word-documenten", label: "Word-documenten", condition: "Alleen als Word-documenten maken aan staat (Office-documenten)." },
   { id: "anonimiseren", label: "App Anonimiseren", condition: "Alleen voor wie de app Anonimiseren in het app-menu ziet." },
   { id: "alt-teksten", label: "App Alt-teksten", condition: "Alleen voor wie de app Alt-teksten in het app-menu ziet." },
+  { id: "vergelijken", label: "App Vergelijken", condition: "Alleen voor wie de app Vergelijken in het app-menu ziet." },
   { id: "vertaler", label: "App Vertaler", condition: "Alleen voor wie de app Vertaler in het app-menu ziet." },
 ].map(item => Object.freeze(item)));
 const WHATS_NEW_IDS = Object.freeze(WHATS_NEW_ITEMS.map(item => item.id));
@@ -50,6 +51,8 @@ const PAGE_GROUPS = Object.freeze([
     ["anonimiseren-bestand", "Document kiezen"], ["anonimiseren-werkwijze", "Werkwijze"], ["anonimiseren-eerder", "Mijn documenten"]] },
   { id: "alt-teksten", label: "Alt-teksten", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
     ["alt-teksten-plek", "Plek van de afbeeldingen"], ["alt-teksten-bestand", "Afbeeldingen of document"], ["alt-teksten-werkwijze", "Werkwijze"], ["alt-teksten-eerder", "Mijn uploads"]] },
+  { id: "vergelijken", label: "Vergelijken", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
+    ["vergelijken-versies", "Oude en nieuwe versie"], ["vergelijken-starten", "Knop Vergelijken"], ["vergelijken-werkwijze", "Werkwijze"], ["vergelijken-eerder", "Mijn vergelijkingen"]] },
   { id: "transcriptie", label: "Transcriptie", condition: "De eerste keer dat de gebruiker de app opent.", pages: [
     ["transcriptie-bron", "Bron van de opname"], ["transcriptie-extra", "Aanwezigen en woordenlijst"], ["transcriptie-starten", "Knop Starten"],
     ["transcriptie-eerder", "Eerdere transcripties"]] },

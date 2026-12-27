@@ -6,7 +6,8 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const express = require('express');
-const { ANONIMISEREN_HINT, VERTALER_HINT, ALT_TEKSTEN_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
+const { createVergelijkenSettings } = require('../../services/admin-overlay/admin/lib/vergelijken-settings');
+const { ANONIMISEREN_HINT, VERTALER_HINT, ALT_TEKSTEN_HINT, VERGELIJKEN_HINT, withAppHints } = require('../../services/admin-overlay/admin/lib/orchestrator-app-hints');
 const { registerPromptRoutes } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt-routes');
 const { createPromptStore, DEFAULT_PROMPT, MAX_PROMPT_LENGTH } = require('../../services/admin-overlay/admin/lib/orchestrator-prompt');
 const { createAnonimiserenSettings } = require('../../services/admin-overlay/admin/lib/anonimiseren-settings');
@@ -116,4 +117,25 @@ test('the pointer to Alt-teksten is for documents and series of pictures; questi
   assert.equal(hint(on), false, 'the admin panel wins over the environment');
   const server = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/server.js'), 'utf8');
   assert.match(server, /altTeksten: altTeksten\.enabled === true && altTeksten\.orchestratorHint === true/);
+});
+
+test('the pointer to Vergelijken is for two versions of a document; short texts stay in the chat', t => {
+  assert.match(VERGELIJKEN_HINT, /\[Vergelijken\]\(\/vergelijken\/\)/);
+  assert.match(VERGELIJKEN_HINT, /Apps → Vergelijken/);
+  assert.match(VERGELIJKEN_HINT, /was-wordt-tabel/);
+  assert.match(VERGELIJKEN_HINT, /mag je gewoon zelf vergelijken/);
+  assert.ok(VERGELIJKEN_HINT.length < 1200);
+  assert.equal(withAppHints('Prompt.', { vergelijken: true }), `Prompt.\n\n${VERGELIJKEN_HINT}`);
+  assert.equal(withAppHints('Prompt.', { vergelijken: false }), 'Prompt.');
+  assert.equal(withAppHints('Prompt.', { anonimiseren: true, vertaler: true, altTeksten: true, vergelijken: true }), `Prompt.\n\n${ANONIMISEREN_HINT}\n\n${VERTALER_HINT}\n\n${ALT_TEKSTEN_HINT}\n\n${VERGELIJKEN_HINT}`);
+  const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vergelijken-hint-'));
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  const hint = settings => { const current = settings.current(); return current.enabled === true && current.orchestratorHint === true; };
+  assert.equal(hint(createVergelijkenSettings({ dataDir: path.join(dataDir, 'a'), env: {} })), false, 'off by default, like the app itself');
+  const on = createVergelijkenSettings({ dataDir: path.join(dataDir, 'b'), env: { VERGELIJKEN_ENABLED: 'true' } });
+  assert.equal(hint(on), true);
+  on.save({ orchestratorHint: false });
+  assert.equal(hint(on), false, 'the admin panel wins over the environment');
+  const server = fs.readFileSync(path.join(__dirname, '../../services/admin-overlay/admin/server.js'), 'utf8');
+  assert.match(server, /vergelijken: vergelijken\.enabled === true && vergelijken\.orchestratorHint === true/);
 });

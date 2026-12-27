@@ -37,7 +37,7 @@ Elke container die blijft draaien heeft een healthcheck, een begrensd containerl
 | --- | --- | --- |
 | `rag` | `pgvector`, `rag-api` | Optionele documentzoekfunctie. |
 | `admin` | `pgvector`, `pgadmin` | Beheer van de optionele RAG-database. |
-| `admin-overlay` | `govchat-overlay-admin` | GovChat Admin: beheer van de orkestrator, de apps en de Office-documenten, en de backend van de apps Versimpelaar, Vertaler en Transcriptie. Nodig zodra je die apps of de utility-tools van de assistent gebruikt. De poort (`GOVCHAT_OVERLAY_ADMIN_PORT`, standaard 3002) is alleen op `127.0.0.1` bereikbaar. |
+| `admin-overlay` | `govchat-overlay-admin` | GovChat Admin: beheer van de orkestrator, de apps en de Office-documenten, en de backend van de apps Versimpelaar, Vertaler, Vergelijken en Transcriptie. Nodig zodra je die apps of de utility-tools van de assistent gebruikt. De poort (`GOVCHAT_OVERLAY_ADMIN_PORT`, standaard 3002) is alleen op `127.0.0.1` bereikbaar. |
 | `openbesluitvorming-ingest` | `openbesluitvorming-ingest` | Eenmalige of geplande ingest van raadsinformatie; zie [`openbesluitvorming-ingestion.md`](openbesluitvorming-ingestion.md). |
 | `openbesluitvorming-test` | `openbesluitvorming-test-restore` | Zet lokale testdata terug; alleen voor een testomgeving. |
 

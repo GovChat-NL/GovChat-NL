@@ -740,6 +740,57 @@
     "VERTALER_EXTRACTOR_URL": {
       "soort": "url"
     },
+    "VERGELIJKEN_ENABLED": {
+      "soort": "janee"
+    },
+    "VERGELIJKEN_ORCHESTRATOR_HINT": {
+      "soort": "tekst"
+    },
+    "VERGELIJKEN_LABEL_OLD": {
+      "soort": "tekst"
+    },
+    "VERGELIJKEN_LABEL_NEW": {
+      "soort": "tekst"
+    },
+    "VERGELIJKEN_AI_ENABLED": {
+      "soort": "janee"
+    },
+    "VERGELIJKEN_AI_DEFAULT": {
+      "soort": "janee"
+    },
+    "VERGELIJKEN_MODEL": {
+      "soort": "tekst"
+    },
+    "VERGELIJKEN_MAX_EXPLAIN_ROWS": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_CONCURRENCY": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_TIMEOUT_MS": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_MAX_CHARS": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_MAX_UPLOAD_BYTES": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_RETENTION_DAYS": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_HISTORY_LIMIT": {
+      "soort": "getal"
+    },
+    "VERGELIJKEN_LITELLM_URL": {
+      "soort": "url"
+    },
+    "VERGELIJKEN_LITELLM_API_KEY": {
+      "soort": "geheim"
+    },
+    "VERGELIJKEN_EXTRACTOR_URL": {
+      "soort": "url"
+    },
     "ANONIMISEREN_ENABLED": {
       "soort": "janee"
     },

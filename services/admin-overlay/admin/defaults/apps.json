@@ -67,6 +67,14 @@
             "description": "Schrijf alt-teksten bij afbeeldingen, ook in Word en PDF",
             "url": "/alt-teksten/",
             "target": "navigate"
+        },
+        {
+            "id": "vergelijken",
+            "name": "Vergelijken",
+            "icon": "\u2194\ufe0f",
+            "description": "Vergelijk twee versies van een document in een was-wordt-tabel",
+            "url": "/vergelijken/",
+            "target": "navigate"
         }
     ]
 }

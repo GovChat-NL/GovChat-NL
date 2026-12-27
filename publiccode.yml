@@ -69,6 +69,7 @@ description:
       - Word, PowerPoint en Excel in de huisstijl
       - Versimpelaar naar taalniveau B1 of B2
       - Vertaler met controle op getallen
+      - Documenten vergelijken in een was-wordt-tabel
       - Anonimiseren en lakken voor de Woo
       - Transcriptie en notulen van vergaderingen
       - Beheerpaneel zonder code
@@ -116,6 +117,7 @@ description:
       - Word, PowerPoint and Excel files in the house style
       - Plain-language rewriter (B1 or B2 level)
       - Translator with checks on numbers
+      - Document comparison in a was-wordt (old-new) table
       - Redaction of personal data for FOI requests
       - Meeting transcription and minutes
       - Admin panel without code

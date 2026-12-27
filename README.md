@@ -91,13 +91,14 @@ Na het inloggen komt de gebruiker op een startscherm. Bovenaan staan het logo, e
 | --- | --- | --- |
 | **Versimpelaar** | Een tekst herschrijven naar taalniveau B1 of B2, met bron en resultaat naast elkaar | [docs/versimpelaar.md](docs/versimpelaar.md), [via MCP](docs/versimpelaar-mcp.md) |
 | **Vertaler** | Een tekst of document vertalen, met controle op getallen en beschermde woorden | [docs/vertaler.md](docs/vertaler.md) |
+| **Vergelijken** | Twee versies van een verordening, beleidsnota of contract vergelijken in een was-wordt-tabel, met een Word-bestand voor het raadsvoorstel. De vergelijking gebruikt geen taalmodel; een toelichting per wijziging door AI is optioneel. Staat standaard uit; instelbaar via `VERGELIJKEN_*` en GovChat Admin | [docs/vergelijken.md](docs/vergelijken.md) |
 | **Anonimiseren** | Persoonsgegevens en andere Woo-weigergronden in een PDF, Word-document, e-mail of afbeelding laten voorstellen, beoordelen en een gelakte PDF met inventarislijst maken. Elk gelakt bestand krijgt een eindcontrole voordat het wordt afgegeven. Staat standaard uit | [docs/anonimiseren.md](docs/anonimiseren.md) |
 | **Alt-teksten** | Voorstellen voor alt-teksten bij losse afbeeldingen of bij de afbeeldingen in een Word-document of PDF, per stuk beoordelen en terugzetten in het document. Staat standaard uit; instelbaar via `ALT_TEKSTEN_*` en GovChat Admin | [docs/alt-teksten.md](docs/alt-teksten.md) |
 | **Transcriptie** | Een vergadering opnemen, uitschrijven en er notulen, een actielijst of een samenvatting van maken | [docs/transcriptie.md](docs/transcriptie.md) |
 | **Beleidskompas** | Een beleidsafweging maken in vier stappen (SiS 4.0). Stap 1 is uitgewerkt, de andere stappen zijn in ontwikkeling | |
 | **Afbeeldingen maken** | Een illustratie laten maken. Staat standaard uit | |
 
-Een resultaat uit de Versimpelaar, de Vertaler of Transcriptie, of een antwoord in de chat, neemt de gebruiker met één klik mee naar de chat of een andere app. Zie [verder in een andere app](docs/verder-in-apps.md).
+Een resultaat uit de Versimpelaar, de Vertaler, Vergelijken of Transcriptie, of een antwoord in de chat, neemt de gebruiker met één klik mee naar de chat of een andere app. Zie [verder in een andere app](docs/verder-in-apps.md).
 
 Elke app heeft op de website een eigen pagina met schermafbeeldingen: zie [apps](https://govchat-nl.github.io/docs/apps/overzicht).
 
@@ -236,7 +237,7 @@ Je hebt een Linux-server of werkstation nodig met Docker Engine en de Compose-pl
    - **Lokaal uitproberen:** zet `DEV_SEED_ADMIN_ENABLED='true'` en kies een eigen `DEV_SEED_ADMIN_EMAIL` en `DEV_SEED_ADMIN_PASSWORD`. Bij het starten wordt die gebruiker aangemaakt. Zolang deze instelling aan staat, kan iedereen die de chat bereikt een account registreren. Gebruik dit dus niet in productie.
    - **Met de accounts van de organisatie:** richt SSO in met Microsoft Entra ID en vul `ENTRA_TENANT_ID`, `OPENID_CLIENT_ID`, `OPENID_CLIENT_SECRET` en `OPENID_SESSION_SECRET` in. Zie [SSO-configuratie](https://govchat-nl.github.io/docs/handleidingen/sso-configuratie) en [deploymentconfiguratie](docs/deployment-configuration.md).
 
-4. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler en Transcriptie) en een deel van de hulpmiddelen van de assistent.
+4. **Controleer de configuratie en start.** Het profiel `admin-overlay` start GovChat Admin mee. Daarop draaien ook de apps (Versimpelaar, Vertaler, Vergelijken en Transcriptie) en een deel van de hulpmiddelen van de assistent.
 
    ```sh
    make controleer-config

@@ -26,6 +26,14 @@ const ALT_TEKSTEN_HINT = [
   'Een vraag over wat een goede alt-tekst is, of over toegankelijkheidsregels, beantwoord je gewoon zelf zonder naar de app te verwijzen.',
 ].join(' ');
 
+// The orchestrator sees at most the text of uploaded files, and a language
+// model that compares two long texts itself skips or invents differences.
+const VERGELIJKEN_HINT = [
+  'Wil iemand twee versies van een document vergelijken (bijvoorbeeld een verordening, beleidsnota, contract of brief), weten wat er precies is gewijzigd, of een was-wordt-tabel maken, wijs dan op de app Vergelijken: [Vergelijken](/vergelijken/), ook te vinden via Apps → Vergelijken.',
+  'De app zet beide versies woord voor woord naast elkaar zonder taalmodel, noemt per wijziging de plek (zoals het artikel en het lid) en maakt een was-wordt-tabel die als Word-bestand te downloaden is. Maak zelf geen was-wordt-tabel van twee lange teksten of bestanden: je kunt dan wijzigingen missen.',
+  'Twee korte stukjes tekst die in de chat staan (een paar zinnen) mag je gewoon zelf vergelijken, en een vraag over wat een was-wordt-tabel is beantwoord je zelf, zonder naar de app te verwijzen.',
+].join(' ');
+
 // The orchestrator workflow refuses a prompt longer than this (see
 // scripts/orchestrator-common-prompt.js), and an organisation may store a
 // master prompt of exactly this length.
@@ -34,12 +42,12 @@ const MAX_MODEL_PROMPT_LENGTH = 32000;
 /** The master prompt plus the hints of the apps that are available. A hint
  *  that would push the prompt over the limit of the workflow is left out:
  *  the organisation's own prompt always goes first. */
-function withAppHints(prompt, { anonimiseren = false, vertaler = false, altTeksten = false } = {}, limit = MAX_MODEL_PROMPT_LENGTH) {
+function withAppHints(prompt, { anonimiseren = false, vertaler = false, altTeksten = false, vergelijken = false } = {}, limit = MAX_MODEL_PROMPT_LENGTH) {
   let result = prompt;
-  for (const hint of [anonimiseren && ANONIMISEREN_HINT, vertaler && VERTALER_HINT, altTeksten && ALT_TEKSTEN_HINT]) {
+  for (const hint of [anonimiseren && ANONIMISEREN_HINT, vertaler && VERTALER_HINT, altTeksten && ALT_TEKSTEN_HINT, vergelijken && VERGELIJKEN_HINT]) {
     if (hint && result.length + 2 + hint.length <= limit) result += `\n\n${hint}`;
   }
   return result;
 }
 
-module.exports = { ANONIMISEREN_HINT, VERTALER_HINT, ALT_TEKSTEN_HINT, MAX_MODEL_PROMPT_LENGTH, withAppHints };
+module.exports = { ANONIMISEREN_HINT, VERTALER_HINT, ALT_TEKSTEN_HINT, VERGELIJKEN_HINT, MAX_MODEL_PROMPT_LENGTH, withAppHints };

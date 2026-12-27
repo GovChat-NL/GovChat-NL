@@ -33,7 +33,7 @@ Elke instelling heeft een omgevingsvariabele als standaard. Wat je opslaat in he
 | Losse gebruikers per app | `GOVCHAT_APP_ACCESS_USERS` | leeg | `{"transcriptie":["voornaam.achternaam@organisatie.example"]}` |
 | Claims waarin groepen en rollen staan | `GOVCHAT_APP_ACCESS_CLAIMS` | `groups,roles` | `groups` |
 
-De eerste twee zijn JSON: per app-id een lijst. De app-id's staan op de pagina **Toegang** achter de naam van de app (bijvoorbeeld `versimpelaar`, `vertaler`, `transcriptie`, `afbeelding-generator`, `beleidskompas`, `anonimiseren`, `alt-teksten`).
+De eerste twee zijn JSON: per app-id een lijst. De app-id's staan op de pagina **Toegang** achter de naam van de app (bijvoorbeeld `versimpelaar`, `vertaler`, `transcriptie`, `afbeelding-generator`, `beleidskompas`, `anonimiseren`, `alt-teksten`, `vergelijken`).
 
 Opgeslagen keuzes staan in `private/app-access.json` in de datamap van de adminservice. Dat bestand bevat e-mailadressen, dus persoonsgegevens: neem het mee in je back-up- en bewaarbeleid. Naar de browser gaat alleen welke apps zijn afgeschermd, nooit voor welke groepen of personen.
 
@@ -60,7 +60,7 @@ Goed om te weten:
 
 | App | Menu en startscherm | Pagina | Server |
 |---|---|---|---|
-| Versimpelaar, Vertaler, Transcriptie | verborgen | melding | alle verzoeken van de app geweigerd |
+| Versimpelaar, Vertaler, Vergelijken, Transcriptie | verborgen | melding | alle verzoeken van de app geweigerd |
 | Afbeelding generator (venster in het appmenu) | verborgen | n.v.t. | verzoeken van het venster geweigerd |
 | Beleidskompas | verborgen | melding | alleen de feedbackroute |
 | Eigen koppelingen naar andere pagina's | verborgen | n.v.t. | niet; die pagina regelt zijn eigen toegang |

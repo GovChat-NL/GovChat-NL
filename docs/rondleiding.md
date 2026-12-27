@@ -94,6 +94,7 @@ in gewone taal.
   | Word-documenten laten maken | Word-documenten maken aan staat (Office-documenten) |
   | Documenten lakken voor de Woo | de gebruiker de app Anonimiseren in het app-menu ziet |
   | Teksten en documenten vertalen | de gebruiker de app Vertaler in het app-menu ziet |
+  | Twee versies vergelijken in een was-wordt-tabel | de gebruiker de app Vergelijken in het app-menu ziet |
 
   Bij een app telt ook [toegang tot apps](toegang-tot-apps.md): wie de app niet mag openen, krijgt het item
   niet. Een [functionaliteit](functionaliteiten.md) die uit staat, haalt de app uit het menu en dus ook het
@@ -137,7 +138,7 @@ niet uit: wie de chat gebruikt, krijgt die rondleiding altijd. Daaronder staan d
 een eigen rondleiding hebben, standaard aangevinkt. Wat de gebruiker uitvinkt, krijgt geen rondleiding. Wie de
 rondleiding overslaat voordat hij bij deze vraag is, houdt de rondleidingen van alle apps.
 
-**Apps.** De Vertaler, de Versimpelaar, Anonimiseren, Transcriptie en het Beleidskompas hebben elk een
+**Apps.** De Vertaler, de Versimpelaar, Vergelijken, Anonimiseren, Transcriptie en het Beleidskompas hebben elk een
 rondleiding van drie tot vijf stappen. Die start de eerste keer dat iemand de app opent, behalve als hij de app
 op het startscherm uitvinkte. Een onderdeel dat niet in beeld is, zoals de zijbalk op een telefoon, valt weg.
 Opnieuw bekijken kan via de handleiding.

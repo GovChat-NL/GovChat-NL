@@ -370,6 +370,38 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "vergelijken-editor",
+      "naam": "Vergelijken",
+      "groep": "Toepassingen",
+      "wat": "De app aanzetten, de koppen van de was-wordt-tabel, de toelichting door AI, limieten en bewaartermijn.",
+      "documenten": ["docs/vergelijken.md"],
+      "bestanden": ["private/vergelijken-settings.json"],
+      "omgevingsvariabelen": [
+        "VERGELIJKEN_ENABLED",
+        "VERGELIJKEN_ORCHESTRATOR_HINT",
+        "VERGELIJKEN_LABEL_OLD",
+        "VERGELIJKEN_LABEL_NEW",
+        "VERGELIJKEN_AI_ENABLED",
+        "VERGELIJKEN_AI_DEFAULT",
+        "VERGELIJKEN_MODEL",
+        "VERGELIJKEN_MAX_EXPLAIN_ROWS",
+        "VERGELIJKEN_CONCURRENCY",
+        "VERGELIJKEN_TIMEOUT_MS",
+        "VERGELIJKEN_MAX_CHARS",
+        "VERGELIJKEN_MAX_UPLOAD_BYTES",
+        "VERGELIJKEN_RETENTION_DAYS",
+        "VERGELIJKEN_HISTORY_LIMIT"
+      ],
+      "alleenEnv": [
+        {
+          "variabelen": ["VERGELIJKEN_LITELLM_URL", "VERGELIJKEN_LITELLM_API_KEY", "VERGELIJKEN_EXTRACTOR_URL"],
+          "reden": "Adressen en sleutels staan nooit in het paneel."
+        }
+      ],
+      "terug": "Alles terug naar de serverinstellingen",
+      "direct": "Direct na opslaan."
+    },
+    {
       "pagina": "anonimiseren-editor",
       "naam": "Anonimiseren",
       "groep": "Toepassingen",

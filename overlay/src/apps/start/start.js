@@ -14,7 +14,7 @@ import { initializeManual, openHelpModal, scheduleManualAuto } from "../../share
 import { applyLibreChatTheme } from "../../shared/theme.js";
 import { loadAppAccess } from "../../shared/app-access.js?v=20261216-1";
 import "../../shared/announcement.js?v=20261216-1";
-import { storeHandoff } from "../../shared/app-handoff.js?v=20261216-3";
+import { storeHandoff } from "../../shared/app-handoff.js?v=20261227-1";
 import { chatDocumentText, storeDocumentHandoff } from "../../shared/document-handoff.js?v=20261215-1";
 
 const APPS_URL = "/govchat-overlay/apps.json";

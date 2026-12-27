@@ -2526,6 +2526,53 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 {{- end }}
 - name: VERTALER_EXTRACTOR_URL
   value: {{ (include "govchat.var" (dict "root" $ "name" "VERTALER_EXTRACTOR_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_EXTRACTOR_URL" "op" ":-" "default" "http://govchat-upload-extractor:8000/text")))) | quote }}
+- name: VERGELIJKEN_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_ORCHESTRATOR_HINT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_ORCHESTRATOR_HINT" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_LABEL_OLD
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_LABEL_OLD" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_LABEL_NEW
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_LABEL_NEW" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_AI_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_AI_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_AI_DEFAULT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_AI_DEFAULT" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_MODEL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_MODEL" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_MAX_EXPLAIN_ROWS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_MAX_EXPLAIN_ROWS" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_CONCURRENCY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_CONCURRENCY" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_TIMEOUT_MS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_TIMEOUT_MS" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_MAX_CHARS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_MAX_CHARS" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_MAX_UPLOAD_BYTES
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_MAX_UPLOAD_BYTES" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_HISTORY_LIMIT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_HISTORY_LIMIT" "op" ":-" "default" "")) | quote }}
+- name: VERGELIJKEN_LITELLM_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_LITELLM_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "LITELLM_URL" "op" ":-" "default" "http://litellm:4000")))) | quote }}
+{{- if has "VERGELIJKEN_LITELLM_API_KEY" ($.Values.secret.optionalKeys | default list) }}
+- name: VERGELIJKEN_LITELLM_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: VERGELIJKEN_LITELLM_API_KEY
+      optional: true
+{{- else }}
+- name: VERGELIJKEN_LITELLM_API_KEY
+  valueFrom:
+    secretKeyRef:
+      name: {{ include "govchat.secretName" $ }}
+      key: LITELLM_API_KEY
+      optional: false
+{{- end }}
+- name: VERGELIJKEN_EXTRACTOR_URL
+  value: {{ (include "govchat.var" (dict "root" $ "name" "VERGELIJKEN_EXTRACTOR_URL" "op" ":-" "default" (include "govchat.var" (dict "root" $ "name" "VERSIMPELAAR_EXTRACTOR_URL" "op" ":-" "default" "http://govchat-upload-extractor:8000/text")))) | quote }}
 - name: ANONIMISEREN_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "ANONIMISEREN_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: ANONIMISEREN_ORCHESTRATOR_HINT
@@ -2804,6 +2851,7 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
 - "TOPDESK_API_USERNAME"
 - "TRANSCRIPTIE_LITELLM_API_KEY"
 - "VECTOR_SYNC_API_TOKEN"
+- "VERGELIJKEN_LITELLM_API_KEY"
 - "VERSIMPELAAR_MCP_TOKEN"
 - "VERSIMPELAAR_WEBHOOK_TOKEN"
 - "VERTALER_LITELLM_API_KEY"

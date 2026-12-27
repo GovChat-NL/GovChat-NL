@@ -10,6 +10,7 @@ Elke functionaliteit heeft een eigen map in [`functionaliteiten/`](../functional
 | --- | --- | --- |
 | [Versimpelaar](../functionaliteiten/versimpelaar/README.md) | `versimpelaar` | `govchat-admin`, `orkestrator` |
 | [Vertaler](../functionaliteiten/vertaler/README.md) | `vertaler` | `govchat-admin` |
+| [Vergelijken](../functionaliteiten/vergelijken/README.md) | `vergelijken` | `govchat-admin` |
 | [Transcriptie](../functionaliteiten/transcriptie/README.md) | `transcriptie` | `govchat-admin` |
 | [Anonimiseren](../functionaliteiten/anonimiseren/README.md) | `anonimiseren` | `govchat-admin`, plus `docker-compose.anonimiseren.yml` |
 | [Alt-teksten](../functionaliteiten/alt-teksten/README.md) | `alt-teksten` | `govchat-admin` |

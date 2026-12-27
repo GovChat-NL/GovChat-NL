@@ -14,7 +14,7 @@ Kies bovenaan een maand. Je ziet dan:
 - **Per hulpmiddel**: hoeveel gebruikers een hulpmiddel (zoals de kennisbank of het nieuws) gebruikten en hoe vaak.
 - **Per model**: het aantal verzoeken, de invoer- en uitvoertokens en de geschatte kosten per model.
 - **Bereik en budget** (lopende maand): actieve gebruikers ten opzichte van vorige maand, adoptie (actieve gebruikers ten opzichte van het aantal medewerkers met toegang), kosten per actieve gebruiker, de verwachte kosten voor de hele maand en, als je een maandbudget instelt, hoeveel daarvan op is.
-- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Anonimiseren, Alt-teksten, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
+- **Apps buiten de chat**: per app (Vertaler, Versimpelaar, Vergelijken, Anonimiseren, Alt-teksten, Transcriptie en Office-documenten) het aantal taken, hoeveel er mislukten, het aantal gebruikers en hoe lang een taak duurt, over 7, 30 of 90 dagen.
 - **Responstijd per model**: de tijd tussen een vraag in de chat en het opgeslagen antwoord, per model en per week, met een waarschuwing *Trager* als de mediaan deze week duidelijk hoger is dan in de vier weken ervoor.
 - **Hulpmiddelen van de assistent**: per hulpmiddel dat de assistent aanroept (zoals wetten, PDOK, CBS, het nieuws, grafieken, Office-documenten, datasets en de handleiding) hoeveel aanroepen er waren, hoeveel er slaagden en mislukten, de meest voorkomende foutcodes en hoe lang een aanroep duurt, over 7, 30 of 90 dagen.
 - **Uploads**: het aantal bestanden dat medewerkers in de chat uploaden, per week en per soort (PDF, Word, Excel, afbeelding en zo verder), met de totale omvang.
@@ -92,7 +92,7 @@ De instellingen staan onderaan de pagina. Wat je daar opslaat, gaat voor de waar
 
 - De kosten tellen alle verzoeken via LiteLLM mee, ook die van apps zoals de Vertaler en van achtergrondtaken zoals het verwerken van documenten. Ze zijn daarom niet per app uit te splitsen.
 - Een hulpmiddel telt alleen als LibreChat het in het antwoord heeft vastgelegd. Hulpmiddelen die n8n achter de orkestrator aanroept zonder dat LibreChat ze ziet, staan er niet bij.
-- De apps met een eigen scherm (Vertaler, Versimpelaar, Anonimiseren, Transcriptie) houden geen gesprekken bij in LibreChat en staan daarom niet onder *Per app*, maar onder *Apps buiten de chat*. Hun kosten zie je bij het model. De tellingen van *Apps buiten de chat* beginnen bij het bijwerken naar de versie die ze invoerde.
+- De apps met een eigen scherm (Vertaler, Versimpelaar, Vergelijken, Anonimiseren, Transcriptie) houden geen gesprekken bij in LibreChat en staan daarom niet onder *Per app*, maar onder *Apps buiten de chat*. Hun kosten zie je bij het model. De tellingen van *Apps buiten de chat* beginnen bij het bijwerken naar de versie die ze invoerde.
 - *Hulpmiddelen van de assistent* telt alleen hulpmiddelen die via GovChat Admin lopen. Hulpmiddelen die n8n zelf uitvoert, zoals de kennisbank, staan bij *Per hulpmiddel* (als LibreChat ze vastlegt) en niet hier. De telling begint bij het bijwerken naar de versie die hem invoerde.
 - De responstijd is wat de gebruiker ervaart, niet alleen de snelheid van het model: een antwoord met veel hulpmiddelen duurt langer. Een stijging kan dus ook komen doordat medewerkers zwaardere vragen stellen.
 

@@ -17,7 +17,7 @@ Een overheidsorganisatie moet precies weten wat er bij haar draait. Een AI-toepa
 | Onderdeel | Wat het is | Hoe je het aanzet |
 |---|---|---|
 | **De kern** | De chat (LibreChat), de assistent (de orkestrator in n8n), de koppeling met de taalmodellen (LiteLLM), de opslag en het beheerpaneel GovChat Admin. | Staat altijd aan. Zie [containers](services.md). |
-| **Een functionaliteit** | Iets wat je los kunt aanzetten: een app (Versimpelaar, Vertaler, Transcriptie, Anonimiseren, Beleidskompas), een hulpmiddel van de assistent (grafieken, nieuws, feestdagen), of een bron (de kennisbank, OpenBesluitvorming, TOPdesk). | Met een schakelaar in `.env` of in GovChat Admin, en soms met een extra Compose-bestand of profiel. |
+| **Een functionaliteit** | Iets wat je los kunt aanzetten: een app (Versimpelaar, Vertaler, Vergelijken, Transcriptie, Anonimiseren, Beleidskompas), een hulpmiddel van de assistent (grafieken, nieuws, feestdagen), of een bron (de kennisbank, OpenBesluitvorming, TOPdesk). | Met een schakelaar in `.env` of in GovChat Admin, en soms met een extra Compose-bestand of profiel. |
 | **De instellingen** | Wat per organisatie verschilt: welke functionaliteiten aan staan, teksten, bewaartermijnen, modelkeuze. | In `.env` als standaard, en in GovChat Admin. Het beheerpaneel gaat voor. Zie [instellingen op de website](https://govchat-nl.github.io/docs/beheer/instellingen). |
 | **De geheimen en adressen** | Wachtwoorden, sleutels, adressen van modellen en diensten. | Alleen in `.env` op de server. Nooit in de repository en nooit in het beheerpaneel. |
 

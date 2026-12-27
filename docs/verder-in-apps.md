@@ -1,6 +1,6 @@
 # Verder in een andere app
 
-Met **Verder in…** neemt een gebruiker het resultaat van een app mee naar de chat of naar een andere app, zonder kopiëren en plakken. De knop staat bij het resultaat in de Versimpelaar en de Vertaler, bij een transcriptie of uitwerking in Transcriptie, en in de chat onder ieder antwoord (het pictogram met de pijl, naast kopiëren).
+Met **Verder in…** neemt een gebruiker het resultaat van een app mee naar de chat of naar een andere app, zonder kopiëren en plakken. De knop staat bij het resultaat in de Versimpelaar, de Vertaler en Vergelijken, bij een transcriptie of uitwerking in Transcriptie, en in de chat onder ieder antwoord (het pictogram met de pijl, naast kopiëren).
 
 ## Wat de gebruiker ziet
 
@@ -12,10 +12,13 @@ Het resultaat in de vorige app blijft daar in de geschiedenis staan. Teruggaan k
 
 | Vanuit | Naar |
 |---|---|
-| Versimpelaar | Chat, Vertaler |
-| Vertaler | Chat, en Versimpelaar als de vertaling Nederlands is |
-| Transcriptie | Chat, Versimpelaar, Vertaler |
-| Chat (een antwoord) | Versimpelaar, Vertaler |
+| Versimpelaar | Chat, Vertaler, Vergelijken |
+| Vertaler | Chat, Vergelijken, en Versimpelaar als de vertaling Nederlands is |
+| Vergelijken | Chat (de was-wordt-tabel), Versimpelaar en Vertaler (de nieuwe versie) |
+| Transcriptie | Chat, Versimpelaar, Vertaler, Vergelijken |
+| Chat (een antwoord) | Versimpelaar, Vertaler, Vergelijken |
+
+In Vergelijken komt een meegenomen tekst bij de nieuwe versie te staan; de gebruiker zet de oude versie er zelf naast.
 
 Vanuit de chat gaat de tekst van dat ene antwoord mee, zoals de gebruiker hem leest: zonder opmaak, zonder de vraag en zonder de rest van het gesprek. De link terug opent hetzelfde gesprek.
 
@@ -26,10 +29,10 @@ Gaat de tekst naar de chat, dan staat er een korte inleiding boven: de tekst is 
 Er is geen aparte instelling. Het menu volgt de lijst met apps uit **GovChat Admin → Apps** (`apps.json`):
 
 - De chat staat er altijd in.
-- De Versimpelaar en de Vertaler staan er alleen in als ze in die lijst staan. Haalt de beheerder een app uit de lijst, of staat het app-menu uit, dan verdwijnt hij ook hier.
+- De Versimpelaar, de Vertaler en Vergelijken staan er alleen in als ze in die lijst staan. Haalt de beheerder een app uit de lijst, of staat het app-menu uit, dan verdwijnt hij ook hier.
 - Heeft de beheerder een app beperkt tot bepaalde groepen (**Toegang tot apps**), dan ziet alleen wie in zo'n groep zit die app in het menu. Kan de app niet nagaan of iemand toegang heeft, dan biedt het menu alleen de chat aan.
 - Staat geen van beide apps in de lijst, of mag de gebruiker ze geen van beide gebruiken, dan toont de chat de knop niet.
-- De naam en het pictogram komen uit die lijst. Het adres niet: een tekst gaat alleen naar de vaste adressen `/c/new`, `/versimpelaar/` en `/vertaler/` van de eigen installatie.
+- De naam en het pictogram komen uit die lijst. Het adres niet: een tekst gaat alleen naar de vaste adressen `/c/new`, `/versimpelaar/`, `/vertaler/` en `/vergelijken/` van de eigen installatie.
 
 ## Privacy en opslag
 

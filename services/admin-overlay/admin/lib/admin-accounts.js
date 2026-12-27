@@ -64,7 +64,7 @@ const WRITE_AREAS = Object.freeze([
 const NOT_ADMIN_WRITES = Object.freeze([
   "/login", "/logout", "/auth",
   "/api/internal", "/api/crawler/internal", "/api/image-jobs", "/api/tour-progress",
-  "/api/beleidskompas-feedback", "/api/transcriptie", "/api/vertaler", "/api/anonimiseren", "/api/alt-teksten",
+  "/api/beleidskompas-feedback", "/api/transcriptie", "/api/vertaler", "/api/anonimiseren", "/api/alt-teksten", "/api/vergelijken",
   "/api/versimpelaar", "/api/office/tools", "/api/document-library", "/api/error-references", "/api/archief",
 ]);
 
