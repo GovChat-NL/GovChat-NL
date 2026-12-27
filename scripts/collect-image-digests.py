@@ -27,6 +27,7 @@ IMAGES = (
     "bestanden",
     "librechat-native-v0.8.8",
     "librechat-native-v0.8.9",
+    "librechat-native-v0.9.0-rc1",
 )
 
 DIGEST = re.compile(r"^sha256:[0-9a-f]{64}$")

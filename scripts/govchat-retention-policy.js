@@ -149,7 +149,9 @@ function shouldExpirePromptGroup(promptGroup, cutoff) {
 }
 
 async function deleteConversationFiles({ ids, userId, appConfig, db, processDeleteRequest }) {
-  const files = await db.getFiles({ conversationId: { $in: ids } });
+  // From LibreChat v0.9.0 a file the user deleted stays in Trash for a while and is left out
+  // of ordinary lookups. Retention removes those too; older releases ignore the extra argument.
+  const files = await db.getFiles({ conversationId: { $in: ids } }, null, null, null, { includeTrashed: true });
   if (!files?.length) return;
 
   const result = await processDeleteRequest({

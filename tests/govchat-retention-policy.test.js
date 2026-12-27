@@ -177,8 +177,10 @@ test('conversation cleanup keys off latest message and deletes associated files 
   };
   const events = [];
   const db = {
-    getFiles: async ({ conversationId }) => {
+    getFiles: async ({ conversationId }, sort, select, limit, options) => {
       const ids = conversationId.$in;
+      // LibreChat v0.9.0 leaves files in Trash out unless asked; retention must ask.
+      assert.deepEqual([sort, select, limit, options], [null, null, null, { includeTrashed: true }]);
       return ids.includes('expired') ? [{ file_id: 'file-1', source: 'local' }] : [];
     },
     deleteConvos: async (userId, filter, options) => {

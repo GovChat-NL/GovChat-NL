@@ -194,13 +194,12 @@ export default Error;`],
     ],
   },
 ];
-// v0.9.0-rc1 is the upstream release branch, prepared ahead of the release: there is no
-// published image for it yet, so manual-native.Dockerfile has no stage for it. The set
-// follows v0.8.9 except where upstream moved code: the failed-turn card now lives in
-// @librechat/chat and the client file only re-exports it.
+// v0.9.0-rc1 follows v0.8.9 except where upstream moved code: the failed-turn card now
+// lives in @librechat/chat and the client file only re-exports it.
 const overrideV090rc1 = {
-  'client/src/components/Nav/AccountSettings.tsx': { sha256: '831964f5d9b4fe7d1d01930a34f7c0b5da0b073b8b2fb5e568988fb0158175fe' },
-  'client/src/components/Auth/ErrorMessage.tsx': { sha256: '667ef695bf21945da6e4afc381298a09ba8b53503308a0bbcba1354bd5f9d375' },
+  'client/src/components/Nav/AccountSettings.tsx': { sha256: '7e16d668e92627571feb31b393607bb3ade70424dfe8007276d9aa5443aba46b',
+    replaceAnchor: ["import { settingsOpenAtom } from './Settings';", "import { openSettingsAtom } from './Settings';"] },
+  'client/src/components/Auth/ErrorMessage.tsx': { sha256: '12449ad222b615c9fbacd22b5a5f364dea3e6e033014c5f30d71614c345f6d7a' },
   'client/src/components/Messages/Content/Error/index.tsx': {
     sha256: 'e852551890c16598bad061e1b74a9b4c1d83d36b15d896f6807ceced18b60af7',
     changes: [
@@ -244,7 +243,7 @@ export default Error;`],
     ],
   },
   'client/src/components/Chat/Input/ChatForm.tsx': {
-    sha256: '740f55a6c18c930f61f0f0cb53ab61069e8fbc3f9363059230ed0d119470beda',
+    sha256: 'eca29c9b4c99f4c1771f49ac4c91cf9b689861b4974bc729c8ae6ecc656224b0',
     replaceAnchor: ["import { useGetStartupConfig } from '~/data-provider';", "import { useFileExclusionPending, useGetStartupConfig } from '~/data-provider';"],
   },
 };
@@ -256,9 +255,9 @@ const patchesV090rc1 = patchesV089.map(patch => {
     from === oldAnchor ? [newAnchor, to.replace(oldAnchor, newAnchor)] : [from, to]);
   return { file: patch.file, sha256: override.sha256, changes };
 });
-const patchesByRelease = { 'v0.8.8': patchesV088, 'v0.8.9': patchesV089 };
+const patchesByRelease = { 'v0.8.8': patchesV088, 'v0.8.9': patchesV089, 'v0.9.0-rc1': patchesV090rc1 };
 // Prepared ahead of a release: a complete source contract, but no image to build on yet.
-const preparedByRelease = { 'v0.9.0-rc1': patchesV090rc1 };
+const preparedByRelease = {};
 const patches = patchesByRelease[DEFAULT_RELEASE];
 
 function patchesFor(release = DEFAULT_RELEASE) {

@@ -43,6 +43,7 @@ FILES.update({"docker-compose.document-library.yml", "docker-compose.document-li
 FILES.add(".env.settings-visibility.example")
 FILES.update({"VERSION", "CHANGELOG.md"})
 FILES.add("docker-compose.librechat-v0.8.9.yml")
+FILES.add("docker-compose.librechat-v0.9.0-rc1.yml")
 FILES.update({"docker-compose.projects-rag.yml", ".env.projects.example",
               "docs/projects-rag-production-runbook.md"})
 FILES.add(".github/workflows/librechat-regression.yml")
@@ -87,7 +88,7 @@ NEW_FILES.update({"scripts/settings-catalog.v0.8.9.json", "scripts/settings-rele
                   "scripts/build-settings-catalog.v0.8.9.cjs", "tests/settings-catalog-generator.test.js",
                   "tests/native-policy-fixture.cjs", "overlay/native/ChatForm.manual-composer.v0.8.9.patch",
                   "tests/manual/v0.8.9/native-submit-harness.cjs", "tests/manual/v0.8.9/native-autosave-harness.cjs"})
-# Prepared ahead of the release: source contract for the LibreChat v0.9.0-rc1 branch.
+# Opt-in LibreChat v0.9.0-rc1 route: its own native contracts.
 NEW_FILES.update({"overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch",
                   "tests/manual/v0.9.0-rc1/native-submit-harness.cjs"})
 FILES.update({"docs/settings-visibility-catalog.md", "docs/settings-visibility-catalog-v0.8.9.md"})
@@ -151,6 +152,13 @@ V089_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/
                              "tests/settings-visibility.test.js", "tests/settings-visibility-runtime.test.js",
                              "tests/settings-catalog-generator.test.js"]
 V089_ENV = ["MANUAL_NATIVE_RELEASE=v0.8.9", "GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.8.9.json"]
+# Opt-in v0.9.0-rc1 route: the same release-aware contracts in its own image. Settings
+# visibility has no reviewed catalog for this release yet and is left out.
+V090RC1_NATIVE_IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1"
+V090RC1_NATIVE_TEST_PATTERNS = ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                                "tests/native-chat-footer.test.js", "tests/branding/link-preview-image.test.js",
+                                "tests/librechat-tool-event-overlay.test.js"]
+V090RC1_ENV = ["MANUAL_NATIVE_RELEASE=v0.9.0-rc1"]
 LIBRARY_ADMIN_TEST_PATTERNS = ["tests/document-library-*.test.cjs",
                                "tests/orchestrator/document-library-*.test.cjs"]
 # Stdlib-only synthetic suites for the OpenBesluitvorming ingest and the TOPdesk
@@ -428,7 +436,7 @@ def execute_suite(source, offline=False, jobs=1):
     worker_image = "govchat-regression-worker:" + uuid.uuid4().hex
     # The pulls dominate the wall time when they run one after another.
     run_lanes([host_python] + [[step(pull, pinned, source)]
-                               for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE)], jobs)
+                               for pinned in (image, n8n_image, nginx_image, PROJECT_NATIVE_IMAGE, V090RC1_NATIVE_IMAGE)], jobs)
     try:
         # Synthetic ingestion tests spawn Python/stub processes, not Docker or
         # production services. Extend only this disposable dependency image.
@@ -482,6 +490,12 @@ def execute_suite(source, offline=False, jobs=1):
             step(run, container_args(source, PROJECT_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
                                      project_native=True), source),
         ]
+        v090rc1_lane = [
+            step(run, container_args(source, V090RC1_NATIVE_IMAGE, node_tests(source, V090RC1_NATIVE_TEST_PATTERNS),
+                                     native_source=True, extra_env=V090RC1_ENV), source),
+            step(run, container_args(source, V090RC1_NATIVE_IMAGE, node_tests(source, PROJECT_NATIVE_TEST_PATTERNS),
+                                     project_native=True), source),
+        ]
         n8n_lane = [
             step(run, container_args(source, n8n_image,
                                      ["node", "--test", "tests/agents/topdesk-ingest-observability.test.cjs"]), source),
@@ -497,7 +511,7 @@ def execute_suite(source, offline=False, jobs=1):
             step(run, [sys.executable, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"], source,
                  {**docker_env, "GOVCHAT_DOCKER_TESTS": "1"}),
         ]
-        run_lanes([admin_bridge_lane, worker_lane, librechat_lane, v089_lane, n8n_lane, python_lane], jobs)
+        run_lanes([admin_bridge_lane, worker_lane, librechat_lane, v089_lane, v090rc1_lane, n8n_lane, python_lane], jobs)
     finally:
         # Remove only unique regression images, never deployment images/containers.
         subprocess.run(["docker", "image", "rm", admin_image, bridge_image, worker_image], cwd=source,

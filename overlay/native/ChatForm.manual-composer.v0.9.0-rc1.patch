@@ -1,14 +1,14 @@
 --- a/client/src/components/Chat/Input/ChatForm.tsx
 +++ b/client/src/components/Chat/Input/ChatForm.tsx
-@@ -79,6 +79,7 @@
- import { composerTextareaId } from '~/common';
+@@ -91,6 +91,7 @@
+ import Selection from './Composer/Selection';
  import AutoPlayAudio from './AutoPlayAudio';
  import Actions from './Composer/Actions';
 +import { useManualComposer } from '../useManualComposer';
  import Queue from './Composer/Queue';
  import Tray from './Composer/Tray';
  import Bar from './Composer/Bar';
-@@ -320,6 +321,7 @@
+@@ -336,6 +337,7 @@
     *  collapsed batch is neither, it hands the composer back to the thread. */
    const composerReserved = answerMode.composerAnswers || answerMode.composerLocked;
  
@@ -16,15 +16,15 @@
    const { consumeDraft, preserveText, settleText } = useAutoSave({
      index,
      files,
-@@ -331,6 +333,7 @@
+@@ -347,6 +349,7 @@
      // swap to the answer's own key, and the conversation draft is restored
      // when the question resolves.
      draftId: answerMode.draftId,
 +    retainOnNextRun,
+     hasField: !!endpoint,
    });
  
-   const {
-@@ -512,6 +515,37 @@
+@@ -530,6 +533,37 @@
      enterToSend,
    });
  
@@ -88,7 +88,7 @@
    );
 --- a/client/src/hooks/Input/useAutoSave.ts
 +++ b/client/src/hooks/Input/useAutoSave.ts
-@@ -49,6 +49,7 @@
+@@ -50,6 +50,7 @@
    textAreaRef,
    setFiles,
    files,
@@ -96,7 +96,7 @@
  }: {
    index?: number;
    isSubmitting?: boolean;
-@@ -63,6 +64,7 @@
+@@ -67,6 +68,7 @@
    textAreaRef?: React.RefObject<HTMLTextAreaElement>;
    files: Map<string, ExtendedFile>;
    setFiles: SetterOrUpdater<Map<string, ExtendedFile>>;
@@ -104,7 +104,7 @@
  }) => {
    // setting for auto-save
    const { setValue } = useChatFormContext();
-@@ -408,6 +410,7 @@
+@@ -428,6 +430,7 @@
    // Pending provenance outlives the displayed draft during unrelated visits.
    const pendingOwnerRef = useRef<string | null>(null);
    const [ownershipVersion, setOwnershipVersion] = useState(0);
@@ -112,7 +112,7 @@
  
    useEffect(() => {
      // This useEffect is responsible for saving the current conversation's draft and
-@@ -416,6 +419,8 @@
+@@ -436,6 +439,8 @@
      // across different conversations.
  
      if (!saveDrafts || conversationId == null || conversationId === '') {
@@ -121,7 +121,7 @@
        return;
      }
      if (
-@@ -427,6 +432,10 @@
+@@ -447,6 +452,10 @@
      }
      if (conversationId === currentConversationId) {
        const ownerId = _conversationId ?? Constants.NEW_CONVO;
@@ -132,7 +132,7 @@
        if (currentDraft && currentDraft.conversationId !== ownerId) {
          const owner = captureComposerDraft(index, currentDraft.conversationId);
          if (owner() && owner.conversationId() === ownerId) {
-@@ -443,6 +452,20 @@
+@@ -463,6 +472,20 @@
        return;
      }
  
@@ -153,7 +153,7 @@
      const awaitingDestination = pendingDestinationRef.current;
      if (
        currentConversationId === pendingDraftId &&
-@@ -465,11 +488,19 @@
+@@ -485,11 +508,19 @@
       * conversation's record, which by then was their only copy.
       */
      const keepsWords = startsRun && (textAreaRef?.current?.value ?? '') !== '';
@@ -174,7 +174,7 @@
        setFiles((current) => (current.size === 0 ? current : new Map()));
      }
  
-@@ -544,7 +575,10 @@
+@@ -564,7 +595,10 @@
             * consumes the text and clears the composer programmatically, and run end must not undo that. */
            migrateTextDraft(pendingDraftId, conversationId);
            const liveText = textAreaRef?.current?.value ?? '';
@@ -186,7 +186,7 @@
              setDraft({ id: conversationId, value: liveText });
            }
            filesDraftId = migrateFilesDraft(pendingDraftId, conversationId);
-@@ -597,7 +631,7 @@
+@@ -617,7 +651,7 @@
            });
          }
          saveText(textDraftId);
@@ -195,7 +195,7 @@
          const pendingPastes = restoreFiles(filesDraftId);
          /**
           * A composer drawn with words already in it (handed to it by whatever drew it) and no
-@@ -620,6 +654,7 @@
+@@ -640,6 +674,7 @@
      }
  
      prevConversationIdRef.current = nextConversationId;
@@ -203,7 +203,7 @@
      const owner = _conversationId ?? Constants.NEW_CONVO;
      setCurrentDraft((previous) =>
        previous?.id === nextConversationId && previous.conversationId === owner
-@@ -629,6 +664,7 @@
+@@ -649,6 +684,7 @@
    }, [
      index,
      ownershipVersion,

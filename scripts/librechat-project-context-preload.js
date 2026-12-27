@@ -19,7 +19,15 @@ function lazyMongooseStore() {
     if (!store) {
       // Resolve LibreChat's own mongoose instance, which holds the registered models.
       const mongoose = require(require.resolve("mongoose", { paths: ["/app/api", "/app"] }));
-      store = lib.mongooseStore(mongoose);
+      // From v0.9.0 projects can be shared: let LibreChat's own access rule decide.
+      let api, methods;
+      try {
+        api = require(require.resolve("@librechat/api", { paths: ["/app/api", "/app"] }));
+        methods = require("/app/api/models");
+      } catch { api = undefined; methods = undefined; }
+      store = lib.supportsNativeAccess(api, methods)
+        ? lib.nativeAccessStore({ mongoose, api, methods })
+        : lib.mongooseStore(mongoose);
     }
     return store;
   };

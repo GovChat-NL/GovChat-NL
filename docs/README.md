@@ -99,6 +99,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
 | [Spraak-naar-tekst](speech-to-text-language.md) | De standaardtaal van de microfoonknop |
 | [Projecten in LibreChat v0.8.9](librechat-v0.8.9-projects.md) | Projectinstructies en projectbestanden, opt-in |
+| [LibreChat v0.9.0-rc1 uitproberen](librechat-v0.9.0-rc1.md) | De release candidate op een testserver, wat GovChat-NL ervoor heeft aangepast en welke nieuwe functies via de orkestrator werken |
 
 ### Apps
 

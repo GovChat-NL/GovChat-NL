@@ -289,6 +289,10 @@ test('teststack: kiest de LibreChat-versie en start de detectieservice van Anoni
     assert.ok(!base.includes('docker-compose.librechat-v0.8.9.yml'));
     process.env.E2E_LIBRECHAT = 'v0.8.9';
     assert.ok(stack.composeArgs('/tmp/e2e.env').includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v0.9.0-rc1';
+    const rc = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(rc.includes('docker-compose.librechat-v0.9.0-rc1.yml'));
+    assert.ok(!rc.includes('docker-compose.librechat-v0.8.9.yml'));
     process.env.E2E_LIBRECHAT = 'v9';
     assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_LIBRECHAT/);
   } finally {

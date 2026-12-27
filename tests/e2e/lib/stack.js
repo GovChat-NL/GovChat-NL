@@ -15,8 +15,12 @@ const BRIDGE_REVISION = 'fb7c17f855839b531d214eaaa3bb24c4422b3c08';
 const BRIDGE_CONTEXT = `https://github.com/GovChat-NL/n8n-openai-bridge.git#${BRIDGE_REVISION}`;
 const SERVICES = ['librechat', 'librechat-proxy', 'librechat-seed-admin', 'n8n-bootstrap',
   'n8n-openai-bridge', 'govchat-overlay-admin', 'govchat-retention', 'anonimiseren', 'e2e-model-stub'];
-// LibreChat-versie van de teststack: de standaard uit docker-compose.yml, of v0.8.9 met zijn eigen overlay.
-const LIBRECHAT_OVERLAYS = { standaard: [], 'v0.8.9': ['docker-compose.librechat-v0.8.9.yml'] };
+// LibreChat-versie van de teststack: de standaard uit docker-compose.yml, of v0.8.9 of v0.9.0-rc1 met hun eigen overlay.
+const LIBRECHAT_OVERLAYS = {
+  standaard: [],
+  'v0.8.9': ['docker-compose.librechat-v0.8.9.yml'],
+  'v0.9.0-rc1': ['docker-compose.librechat-v0.9.0-rc1.yml'],
+};
 // De kern (E2E_STACK=kern): zonder profiel, met librechat.kern.yaml. Zie docs/kern-en-profielen.md.
 const KERN_CONFIG = './librechat.kern.yaml';
 const KERN_MODEL = 'govchat-default';

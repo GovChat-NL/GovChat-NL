@@ -62,11 +62,13 @@ zelf, met de regressiesuite en de [gebruikersronde](gebruikersronde.md):
 
 ## Voorbereide versies
 
-Is er bij LibreChat al een release-branch of release candidate, maar nog geen image, dan kan
-de set schermaanpassingen alvast klaarstaan. Zo'n voorbereide set staat in
-`preparedByRelease` in beide scripts en wordt op de broncode getest, maar is nog niet te
-bouwen. Voor **v0.9.0-rc1** staat die set klaar; de vooruitblik vergelijkt de `dev`-branch
-van LibreChat daarmee.
+Is er bij LibreChat al een release-branch, maar nog geen image, dan kan de set
+schermaanpassingen alvast klaarstaan. Zo'n voorbereide set staat in `preparedByRelease` in
+beide scripts en wordt op de broncode getest, maar is nog niet te bouwen. Zo is
+**v0.9.0-rc1** voorbereid. Sinds die release candidate is uitgebracht, hoort hij bij de
+ondersteunde versies en is hij als opt-in te gebruiken; zie
+[LibreChat v0.9.0-rc1 uitproberen](librechat-v0.9.0-rc1.md). De vooruitblik vergelijkt de
+`dev`-branch van LibreChat met die set.
 
 ## Als de nieuwe versie uitkomt
 

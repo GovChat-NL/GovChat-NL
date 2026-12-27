@@ -49,8 +49,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # standaard: de versie uit docker-compose.yml; v0.8.9: met docker-compose.librechat-v0.8.9.yml.
-        librechat: [standaard, v0.8.9]
+        # standaard: de versie uit docker-compose.yml; v0.8.9 en v0.9.0-rc1: met hun eigen overlay
+        # (docker-compose.librechat-<versie>.yml).
+        librechat: [standaard, v0.8.9, v0.9.0-rc1]
     env:
       E2E_LIBRECHAT: ${{ matrix.librechat }}
     steps:

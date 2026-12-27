@@ -1,7 +1,8 @@
 # Explicit opt-in; no deployment change is made merely by adding this recipe.
 # docker compose -f docker-compose.yml -f docker-compose.manual-native-build.yml build librechat
-# LIBRECHAT_NATIVE_RELEASE=v0.8.9 builds the native layer over LibreChat v0.8.9 instead of
-# the default v0.8.8 (see docs/librechat-v0.8.9-projects.md).
+# LIBRECHAT_NATIVE_RELEASE=v0.8.9 or v0.9.0-rc1 builds the native layer over that LibreChat
+# release instead of the default v0.8.8 (see docs/librechat-v0.8.9-projects.md and
+# docs/librechat-v0.9.0-rc1.md).
 services:
   librechat:
     image: govchat-manual-native:${LIBRECHAT_NATIVE_RELEASE:-v0.8.8}

@@ -346,3 +346,97 @@ test("both agents append the LibreChat block before the project block, and the o
   assert.ok(!agent.parameters.options.systemMessage.includes("govchat_librechat_prompt"));
   assert.deepEqual(applyProjectContext(old), workflow);
 });
+
+// Shared projects (LibreChat v0.9.0+): LibreChat's own access functions decide. The fakes below
+// stand in for @librechat/api and the data methods; no sharing rule is re-implemented here.
+function nativeFakes({ grants = {}, role = "USER", allowedRoles = ["USER"], files = [], users = { [USER]: {}, [OTHER]: {} } } = {}) {
+  const calls = [];
+  const project = { _id: PROJECT, user: OTHER, name: "Gedeeld project", instructions: "Schrijf zakelijk.",
+    file_ids: ["f-owner", "f-member", "f-trashed"], contributed: [{ file_id: "f-member", user: USER }] };
+  const mongoose = { models: {
+    Conversation: { findOne: () => ({ select: () => ({ lean: async () => null }) }) },
+    User: { findById: (id) => ({ select: () => ({ lean: async () => (users[id] ? { role, ...users[id] } : null) }) }) },
+  } };
+  const methods = {
+    getRoleByName: async (name) => ({ name }),
+    async getChatProjectGrant(viewer, projectId) {
+      calls.push(["grant", viewer.id, projectId]);
+      if (projectId !== PROJECT) return null;
+      return { project, owner: viewer.id === project.user, permissions: viewer.id === project.user ? 15 : (grants[viewer.id] ?? 0) };
+    },
+    async getProjectFiles({ files: refs, includeContent }) {
+      calls.push(["files", refs, includeContent]);
+      return files.filter((file) => file.trashedAt == null && refs.some((ref) => ref.file_id === file.file_id && ref.user === file.user));
+    },
+  };
+  const api = {
+    canUseProjects: async (viewer, permission, deps) => permission === "USE" && allowedRoles.includes((await deps.getRoleByName(viewer.role)).name),
+    projectReaderFor: (viewer, deps) => async (userId, projectId) => {
+      if (userId !== viewer.id) throw new Error("Project reader used for another user");
+      const grant = await deps.getChatProjectGrant(viewer, projectId);
+      return grant && (grant.permissions & 1) === 1 ? grant.project : null;
+    },
+  };
+  return { calls, mongoose, methods, api, project };
+}
+const SHARED_FILES = [
+  { file_id: "f-owner", user: OTHER, filename: "kader.txt", text: "Tekst van de eigenaar", embedded: true },
+  { file_id: "f-member", user: USER, filename: "notitie.txt", text: "Tekst van het lid", embedded: true },
+  { file_id: "f-trashed", user: OTHER, filename: "weg.txt", text: "Weggegooid", embedded: true, trashedAt: new Date() },
+  // Same id in another library must never stand in for the project's file.
+  { file_id: "f-owner", user: "eeeeeeeeeeeeeeeeeeeeeeee", filename: "vreemd.txt", text: "Van iemand anders", embedded: true },
+];
+
+test("native access is used only when LibreChat offers every function for it", () => {
+  const { api, methods } = nativeFakes();
+  assert.equal(lib.supportsNativeAccess(api, methods), true);
+  assert.equal(lib.supportsNativeAccess({}, methods), false);
+  assert.equal(lib.supportsNativeAccess(api, { ...methods, getProjectFiles: undefined }), false);
+  assert.equal(lib.supportsNativeAccess(undefined, undefined), false);
+});
+
+test("a member of a shared project gets its instructions and the files of owner and members", async () => {
+  const fakes = nativeFakes({ grants: { [USER]: 1 }, files: SHARED_FILES });
+  const shared = lib.nativeAccessStore(fakes);
+  const result = await lib.loadProjectContext({ store: shared, userId: USER, projectId: PROJECT });
+  assert.equal(result.project.instructions, "Schrijf zakelijk.");
+  assert.deepEqual(result.files.map((file) => [file.file_id, file.mode, file.content ?? null]), [
+    ["f-owner", "text", "Tekst van de eigenaar"],
+    ["f-member", "text", "Tekst van het lid"],
+    ["f-trashed", "unavailable", null],
+  ]);
+  const lookup = fakes.calls.find((call) => call[0] === "files");
+  assert.deepEqual(lookup[1], [{ file_id: "f-owner", user: OTHER }, { file_id: "f-member", user: USER }, { file_id: "f-trashed", user: OTHER }]);
+  assert.equal(lookup[2], true);
+});
+
+test("without a grant, without the role permission or for an unknown user a shared project stays closed", async () => {
+  for (const options of [{ grants: {} }, { grants: { [USER]: 0 } }, { grants: { [USER]: 1 }, allowedRoles: [] },
+    { grants: { [USER]: 1 }, users: {} }]) {
+    const shared = lib.nativeAccessStore(nativeFakes({ files: SHARED_FILES, ...options }));
+    assert.deepEqual(await lib.loadProjectContext({ store: shared, userId: USER, projectId: PROJECT }), { project: null, files: [] });
+  }
+  const shared = lib.nativeAccessStore(nativeFakes({ grants: { [USER]: 1 }, files: SHARED_FILES }));
+  assert.deepEqual(await lib.loadProjectContext({ store: shared, userId: USER, projectId: FOREIGN_PROJECT }), { project: null, files: [] });
+});
+
+test("an owner-only store still refuses a project of another owner, and a trashed file stays out", async () => {
+  const foreign = { _id: PROJECT, user: OTHER, instructions: "Niet voor jou", file_ids: [] };
+  const leaky = { findProject: async () => foreign, findFiles: async () => [] };
+  assert.deepEqual(await lib.loadProjectContext({ store: leaky, userId: USER, projectId: PROJECT }), { project: null, files: [] });
+  const own = { _id: PROJECT, user: USER, instructions: "", file_ids: ["f1"] };
+  const trashed = { findProject: async () => own,
+    findFiles: async () => [{ file_id: "f1", user: USER, filename: "weg.txt", text: "Weggegooid", trashedAt: new Date() }] };
+  const result = await lib.loadProjectContext({ store: trashed, userId: USER, projectId: PROJECT });
+  assert.deepEqual(result.files, [{ file_id: "f1", filename: "onbekend bestand", mode: "unavailable" }]);
+});
+
+test("excerpts of a shared file are asked from the RAG API as the file's owner", async () => {
+  const embedded = SHARED_FILES.slice(0, 2).map((file) => ({ ...file, text: "" }));
+  const shared = lib.nativeAccessStore(nativeFakes({ grants: { [USER]: 1 }, files: embedded }));
+  const asked = [];
+  const ragQuery = async (request) => { asked.push(request); return [{ content: "fragment", page: 0 }]; };
+  const result = await lib.loadProjectContext({ store: shared, ragQuery, userId: USER, projectId: PROJECT, query: "Wat staat erin?" });
+  assert.deepEqual(asked.map((request) => [request.fileId, request.userId]), [["f-owner", OTHER], ["f-member", USER]]);
+  assert.equal(result.files[0].mode, "excerpts");
+});
