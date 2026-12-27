@@ -77,6 +77,9 @@ const { createModelFallbackSettings, registerModelFallbackRoutes } = require("./
 const { createAnnouncementSettings } = require("./lib/announcement-settings");
 const { registerAnnouncementRoutes } = require("./lib/announcement-routes");
 const { createFeedbackSuggestionPublisher } = require("./lib/feedback-suggestions");
+const { createFeedbackFormSettings } = require("./lib/feedback-form-settings");
+const { createFeedbackFormStore } = require("./lib/feedback-form-store");
+const { registerFeedbackFormRoutes } = require("./lib/feedback-form-routes");
 const { registerIngestHistoryRoutes } = require("./lib/ingest-history");
 const { registerVectorSyncRoutes } = require("./lib/vector-sync");
 const { createSourceLinkStore, createSourceOriginalStore } = require("./lib/document-library-links");
@@ -3472,6 +3475,9 @@ const imageJobsPrivacy = {
     return removed;
   },
 };
+// Feedback en ideeën (docs/feedback-en-ideeen.md): inzendingen van gebruikers, standaard uit.
+const feedbackFormSettings = createFeedbackFormSettings({ dataDir: DATA_DIR, publishDir: PUBLISH_DIR });
+const feedbackFormStore = createFeedbackFormStore({ dataDir: DATA_DIR });
 registerPrivacyRoutes(app, {
   queue: createPrivacyQueue({ dir: process.env.GOVCHAT_PRIVACY_DIR || "" }),
   sources: createPrivacySources({
@@ -3484,6 +3490,7 @@ registerPrivacyRoutes(app, {
     datasets: datasetStore,
     rondleiding: tourProgressStore,
     afbeeldingen: imageJobsPrivacy,
+    feedback: feedbackFormStore,
   }),
   isAuthenticated,
   requireAdminPage: requireAuth,
@@ -3517,6 +3524,18 @@ registerArchiefRoutes(app, {
 registerMetricsRoutes(app, { metrics, isAuthenticated });
 registerSystemStatusRoutes(app, { status: createSystemStatus({ dataDir: DATA_DIR, version: readVersion, extraItems: () => [modelFallbackSettings.statusItem()] }), requireAdmin: requireAuth, isAuthenticated, sendView });
 registerAnnouncementRoutes(app, { settings: announcementSettings, requireAdmin: requireAuth, isAuthenticated, sendView });
+registerFeedbackFormRoutes(app, { store: feedbackFormStore, settings: feedbackFormSettings, requireUser: requireLiveLibreChatUser, requireAdmin: requireAuth, isAuthenticated, sendView });
+// Publiceert wat het formulier in de browser nodig heeft, en ruimt op wat ouder is dan de bewaartermijn.
+function maintainFeedbackForm({ prune = false } = {}) {
+  try {
+    feedbackFormSettings.publish();
+    if (prune) feedbackFormStore.prune(feedbackFormSettings.values().retentionDays);
+  } catch (error) { console.error(`[feedback] Publicatie of opruimen mislukt: ${error.message}`); }
+}
+maintainFeedbackForm({ prune: true });
+// Ook na een import van instellingen of een wijziging buiten deze pagina om.
+setInterval(maintainFeedbackForm, 60 * 1000).unref();
+setInterval(() => maintainFeedbackForm({ prune: true }), 60 * 60 * 1000).unref();
 // Inzicht: tellingen uit de gesprekkendatabase, zonder gespreksinhoud (docs/inzicht-waardering.md).
 const insightsSource = createInsightsSource();
 const insightsSettings = createInsightsSettings({ dataDir: DATA_DIR });

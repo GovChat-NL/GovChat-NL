@@ -960,7 +960,7 @@
         {
           "id": "chat-antwoorden",
           "title": "Stoppen, bewerken en opnieuw proberen",
-          "content": "<p>Tijdens het genereren kun je de stopactie gebruiken. Een gedeeltelijk antwoord is niet noodzakelijk compleet. Controleer voordat je opnieuw verstuurt of een eerdere opdracht nog loopt.</p><p>Bij je eigen bericht kun je de bewerkactie gebruiken en de aangepaste vraag opnieuw verzenden. Bij een antwoord kun je, wanneer de actie wordt aangeboden, opnieuw genereren. Dit kan een nieuwe gespreksvertakking maken en geeft niet gegarandeerd dezelfde uitkomst.</p><p>Met de kopieeractie neem je tekst over. Controleer inhoud en opmaak vóór gebruik. Feedbackacties melden je waardering; ze vervangen geen incidentmelding. Als je beheerder het heeft aangezet, stelt de chat soms zelf een duim omlaag met een korte toelichting voor, bijvoorbeeld als je je vraag opnieuw stelt of de assistent verbetert. Je kunt die tekst aanpassen, verzenden of wegklikken; er wordt niets verzonden zonder dat je op Feedback verzenden klikt. Andere acties kunnen per endpoint en scherm verschillen.</p>",
+          "content": "<p>Tijdens het genereren kun je de stopactie gebruiken. Een gedeeltelijk antwoord is niet noodzakelijk compleet. Controleer voordat je opnieuw verstuurt of een eerdere opdracht nog loopt.</p><p>Bij je eigen bericht kun je de bewerkactie gebruiken en de aangepaste vraag opnieuw verzenden. Bij een antwoord kun je, wanneer de actie wordt aangeboden, opnieuw genereren. Dit kan een nieuwe gespreksvertakking maken en geeft niet gegarandeerd dezelfde uitkomst.</p><p>Met de kopieeractie neem je tekst over. Controleer inhoud en opmaak vóór gebruik. Feedbackacties melden je waardering; ze vervangen geen incidentmelding. Wil je meer kwijt, zoals een idee voor een nieuwe app of iets wat niet goed werkt? Als je beheerder het heeft aangezet, open je met de knop Feedback en ideeën in de kopregel van de chat, of met de regel Mis je een app? Deel je idee in het appmenu, een formulier voor de beheerders. Je naam en e-mailadres gaan alleen mee als je aanvinkt dat beheerders contact mogen opnemen; je gesprek wordt niet meegestuurd. Als je beheerder het heeft aangezet, stelt de chat soms zelf een duim omlaag met een korte toelichting voor, bijvoorbeeld als je je vraag opnieuw stelt of de assistent verbetert. Je kunt die tekst aanpassen, verzenden of wegklikken; er wordt niets verzonden zonder dat je op Feedback verzenden klikt. Andere acties kunnen per endpoint en scherm verschillen.</p>",
           "requires": [
             "chat"
           ],
@@ -6135,6 +6135,40 @@
           "aliases": [],
           "codes": [
             "TEXT_TOO_LONG"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_long",
+          "title": "Melding bij de gevraagde productactie: TOO_LONG",
+          "content": "<p>Herkenbare melding/code: TOO_LONG</p><h3>Betekenis</h3><p>De beschikbare context- of tekstgrens is bereikt, of het verkleinen van de context is mislukt. Eerdere berichten en bijlagen kunnen samen de grens overschrijden.</p><h3>Wat kun je doen?</h3><p>Beperk de vraag tot de noodzakelijke passages of start een nieuw gesprek met een korte relevante samenvatting. Controleer of de bron nog voldoende volledig is; verander geen serverlimieten.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Vergelijk modelcontext, documentlimieten en eventuele samenvattingsinstellingen; verhoog niet blind de grens.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOO_LONG"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_many",
+          "title": "Melding bij de gevraagde productactie: TOO_MANY",
+          "content": "<p>Herkenbare melding/code: TOO_MANY</p><h3>Betekenis</h3><p>Er zijn tijdelijk te veel aanvragen of een ingestelde gebruikslimiet is bereikt. De limiet kan bij gebruiker, service of leverancier gelden.</p><h3>Wat kun je doen?</h3><p>Wacht de aangegeven termijn af. Voorkom meerdere gelijktijdige pogingen en meld aanhoudende blokkades met tijdstip en code.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de betrokken limiter en capaciteit; verlaag beveiliging of begrenzing niet om de fout te verbergen.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOO_MANY"
           ],
           "messages": [],
           "requires": [],
@@ -17511,6 +17545,23 @@
           ]
         },
         {
+          "id": "err-full",
+          "title": "Naslag: de gevraagde productactie: FULL",
+          "content": "<p>Herkenbare melding/code: FULL</p><h3>Betekenis</h3><p>De bron bevat “FULL”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "FULL"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-get",
           "title": "Toelichting bij een schermlabel: GET",
           "content": "<p>Herkenbare melding/code: GET</p><h3>Betekenis</h3><p>“GET” is een label, status of toelichting bij een andere melding. Het beschrijft op zichzelf geen afzonderlijke storing; parameters zoals {{0}} worden door de toepassing ingevuld, niet door deze handleiding.</p><h3>Wat kun je doen?</h3><p>Lees de bijbehorende volledige fout en zoek de concrete code. Een status als “mislukt” zegt niet welke bewerking wel is uitgevoerd.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Controleer de samengestelde UI-melding en de concrete errorcode. Dit label is geen eigen diagnose.</p>",
@@ -18456,6 +18507,23 @@
           ]
         },
         {
+          "id": "err-invalid_part",
+          "title": "Naslag: de gevraagde productactie: INVALID_PART",
+          "content": "<p>Herkenbare melding/code: INVALID_PART</p><h3>Betekenis</h3><p>De bron bevat “INVALID_PART”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_PART"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_pattern",
           "title": "Naslag: de gevraagde productactie: INVALID_PATTERN",
           "content": "<p>Herkenbare melding/code: INVALID_PATTERN</p><h3>Betekenis</h3><p>De bron bevat “INVALID_PATTERN”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -18560,6 +18628,23 @@
           ]
         },
         {
+          "id": "err-invalid_type",
+          "title": "Naslag: de gevraagde productactie: INVALID_TYPE",
+          "content": "<p>Herkenbare melding/code: INVALID_TYPE</p><h3>Betekenis</h3><p>De bron bevat “INVALID_TYPE”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "INVALID_TYPE"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
           "id": "err-invalid_workflow_output",
           "title": "Naslag: de gevraagde productactie: INVALID_WORKFLOW_OUTPUT",
           "content": "<p>Herkenbare melding/code: INVALID_WORKFLOW_OUTPUT</p><h3>Betekenis</h3><p>De bron bevat “INVALID_WORKFLOW_OUTPUT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
@@ -18623,6 +18708,23 @@
           "requires": [
             "transcript"
           ],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-no_user",
+          "title": "Naslag: de gevraagde productactie: NO_USER",
+          "content": "<p>Herkenbare melding/code: NO_USER</p><h3>Betekenis</h3><p>De bron bevat “NO_USER”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "NO_USER"
+          ],
+          "messages": [],
+          "requires": [],
           "rights": [],
           "related": [
             "probleem-algemeen",
@@ -19334,6 +19436,23 @@
           "rights": [],
           "related": [
             "tools-document-library",
+            "ondersteuning"
+          ]
+        },
+        {
+          "id": "err-too_short",
+          "title": "Naslag: de gevraagde productactie: TOO_SHORT",
+          "content": "<p>Herkenbare melding/code: TOO_SHORT</p><h3>Betekenis</h3><p>De bron bevat “TOO_SHORT”, maar de oorzaak en algemene bereikbaarheid van deze specifieke melding zijn niet vastgesteld. Dit is geen bewijs dat de functie voor jou aan staat.</p><h3>Wat kun je doen?</h3><p>Noteer de zichtbare actie en controleer eerst of het resultaat al bestaat. Zoek daarna een concretere code of het gewone onderwerp in de handleiding. Herhaal geen verwijder-, deel- of publicatieactie blind.</p><h3>Wanneer hulp vragen?</h3><p>Bij aanhoudend falen, onduidelijke rechten of een mogelijk informatie-incident volg je de afgesproken helpdesk- of incidentroute. Vermeld tijdstip en tijdzone, onderdeel, code en een korte niet-gevoelige beschrijving. Geen volledige chat, documenten, wachtwoorden, cookies of tokens meesturen.</p><h3>Alleen voor beheerders</h3><p>Beoordeel callsite, endpointcontract en actuele rechten voordat deze naslagmelding als gebruikersdiagnose wordt aangeboden.</p>",
+          "items": [],
+          "aliases": [],
+          "codes": [
+            "TOO_SHORT"
+          ],
+          "messages": [],
+          "requires": [],
+          "rights": [],
+          "related": [
+            "probleem-algemeen",
             "ondersteuning"
           ]
         },

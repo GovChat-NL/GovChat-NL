@@ -480,6 +480,17 @@
       "direct": "Direct na opslaan."
     },
     {
+      "pagina": "feedback",
+      "naam": "Feedback en ideeën",
+      "groep": "Inzicht",
+      "wat": "Berichten die gebruikers insturen met het formulier in de chat of het appmenu: ideeën voor apps en functies, problemen en complimenten. Per bericht een status en een notitie, met filters en een CSV-export. Onderaan staan de instellingen van het formulier.",
+      "documenten": ["docs/feedback-en-ideeen.md"],
+      "bestanden": ["private/feedback-form-settings.json", "private/feedback-form-entries.json"],
+      "omgevingsvariabelen": ["GOVCHAT_FEEDBACK_FORM_ENABLED", "GOVCHAT_FEEDBACK_FORM_CONTACT", "GOVCHAT_FEEDBACK_FORM_RETENTION_DAYS", "GOVCHAT_FEEDBACK_FORM_MAX_PER_DAY", "GOVCHAT_FEEDBACK_FORM_INTRO"],
+      "terug": "Alles terug naar de serverinstellingen",
+      "direct": "Binnen een minuut na opslaan."
+    },
+    {
       "pagina": "gebruik",
       "naam": "Gebruik",
       "groep": "Inzicht",

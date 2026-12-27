@@ -1,0 +1,66 @@
+/* Feedback en ideeën (overlay/src/shared/feedback-form.js): de knop in de kopregel van
+   de chat, de regel in het appmenu en het formulier. Dezelfde tinten als de chat. */
+#gc-feedback-btn.gc-header-action { --gc-action-bg:255 255 255; --gc-action-ink:33 33 33; --gc-action-border:227 227 227; --gc-action-hover:227 227 227; position:relative!important; inset:auto!important; display:inline-flex!important; align-items:center; justify-content:center; flex-shrink:0; width:2.25rem!important; min-width:2.25rem; height:2.25rem!important; margin:0!important; padding:0!important; border:1px solid rgb(var(--border-light,var(--gc-action-border)) / var(--border-light-alpha,1))!important; border-radius:var(--theme-control-radius,.75rem)!important; background:rgb(var(--presentation,var(--gc-action-bg)))!important; color:rgb(var(--text-primary,var(--gc-action-ink)))!important; font:inherit!important; cursor:pointer; box-shadow:none!important; transition:all .15s ease-in-out; }
+html.dark #gc-feedback-btn.gc-header-action { --gc-action-bg:33 33 33; --gc-action-ink:236 236 236; --gc-action-border:33 33 33; --gc-action-hover:47 47 47; }
+#gc-feedback-btn.gc-header-action:hover { background:rgb(var(--surface-active-alt,var(--gc-action-hover)))!important; }
+#gc-feedback-btn.gc-header-action svg { width:var(--theme-icon-md,1.25rem); height:var(--theme-icon-md,1.25rem); }
+
+/* Regel onder de apps in het appmenu. */
+#gc-app-backdrop .gc-app-feedback { display:flex; align-items:center; gap:10px; width:100%; margin:8px 0 0; padding:10px 8px; border:0; border-top:1px solid var(--gc-app-line); border-radius:0 0 10px 10px; background:transparent; text-align:left; font-size:13px; line-height:1.35; }
+#gc-app-backdrop .gc-app-feedback:hover, #gc-app-backdrop .gc-app-feedback:focus-visible { background:var(--gc-app-hover); }
+#gc-app-backdrop .gc-app-feedback strong { display:block; font-weight:600; }
+#gc-app-backdrop .gc-app-feedback span span { color:var(--gc-app-muted); }
+#gc-app-backdrop .gc-app-feedback .gc-app-feedback-icon { flex:none; font-size:20px; line-height:1; }
+
+.gc-feedback-form {
+  --gc-ff-bg: #ffffff; --gc-ff-border: #cbd5e1; --gc-ff-ink: #1f2937; --gc-ff-muted: #475569;
+  --gc-ff-accent: #1d4ed8; --gc-ff-accent-ink: #ffffff; --gc-ff-field: #ffffff; --gc-ff-soft: #f1f5f9; --gc-ff-error: #b91c1c;
+  box-sizing: border-box; width: min(34rem, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem);
+  margin: auto; padding: 0; border: 1px solid var(--gc-ff-border); border-radius: 0.875rem; overflow: auto;
+  background: var(--gc-ff-bg); color: var(--gc-ff-ink); box-shadow: 0 20px 50px rgb(0 0 0 / 0.3);
+  font: 400 0.9rem/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+}
+html.dark .gc-feedback-form {
+  --gc-ff-bg: #212121; --gc-ff-border: #424242; --gc-ff-ink: #ececec; --gc-ff-muted: #b4b4b4;
+  --gc-ff-accent: #93c5fd; --gc-ff-accent-ink: #0b1220; --gc-ff-field: #171717; --gc-ff-soft: #2f2f2f; --gc-ff-error: #fca5a5;
+}
+.gc-feedback-form:not([open]) { display: none; }
+.gc-feedback-form::backdrop { background: rgb(0 0 0 / 0.5); }
+.gc-feedback-form *, .gc-feedback-form *::before, .gc-feedback-form *::after { box-sizing: border-box; }
+.gc-feedback-form__head { display: flex; align-items: center; gap: 0.75rem; padding: 0.9rem 0.9rem 0.9rem 1.25rem; border-bottom: 1px solid var(--gc-ff-border); }
+.gc-feedback-form__title { flex: 1; margin: 0; font-size: 1.05rem; font-weight: 600; line-height: 1.3; color: inherit; }
+.gc-feedback-form__close { flex: none; width: 2.25rem; height: 2.25rem; border: 0; border-radius: 0.5rem; background: transparent; color: var(--gc-ff-muted); font: inherit; cursor: pointer; }
+.gc-feedback-form__close:hover { background: var(--gc-ff-soft); }
+.gc-feedback-form__body { margin: 0; padding: 1rem 1.25rem 1.25rem; }
+.gc-feedback-form__intro { margin: 0 0 0.9rem; padding: 0.6rem 0.8rem; border-radius: 0.5rem; background: var(--gc-ff-soft); }
+.gc-feedback-form__kinds { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.gc-feedback-form__kinds legend { grid-column: 1 / -1; padding: 0; }
+.gc-feedback-form__label { display: block; margin: 0.9rem 0 0.3rem; font-weight: 600; font-size: 0.85rem; color: inherit; }
+.gc-feedback-form__kinds .gc-feedback-form__label { margin-top: 0; }
+.gc-feedback-form__kind { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0; padding: 0.6rem 0.7rem; border: 1px solid var(--gc-ff-border); border-radius: 0.6rem; cursor: pointer; }
+.gc-feedback-form__kind:has(input:checked) { border-color: var(--gc-ff-accent); box-shadow: inset 0 0 0 1px var(--gc-ff-accent); background: var(--gc-ff-soft); }
+.gc-feedback-form__kind input { flex: none; margin: 0.2rem 0 0; accent-color: var(--gc-ff-accent); }
+.gc-feedback-form__kind-text { min-width: 0; }
+.gc-feedback-form__kind-name { display: block; font-weight: 600; }
+.gc-feedback-form__kind-hint { display: block; font-size: 0.8rem; color: var(--gc-ff-muted); }
+.gc-feedback-form__field { display: block; width: 100%; margin: 0; padding: 0.5rem 0.65rem; border: 1px solid var(--gc-ff-border); border-radius: 0.5rem; background: var(--gc-ff-field); color: var(--gc-ff-ink); font: inherit; }
+textarea.gc-feedback-form__field { resize: vertical; min-height: 7rem; }
+.gc-feedback-form__field::placeholder { color: var(--gc-ff-muted); opacity: 1; }
+.gc-feedback-form__count { margin: 0.2rem 0 0; text-align: right; font-size: 0.78rem; color: var(--gc-ff-muted); font-variant-numeric: tabular-nums; }
+.gc-feedback-form__note { margin: 0.15rem 0 0; font-size: 0.8rem; color: var(--gc-ff-muted); }
+.gc-feedback-form__contact { display: flex; gap: 0.55rem; align-items: flex-start; margin: 0.9rem 0 0; font-size: 0.85rem; cursor: pointer; }
+.gc-feedback-form__contact input { flex: none; margin: 0.2rem 0 0; accent-color: var(--gc-ff-accent); }
+.gc-feedback-form__error { margin: 0.75rem 0 0; color: var(--gc-ff-error); font-weight: 500; }
+.gc-feedback-form__error[hidden] { display: none; }
+.gc-feedback-form__actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
+.gc-feedback-form__primary, .gc-feedback-form__secondary { min-height: 2.25rem; padding: 0.4rem 1rem; border-radius: 0.5rem; font: inherit; font-weight: 600; cursor: pointer; }
+.gc-feedback-form__primary { border: 1px solid var(--gc-ff-accent); background: var(--gc-ff-accent); color: var(--gc-ff-accent-ink); }
+.gc-feedback-form__primary:disabled { opacity: 0.7; cursor: progress; }
+.gc-feedback-form__secondary { border: 1px solid var(--gc-ff-border); background: transparent; color: var(--gc-ff-ink); }
+.gc-feedback-form__thanks p { margin: 0 0 0.4rem; }
+.gc-feedback-form__thanks-title { font-weight: 600; font-size: 1rem; }
+.gc-feedback-form button:focus-visible, .gc-feedback-form select:focus-visible, .gc-feedback-form textarea:focus-visible, .gc-feedback-form input:focus-visible, #gc-app-backdrop .gc-app-feedback:focus-visible {
+  outline: 2px solid var(--gc-ff-accent, var(--gc-app-accent)); outline-offset: 2px;
+}
+@media (max-width: 480px) { .gc-feedback-form__kinds { grid-template-columns: 1fr; } }
+@media print { .gc-feedback-form, #gc-feedback-btn { display: none; } }

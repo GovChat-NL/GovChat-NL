@@ -48,6 +48,7 @@ const SECTIONS = [
   { id: "foutmeldingen", files: ["private/error-reference-settings.json"] },
   { id: "monitoring", files: ["private/metrics-settings.json"] },
   { id: "inzicht", files: ["private/insights-settings.json"] },
+  { id: "feedback", files: ["private/feedback-form-settings.json"] },
   { id: "handleiding", files: ["manual/state.json"] },
   { id: "transcriptie", files: ["transcriptie/admin-settings.json"] },
   { id: "crawler", files: ["crawler-config.json"] },

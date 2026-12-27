@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feedback en ideeën - GovChat Admin</title>
+<link rel="stylesheet" href="admin-assets/admin.css">
+<style>
+  h2 { font-size: 1rem; color: #1a365d; margin-bottom: .35rem; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; margin-top: 1rem; }
+  .kpi { border: 1px solid #dde3ea; border-radius: 8px; padding: .75rem 1rem; background: #fff; }
+  .kpi .value { font-size: 1.6rem; font-weight: 700; color: #0f2238; font-variant-numeric: tabular-nums; }
+  .kpi .label { font-size: .78rem; color: #56657a; }
+  .state { margin-top: 1rem; padding: .8rem 1rem; border-radius: 8px; border: 1px dashed #cbd5e1; background: #f8fafc; color: #334155; }
+  .state.warn { border-style: solid; border-color: #fcd34d; background: #fffbeb; color: #78350f; }
+  .filters { display: flex; gap: 1rem; flex-wrap: wrap; align-items: flex-end; }
+  .filters .grow { flex: 1; } .filters label { display: block; } .filters select { display: block; }
+  label, legend { font-size: .82rem; font-weight: 600; color: #334155; }
+  select, textarea, input[type="text"], input[type="number"] { margin-top: .3rem; padding: .5rem .75rem; border: 1.5px solid #cbd5e1; border-radius: 8px; font-size: .84rem; font-family: inherit; background: #fff; color: inherit; }
+  textarea, input[type="text"] { width: 100%; }
+  input[type="number"] { width: 8rem; }
+  textarea { min-height: 60px; resize: vertical; line-height: 1.5; }
+  .entries { list-style: none; margin: 1rem 0 0; padding: 0; display: grid; gap: .75rem; }
+  .entry { border: 1px solid #dde3ea; border-radius: 10px; padding: 1rem; background: #fff; }
+  .entry-head { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+  .entry-head h3 { font-size: .9rem; margin: 0; color: #0f2238; }
+  .entry-head time, .entry-head .part { font-size: .78rem; color: #56657a; }
+  .entry .text { margin: .6rem 0 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; font-size: .9rem; }
+  .entry .contact { margin: .5rem 0 0; font-size: .82rem; color: #334155; }
+  .entry .work { display: grid; grid-template-columns: minmax(150px, 200px) 1fr; gap: .75rem 1rem; margin-top: .85rem; padding-top: .85rem; border-top: 1px solid #e2e8f0; }
+  .entry .work select { width: 100%; }
+  .entry .buttons { grid-column: 1 / -1; display: flex; gap: .5rem; flex-wrap: wrap; }
+  @media (max-width: 640px) { .entry .work { grid-template-columns: 1fr; } }
+  .pill { display: inline-block; padding: .12rem .55rem; border-radius: 999px; font-size: .7rem; font-weight: 700; white-space: nowrap; }
+  .entry.idee { border-left: 4px solid #7c3aed; } .entry.probleem { border-left: 4px solid #dc2626; }
+  .entry.compliment { border-left: 4px solid #16a34a; } .entry.anders { border-left: 4px solid #94a3b8; }
+  .pill.nieuw { background: #e0f2fe; color: #075985; } .pill.opgepakt { background: #fef3c7; color: #78350f; } .pill.afgehandeld { background: #f1f5f9; color: #475569; }
+  .field { margin-top: 1rem; }
+  .meta { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+  .check { display: flex; gap: .5rem; align-items: center; font-weight: 500; }
+  .badge { display: inline-block; padding: .12rem .5rem; border-radius: 999px; font-size: .68rem; font-weight: 700; white-space: nowrap; }
+  .badge.admin { background: #dcfce7; color: #166534; } .badge.environment { background: #e0f2fe; color: #075985; } .badge.default { background: #f1f5f9; color: #475569; }
+  .link { background: none; border: 0; color: #1a365d; font-size: .75rem; text-decoration: underline; cursor: pointer; padding: 0; }
+  .actions { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1rem; align-items: center; }
+  .btn-danger { background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; }
+  .toast { position: fixed; bottom: 1.5rem; right: 1.5rem; padding: .75rem 1.25rem; border-radius: 8px; font-size: .8125rem; color: #fff; display: none; max-width: 28rem; }
+  .toast.ok { background: #15803d; display: block; } .toast.err { background: #b91c1c; display: block; }
+</style>
+</head>
+<body class="admin">
+<!--admin-nav-->
+<main class="container" id="inhoud">
+  <header class="page-head"><div><h1>Feedback en ideeën</h1><p>Wat gebruikers insturen: ideeën voor apps en functies, problemen en complimenten.</p></div></header>
+  <section class="card">
+    <p class="muted">Gebruikers sturen een bericht via de knop <strong>Feedback en ideeën</strong> in de chat of via het appmenu. Hier lees je de berichten, geef je aan wat ermee gebeurt en zet je er een notitie bij. Een naam en e-mailadres staan er alleen bij als de gebruiker aanvinkte dat je contact mag opnemen. Berichten worden na <strong id="retention">365</strong> dagen vanzelf verwijderd. Dit staat los van de duimpjes onder een antwoord; die tel je bij <a href="waardering">Waardering</a>.</p>
+    <div id="state" class="state" hidden></div>
+    <div class="kpis" id="kpis"></div>
+  </section>
+  <section class="card">
+    <h2>Inzendingen</h2>
+    <div class="filters">
+      <div><label for="filter-type">Soort</label><select id="filter-type"><option value="">Alle soorten</option></select></div>
+      <div><label for="filter-status">Status</label><select id="filter-status"><option value="">Elke status</option></select></div>
+      <span class="grow"></span>
+      <a class="btn btn-secondary" id="export" href="api/admin/feedback/export.csv" download>Downloaden als CSV</a>
+    </div>
+    <p class="muted" id="count" role="status" style="margin-top:.75rem"></p>
+    <ul class="entries" id="entries"></ul>
+  </section>
+  <form id="form" novalidate></form>
+  <div class="actions">
+    <button class="btn btn-primary" id="save" type="submit" form="form">Instellingen opslaan</button>
+    <button class="btn btn-secondary" id="reset" type="button">Alles terug naar de serverinstellingen</button>
+  </div>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "api/admin/feedback";
+  const SOURCES = { admin: "Opgeslagen in dit paneel", environment: "Uit de serverinstellingen", default: "Standaardwaarde" };
+  const PARTS = { algemeen: "Algemeen", chat: "De chat" };
+  let data = null, settings = null;
+  // Instellingen die de beheerder in deze sessie terugzette naar de serverwaarde.
+  const cleared = new Set();
+  function toast(text, ok) { const t = $("toast"); t.textContent = text; t.className = "toast " + (ok ? "ok" : "err"); setTimeout(() => { t.className = "toast"; }, 5000); }
+  function el(tag, attrs, text) { const e = document.createElement(tag); Object.assign(e, attrs || {}); if (text !== undefined) e.textContent = text; return e; }
+  async function call(method, url, body) {
+    const response = await fetch(url, { method, credentials: "same-origin", headers: body ? { "Content-Type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result || result.ok !== true) throw new Error(result && result.error && result.error.message || "Dat is niet gelukt");
+    return result;
+  }
+  const query = () => { const p = new URLSearchParams(); if ($("filter-type").value) p.set("type", $("filter-type").value); if ($("filter-status").value) p.set("status", $("filter-status").value); const s = p.toString(); return s ? "?" + s : ""; };
+  const when = iso => new Date(iso).toLocaleString("nl-NL", { dateStyle: "long", timeStyle: "short" });
+  const partName = id => PARTS[id] || id.charAt(0).toUpperCase() + id.slice(1).replace(/-/g, " ");
+
+  function renderCounts(counts) {
+    const box = $("kpis"); box.textContent = "";
+    const rows = [["Nieuw", counts.status.nieuw], ["Opgepakt", counts.status.opgepakt], ["Afgehandeld", counts.status.afgehandeld], ["Ideeën voor apps en functies", counts.type.idee]];
+    for (const [label, value] of rows) {
+      const kpi = el("div", { className: "kpi" });
+      kpi.append(el("div", { className: "value" }, String(value)), el("div", { className: "label" }, label));
+      box.append(kpi);
+    }
+  }
+  function entryNode(entry) {
+    const item = el("li", { className: "entry " + entry.type });
+    const head = el("div", { className: "entry-head" });
+    const time = el("time", { dateTime: entry.createdAt }, when(entry.createdAt));
+    head.append(el("h3", {}, entry.typeLabel), el("span", { className: "pill " + entry.status }, entry.statusLabel), el("span", { className: "part" }, "Over: " + partName(entry.part)), time);
+    item.append(head, el("p", { className: "text" }, entry.text));
+    const contact = el("p", { className: "contact" });
+    if (entry.contact) {
+      contact.append(document.createTextNode("Contact opnemen mag: " + (entry.contact.name || "naam onbekend")));
+      if (/^[^\s@<>"']+@[^\s@<>"']+$/.test(entry.contact.email || "")) {
+        contact.append(document.createTextNode(", "), el("a", { href: "mailto:" + entry.contact.email }, entry.contact.email));
+      }
+    } else contact.textContent = "Zonder naam ingestuurd.";
+    item.append(contact);
+    const work = el("div", { className: "work" });
+    const statusId = "status-" + entry.id, noteId = "note-" + entry.id;
+    const statusBox = el("div"), noteBox = el("div");
+    const select = el("select", { id: statusId });
+    for (const [key, label] of Object.entries(data.statuses)) select.append(el("option", { value: key, selected: key === entry.status }, label));
+    statusBox.append(el("label", { htmlFor: statusId }, "Status"), select);
+    const note = el("textarea", { id: noteId, value: entry.note || "", maxLength: data.maxNote });
+    noteBox.append(el("label", { htmlFor: noteId }, "Notitie voor beheerders"), note);
+    const buttons = el("div", { className: "buttons" });
+    const save = el("button", { type: "button", className: "btn btn-primary" }, "Opslaan");
+    save.setAttribute("aria-label", "Status en notitie opslaan voor het bericht van " + when(entry.createdAt));
+    save.addEventListener("click", async () => {
+      try { const result = await call("PUT", API + "/" + encodeURIComponent(entry.id), { status: select.value, note: note.value }); toast("Opgeslagen.", true); await load(); renderCounts(result.counts); }
+      catch (error) { toast(error.message, false); }
+    });
+    const remove = el("button", { type: "button", className: "btn btn-danger" }, "Verwijderen");
+    remove.setAttribute("aria-label", "Het bericht van " + when(entry.createdAt) + " verwijderen");
+    remove.addEventListener("click", async () => {
+      if (!window.confirm("Dit bericht verwijderen? Dat kan niet ongedaan worden gemaakt.")) return;
+      try { await call("DELETE", API + "/" + encodeURIComponent(entry.id)); toast("Het bericht is verwijderd.", true); await load(); }
+      catch (error) { toast(error.message, false); }
+    });
+    buttons.append(save, remove);
+    work.append(statusBox, noteBox, buttons);
+    item.append(work);
+    return item;
+  }
+  function render() {
+    $("retention").textContent = String(data.retentionDays);
+    const state = $("state");
+    state.hidden = data.enabled;
+    state.className = "state warn";
+    state.textContent = data.enabled ? "" : "Feedback en ideeën staat uit: gebruikers zien de knop niet en kunnen niets insturen. Zet het aan onder Instellingen, onderaan deze pagina.";
+    renderCounts(data.counts);
+    for (const [id, options] of [["filter-type", data.types], ["filter-status", data.statuses]]) {
+      const select = $(id);
+      if (select.options.length > 1) continue;
+      for (const [key, label] of Object.entries(options)) select.append(el("option", { value: key }, label));
+    }
+    $("export").href = API + "/export.csv" + query();
+    const list = $("entries"); list.textContent = "";
+    for (const entry of data.entries) list.append(entryNode(entry));
+    const filtered = Boolean(query());
+    $("count").textContent = data.entries.length
+      ? (data.entries.length === 1 ? "1 bericht" : data.entries.length + " berichten") + (filtered ? " met dit filter." : ".")
+      : (filtered ? "Geen berichten met dit filter." : "Er zijn nog geen berichten ingestuurd.");
+  }
+  async function load() { data = await call("GET", API + query()); render(); }
+
+  // ── Instellingen ────────────────────────────────────────────────
+  function control(row, value) {
+    const id = "f-" + row.key;
+    if (row.type === "boolean") {
+      const label = el("label", { className: "check", htmlFor: id });
+      label.append(el("input", { type: "checkbox", id, checked: value === true }), document.createTextNode(row.label));
+      return { node: label, own: true };
+    }
+    if (row.type === "number") return { node: el("input", { type: "number", id, value: String(value), min: row.min, max: row.max }) };
+    return { node: el("input", { type: "text", id, value, maxLength: row.maxLength || 200 }) };
+  }
+  function read(row) {
+    const node = $("f-" + row.key);
+    if (row.type === "boolean") return node.checked;
+    if (row.type === "number") return node.value.trim() === "" ? NaN : Number(node.value);
+    return node.value.trim();
+  }
+  function renderSettings() {
+    const form = $("form"); form.textContent = "";
+    const card = el("section", { className: "card" }); card.append(el("h2", {}, "Instellingen"), el("p", { className: "muted" }, "Wat je hier opslaat, gaat voor de waarde uit de serverinstellingen (.env) en werkt binnen een minuut, zonder herstart. Bij elke instelling staat waar de huidige waarde vandaan komt."));
+    for (const row of settings) {
+      const field = el("div", { className: "field" });
+      const made = control(row, cleared.has(row.key) ? row.environmentValue : row.value);
+      if (!made.own) { const label = el("label", { htmlFor: "f-" + row.key }, row.label); label.style.display = "block"; field.append(label); }
+      field.append(made.node);
+      if (row.hint) field.append(el("p", { className: "muted" }, row.hint));
+      const source = cleared.has(row.key) ? (row.source === "admin" ? "environment" : row.source) : row.source;
+      const meta = el("p", { className: "meta" });
+      meta.append(el("span", { className: "badge " + source }, cleared.has(row.key) ? "Wordt de serverwaarde na opslaan" : SOURCES[source]), el("span", { className: "muted" }, row.env));
+      if (row.source === "admin" && !cleared.has(row.key)) {
+        const back = el("button", { type: "button", className: "link" }, "Serverwaarde gebruiken");
+        back.setAttribute("aria-label", row.label + ": serverwaarde gebruiken");
+        back.addEventListener("click", () => { cleared.add(row.key); renderSettings(); });
+        meta.append(back);
+      }
+      field.append(meta);
+      card.append(field);
+    }
+    form.append(card);
+  }
+  $("form").addEventListener("submit", async event => {
+    event.preventDefault();
+    // Alleen waarden die afwijken van de serverwaarde worden bewaard, zodat een latere
+    // wijziging van de serverwaarde niet door een gelijke kopie wordt verborgen.
+    const overrides = {};
+    for (const row of settings) {
+      const value = read(row);
+      if (cleared.has(row.key) && value === row.environmentValue) continue;
+      if (row.source === "admin" && !cleared.has(row.key) || value !== row.environmentValue) overrides[row.key] = value;
+    }
+    try { settings = (await call("PUT", API + "/settings", { overrides })).settings; cleared.clear(); renderSettings(); await load(); toast("Opgeslagen. De wijziging is binnen een minuut bij gebruikers zichtbaar.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  $("reset").addEventListener("click", async () => {
+    if (!window.confirm("De hier opgeslagen instellingen wissen en de serverinstellingen gebruiken?")) return;
+    try { settings = (await call("DELETE", API + "/settings")).settings; cleared.clear(); renderSettings(); await load(); toast("De serverinstellingen gelden weer.", true); }
+    catch (error) { toast(error.message, false); }
+  });
+  for (const id of ["filter-type", "filter-status"]) $(id).addEventListener("change", () => load().catch(error => toast(error.message, false)));
+  load().catch(error => toast(error.message, false));
+  call("GET", API + "/settings").then(result => { settings = result.settings; renderSettings(); }).catch(error => toast(error.message, false));
+})();
+</script>
+</body>
+</html>

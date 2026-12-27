@@ -21,6 +21,7 @@ import "./shared/diagrams.js?v=20261215-1";
 import "./shared/announcement.js?v=20261216-1";
 import { initializeChatErrorReferences } from "./shared/chat-error-reference.js?v=20261216-1";
 import { initializeFeedbackSuggestions } from "./shared/feedback-suggestion.js?v=20261218-1";
+import { initializeFeedbackForm, openFeedbackForm, feedbackFormEnabled } from "./shared/feedback-form.js?v=20261227-1";
 import { initializeChatMask } from "./shared/chat-mask.js?v=20261218-2";
 
 // Files made by the assistant open in a preview panel; independent of the launcher and its state.
@@ -39,6 +40,8 @@ initializeFilePreview();
   if (!launcherMount) initializeChatErrorReferences();
   // Voorgestelde feedback onder een antwoord dat niet goed ging; doet niets als de beheerder het niet aanzette.
   if (!launcherMount) void initializeFeedbackSuggestions();
+  // Feedback en ideeën: een knop in de kopregel van de chat en een regel in het appmenu; doet niets als de beheerder het niet aanzette.
+  void initializeFeedbackForm({ headerButton: !launcherMount });
   // Schakelaar "Persoonsgegevens verbergen" boven het invoerveld; doet niets als de beheerder hem niet aanzet.
   if (!launcherMount) initializeChatMask();
   const dedicatedLauncher = launcherOnly && ["versimpelaar", "transcriptie", "vertaler", "anonimiseren", "alt-teksten"].includes(launcherMount);
@@ -321,6 +324,7 @@ initializeFilePreview();
     [
       "gc-help-btn",
       "gc-launcher-btn",
+      "gc-feedback-dialog",
       "gc-help-backdrop",
       "gc-app-backdrop",
       "gc-iframe",
@@ -481,6 +485,7 @@ initializeFilePreview();
         </div>
         <div class="gc-app-grid">${cards}</div>
         <p id="gc-app-hint" aria-hidden="true">${escapeHTML(hint)}</p>
+        ${feedbackFormEnabled() ? `<button id="gc-app-feedback" class="gc-app-feedback" type="button"><span class="gc-app-feedback-icon" aria-hidden="true">💡</span><span><strong>Mis je een app? Deel je idee</strong><span>Of stuur andere feedback naar de beheerders</span></span></button>` : ""}
       </div>`;
 
     backdrop.addEventListener("click", (e) => {
@@ -502,6 +507,11 @@ initializeFilePreview();
 
     const closeBtn = document.getElementById("gc-app-close");
     if (closeBtn) closeBtn.addEventListener("click", closeAppLauncher);
+    // Het formulier opent pas als het appmenu dicht is: twee vensters over elkaar is verwarrend.
+    document.getElementById("gc-app-feedback")?.addEventListener("click", () => {
+      closeAppLauncher();
+      void openFeedbackForm({ type: "idee" });
+    });
 
     // The line under the apps tells what the app under the pointer or the
     // keyboard focus is for, so the tiles themselves can stay small.

@@ -608,6 +608,21 @@
     "GOVCHAT_INSIGHTS_MIN_GROUP": {
       "soort": "getal"
     },
+    "GOVCHAT_FEEDBACK_FORM_CONTACT": {
+      "soort": "janee"
+    },
+    "GOVCHAT_FEEDBACK_FORM_ENABLED": {
+      "soort": "janee"
+    },
+    "GOVCHAT_FEEDBACK_FORM_INTRO": {
+      "soort": "tekst"
+    },
+    "GOVCHAT_FEEDBACK_FORM_MAX_PER_DAY": {
+      "soort": "getal"
+    },
+    "GOVCHAT_FEEDBACK_FORM_RETENTION_DAYS": {
+      "soort": "getal"
+    },
     "GOVCHAT_FEEDBACK_INSIGHTS_ENABLED": {
       "soort": "janee"
     },

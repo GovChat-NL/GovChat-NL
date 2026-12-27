@@ -58,6 +58,7 @@ Beheerrecords die alleen vermelden wie ze heeft aangemaakt (`createdBy`, `update
 | Transcriptie | Opnames, transcripten, uitwerkingen, eigen instellingen, en vermeldingen in de deellijst van andermans vergadering |
 | Office-documenten | Word-, PowerPoint- en Excel-bestanden die de assistent maakte of aanpaste, en tijdelijk bewaarde kopieën van geüploade Office-bestanden |
 | Rondleiding | Welke stappen de medewerker heeft gezien |
+| Feedback en ideeën | Berichten die de medewerker instuurde via [Feedback en ideeën](feedback-en-ideeen.md), met naam en e-mailadres als hij contact toestond |
 | Afbeeldingstaken | Opdrachten voor afbeeldingen die nog in de wachtrij of in de bewaartermijn staan |
 
 Bij verwijderen wordt de medewerker ook uit de deellijst van andermans transcripties gehaald. De vergadering zelf blijft van de eigenaar.

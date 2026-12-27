@@ -2367,6 +2367,16 @@ pas docker-compose.yml aan en draai `python3 scripts/helm-chart.py`.
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_FEEDBACK_SUGGESTIONS_MAX
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_SUGGESTIONS_MAX" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_FORM_ENABLED
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_FORM_ENABLED" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_FORM_CONTACT
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_FORM_CONTACT" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_FORM_RETENTION_DAYS
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_FORM_RETENTION_DAYS" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_FORM_MAX_PER_DAY
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_FORM_MAX_PER_DAY" "op" ":-" "default" "")) | quote }}
+- name: GOVCHAT_FEEDBACK_FORM_INTRO
+  value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_FEEDBACK_FORM_INTRO" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_ENABLED
   value: {{ (include "govchat.var" (dict "root" $ "name" "GOVCHAT_USAGE_INSIGHTS_ENABLED" "op" ":-" "default" "")) | quote }}
 - name: GOVCHAT_USAGE_INSIGHTS_MONTHS

@@ -39,6 +39,8 @@ function buildEnv({ dataRoot, upstream = {} }) {
     GOVCHAT_FUNCTIONALITEITEN: 'alle',
     // Feedbacksuggesties staan standaard uit; de browsertest controleert ze (docs/feedbacksuggesties.md).
     GOVCHAT_FEEDBACK_SUGGESTIONS_ENABLED: 'true',
+    // Feedback en ideeën staat standaard uit; de toegankelijkheidstoets bekijkt de beheerpagina (docs/feedback-en-ideeen.md).
+    GOVCHAT_FEEDBACK_FORM_ENABLED: 'true',
 
     // Lokaal testaccount in plaats van SSO. Het wachtwoord bestaat alleen in deze run.
     DEV_SEED_ADMIN_ENABLED: 'true',

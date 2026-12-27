@@ -21,7 +21,7 @@ GovChat-NL neemt geen besluiten over burgers of medewerkers. De medewerker beoor
 | Bestanden | Medewerkers, en personen in die bestanden | Geüploade documenten, gemaakte afbeeldingen en Office-bestanden | Bestandsopslag van LibreChat, GovChat Admin (`govchat-overlay-admin`), vectoropslag (`pgvector`, alleen met het profiel `rag`) |
 | App-gegevens | Medewerkers, en personen in de teksten | Teksten in de Versimpelaar en de Vertaler, documenten in Anonimiseren, afbeeldingen en documenten in Alt-teksten | GovChat Admin |
 | Opnames en transcripten | Deelnemers aan een vergadering | Stemopnames (tijdelijk), transcripten, notulen en actielijsten, namen van deelnemers | GovChat Admin |
-| Gebruiksgegevens | Medewerkers | Sessies, verbruik per model, toolaanroepen, rondleidingvoortgang, waarderingen van antwoorden met toelichting (ook als de gebruiker een [voorgestelde feedback](../feedbacksuggesties.md) verzendt) | MongoDB, Redis (`redis`), LiteLLM-database (`litellm-postgres`), GovChat Admin |
+| Gebruiksgegevens | Medewerkers | Sessies, verbruik per model, toolaanroepen, rondleidingvoortgang, waarderingen van antwoorden met toelichting (ook als de gebruiker een [voorgestelde feedback](../feedbacksuggesties.md) verzendt), berichten via [Feedback en ideeën](../feedback-en-ideeen.md) met naam en e-mailadres als de gebruiker contact toestaat | MongoDB, Redis (`redis`), LiteLLM-database (`litellm-postgres`), GovChat Admin |
 | Technische logboeken | Medewerkers en beheerders | IP-adres van beheerders, sessiecodes, foutmeldingen, mislukte workflow-uitvoeringen | Wijzigingslogboek en foutregister ([referentiecodes](../referentiecodes.md)) van GovChat Admin, n8n (`n8n-postgres`), containerlogboeken |
 
 Bijzondere en strafrechtelijke persoonsgegevens worden niet bewust verwerkt, maar kunnen in vrije tekst, documenten en opnames voorkomen. Zie vraag 11.
@@ -98,6 +98,7 @@ Standaardwaarden van GovChat-NL. Een beheerder kan ze aanpassen in `.env` of in 
 | Logbestanden van n8n | 30 dagen | `N8N_LOG_RETENTION_DAYS` |
 | Foutregister met referentiecodes in GovChat Admin (tijdstip, onderdeel, route en status; geen gebruikersgegevens) | 14 dagen | `GOVCHAT_ERROR_REFERENCE_RETENTION_DAYS` |
 | Beveiligingskaart in GovChat Admin (alleen aantallen per dag per plaats of land; geen IP-adressen) | 90 dagen | `GOVCHAT_SECURITY_MAP_RETENTION_DAYS` |
+| Berichten via [Feedback en ideeën](../feedback-en-ideeen.md) in GovChat Admin (naam en e-mailadres alleen als de gebruiker contact toestaat) | 365 dagen | `GOVCHAT_FEEDBACK_FORM_RETENTION_DAYS` |
 | Wijzigingslogboek van GovChat Admin | Tot 2 MB, daarna de nieuwste helft | Vast |
 | Verantwoording van vernietiging (per opruimronde aantallen, termijn en grensdatum; geen inhoud of gebruikers) | Tot de beheerder haar verwijdert; zie [Archiefwet](archiefwet.md) | Vast |
 | Verbruiksregistratie in LiteLLM | Geen automatische opruiming | *[invullen: eigen termijn]* |
