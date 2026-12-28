@@ -12,6 +12,9 @@ const assert = require("node:assert/strict");
 const { connectionSettings, applyMigrations } = require("../db/connection");
 const { createCaseRepository } = require("../lib/beleidskompas/cases/case-repository");
 
+const { createMigrationRepository } = require("../lib/beleidskompas/cases/case-migration");
+const { createBeleidskompasHandlers } = require("../lib/beleidskompas/cases/case-routes");
+
 const enabled = String(process.env.BELEIDSKOMPAS_DB_TEST || "").toLowerCase() === "true" && connectionSettings().host;
 
 test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSKOMPAS_DB_TEST=true and the BELEIDSKOMPAS_DB_* settings" }, async () => {
@@ -134,6 +137,49 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await client.query("INSERT INTO live (template_id, version_id) VALUES (1, 7)");
     await repository.ensureCase({ id: "conv-4", userId: "user-a" });
     assert.equal((await repository.listCases({ userId: "user-a" })).find((c) => c.id === "conv-4").template_version_id, 7);
+
+    // Carry a legacy case to the live version. The LibreChat test double returns
+    // a fresh conversation ID, while the export and import use the real database.
+    const pool = { connect: async () => ({ query, release() {} }) };
+    let copies = 0;
+    const migrations = createMigrationRepository(pool, () => repository, async ({ sourceId }) => {
+      assert.equal(sourceId, "conv-1");
+      return `migrated-${++copies}`;
+    });
+    const handlers = createBeleidskompasHandlers({ repository: { ...repository, ...migrations }, resolveUser: () => ({ id: "user-a" }) });
+    await query(`INSERT INTO conversation_turns (case_id, seq, role, asked_from, text)
+                 SELECT 'conv-1', seq, 'user', 'removed-step', 'Vraag ' || seq FROM generate_series(100, 304) seq`);
+    const exported = await handlers.exportMyCase({ params: { id: "conv-1", kind: "migratie", format: "json" } });
+    const file = JSON.parse(exported.body.file.content);
+    assert.ok(file.snapshot.turns.length > 200);
+    const start = () => handlers.startMigration({ params: { id: "conv-1" }, body: { digest: file.digest } });
+    const transfer = (destination, snapshot) => handlers.importMigration({ params: { id: "conv-1", destination }, body: { snapshot } });
+    const draft = (await start()).body.id;
+    assert.equal((await start()).body.id, draft);
+    assert.equal(copies, 1);
+    assert.equal(await repository.getState({ caseId: draft, userId: "user-a" }), null);
+    assert.equal((await transfer(draft, { ...file.snapshot, title: "Gewijzigd" })).status, 400);
+
+    await query("INSERT INTO template_versions (id, template_id, version, snapshot) VALUES (8, 1, 2, '{}')");
+    await query("UPDATE live SET version_id = 8");
+    assert.equal((await transfer(draft, file.snapshot)).status, 409);
+    const target = (await start()).body.id;
+    assert.equal((await transfer(target, file.snapshot)).status, 200);
+    assert.equal((await transfer(target, file.snapshot)).status, 200);
+    const reopened = await handlers.myCase({ params: { id: target }, query: { view: "open" } });
+    const migrated = reopened.body;
+    assert.deepEqual(JSON.parse(JSON.stringify(migrated.turns)), file.snapshot.turns);
+    assert.equal(migrated.case_text.text, file.snapshot.case_text.text);
+    assert.equal(migrated.template_version_id, 8);
+    assert.equal(migrated.live_version_label, "T v2");
+    assert.deepEqual(migrated.reports, {});
+    assert.equal(await repository.getState({ caseId: target, userId: "user-b" }), null);
+    await repository.addTurn({ caseId: target, userId: "user-a", role: "user", text: "Vervolgvraag" });
+    assert.equal((await repository.getState({ caseId: target, userId: "user-a" })).turns.at(-1).text, "Vervolgvraag");
+    assert.equal((await repository.getState({ caseId: "conv-1", userId: "user-a" })).turns.at(-1).text, "Vraag 304");
+    const fresh = await repository.getState({ caseId: "conv-4", userId: "user-a" });
+    assert.equal(fresh.template_version_label, "T v1");
+    assert.equal(fresh.live_version_label, "T v2");
 
     // A conversation from LibreChat's own chat starts with a question, without a case text.
     assert.deepEqual(await repository.addTurn({ caseId: "conv-3", userId: "user-a", role: "user", text: "Wat is Beleidskompas?" }), { seq: 1 });

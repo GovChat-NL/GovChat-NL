@@ -58,7 +58,10 @@ const CREDENTIALS = {
 // Every Beleidskompas endpoint and its kind: "user" for the page (the LibreChat
 // login), "n8n" for the agents in the stack (the store token), "admin" for the
 // admin UI (the password session, requireAuth in server.js).
+const { createMigrationRepository } = require("../lib/beleidskompas/cases/case-migration");
 const KINDS = {
+  "POST /api/beleidskompas/my/cases/:id/migration": "user",
+  "POST /api/beleidskompas/my/cases/:id/migration/:destination/import": "user",
   "POST /api/beleidskompas/my/cases/opened": "user",
   "GET /api/beleidskompas/my/cases": "user",
   "GET /api/beleidskompas/my/cases/:id": "user",
@@ -146,7 +149,11 @@ async function call(handlers, { cookies = {}, headers = {}, params = {}, query =
 /** A database in which nobody has a case; it remembers what it was asked. */
 function emptyPool() {
   const asked = [];
-  return { asked, query: async (sql, params) => (asked.push({ sql, params }), { rows: [] }) };
+  const query = async (sql, params) => {
+    if (params) asked.push({ sql, params });
+    return { rows: [], rowCount: 0 };
+  };
+  return { asked, query, connect: async () => ({ query, release() {} }) };
 }
 
 const silent = { log: () => {}, error: () => {} };
@@ -203,7 +210,7 @@ test("user B cannot reach a case of user A, also not by naming user A in the req
   const pool = emptyPool();
   const ownApp = require("express")();
   caseRoutes.mount(ownApp, {
-    repository: createCaseRepository((sql, params) => pool.query(sql, params)),
+    repository: { ...createCaseRepository(pool.query), ...createMigrationRepository(pool) },
     internalToken: TOKEN,
     resolveUser: resolveUserFromVerifiedRefreshToken,
     getDocuments: () => createDocumentRepository(pool),
@@ -215,7 +222,7 @@ test("user B cannot reach a case of user A, also not by naming user A in the req
   });
   const routes = beleidskompasRoutes(ownApp);
   const onCase = Object.keys(KINDS).filter((route) => route.includes("/my/cases/:id"));
-  assert.equal(onCase.length, 11);
+  assert.equal(onCase.length, 13);
 
   for (const route of onCase) {
     pool.asked.length = 0;
