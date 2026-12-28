@@ -11,8 +11,12 @@
   },
   "dependencies": {
     "cookie-parser": "^1.4.7",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "docx": "^9.20.0",
     "express": "^4.22.3",
+    "marked": "^18.4.4",
     "officeparser": "^8.4.1",
+    "pdfkit": "^0.21.0",
     "pg": "^8.13.1",
     "sharp": "^0.35.6",
     "write-excel-file": "^4.1.10",

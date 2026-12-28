@@ -34,6 +34,9 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   // Migration 0013 puts a seed template live, its prompts in their own table; the tests below start from an empty database.
   const { rows: [seeded] } = await pool.query("SELECT v.snapshot->'steps'->0->'substeps'->0 AS substep, (SELECT count(*) FROM prompts WHERE version_id = v.id)::int AS prompts FROM live JOIN template_versions v ON v.id = live.version_id");
   assert.ok(seeded.prompts > 0 && Number.isInteger(seeded.substep.prompt_id) && !("prompt" in seeded.substep));
+  // Migration 0018 gives every step of the seed its factsheet prompt, in the order of the steps.
+  const { rows: factsheets } = await pool.query("SELECT step->>'id' AS id, p.text FROM live JOIN template_versions v ON v.id = live.version_id CROSS JOIN jsonb_array_elements(v.snapshot->'steps') WITH ORDINALITY e(step, nr) JOIN prompts p ON p.id = (step->>'factsheet_prompt_id')::int ORDER BY nr");
+  assert.deepEqual(factsheets.map((f) => [f.id, f.text.match(/^### \d\.1 .*$/m)?.[0]]), [["stap1", "### 1.1 Wat is het probleem?"], ["stap2", "### 2.1 Bepalen rol van de Provincie"], ["stap3", "### 3.1 Voorlopige richting sturingswijze en mogelijke instrumenten"], ["stap4", "### 4.1 Wijze van sturing"]]);
   await pool.query("DELETE FROM live; DELETE FROM prompts; DELETE FROM template_versions; DELETE FROM templates");
 
   let repository = createTemplateRepository(pool, { retention_days: 365 });
@@ -283,13 +286,13 @@ test("admin template API persists UI actions in PostgreSQL", { skip: !enabled &&
   });
 
   await t.test("a version keeps its prompts in their own table and gives them back inline", async () => {
-    const flow = { rules: "Regel.", steps: [{ id: "one", document_ids: [], prompt: "Rol", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
+    const flow = { rules: "Regel.", steps: [{ id: "one", document_ids: [], prompt: "Rol", factsheet_prompt: "Kort.", substeps: [{ id: "s", prompt: "Werk uit", answer_format: "### Kop" }] }] };
     const saved = await api.saveAsNewTemplate("Prompts", flow);
     const versionId = saved.versions[0].id;
     const { rows: [row] } = await pool.query("SELECT snapshot FROM template_versions WHERE id = $1", [versionId]);
     assert.deepEqual([row.snapshot.rules, row.snapshot.steps[0].prompt, row.snapshot.steps[0].substeps[0].answer_format], [undefined, undefined, undefined]);
     const { rows } = await pool.query("SELECT text FROM prompts WHERE version_id = $1", [versionId]);
-    assert.deepEqual(rows.map((r) => r.text).sort(), ["### Kop", "Regel.", "Rol", "Werk uit"]);
+    assert.deepEqual(rows.map((r) => r.text).sort(), ["### Kop", "Kort.", "Regel.", "Rol", "Werk uit"]);
     // The steps come back with the tools of a step without a choice (flow-tools.js).
     const withTools = { ...flow, steps: flow.steps.map((step) => ({ ...step, tools: ["document_search"] })) };
     assert.deepEqual((await api.getState()).state.templates.find((tpl) => tpl.id === saved.id).versions[0].snapshot, withTools);

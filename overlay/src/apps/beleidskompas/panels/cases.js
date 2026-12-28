@@ -23,12 +23,12 @@ export function setupCases(store, { showError }) {
    *  has it, where every answer names the step that gave it. */
   async function refreshState(conversationId) {
     const [caseState, citations] = await Promise.all([fetchCaseState(conversationId), fetchCaseCitations(conversationId)]);
-    const { results, messages } = readCaseState(caseState);
+    const { results, messages, factsheets } = readCaseState(caseState);
     // The user may have opened another case while the answer was under way.
     if (state.conversationId !== conversationId) return [];
     // Beleidskompas names a case after its first message.
     setConversationTitle(caseState.title);
-    store.replaceResults(results, citations);
+    store.replaceResults(results, citations, factsheets);
     return messages;
   }
 
@@ -37,7 +37,7 @@ export function setupCases(store, { showError }) {
    *  conversation, the reports go to their substeps, and a link opens its
    *  requested substep. Otherwise the case resumes at the newest report. */
   function displayCase(conversationId, stepId, { caseState, citations, last }) {
-    const { results, messages, lastReportSubstepId } = readCaseState(caseState);
+    const { results, messages, lastReportSubstepId, factsheets } = readCaseState(caseState);
     store.leaveCase();
     store.setConversationId(conversationId);
     setConversationTitle(caseState.title);
@@ -45,7 +45,7 @@ export function setupCases(store, { showError }) {
     store.replaceMessages([{ role: "assistant", text: "Casus geopend. Stel een vraag of werk een deelstap uit.", notice: true }, ...messages]);
     const requested = store.substeps.findIndex((s) => s.id === stepId);
     store.setActiveSubstep(requested >= 0 ? requested : store.substeps.findIndex((s) => s.id === lastReportSubstepId));
-    store.replaceResults(results, citations);
+    store.replaceResults(results, citations, factsheets);
   }
 
   // What the user has on the screen is no longer new: the chat of the open

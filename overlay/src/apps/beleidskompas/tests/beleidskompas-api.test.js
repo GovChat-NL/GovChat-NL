@@ -40,6 +40,7 @@ test("readCaseState turns the state from the store into the cards and the chat",
       "1.1": { text: "## Samenvatting\nEen.", retrieval_trace: { algorithm: "hybrid" }, behind: true, new: true, progress: "75", created_at: "2026-11-08T10:00:00.000Z" },
       "1.2": { text: "## Samenvatting\nTwee.", retrieval_trace: null, created_at: "2026-11-08T10:05:00.000Z" },
     },
+    factsheets: { stap1: { text: "Kort.", created_at: "2026-11-08T10:06:00.000Z" } },
     turns: [
       { seq: 1, role: "user", step_id: null, asked_from: "1.1", text: "Hoezo?", created_at: "2026-11-08T10:01:00.000Z" },
       { seq: 2, role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Daarom.", created_at: "2026-11-08T10:02:00.000Z" },
@@ -51,6 +52,7 @@ test("readCaseState turns the state from the store into the cards and the chat",
   assert.equal(read.results["1.2"].behind, false);
   assert.equal(read.results["1.2"].isNew, false);
   assert.equal(read.lastReportSubstepId, "1.2");
+  assert.deepEqual(read.factsheets, { stap1: { text: "Kort.", created_at: "2026-11-08T10:06:00.000Z" } });
   // The chat has the conversation; the reports stay on the cards.
   assert.deepEqual(read.messages, [
     { role: "user", text: "Hoezo?", agent: null, kind: null, data: null, substepId: "1.1", ts: "2026-11-08T10:01:00.000Z" },
@@ -59,7 +61,7 @@ test("readCaseState turns the state from the store into the cards and the chat",
 });
 
 test("readCaseState copes with a case that has nothing yet", () => {
-  assert.deepEqual(readCaseState({ reports: {}, turns: [] }), { results: {}, messages: [], lastReportSubstepId: "" });
+  assert.deepEqual(readCaseState({ reports: {}, turns: [] }), { results: {}, messages: [], lastReportSubstepId: "", factsheets: {} });
 });
 
 test("sendBeleidskompasFeedback posts the rating with step, substep, template version and the kind of the message", async () => {

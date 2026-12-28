@@ -58,6 +58,13 @@ test("the repository against a real Postgres", { skip: !enabled && "set BELEIDSK
     await repository.addReport({ caseId: "conv-1", userId: "user-a", substepId: "1.2", text: "Rapport 1.2, opnieuw" });
     assert.equal((await repository.getState({ caseId: "conv-1", userId: "user-a" })).reports["1.2"].behind, false);
 
+    // A new factsheet of a step replaces the old one.
+    const older = await repository.setFactsheet({ caseId: "conv-1", userId: "user-a", stepId: "stap1", text: "Kort." });
+    const newer = await repository.setFactsheet({ caseId: "conv-1", userId: "user-a", stepId: "stap1", text: "Korter." });
+    assert.ok(newer.created_at >= older.created_at);
+    assert.deepEqual((await repository.getState({ caseId: "conv-1", userId: "user-a" })).factsheets, { stap1: { text: "Korter.", created_at: newer.created_at } });
+    await assert.rejects(repository.setFactsheet({ caseId: "conv-1", userId: "user-b", stepId: "stap1", text: "x" }), (err) => err.status === 404);
+
     const lastTurnOnly = await repository.getState({ caseId: "conv-1", userId: "user-a", maxTurns: 1 });
     assert.deepEqual(lastTurnOnly.turns.map((t) => t.seq), [2]);
 

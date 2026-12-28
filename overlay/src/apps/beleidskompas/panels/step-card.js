@@ -3,7 +3,8 @@
 // buttons that ask for a report (for the first time, or again after the
 // conversation about it). Browsing never asks for anything, only the
 // buttons do. Redraws itself when the active substep, a report, the chat or
-// the request under way changes.
+// the request under way changes. Switched to Factsheet, it shows the
+// factsheet of the step instead, with the button that makes it.
 
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
@@ -14,6 +15,7 @@ import { progressLevel } from "../format/progress.js";
 import { hideTip, showTip } from "../tooltip.js";
 import { formatRichText } from "../format/rich-text.js";
 import { openCitation, openSourceDocument, openStepInfo } from "../popups.js";
+import { caseExportUrl, makeFactsheet } from "../beleidskompas-api.js";
 
 /** `cited` are the citations of the report, for the markers in its sections. */
 function adviceHTML(advice, cited) {
@@ -48,7 +50,7 @@ function adviceHTML(advice, cited) {
 // "1.3, 2.1 en 3.4"
 const SUBSTEP_LIST = new Intl.ListFormat("nl", { type: "conjunction" });
 
-export function setupStepCard(store, { requestReport }) {
+export function setupStepCard(store, { requestReport, refreshState, showError }) {
   const { state, substeps } = store;
   const stepInfoBtn = requireElement("gc-bk-step-info");
   const formTitleEl = requireElement("gc-bk-form-title");
@@ -57,6 +59,9 @@ export function setupStepCard(store, { requestReport }) {
   const nextBtn = requireElement("gc-bk-next");
   const reportBtn = requireElement("gc-bk-request-report");
   const redoBtn = requireElement("gc-bk-redo");
+  const factsheetBtn = requireElement("gc-bk-make-factsheet");
+  const viewEl = requireElement("gc-bk-card-view");
+  const exportEl = requireElement("gc-bk-export");
   const staleEl = requireElement("gc-bk-report-stale");
   const reportStatusEl = requireElement("gc-bk-report-status");
   const reportBusyEl = requireElement("gc-bk-report-busy");
@@ -70,19 +75,47 @@ export function setupStepCard(store, { requestReport }) {
     return sourcesOf(reportCitations());
   }
 
-  /** The citations of the report of the active substep, in the order of
-   *  its markers. */
+  /** The text the card shows: the report of the active substep, or the
+   *  factsheet of its step. */
+  function shownText() {
+    if (state.cardView === "factsheet") return store.factsheetOf(store.activeStep().id)?.text || "";
+    return store.substepResult(store.activeSubstep().id).report_text;
+  }
+
+  /** The citations of the text the card shows, in the order of its markers. */
   function reportCitations() {
-    const data = store.substepResult(store.activeSubstep().id);
-    return store.citationsOf(data.report_text);
+    return store.citationsOf(shownText());
   }
 
   function renderStepCard() {
     const substep = store.activeSubstep();
     const step = substep.step;
+    formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
+    const factsheetView = state.cardView === "factsheet";
+    for (const button of viewEl.querySelectorAll("button")) button.setAttribute("aria-pressed", String(button.dataset.view === state.cardView));
+    if (factsheetView) renderFactsheet(step);
+    else renderReport(substep);
+    reportSourcesEl.innerHTML = reportSources().map(sourceButtonHTML).join("");
+    reportBtn.hidden = factsheetView;
+    factsheetBtn.hidden = !factsheetView;
+    if (factsheetView) {
+      redoBtn.hidden = true;
+      progressEl.hidden = true;
+    }
+    // The whole Rapport or Factsheet of the case, as it is stored now.
+    exportEl.hidden = !state.conversationId;
+    exportEl.firstElementChild.textContent = factsheetView ? "Factsheet exporteren:" : "Rapport exporteren:";
+    for (const link of exportEl.querySelectorAll("a")) {
+      link.href = state.conversationId ? caseExportUrl(state.conversationId, factsheetView ? "factsheet" : "rapport", link.dataset.format) : "";
+    }
+
+    prevBtn.disabled = state.activeSubstep <= 0;
+    nextBtn.disabled = state.activeSubstep >= substeps.length - 1;
+  }
+
+  function renderReport(substep) {
     const data = store.substepResult(substep.id);
     const cited = store.citationsOf(data.report_text);
-    formTitleEl.textContent = `Stap ${step.nr} · ${step.title} · ${substep.label} ${substep.title}`;
     reportStatusEl.textContent = data.report_text ? `Uitwerking beschikbaar voor deelstap ${substep.label}.` : "";
     // New information about a substep has to be in its report before the
     // user goes on: the line says which substeps to work out again.
@@ -126,11 +159,59 @@ export function setupStepCard(store, { requestReport }) {
           trace.matched_docs || 0,
         )}${tsText}`
       : "";
-    reportSourcesEl.innerHTML = reportSources().map(sourceButtonHTML).join("");
-
-    prevBtn.disabled = state.activeSubstep <= 0;
-    nextBtn.disabled = state.activeSubstep >= substeps.length - 1;
     renderReportButton(substep);
+  }
+
+  /** The factsheet of the step, made from the reports of its substeps. It
+   *  can be made once every substep has a report, and is out of date when a
+   *  report changed after it was made. */
+  function renderFactsheet(step) {
+    const factsheet = store.factsheetOf(step.id);
+    const stepSubsteps = substeps.filter((s) => s.step === step);
+    const labels = (list) => SUBSTEP_LIST.format(list.map((s) => s.label));
+    const missing = stepSubsteps.filter((s) => !store.substepDone(s.id));
+    const changedAfter = factsheet ? stepSubsteps.filter((s) => new Date(store.substepResult(s.id).updated_at) > new Date(factsheet.created_at)) : [];
+    const busy = state.factsheetUnderWay === step.id;
+    const missingText = missing.length ? `Werk eerst deelstap ${labels(missing)} uit.` : "";
+    reportStatusEl.textContent = missingText;
+    staleEl.hidden = !changedAfter.length;
+    staleEl.textContent = `Deelstap ${labels(changedAfter)} ${changedAfter.length > 1 ? "zijn" : "is"} gewijzigd na deze factsheet. Maak de factsheet opnieuw.`;
+
+    reportBusyEl.hidden = !busy;
+    reportBusyEl.innerHTML = busy
+      ? `<span class="gc-bk-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+         <strong>De factsheet van stap ${step.nr} wordt gemaakt</strong>`
+      : "";
+
+    if (factsheet) reportBodyEl.innerHTML = formatRichText(factsheet.text, store.citationsOf(factsheet.text));
+    else reportBodyEl.textContent = busy ? "" : "Van deze stap is nog geen factsheet gemaakt.";
+    reportBodyEl.classList.toggle("is-placeholder", !factsheet);
+    reportBodyEl.classList.toggle("is-replacing", busy && Boolean(factsheet));
+    reportMetaEl.textContent = factsheet ? `Factsheet gemaakt: ${formatTime(factsheet.created_at)}` : "";
+
+    if (busy) factsheetBtn.innerHTML = '<span class="gc-bk-spinner" aria-hidden="true"></span>Bezig met maken…';
+    else factsheetBtn.textContent = factsheet ? "Factsheet opnieuw maken" : "Maak factsheet";
+    factsheetBtn.classList.toggle("is-working", busy);
+    const reportBusy = Boolean(state.asking) && state.askingReport;
+    factsheetBtn.setAttribute("aria-disabled", String(Boolean(missing.length || state.factsheetUnderWay || reportBusy)));
+    factsheetBtn.dataset.tip = missingText || (reportBusy ? "Wacht tot de uitwerking klaar is." : "");
+  }
+
+  async function makeStepFactsheet() {
+    if (factsheetBtn.getAttribute("aria-disabled") === "true") return;
+    const step = store.activeStep();
+    const caseId = state.conversationId;
+    // The user may open another case while the factsheet is being made.
+    const session = state.session;
+    store.setFactsheetUnderWay(step.id);
+    try {
+      await makeFactsheet(caseId, step.id);
+      if (session === state.session) await refreshState(caseId);
+    } catch (err) {
+      if (session === state.session) showError(`De factsheet is niet gemaakt: ${String(err?.message || err)}`);
+    } finally {
+      if (session === state.session) store.setFactsheetUnderWay("");
+    }
   }
 
   /** The line above the buttons: blocks for the level, the level and what
@@ -231,6 +312,11 @@ export function setupStepCard(store, { requestReport }) {
   prevBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep - 1));
   nextBtn.addEventListener("click", () => store.setActiveSubstep(state.activeSubstep + 1));
   reportBtn.addEventListener("click", requestReportForThisOrNext);
+  factsheetBtn.addEventListener("click", makeStepFactsheet);
+  viewEl.addEventListener("click", (e) => {
+    const view = e.target.closest("button")?.dataset.view;
+    if (view) store.setCardView(view);
+  });
   redoBtn.addEventListener("click", () => requestReport(store.activeSubstep()));
 
   store.subscribe("steps", renderStepCard);

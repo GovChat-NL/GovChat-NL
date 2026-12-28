@@ -82,6 +82,20 @@
     }
   },
   {
+    "element": "#gc-bk-card-view",
+    "popover": {
+      "title": "Rapport of factsheet",
+      "description": "Wissel hier tussen het rapport en de factsheet. Het rapport is de uitwerking per deelstap. De factsheet vat een hele stap samen. Als alle deelstappen van de stap zijn uitgewerkt, maak je hem in de Factsheet-weergave met 'Maak factsheet'."
+    }
+  },
+  {
+    "element": "#gc-bk-export",
+    "popover": {
+      "title": "Exporteren",
+      "description": "Download de hele casus als Word of PDF: in de Rapport-weergave alle uitwerkingen, in de Factsheet-weergave alle factsheets. De bronnen staan achteraan."
+    }
+  },
+  {
     "element": "#gc-bk-apps",
     "popover": {
       "title": "Andere apps",

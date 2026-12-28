@@ -120,6 +120,7 @@ test("getState puts the newest case text, the newest report per substep and the 
       { substep_id: "1.1", version: 3, text: "Rapport 1.1", retrieval_trace: null, created_at: "t2" },
       { substep_id: "1.2", version: 1, text: "Rapport 1.2", retrieval_trace: { x: 1 }, created_at: "t3" },
     ],
+    "FROM factsheets": [{ step_id: "stap1", text: "Kort.", created_at: "t6" }],
     "FROM conversation_turns": [
       { seq: 1, role: "user", step_id: null, asked_from: "1.1", text: "Vraag", created_at: "t4" },
       { seq: 2, role: "assistant", step_id: "stap3", asked_from: "1.1", text: "Antwoord", created_at: "t5" },
@@ -133,6 +134,7 @@ test("getState puts the newest case text, the newest report per substep and the 
   assert.deepEqual(state.reports["1.2"].retrieval_trace, { x: 1 });
   // Whether a report is behind on new information comes from the query; these rows do not say so.
   assert.equal(state.reports["1.1"].behind, false);
+  assert.deepEqual(state.factsheets, { stap1: { text: "Kort.", created_at: "t6" } });
   assert.deepEqual(state.turns.map((t) => [t.seq, t.role, t.step_id]), [[1, "user", null], [2, "assistant", "stap3"]]);
   const turnsQuery = db.calls.find((c) => c.sql.includes("SELECT * FROM conversation_turns"));
   assert.deepEqual(turnsQuery.params, ["conv-1", 50]);
@@ -143,4 +145,14 @@ test("listCases returns the cases of one user, newest first, with a capped limit
   const cases = await createCaseRepository(db.query).listCases({ userId: "user-a", limit: 1000 });
   assert.deepEqual(cases, [{ id: "conv-2", title: null, created_at: "t", updated_at: "t", starred: true, new_substeps: ["1.1"], template_version_id: 7, reports: {} }]);
   assert.deepEqual(db.calls[0].params, ["user-a", 200]);
+});
+
+test("setFactsheet stores the factsheet of a step of an own case, in place of the old one", async () => {
+  const db = fakeDatabase({ "FROM cases WHERE id": ownedBy(CASE), "INSERT INTO factsheets": [{ step_id: "stap1", text: "Kort.", created_at: "t1" }] });
+  const repository = createCaseRepository(db.query);
+  assert.deepEqual(await repository.setFactsheet({ caseId: "conv-1", userId: "user-a", stepId: "stap1", text: "Kort." }), { step_id: "stap1", text: "Kort.", created_at: "t1" });
+  const insert = db.calls.find((c) => c.sql.startsWith("INSERT INTO factsheets"));
+  assert.match(insert.sql, /ON CONFLICT \(case_id, step_id\) DO UPDATE SET text = EXCLUDED.text, created_at = now\(\)/);
+  assert.deepEqual(insert.params, ["conv-1", "stap1", "Kort."]);
+  await assert.rejects(repository.setFactsheet({ caseId: "conv-1", userId: "user-b", stepId: "stap1", text: "x" }), (err) => err.status === 404);
 });
