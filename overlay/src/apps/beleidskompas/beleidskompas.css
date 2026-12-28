@@ -1505,14 +1505,86 @@
   cursor: progress;
 }
 
-.gc-bk-export {
-  font-size: 11px;
-  color: #6b7280;
+.gc-bk-card-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.gc-bk-export a {
+.gc-bk-export {
+  position: relative;
+  margin-inline-start: auto;
+  font-size: 12px;
+  --export-bg: #fff;
+  --export-border: #cbd5e1;
+  color: #334155;
+}
+
+.dark .gc-bk-export {
+  --export-bg: #1f2937;
+  --export-border: #4b5563;
+  color: #f1f5f9;
+}
+
+.gc-bk-export button,
+.gc-bk-export select {
+  padding: 4px 10px;
+  background: var(--export-bg);
   color: inherit;
+  border: 1px solid var(--export-border);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gc-bk-export form {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  gap: 12px;
+  min-width: 165px;
+  padding: 12px;
+  border: 1px solid var(--export-border);
+  border-radius: 8px;
+  background: var(--export-bg);
+  box-shadow: 0 4px 12px #0002;
+}
+
+.gc-bk-export fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gc-bk-export legend {
+  margin-bottom: 4px;
   font-weight: 600;
+}
+
+.gc-bk-export label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-block: 2px;
+}
+
+.gc-bk-export select {
+  appearance: auto;
+  margin-inline-start: auto;
+}
+
+.gc-bk-export button[type="submit"] {
+  background: #1e466d;
+  color: white;
+}
+
+.gc-bk-export button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Rapport | Factsheet: which of the two the step card shows. */

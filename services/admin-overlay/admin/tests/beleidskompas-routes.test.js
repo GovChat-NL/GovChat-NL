@@ -262,6 +262,18 @@ test("the page exports the Rapport or the Factsheet of its own case as Word or P
   const answer = await exportOf("conv-1", "factsheet", "pdf");
   assert.equal(answer.status, 200);
   assert.equal(answer.body.file.filename, "T - Factsheet.pdf");
+  for (const format of ["pdf", "docx"]) {
+    const both = await exportOf("conv-1", "both", format);
+    assert.equal(both.status, 200);
+    assert.equal(both.body.file.mime, "application/zip");
+    assert.equal(both.body.file.filename, "T - Rapport en Factsheet.zip");
+    const entries = require("fflate").unzipSync(both.body.file.content);
+    assert.deepEqual(Object.keys(entries).sort(), [`Factsheet.${format}`, `Rapport.${format}`]);
+    for (const entry of Object.values(entries)) {
+      const signature = format === "pdf" ? "%PDF-" : "PK";
+      assert.equal(Buffer.from(entry.subarray(0, signature.length)).toString(), signature);
+    }
+  }
   assert.equal((await exportOf("conv-1", "rapport", "txt")).status, 404);
   assert.equal((await exportOf("conv-1", "samenvatting", "pdf")).status, 404);
   assert.equal((await exportOf("conv-2", "rapport", "docx")).status, 404);

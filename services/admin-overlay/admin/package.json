@@ -14,6 +14,7 @@
     "dejavu-fonts-ttf": "^2.37.3",
     "docx": "^9.20.0",
     "express": "^4.22.3",
+    "fflate": "^0.8.4",
     "marked": "^18.4.4",
     "officeparser": "^8.4.1",
     "pdfkit": "^0.21.0",

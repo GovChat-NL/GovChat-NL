@@ -180,7 +180,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     exportMyCase: (req) =>
       handleMine(req, async (userId) => {
         const { kind, format } = p(req);
-        if (!["rapport", "factsheet"].includes(kind) || !FORMATS[format]) throw new HttpError(404, "Unknown export");
+        if (!["rapport", "factsheet", "both"].includes(kind) || !Object.hasOwn(FORMATS, format)) throw new HttpError(404, "Unknown export");
         const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
         if (!state) throw new HttpError(404, "Unknown case");
         const { flow } = await getLive();
