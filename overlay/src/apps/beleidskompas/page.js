@@ -12,6 +12,7 @@ import { createStore } from "./store.js";
 import { setupCaseNavigation } from "./navigation.js";
 import { loadCase, setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
+import { setupCaseExport } from "./panels/case-export.js";
 import { setupTooltips } from "./tooltip.js";
 import { startTour, tourSeen } from "./tour.js";
 import { setupStepper } from "./panels/stepper.js";
@@ -133,6 +134,7 @@ async function openBeleidskompas(config, help, apps) {
   const { displayCase, refreshState } = setupCases(store, { showError: (text) => showError(text) });
   const { followRunning, requestReport, showError } = setupChat(store, { refreshState, openHelp: () => openHelp(help.data.casus_tab), caseHint, versionId: config.versionId, failureMarker: config.failureMarker, warningMarker: config.warningMarker, failureNoRetry: config.failureNoRetry });
   setupStepper(store);
+  store.subscribe("conversation", setupCaseExport(requireElement("gc-bk-chat-export"), store.state, "gesprek"));
   setupStepCard(store, { requestReport, refreshState, showError });
   const navigation = setupCaseNavigation(store, {
     loadCase,

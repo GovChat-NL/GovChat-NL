@@ -92,7 +92,7 @@
     "element": "#gc-bk-export",
     "popover": {
       "title": "Exporteren",
-      "description": "Download de hele casus als Word of PDF: in de Rapport-weergave alle uitwerkingen, in de Factsheet-weergave alle factsheets. De bronnen staan achteraan."
+      "description": "Open Export. Het document dat je bekijkt is al aangevinkt. Vink ook het andere document aan om beide in één zipbestand te downloaden. PDF is standaard, je kunt ook Word kiezen."
     }
   },
   {

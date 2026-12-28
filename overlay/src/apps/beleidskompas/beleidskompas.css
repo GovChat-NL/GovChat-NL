@@ -147,13 +147,14 @@
 }
 
 .gc-bk-chat.is-collapsed .gc-bk-card-head > h2,
+.gc-bk-chat.is-collapsed #gc-bk-chat-export,
 .gc-bk-chat.is-collapsed #gc-bk-new-chat,
 .gc-bk-step.is-collapsed .gc-bk-card-head > h2,
 .gc-bk-step.is-collapsed .gc-bk-step-nav {
   display: none;
 }
 
-#gc-bk-new-chat {
+#gc-bk-chat-export[hidden] + #gc-bk-new-chat {
   margin-left: auto;
 }
 
@@ -1456,6 +1457,8 @@
 #gc-bk-redo,
 #gc-bk-request-report,
 #gc-bk-make-factsheet {
+#gc-bk-request-report,
+#gc-bk-make-factsheet {
   padding: 8px 12px;
   font-family: inherit;
   font-size: 12px;
@@ -1471,10 +1474,14 @@
 #gc-bk-redo:hover:not(:disabled),
 #gc-bk-request-report:hover:not([aria-disabled="true"]),
 #gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
+#gc-bk-request-report:hover:not([aria-disabled="true"]),
+#gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
   background: #cbd5e1;
 }
 
 #gc-bk-redo:disabled,
+#gc-bk-request-report[aria-disabled="true"],
+#gc-bk-make-factsheet[aria-disabled="true"] {
 #gc-bk-request-report[aria-disabled="true"],
 #gc-bk-make-factsheet[aria-disabled="true"] {
   opacity: 0.5;
@@ -1489,6 +1496,8 @@
 .gc-bk-step-buttons > #gc-bk-redo.is-working,
 .gc-bk-step-buttons > #gc-bk-request-report.is-working,
 .gc-bk-step-buttons > #gc-bk-make-factsheet.is-working {
+.gc-bk-step-buttons > #gc-bk-request-report.is-working,
+.gc-bk-step-buttons > #gc-bk-make-factsheet.is-working {
   color: #fff;
   background: #15803d;
 }
@@ -1501,18 +1510,92 @@
 .gc-bk-step-buttons > #gc-bk-redo.is-working:disabled,
 .gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"],
 .gc-bk-step-buttons > #gc-bk-make-factsheet.is-working[aria-disabled="true"] {
+.gc-bk-step-buttons > #gc-bk-request-report.is-working[aria-disabled="true"],
+.gc-bk-step-buttons > #gc-bk-make-factsheet.is-working[aria-disabled="true"] {
   opacity: 1;
   cursor: progress;
 }
 
-.gc-bk-export {
-  font-size: 11px;
-  color: #6b7280;
+.gc-bk-card-tools {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.gc-bk-export a {
+.gc-bk-export {
+  position: relative;
+  margin-inline-start: auto;
+  font-size: 12px;
+  --export-bg: #fff;
+  --export-border: #cbd5e1;
+  color: #334155;
+}
+
+.dark .gc-bk-export {
+  --export-bg: #1f2937;
+  --export-border: #4b5563;
+  color: #f1f5f9;
+}
+
+.gc-bk-export button:not(.gc-bk-head-btn),
+.gc-bk-export select {
+  padding: 4px 10px;
+  background: var(--export-bg);
   color: inherit;
+  border: 1px solid var(--export-border);
+  border-radius: 6px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.gc-bk-export form {
+  position: absolute;
+  z-index: 2;
+  inset-inline-end: 0;
+  top: calc(100% + 4px);
+  display: grid;
+  gap: 12px;
+  min-width: 165px;
+  padding: 12px;
+  border: 1px solid var(--export-border);
+  border-radius: 8px;
+  background: var(--export-bg);
+  box-shadow: 0 4px 12px #0002;
+}
+
+.gc-bk-export fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.gc-bk-export legend {
+  margin-bottom: 4px;
   font-weight: 600;
+}
+
+.gc-bk-export label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding-block: 2px;
+}
+
+.gc-bk-export select {
+  appearance: auto;
+  margin-inline-start: auto;
+}
+
+.gc-bk-export button[type="submit"] {
+  background: #1e466d;
+  color: white;
+}
+
+.gc-bk-export button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 /* Rapport | Factsheet: which of the two the step card shows. */
@@ -2570,6 +2653,8 @@
 .dark #gc-bk-redo,
 .dark #gc-bk-request-report,
 .dark #gc-bk-make-factsheet {
+.dark #gc-bk-request-report,
+.dark #gc-bk-make-factsheet {
   color: #f9fafb;
   background: #374151;
 }
@@ -2577,7 +2662,22 @@
 .dark #gc-bk-redo:hover:not(:disabled),
 .dark #gc-bk-request-report:hover:not([aria-disabled="true"]),
 .dark #gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
+.dark #gc-bk-request-report:hover:not([aria-disabled="true"]),
+.dark #gc-bk-make-factsheet:hover:not([aria-disabled="true"]) {
   background: #4b5563;
+}
+
+.dark .gc-bk-card-view {
+  background: #374151;
+}
+
+.dark .gc-bk-card-view button {
+  color: #d1d5db;
+}
+
+.dark .gc-bk-card-view button[aria-pressed="true"] {
+  color: #f9fafb;
+  background: #111827;
 }
 
 .dark .gc-bk-card-view {

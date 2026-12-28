@@ -45,6 +45,21 @@ test("the Rapport has every substep, the Factsheet every step, with the sources 
   assert.ok(!factsheet.includes("1.1 Probleem"));
 });
 
+test("the conversation export preserves the saved exchange in order, including older turns and chat card results", async () => {
+  const turns = Array.from({ length: 205 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", text: `Bericht [${i}]` }));
+  turns.push({ role: "assistant", kind: "instrumenten", text: "Instrumentenkiezer", data: { instruments: [{ instrument: "Voucher", score: 85 }] } });
+  const args = { state: { ...state, turns }, flow, kind: "gesprek" };
+  const word = await exportCase({ ...args, format: "docx" });
+  assert.equal(word.filename, "Laadpalen - Gesprek.docx");
+  const text = unzip(word.content);
+  assert.match(text, /GebruikerBericht \[0\]BeleidskompasBericht \[1\]/);
+  assert.match(text, /Bericht \[204\].*Instrumentenkiezer.*Voucher — 85\/100/);
+  assert.ok(!text.includes("Rolbepaling"));
+  const pdf = await exportCase({ ...args, format: "pdf" });
+  assert.equal(pdf.filename, "Laadpalen - Gesprek.pdf");
+  assert.equal(pdf.content.subarray(0, 5).toString(), "%PDF-");
+});
+
 /** The text of the main part of a Word file. */
 function unzip(buffer) {
   const file = require("node:path").join(require("node:os").tmpdir(), `export-${process.pid}.docx`);

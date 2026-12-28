@@ -330,8 +330,7 @@ export async function makeFactsheet(caseId, stepId) {
   }
 }
 
-/** The address of the Rapport or the Factsheet (`kind`) of a case as a
- *  Word or PDF file (`format`: "docx" or "pdf"). */
+/** Download one case document or a ZIP with both in the chosen format. */
 export function caseExportUrl(caseId, kind, format) {
   return `${STORE_URL}/cases/${encodeURIComponent(caseId)}/export/${kind}/${format}`;
 }

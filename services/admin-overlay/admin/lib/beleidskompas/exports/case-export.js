@@ -1,7 +1,7 @@
 "use strict";
 
 /**
- * The Rapport or the Factsheet of a case as a Word or PDF file: what is
+ * The conversation, Rapport or Factsheet of a case as a Word or PDF file: what is
  * stored, nothing made anew. The Rapport has the report of every substep, the
  * Factsheet the factsheet of every step; a part that is not there yet says so.
  * A marker like [^3] becomes [3], and the sources it points to are listed at
@@ -18,6 +18,7 @@
 
 const path = require("node:path");
 const { marked } = require("marked");
+const { zipSync } = require("fflate");
 const docx = require("docx");
 const PDFDocument = require("pdfkit");
 
@@ -45,6 +46,28 @@ function caseMarkdown({ state, flow, kind }) {
     });
   }
   return parts.join("\n\n");
+}
+
+/** Keep each saved turn separate. In particular, literal text or an unclosed
+ *  Markdown fence in one message must not swallow the next speaker. */
+function conversationBlocks(turns) {
+  const list = [{ type: "heading", level: 1, runs: [{ text: "Gesprek" }] }];
+  const dates = new Intl.DateTimeFormat("nl-NL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Amsterdam" });
+  for (const turn of turns) {
+    const speaker = turn.role === "user" ? "Gebruiker" : "Beleidskompas";
+    const label = turn.created_at ? `${speaker} · ${dates.format(new Date(turn.created_at))}` : speaker;
+    list.push({ type: "paragraph", runs: [{ text: label, bold: true }] });
+    const lines = turn.text.split(/\r?\n/);
+    // Older tool messages kept the results only in the chat card's data.
+    if (turn.kind === "instrumenten" && Array.isArray(turn.data?.instruments)) {
+      lines.push("Instrumentenscores");
+      for (const item of turn.data.instruments) {
+        if (item?.instrument && Number.isFinite(item.score)) lines.push(`${item.instrument} — ${item.score}/100`);
+      }
+    }
+    for (const text of lines) list.push({ type: "paragraph", runs: [{ text }] });
+  }
+  return list;
 }
 
 /** One source line: "[3] nota.pdf, p. 4, Aanleiding". */
@@ -244,11 +267,29 @@ const FORMATS = {
 /** The file of the export: `{ content, mime, filename }`. `getCitations(numbers)`
  *  gives the citations of the case with those numbers. */
 async function exportCase({ state, flow, kind, format, getCitations }) {
-  const title = kind === "factsheet" ? "Factsheet" : "Rapport";
   const name = state.title || "Beleidskompas";
-  const body = caseMarkdown({ state, flow, kind });
-  const citations = await getCitations(markerNumbers(body));
-  const sources = citations.length ? `\n\n# Bronnen\n\n${citations.map((c) => `- ${sourceLine(c)}`).join("\n")}` : "";
+  if (kind === "both") {
+    const files = {};
+    for (const [part, label] of [["rapport", "Rapport"], ["factsheet", "Factsheet"]]) {
+      const file = await exportDocument({ state, flow, kind: part, format, getCitations, name });
+      files[`${label}.${format}`] = file.content;
+    }
+    return { content: Buffer.from(zipSync(files, { level: 0 })), mime: "application/zip", filename: `${name} - Rapport en Factsheet.zip` };
+  }
+  return exportDocument({ state, flow, kind, format, getCitations, name });
+}
+
+async function exportDocument({ state, flow, kind, format, getCitations, name }) {
+  const title = { gesprek: "Gesprek", factsheet: "Factsheet", rapport: "Rapport" }[kind];
+  let list;
+  if (kind === "gesprek") {
+    list = conversationBlocks(state.turns);
+  } else {
+    const body = caseMarkdown({ state, flow, kind });
+    const citations = await getCitations(markerNumbers(body));
+    const sources = citations.length ? `\n\n# Bronnen\n\n${citations.map((c) => `- ${sourceLine(c)}`).join("\n")}` : "";
+    list = blocks(`${body}${sources}`.replace(MARKER, "[$1]"));
+  }
   const cover = {
     top: title.toUpperCase(),
     band: flow.title || "Beleidskompas",
@@ -256,7 +297,7 @@ async function exportCase({ state, flow, kind, format, getCitations }) {
     date: new Date().toLocaleDateString("nl-NL", { day: "2-digit", month: "2-digit", year: "numeric" }),
   };
   const { write, mime } = FORMATS[format];
-  return { content: await write(blocks(`${body}${sources}`.replace(MARKER, "[$1]")), cover), mime, filename: `${name} - ${title}.${format}` };
+  return { content: await write(list, cover), mime, filename: `${name} - ${title}.${format}` };
 }
 
 module.exports = { exportCase, blocks, FORMATS };

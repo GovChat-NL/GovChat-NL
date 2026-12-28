@@ -180,8 +180,8 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     exportMyCase: (req) =>
       handleMine(req, async (userId) => {
         const { kind, format } = p(req);
-        if (!["rapport", "factsheet"].includes(kind) || !FORMATS[format]) throw new HttpError(404, "Unknown export");
-        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: 1 });
+        if (!["rapport", "factsheet", "both", "gesprek"].includes(kind) || !Object.hasOwn(FORMATS, format)) throw new HttpError(404, "Unknown export");
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: kind === "gesprek" ? null : 1 });
         if (!state) throw new HttpError(404, "Unknown case");
         const { flow } = await getLive();
         const file = await exportCase({ state, flow, kind, format, getCitations: (numbers) => getCitations(state.id, numbers) });
