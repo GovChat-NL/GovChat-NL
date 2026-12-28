@@ -1,6 +1,6 @@
 // The overview uses the page URL. A workspace adds its current substep,
 // and gains a case ID as soon as the first chat request creates the case.
-export function setupCaseNavigation(store, { loadCase, displayCase, showError }, browser = window) {
+export function setupCaseNavigation(store, { loadCase, displayCase, showError, onOpen }, browser = window) {
   function workspaceParams() {
     const params = new URLSearchParams();
     if (store.state.view === "workspace") {
@@ -52,7 +52,7 @@ export function setupCaseNavigation(store, { loadCase, displayCase, showError },
   async function navigate(caseId, stepId, view, { initial = false, replace = false } = {}) {
     const request = ++navigation;
     let data;
-    if (caseId && (initial || caseId !== store.state.conversationId)) {
+    if (caseId && (initial || caseId !== store.state.conversationId || (view === "workspace" && store.state.view === "overview"))) {
       try {
         data = await loadCase(caseId);
       } catch (err) {
@@ -72,6 +72,8 @@ export function setupCaseNavigation(store, { loadCase, displayCase, showError },
       }
       if (view !== store.state.view) store.setView(view);
     }, replace);
+    if (view !== "workspace" || !caseId) onOpen?.(null);
+    else if (data) onOpen?.(data.caseState);
   }
 
   async function restore(initial = false) {
@@ -88,6 +90,7 @@ export function setupCaseNavigation(store, { loadCase, displayCase, showError },
         store.startNewSession();
         store.setView("workspace");
       }, true);
+      onOpen?.(null);
       showError(`Kon casus niet laden: ${String(err?.message || err).replace(/\.+$/, "")}. Start een nieuwe casus of selecteer een bestaande casus uit het casusoverzicht.`);
     }
   }

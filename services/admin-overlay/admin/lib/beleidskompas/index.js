@@ -27,13 +27,14 @@
 const db = require("../../db/connection");
 const { createCaseRepository } = require("./cases/case-repository");
 const { HttpError } = require("./shared/errors");
+const { createMigrationRepository } = require("./cases/case-migration");
 const routes = require("./cases/case-routes");
 
 // How long to wait before the next attempt to reach the database: after the
 // first failure, the second, and so on. The last one repeats.
 const RETRY_DELAYS_MS = [2000, 5000, 10000, 30000, 60000];
 
-const REPOSITORY_FUNCTIONS = Object.keys(createCaseRepository(() => {}));
+const REPOSITORY_FUNCTIONS = [...Object.keys(createCaseRepository(() => {})), "startMigration", "importMigration"];
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -59,7 +60,8 @@ async function connect(pool, { migrate, wait, log, delays }) {
     try {
       const applied = await migrate(pool);
       log.log(`[govchat-admin] Beleidskompas store ready (migrations applied: ${applied.length ? applied.join(", ") : "none"})`);
-      return createCaseRepository((sql, params) => pool.query(sql, params));
+      const repositoryFor = (db) => createCaseRepository((sql, params) => db.query(sql, params));
+      return { ...repositoryFor(pool), ...createMigrationRepository(pool, repositoryFor) };
     } catch (err) {
       const delay = delays[Math.min(attempt - 1, delays.length - 1)];
       log.error(

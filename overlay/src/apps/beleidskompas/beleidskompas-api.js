@@ -425,6 +425,7 @@ export async function listBeleidskompasCases() {
     starred: Boolean(c.starred),
     newSubsteps: c.new_substeps || [],
     versionId: String(c.template_version_id ?? ""),
+    liveVersionId: String(c.live_version_id ?? ""),
     reports: c.reports || {},
   }));
 }
@@ -464,4 +465,29 @@ export async function withRetries(load) {
       await new Promise((resolve) => setTimeout(resolve, 1000));
     }
   }
+}
+
+export async function downloadMigration(caseId) {
+  const response = await fetch(caseExportUrl(caseId, "migratie", "json"), { cache: "no-store" });
+  if (!response.ok) throw new Error("Exporteren is mislukt. Probeer het opnieuw.");
+  const blob = await response.blob();
+  const { digest } = JSON.parse(await blob.text());
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(blob);
+  link.download = `casus-${caseId}-migratie.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+  return digest;
+}
+
+export async function migrationRequest(caseId, destination, body) {
+  const path = `${STORE_URL}/cases/${encodeURIComponent(caseId)}/migration`;
+  const response = await librechatFetch(destination ? `${path}/${encodeURIComponent(destination)}/import` : path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(result.error || (response.status === 413 ? "Het migratiebestand is te groot." : "Migreren is mislukt. Probeer het opnieuw.")), { status: response.status });
+  return result.id;
 }

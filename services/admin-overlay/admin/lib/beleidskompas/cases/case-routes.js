@@ -29,6 +29,7 @@ const { logActivity } = require("../shared/activity");
 const { HttpError } = require("../shared/errors");
 const { createTokenCheck } = require("../shared/internal-token");
 const { writeFactsheet: writeWithModel } = require("../factsheets/write-factsheet");
+const { migrationFile, digest } = require("./case-migration");
 const { exportCase, FORMATS } = require("../exports/case-export");
 
 // "1.3 en 1.5"
@@ -95,7 +96,7 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
 
     myCase: (req) =>
       handleMine(req, async (userId) => {
-        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: q(req).max_turns });
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: q(req).view === "open" ? null : q(req).max_turns });
         if (!state) throw new HttpError(404, "Unknown case");
         if (q(req).view === "open") logActivity("case.selected", "user", { actor_id: userId, case_id: state.id });
         return state;
@@ -180,14 +181,30 @@ function createBeleidskompasHandlers({ repository, internalToken, resolveUser, g
     exportMyCase: (req) =>
       handleMine(req, async (userId) => {
         const { kind, format } = p(req);
-        if (!["rapport", "factsheet", "both", "gesprek"].includes(kind) || !Object.hasOwn(FORMATS, format)) throw new HttpError(404, "Unknown export");
-        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: kind === "gesprek" ? null : 1 });
+        const migration = kind === "migratie" && format === "json";
+        const document = ["rapport", "factsheet", "both", "gesprek"].includes(kind) && Object.hasOwn(FORMATS, format);
+        if (!migration && !document) throw new HttpError(404, "Unknown export");
+        const state = await repository.getState({ caseId: p(req).id, userId, maxTurns: migration || kind === "gesprek" ? null : 1 });
         if (!state) throw new HttpError(404, "Unknown case");
-        const { flow } = await getLive();
-        const file = await exportCase({ state, flow, kind, format, getCitations: (numbers) => getCitations(state.id, numbers) });
+        let file;
+        if (migration) {
+          const snapshot = migrationFile(state);
+          const content = Buffer.from(JSON.stringify({ snapshot, digest: digest(snapshot) }));
+          file = { content, mime: "application/json", filename: `${state.title || "Casus"} - migratie.json` };
+        } else {
+          const { flow } = await getLive();
+          file = await exportCase({ state, flow, kind, format, getCitations: (numbers) => getCitations(state.id, numbers) });
+        }
         logActivity("case.exported", "user", { actor_id: userId, case_id: state.id, kind, format });
         return { file };
       }),
+
+    startMigration: (req) => handleMine(req, (userId) => repository.startMigration({
+      sourceId: p(req).id, userId, authorization: req.headers?.authorization, fileDigest: b(req).digest,
+    })),
+    importMigration: (req) => handleMine(req, (userId) => repository.importMigration({
+      sourceId: p(req).id, destinationId: p(req).destination, userId, file: b(req).snapshot,
+    })),
 
     listCases: (req) => handle(req, () => repository.listCases({ userId: userOf(req), limit: q(req).limit })),
 
@@ -277,6 +294,8 @@ function mount(app, { repository, internalToken, resolveUser, getLive, getDocume
   app.delete("/api/beleidskompas/my/cases/:id/documents/:docId", route(handlers.removeMyDocument));
   app.post("/api/beleidskompas/my/cases/:id/factsheets/:stepId", route(handlers.makeMyFactsheet));
   app.get("/api/beleidskompas/my/cases/:id/export/:kind/:format", route(handlers.exportMyCase));
+  app.post("/api/beleidskompas/my/cases/:id/migration", route(handlers.startMigration));
+  app.post("/api/beleidskompas/my/cases/:id/migration/:destination/import", route(handlers.importMigration));
   app.get("/api/beleidskompas/cases", route(handlers.listCases));
   app.get("/api/beleidskompas/cases/:id", route(handlers.getCase));
   app.put("/api/beleidskompas/cases/:id/text", route(handlers.setText));

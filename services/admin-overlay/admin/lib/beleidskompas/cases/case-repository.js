@@ -40,7 +40,7 @@ function createCaseRepository(query) {
 
   /** The case row when it exists and belongs to `userId`, otherwise null. */
   async function ownedCase(caseId, userId) {
-    const { rows } = await query("SELECT id, user_id, title, created_at, updated_at FROM cases WHERE id = $1 AND user_id = $2", [caseId, userId]);
+    const { rows } = await query("SELECT id, user_id, title, created_at, updated_at, template_version_id FROM cases WHERE id = $1 AND user_id = $2 AND NOT migration_pending", [caseId, userId]);
     return rows[0] || null;
   }
 
@@ -187,7 +187,7 @@ function createCaseRepository(query) {
     const row = await ownedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     if (!row) return null;
     const limit = maxTurns === null ? null : Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
-    const [texts, reports, turns, documents, factsheets] = await Promise.all([
+    const [texts, reports, turns, documents, factsheets, versions] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(
         `SELECT DISTINCT ON (substep_id) substep_id, version, text, retrieval_trace, created_at, ${BEHIND} AS behind, ${NEW} AS new, ${PROGRESS} AS progress
@@ -195,7 +195,7 @@ function createCaseRepository(query) {
         [row.id],
       ),
       query(
-        `SELECT seq, role, step_id, asked_from, text, kind, data, created_at FROM (
+        `SELECT seq, role, step_id, asked_from, text, new_information, kind, data, created_at FROM (
            SELECT * FROM conversation_turns WHERE case_id = $1 ORDER BY seq DESC LIMIT $2
          ) latest ORDER BY seq ASC`,
         [row.id, limit],
@@ -203,7 +203,14 @@ function createCaseRepository(query) {
       // The documents the user added in this chat (see documents/document-repository.js).
       query("SELECT id::text, filename, index_status, index_error, summary FROM documents WHERE case_id = $1 ORDER BY id", [row.id]),
       query("SELECT step_id, text, created_at FROM factsheets WHERE case_id = $1", [row.id]),
+      query(
+        `SELECT l.version_id AS live_version_id, old.name || ' v' || ov.version AS case_label, current.name || ' v' || cv.version AS live_label
+         FROM live l JOIN templates current ON current.id = l.template_id JOIN template_versions cv ON cv.id = l.version_id
+         LEFT JOIN template_versions ov ON ov.id = $1 LEFT JOIN templates old ON old.id = ov.template_id
+         WHERE l.key = 'live'`, [row.template_version_id ?? null],
+      ),
     ]);
+    const versionsNow = versions.rows[0] || {};
     const byId = {};
     for (const r of reports.rows) {
       byId[r.substep_id] = {
@@ -219,6 +226,10 @@ function createCaseRepository(query) {
     return {
       id: row.id,
       user_id: row.user_id,
+      template_version_id: row.template_version_id ?? null,
+      live_version_id: versionsNow.live_version_id ?? null,
+      template_version_label: versionsNow.case_label ?? null,
+      live_version_label: versionsNow.live_label ?? null,
       title: row.title || null,
       created_at: row.created_at,
       updated_at: row.updated_at,
@@ -226,7 +237,7 @@ function createCaseRepository(query) {
       reports: byId,
       factsheets: Object.fromEntries(factsheets.rows.map((f) => [f.step_id, { text: f.text, created_at: f.created_at }])),
       documents: documents.rows,
-      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, kind: t.kind || null, data: t.data || null, created_at: t.created_at })),
+      turns: turns.rows.map((t) => ({ seq: t.seq, role: t.role, step_id: t.step_id, asked_from: t.asked_from, text: t.text, new_information: t.new_information || [], kind: t.kind || null, data: t.data || null, created_at: t.created_at })),
     };
   }
 
@@ -243,17 +254,17 @@ function createCaseRepository(query) {
     const owner = requireText(userId, "user id");
     const max = Math.max(1, Math.min(200, Number.parseInt(String(limit || 20), 10) || 20));
     const { rows } = await query(
-      `SELECT id, title, created_at, updated_at, starred, template_version_id,
+      `SELECT id, title, created_at, updated_at, starred, template_version_id, (SELECT version_id FROM live WHERE key = 'live') AS live_version_id,
               ARRAY(SELECT DISTINCT coalesce(t.asked_from, '') FROM conversation_turns t WHERE t.case_id = cases.id AND t.role = 'assistant' AND t.created_at > cases.seen_at
                     UNION SELECT r.substep_id FROM reports r WHERE r.case_id = cases.id AND ${NEW}) AS new_substeps,
               (SELECT json_object_agg(substep_id, json_build_object('progress', progress, 'behind', behind)) FROM (
                  SELECT DISTINCT ON (substep_id) substep_id, ${PROGRESS} AS progress, ${BEHIND} AS behind
                  FROM reports r WHERE r.case_id = cases.id ORDER BY substep_id, version DESC
                ) newest) AS reports
-       FROM cases WHERE user_id = $1 ORDER BY starred DESC, updated_at DESC LIMIT $2`,
+       FROM cases WHERE user_id = $1 AND NOT migration_pending ORDER BY starred DESC, updated_at DESC LIMIT $2`,
       [owner, max],
     );
-    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, reports: r.reports || {} }));
+    return rows.map((r) => ({ id: r.id, title: r.title || null, created_at: r.created_at, updated_at: r.updated_at, starred: Boolean(r.starred), new_substeps: r.new_substeps || [], template_version_id: r.template_version_id ?? null, live_version_id: r.live_version_id ?? null, reports: r.reports || {} }));
   }
 
   return { ensureCase, setCaseText, addReport, addTurn, setTitle, setStarred, markSeen, deleteCase, setFactsheet, getState, listCases };

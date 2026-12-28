@@ -20,9 +20,8 @@ const STAR_ICON = '<svg viewBox="0 0 24 24" width="20" height="20" stroke="curre
 
 const DELETE_ICON = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>';
 
-/** `versionId` is the template version the page runs on, and
- *  `openCase` opens a case in the workspace. */
-export function setupOverview(store, { versionId, openCase }) {
+/** `openCase` opens a case in the workspace. */
+export function setupOverview(store, { openCase }) {
   const { steps, substeps, state } = store;
   const overviewEl = requireElement("gc-bk-overview");
   const favoritesEl = requireElement("gc-bk-favorites");
@@ -46,7 +45,7 @@ export function setupOverview(store, { versionId, openCase }) {
 
   /** A case that started on another template version has other steps or
    *  texts; its blocks are all grey. */
-  const outdated = (c) => Boolean(c.versionId) && c.versionId !== versionId;
+  const outdated = (c) => Boolean(c.liveVersionId) && Boolean(c.versionId) && c.versionId !== c.liveVersionId;
 
   /** Whether a case has a block with a colour: a substep that is worked out. */
   const hasProgress = (c) => !outdated(c) && substeps.some((substep) => c.reports[substep.id]);
@@ -77,7 +76,7 @@ export function setupOverview(store, { versionId, openCase }) {
       <div class="gc-bk-case ${open ? "is-open" : ""} ${c.conversationId === state.conversationId ? "is-active" : ""}" data-conversation-id="${escapeAttr(c.conversationId)}">
         <div class="gc-bk-case-info">
           <button type="button" class="gc-bk-case-title" data-tip="${escapeAttr(c.title)}" aria-expanded="${open}">${escapeHTML(c.title)}</button>
-          <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}</span>
+          <span class="gc-bk-case-date">${escapeHTML(formatRelativeCaseDate(c.updatedAt))}${outdated(c) ? " · Eerdere templateversie" : c.liveVersionId && !c.versionId ? " · Templateversie onbekend" : ""}</span>
         </div>
         <button type="button" class="gc-bk-case-star" data-star="${!c.starred}" aria-pressed="${c.starred}" aria-label="Bovenaan houden">${STAR_ICON}</button>
         <button type="button" class="gc-bk-case-delete" data-delete aria-label="Casus verwijderen" data-tip="Casus verwijderen">${DELETE_ICON}</button>
@@ -132,7 +131,12 @@ export function setupOverview(store, { versionId, openCase }) {
     if (isOverview) loadCases();
   });
 
-  viewToggleBtn.addEventListener("click", () => store.setView(state.view === "overview" ? "workspace" : "overview"));
+  viewToggleBtn.addEventListener("click", () => {
+    if (state.view === "overview" && state.conversationId) openCase(state.conversationId).catch((err) => {
+      casesEl.textContent = err.message;
+    });
+    else store.setView(state.view === "overview" ? "workspace" : "overview");
+  });
   requireElement("gc-bk-new-case").addEventListener("click", () => {
     store.startNewSession();
     recordNewCaseOpened().catch(console.error);

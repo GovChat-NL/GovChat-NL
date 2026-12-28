@@ -138,5 +138,27 @@
     </section>
   </div>
   </div>
+  <dialog id="gc-bk-migration" aria-labelledby="gc-bk-migration-title">
+    <div class="gc-bk-card-head">
+      <h2 id="gc-bk-migration-title">Casus migreren</h2>
+      <button type="button" class="gc-bk-head-btn" data-later aria-label="Sluiten">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+      </button>
+    </div>
+    <div class="gc-bk-migration-body">
+      <p data-version></p>
+      <p>Neem je gesprek en casustekst mee. Rapporten, factsheets en documenten blijven in de oorspronkelijke casus.</p>
+      <ol class="gc-bk-migration-steps">
+        <li><button type="button" data-export autofocus><span class="gc-bk-step-number" aria-hidden="true">1</span>Casus exporteren</button></li>
+        <li><button type="button" data-start disabled><span class="gc-bk-step-number" aria-hidden="true">2</span>Nieuwe casus starten</button></li>
+        <li><button type="button" data-import disabled><span class="gc-bk-step-number" aria-hidden="true">3</span>Bestand importeren</button></li>
+      </ol>
+      <input type="file" accept=".json,application/json" hidden>
+      <p role="status"></p>
+    </div>
+    <div class="gc-bk-migration-footer">
+      <button type="button" class="gc-mini-nav-btn" data-later>Later</button>
+    </div>
+  </dialog>
 </body>
 </html>

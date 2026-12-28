@@ -12,6 +12,7 @@ import { createStore } from "./store.js";
 import { setupCaseNavigation } from "./navigation.js";
 import { loadCase, setupCases } from "./panels/cases.js";
 import { setupChat } from "./panels/chat.js";
+import { setupMigration } from "./panels/migration.js";
 import { setupCaseExport } from "./panels/case-export.js";
 import { setupTooltips } from "./tooltip.js";
 import { startTour, tourSeen } from "./tour.js";
@@ -136,15 +137,23 @@ async function openBeleidskompas(config, help, apps) {
   setupStepper(store);
   store.subscribe("conversation", setupCaseExport(requireElement("gc-bk-chat-export"), store.state, "gesprek"));
   setupStepCard(store, { requestReport, refreshState, showError });
+  const migration = setupMigration(requireElement("gc-bk-migration"), (id) => {
+    // Reload the published steps too: the admin may have deployed while this tab was open.
+    const url = new URL(window.location.href);
+    url.searchParams.set("case", id);
+    url.searchParams.delete("step");
+    window.location.assign(url);
+  });
   const navigation = setupCaseNavigation(store, {
     loadCase,
+    onOpen: migration,
     displayCase(caseId, stepId, data) {
       displayCase(caseId, stepId, data);
       followRunning(data.last);
     },
     showError,
   });
-  setupOverview(store, { versionId: config.versionId, openCase: navigation.openCase });
+  setupOverview(store, { openCase: navigation.openCase });
   setupLayout();
   setupTooltips();
 
