@@ -18,6 +18,7 @@
 
 const path = require("node:path");
 const { marked } = require("marked");
+const { zipSync } = require("fflate");
 const docx = require("docx");
 const PDFDocument = require("pdfkit");
 
@@ -244,8 +245,20 @@ const FORMATS = {
 /** The file of the export: `{ content, mime, filename }`. `getCitations(numbers)`
  *  gives the citations of the case with those numbers. */
 async function exportCase({ state, flow, kind, format, getCitations }) {
-  const title = kind === "factsheet" ? "Factsheet" : "Rapport";
   const name = state.title || "Beleidskompas";
+  if (kind === "both") {
+    const files = {};
+    for (const [part, label] of [["rapport", "Rapport"], ["factsheet", "Factsheet"]]) {
+      const file = await exportDocument({ state, flow, kind: part, format, getCitations, name });
+      files[`${label}.${format}`] = file.content;
+    }
+    return { content: Buffer.from(zipSync(files, { level: 0 })), mime: "application/zip", filename: `${name} - Rapport en Factsheet.zip` };
+  }
+  return exportDocument({ state, flow, kind, format, getCitations, name });
+}
+
+async function exportDocument({ state, flow, kind, format, getCitations, name }) {
+  const title = kind === "factsheet" ? "Factsheet" : "Rapport";
   const body = caseMarkdown({ state, flow, kind });
   const citations = await getCitations(markerNumbers(body));
   const sources = citations.length ? `\n\n# Bronnen\n\n${citations.map((c) => `- ${sourceLine(c)}`).join("\n")}` : "";
