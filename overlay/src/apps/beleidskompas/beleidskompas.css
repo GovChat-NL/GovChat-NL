@@ -147,13 +147,14 @@
 }
 
 .gc-bk-chat.is-collapsed .gc-bk-card-head > h2,
+.gc-bk-chat.is-collapsed #gc-bk-chat-export,
 .gc-bk-chat.is-collapsed #gc-bk-new-chat,
 .gc-bk-step.is-collapsed .gc-bk-card-head > h2,
 .gc-bk-step.is-collapsed .gc-bk-step-nav {
   display: none;
 }
 
-#gc-bk-new-chat {
+#gc-bk-chat-export[hidden] + #gc-bk-new-chat {
   margin-left: auto;
 }
 
@@ -1528,7 +1529,7 @@
   color: #f1f5f9;
 }
 
-.gc-bk-export button,
+.gc-bk-export button:not(.gc-bk-head-btn),
 .gc-bk-export select {
   padding: 4px 10px;
   background: var(--export-bg);

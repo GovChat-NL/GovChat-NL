@@ -251,7 +251,7 @@ test("making a factsheet needs a LibreChat login, and a failing model stores not
 });
 
 test("the page exports the Rapport or the Factsheet of its own case as Word or PDF", async () => {
-  const repository = fakeRepository({ getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1", title: "T", reports: {}, factsheets: {} } : null) });
+  const repository = fakeRepository({ getState: ({ caseId }) => (caseId === "conv-1" ? { id: "conv-1", title: "T", reports: {}, factsheets: {}, turns: [] } : null) });
   const handlers = createBeleidskompasHandlers({
     repository,
     resolveUser: () => ({ id: "user-a" }),
@@ -277,4 +277,7 @@ test("the page exports the Rapport or the Factsheet of its own case as Word or P
   assert.equal((await exportOf("conv-1", "rapport", "txt")).status, 404);
   assert.equal((await exportOf("conv-1", "samenvatting", "pdf")).status, 404);
   assert.equal((await exportOf("conv-2", "rapport", "docx")).status, 404);
+  assert.equal((await exportOf("conv-1", "gesprek", "pdf")).status, 200);
+  assert.deepEqual(repository.calls.at(-1).args, { caseId: "conv-1", userId: "user-a", maxTurns: null });
+  assert.equal((await exportOf("conv-2", "gesprek", "pdf")).status, 404);
 });

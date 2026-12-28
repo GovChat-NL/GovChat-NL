@@ -1,6 +1,6 @@
 import { caseExportUrl } from "../beleidskompas-api.js";
 
-export function setupCaseExport(root, state) {
+export function setupCaseExport(root, state, fixedKind) {
   const toggle = root.querySelector("button");
   const form = root.querySelector("form");
   const documents = [...form.querySelectorAll("input")];
@@ -16,10 +16,10 @@ export function setupCaseExport(root, state) {
 
   function updateDownload() {
     const selected = documents.filter((input) => input.checked);
-    download.disabled = selected.length === 0;
+    download.disabled = !fixedKind && selected.length === 0;
     download.textContent = selected.length === 2 ? "Downloaden als ZIP" : "Downloaden";
-    if (selected.length) {
-      const kind = selected.length === 2 ? "both" : selected[0].value;
+    if (!download.disabled) {
+      const kind = fixedKind || (selected.length === 2 ? "both" : selected[0].value);
       form.action = caseExportUrl(state.conversationId, kind, format.value);
     }
   }
@@ -54,6 +54,6 @@ export function setupCaseExport(root, state) {
   });
   return function renderExport() {
     root.hidden = !state.conversationId;
-    if (!form.hidden && (state.conversationId !== openCase || state.cardView !== openView)) close();
+    if (!form.hidden && (state.conversationId !== openCase || (!fixedKind && state.cardView !== openView))) close();
   };
 }

@@ -181,11 +181,12 @@ function createCaseRepository(query) {
 
   /** The state of a case: the case row, the newest case text, the newest
    *  report per substep, the factsheet per step and the conversation (the last `maxTurns` turns, in
-   *  order). Null when there is no such case for this user. */
+   *  order, or all turns when maxTurns is explicitly null for a transcript).
+   *  Null when there is no such case for this user. */
   async function getState({ caseId, userId, maxTurns }) {
     const row = await ownedCase(requireText(caseId, "case id"), requireText(userId, "user id"));
     if (!row) return null;
-    const limit = Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
+    const limit = maxTurns === null ? null : Math.max(1, Number.parseInt(String(maxTurns || 200), 10) || 200);
     const [texts, reports, turns, documents, factsheets] = await Promise.all([
       query("SELECT version, text, created_at FROM case_texts WHERE case_id = $1 ORDER BY version DESC LIMIT 1", [row.id]),
       query(

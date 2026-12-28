@@ -53,6 +53,15 @@
     <section id="gc-bk-chat" class="gc-bk-card gc-bk-chat">
       <div class="gc-bk-card-head">
         <h2 id="gc-bk-convo-title">Nieuw gesprek</h2>
+        <div id="gc-bk-chat-export" class="gc-bk-export" hidden>
+          <button class="gc-bk-head-btn" type="button" aria-label="Gesprek exporteren" data-tip="Gesprek exporteren" aria-expanded="false" aria-controls="gc-bk-chat-export-options"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg></button>
+          <form id="gc-bk-chat-export-options" aria-label="Gesprek exporteren" hidden>
+            <label>Bestandstype
+              <select><option value="pdf">PDF</option><option value="docx">Word</option></select>
+            </label>
+            <button type="submit">Downloaden</button>
+          </form>
+        </div>
         <button id="gc-bk-new-chat" class="gc-bk-head-btn" type="button" data-tip="Nieuw gesprek" aria-label="Nieuw gesprek"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM12 7v6M9 10h6"/></svg></button>
         <button id="gc-bk-chat-toggle" class="gc-bk-head-btn gc-bk-panel-toggle" type="button" aria-controls="gc-bk-chat" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path class="gc-bk-arrow" d="M6 9l4 3-4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/><path class="gc-bk-arrow" d="M18 9l-4 3 4 3z" fill="currentColor" stroke-width="1" stroke-linejoin="round"/></svg></button>
       </div>
