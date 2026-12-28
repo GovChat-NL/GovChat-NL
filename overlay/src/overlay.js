@@ -3,6 +3,7 @@
  * Injected into LibreChat's pages by nginx as an ES module, served as
  * /govchat-overlay/src/overlay.js.
  */
+import { LAUNCHER_ICON } from "./shared/icons.js";
 import { escapeHTML, escapeAttr } from "./shared/html.js";
 import { fetchHelpContent, openHelpModal as showHelpModal, closeHelpModal } from "./shared/help.js";
 import { START_PAGE_ID, openAppLauncher as showAppLauncher } from "./shared/app-launcher.js";
@@ -303,18 +304,7 @@ import { START_PAGE_ID, openAppLauncher as showAppLauncher } from "./shared/app-
       const launcherBtn = document.createElement("button");
       launcherBtn.id = "gc-launcher-btn";
       launcherBtn.title = "App Launcher";
-      launcherBtn.innerHTML = `
-        <svg class="gc-launcher-grid-icon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-          <rect x="3" y="3" width="4" height="4" rx="0.8"></rect>
-          <rect x="10" y="3" width="4" height="4" rx="0.8"></rect>
-          <rect x="17" y="3" width="4" height="4" rx="0.8"></rect>
-          <rect x="3" y="10" width="4" height="4" rx="0.8"></rect>
-          <rect x="10" y="10" width="4" height="4" rx="0.8"></rect>
-          <rect x="17" y="10" width="4" height="4" rx="0.8"></rect>
-          <rect x="3" y="17" width="4" height="4" rx="0.8"></rect>
-          <rect x="10" y="17" width="4" height="4" rx="0.8"></rect>
-          <rect x="17" y="17" width="4" height="4" rx="0.8"></rect>
-        </svg>`;
+      launcherBtn.innerHTML = LAUNCHER_ICON;
       launcherBtn.addEventListener("click", openAppLauncher);
       document.body.appendChild(launcherBtn);
     }

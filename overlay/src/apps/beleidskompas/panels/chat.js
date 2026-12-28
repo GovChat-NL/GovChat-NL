@@ -5,6 +5,7 @@
 // the answers to it; a report goes to the step card. Redraws itself when the
 // messages change.
 
+import { CHART_ICON, CLOSE_ICON, DELETE_ICON, HELP_ICON } from "../../../shared/icons.js";
 import { escapeAttr, escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { recordNewCaseOpened, addCaseDocument, composePrompt, fetchCaseState, listenForAnswer, removeCaseDocument, runningRequest, sendBeleidskompasChatMessage, sendBeleidskompasFeedback } from "../beleidskompas-api.js";
@@ -42,18 +43,10 @@ function reasonOf(err) {
   return String(err?.message || err).replace(/\.+$/, "");
 }
 
-const CLOSE_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" d="M6 6l12 12M18 6L6 18"/></svg>';
-
-const CHART_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>';
-
 // A referral to the kennisteam is a message of its own: the store keeps it
 // as a turn of this kind (REFERRAL_TOOL in
 // agents/beleidskompas/orchestrator.js).
 const REFERRAL_KIND = "kennisteam";
-
-const HELP_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M9.5 9.5a2.5 2.5 0 114 2c-.9.6-1.5 1.1-1.5 2.2M12 17h.01"/></svg>';
 
 /** `stepLabel(agent)` names the step that answered a message in the
  *  conversation ("Stap 3 · Instrumentkeuze"), shown next to the author so
@@ -160,7 +153,7 @@ export function setupChat(store, { refreshState, openHelp, caseHint, versionId, 
         const nameHTML = `<span class="gc-bk-citation-file">${escapeHTML(d.filename)}</span>`;
         // The document viewer shows a PDF, so only a PDF opens from here.
         const fileHTML = /\.pdf$/i.test(d.filename) ? `<button type="button" class="gc-bk-citation-btn" data-open-document="${escapeAttr(d.id)}">${nameHTML}</button>` : nameHTML;
-        return `<div class="gc-bk-attach-row" data-tip="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" data-tip="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg></button></div>`;
+        return `<div class="gc-bk-attach-row" data-tip="${escapeAttr(d.index_error || d.filename)}"><span class="gc-bk-attach-dot is-${status}"></span>${fileHTML}<button type="button" class="gc-bk-head-btn" data-remove-document="${escapeAttr(d.id)}" data-tip="Verwijderen" aria-label="${escapeAttr(d.filename)} verwijderen">${DELETE_ICON}</button></div>`;
       })
       .join("");
     // A chat exists from its first message; a document can be added after that.

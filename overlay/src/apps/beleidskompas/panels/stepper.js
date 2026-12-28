@@ -8,13 +8,11 @@
 // Redraws itself when the active substep or a report
 // changes.
 
+import { CHEVRON_DOWN_ICON } from "../../../shared/icons.js";
 import { escapeHTML } from "../../../shared/html.js";
 import { requireElement } from "../../../shared/dom.js";
 import { substepStatus } from "../format/progress.js";
 import { openStepInfo } from "../popups.js";
-
-const CHEVRON_DOWN_ICON =
-  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>';
 
 // The sign after the name of a substep, by its state.
 const SIGNS = { new: " ●", behind: " ↻", done: " ✓", ongoing: "", "": "" };
