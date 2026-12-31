@@ -38,7 +38,7 @@ const fingerprintsV089 = {
 const fingerprintsV090 = {
   'client/src/components/Chat/Input/ChatForm.tsx': [
     '9e7d1ce488cff830f51de572b1dadc7d71d21986745fb5bcc791241a704ba99f',
-    'a1dcecb029894d29e5c9cdfb97d62315114031fc7340067e5d2e88389cacdb77',
+    '74127b61466b24b53a404d179e6e0b2dc3d9ba03e05b955f1cb7be742c0fee3d',
   ],
   'client/src/hooks/Messages/useSubmitMessage.ts': [
     '58a4df0a2f7f62a02e3f9563bc16ed56fa27aea27029e50bc07646bd924abaf4',

@@ -1,6 +1,22 @@
 --- a/client/src/components/Chat/Input/ChatForm.tsx
 +++ b/client/src/components/Chat/Input/ChatForm.tsx
-@@ -357,6 +357,7 @@
+@@ -98,6 +98,7 @@
+ import Selection from './Composer/Selection';
+ import AutoPlayAudio from './AutoPlayAudio';
+ import Actions from './Composer/Actions';
++import { useManualComposer } from '../useManualComposer';
+ import SignIn from './Composer/SignIn';
+ import Queue from './Composer/Queue';
+ import Tray from './Composer/Tray';
+@@ -346,6 +347,7 @@
+    *  collapsed batch is neither, it hands the composer back to the thread. */
+   const composerReserved = answerMode.composerAnswers || answerMode.composerLocked;
+ 
++  const retainOnNextRun = useRef(false);
+   const { consumeDraft, preserveText, settleText, isStored } = useAutoSave({
+     index,
+     files,
+@@ -357,6 +359,7 @@
      // swap to the answer's own key, and the conversation draft is restored
      // when the question resolves.
      draftId: answerMode.draftId,
@@ -8,7 +24,7 @@
      hasField: !!endpoint,
    });
    useKeptPauseText(conversationId, textAreaRef, index);
-@@ -557,6 +558,37 @@
+@@ -557,6 +560,37 @@
      enterToSend,
    });
  
