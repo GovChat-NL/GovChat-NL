@@ -32,6 +32,7 @@ De [beheerdocumentatie op de website](https://govchat-nl.github.io/docs/beheer/h
 | [DPIA van de Provincie Limburg](dpia.md) | Een vastgestelde DPIA voor GovChat-NL met LibreChat en n8n, als voorbeeld voor je eigen beoordeling |
 | [Intern bedrijfsbeleid en MCP](internal-company-deployment.md) (Engels) | Wie de interne agent en interne hulpmiddelen krijgt, en een lokaal MCP-register |
 | [LibreChat bijwerken](librechat-upgrades.md) (Engels) | Een nieuwe versie van LibreChat gecontroleerd uitrollen |
+| [Vooruitblik op een nieuwe LibreChat](librechat-vooruitblik.md) | Vóór een release al zien welke aanpassingen van GovChat-NL op de komende LibreChat niet meer passen |
 | [Uitrolnotities](../UPGRADE.md) | Aandachtspunten bij eerdere uitrolstappen |
 | [Back-up en herstel](back-up-en-herstel.md) | Met `make backup` alles veiligstellen en met `make restore` een complete installatie terugzetten, inplannen en versleutelen |
 | [Bijwerken](bijwerken.md) | Een nieuwe versie uitrollen in zeven stappen, met terugdraaien en veelvoorkomende problemen |
@@ -98,6 +99,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Excel-bestanden met macro's](macro-excel-uploads.md) | Wat er met zulke uploads gebeurt |
 | [Spraak-naar-tekst](speech-to-text-language.md) | De standaardtaal van de microfoonknop |
 | [Projecten in LibreChat v0.8.9](librechat-v0.8.9-projects.md) | Projectinstructies en projectbestanden, opt-in |
+| [LibreChat v0.9.0 gebruiken](librechat-v0.9.0.md) | Overstappen op LibreChat v0.9.0, wat GovChat-NL ervoor heeft aangepast en welke nieuwe functies via de orkestrator werken |
 
 ### Apps
 
@@ -143,6 +145,7 @@ Bijna elke instelling heeft een omgevingsvariabele als standaard en is daarnaast
 | [Nederlandse vertalingen](TRANSLATIONS.md) | De vertaling van de LibreChat-interface |
 | [Zichtbaarheid van instellingen](settings-visibility.md) | Welke instellingen gebruikers zien; de [volledige lijst](settings-visibility-catalog.md) (Engels) |
 | [Zichtbaarheid op v0.8.9](settings-visibility-v0.8.9.md) | Hetzelfde voor LibreChat v0.8.9; de [volledige lijst](settings-visibility-catalog-v0.8.9.md) (Engels) |
+| [Zichtbaarheid op v0.9.0](librechat-v0.9.0.md#zichtbaarheid-van-instellingen) | Hetzelfde voor LibreChat v0.9.0; de [volledige lijst](settings-visibility-catalog-v0.9.0.md) (Engels) |
 | [Mededelingen](mededelingen.md) | Een korte mededeling boven de chat en de apps |
 | [Rondleiding](rondleiding.md) | De rondleiding voor nieuwe gebruikers, de controlevragen en Wat is er nieuw na een update |
 | [Leeraanbod over AI](leeraanbod-ai.md) | Links naar cursussen over AI na de rondleiding en in de handleiding, met een voorbeeldlijst |

@@ -67,7 +67,8 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     assert.doesNotMatch(indexHTML, /LibreChat - An open source/);
 
     // Use the response-handler source from the pinned image, rather than a
-    // second hand-written handler. Stub unrelated CSP/devtools features only;
+    // second hand-written handler. Stub unrelated CSP/devtools features and the
+    // response headers set next to the HTML (cache, and from v0.9.0 the opener policy) only;
     // assert the image still uses this handler for index and SPA fallback.
     const source = fs.readFileSync(imageServer, 'utf8');
     const handler = source.match(/const sendIndexHtml = \(req, res\) => \{[\s\S]*?\n  \};/);
@@ -76,7 +77,7 @@ for (const mode of ['govchat', 'custom', 'librechat']) {
     assert.match(source, /app\.use\(createSpaFallback\(sendIndexHtml\)\)/);
     const imageRequire = createRequire(imageServer);
     let handlerContext = {
-      indexHTML, shellCache: {}, QUERY_DEVTOOLS_HEADER: 'X-Query-Devtools', cspPolicy: null,
+      indexHTML, shellCache: {}, shellOpener: {}, QUERY_DEVTOOLS_HEADER: 'X-Query-Devtools', cspPolicy: null,
       escapeHtmlAttribute: value => value.replace(/[&<>"']/g, ''),
       maybeInjectQueryDevtoolsBootstrap: value => value,
     };

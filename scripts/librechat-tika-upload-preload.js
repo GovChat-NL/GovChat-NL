@@ -22,12 +22,34 @@ function rejectFallback(file) {
   }
 }
 
+// v0.9.0 moved the fallback itself into @librechat/api (extractContextText). The upload
+// handler still hands it the built-in document parser as `resolveDocumentText`, which that
+// function calls only after the configured extraction failed or came back empty.
+const markerV090 = `      resolveDocumentText,
+      extractInspectable: extractInspectableFileText,`;
+
 function patchUploadSource(source) {
-  if (source.split(marker).length !== 2 || source.includes('.rejectFallback(file);')) {
+  if (source.includes('.rejectFallback(file);')) {
     throw new Error('Unsupported LibreChat upload handler: Tika fallback guard requires revalidation');
   }
-  return source.replace(marker, marker + `
-        require(${JSON.stringify(__filename)}).rejectFallback(file);`);
+  const guard = `require(${JSON.stringify(__filename)}).rejectFallback(file);`;
+  const before = source.split(marker).length === 2, v090 = source.split(markerV090).length === 2;
+  if (before === v090) {
+    throw new Error('Unsupported LibreChat upload handler: Tika fallback guard requires revalidation');
+  }
+  if (before) {
+    return source.replace(marker, marker + `
+        ${guard}`);
+  }
+  if (!source.includes('const { text } = await extractContextText({') ||
+      !source.includes('parseText: (allowNativeFallback) =>')) {
+    throw new Error('Unsupported LibreChat upload handler: Tika fallback guard requires revalidation');
+  }
+  return source.replace(markerV090, `      resolveDocumentText: () => {
+        ${guard}
+        return resolveDocumentText();
+      },
+      extractInspectable: extractInspectableFileText,`);
 }
 
 function install() {

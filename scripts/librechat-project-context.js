@@ -91,7 +91,14 @@ function isExpired(file, now) {
  */
 async function loadProjectContext({ store, ragQuery, userId, projectId, query, maxChars, maxFiles, now = Date.now() }) {
   const project = await store.findProject(userId, projectId);
-  if (!project || String(project.user ?? userId) !== String(userId)) return { project: null, files: [] };
+  // A store that applies LibreChat's own access rule (shared projects, v0.9.0+) may return a
+  // project of another owner. Every other store is owner-only and is checked again here.
+  const native = store.verifiesAccess === true;
+  if (!project || (!native && String(project.user ?? userId) !== String(userId))) return { project: null, files: [] };
+  // In a shared project a file stays in the library of whoever added it.
+  const adders = new Map(native && Array.isArray(project.contributed)
+    ? project.contributed.filter((ref) => ref && typeof ref.file_id === "string").map((ref) => [ref.file_id, String(ref.user)]) : []);
+  const fileOwner = (fileId) => (native ? adders.get(fileId) ?? String(project.user) : String(userId));
   const charLimit = boundedInt(maxChars, DEFAULTS.maxChars, CEILINGS.maxChars);
   const fileLimit = boundedInt(maxFiles, DEFAULTS.maxFiles, CEILINGS.maxFiles);
   const rawInstructions = typeof project.instructions === "string" ? project.instructions : "";
@@ -100,8 +107,9 @@ async function loadProjectContext({ store, ragQuery, userId, projectId, query, m
 
   const fileIds = [...new Set((Array.isArray(project.file_ids) ? project.file_ids : []).filter((id) => typeof id === "string" && id))];
   const selected = fileIds.slice(0, fileLimit);
-  const records = selected.length ? await store.findFiles(userId, selected) : [];
-  const byId = new Map((records || []).filter((file) => file && String(file.user ?? userId) === String(userId) &&
+  const records = selected.length ? await store.findFiles(userId, selected, project) : [];
+  const byId = new Map((records || []).filter((file) => file && file.trashedAt == null &&
+    String(file.user ?? fileOwner(file.file_id)) === fileOwner(file.file_id) &&
     (file.tenantId || null) === (project.tenantId || null)).map((file) => [file.file_id, file]));
   const question = typeof query === "string" ? query.trim().slice(0, CEILINGS.query) : "";
 
@@ -121,7 +129,8 @@ async function loadProjectContext({ store, ragQuery, userId, projectId, query, m
     }
     if (file.embedded === true && ragQuery && question && budget > 0) {
       try {
-        const hits = await ragQuery({ userId, fileId, query: question });
+        // The RAG API scopes embeddings to the file's owner; access to the project is decided above.
+        const hits = await ragQuery({ userId: fileOwner(fileId), fileId, query: question });
         const parts = [];
         for (const hit of hits) {
           const prefix = Number.isInteger(hit.page) && hit.page >= 0 ? `[pagina ${hit.page + 1}] ` : "";
@@ -238,13 +247,53 @@ function mongooseStore(mongoose) {
     findConversation: (userId, conversationId) => model("Conversation").findOne({ conversationId, user: userId }).select({ chatProjectId: 1 }).lean(),
     findProject: (userId, projectId) => model("ChatProject").findOne({ _id: projectId, user: userId })
       .select({ name: 1, instructions: 1, file_ids: 1, user: 1, tenantId: 1 }).lean(),
-    findFiles: (userId, fileIds) => model("File").find({ file_id: { $in: fileIds }, user: userId })
-      .select({ file_id: 1, filename: 1, text: 1, embedded: 1, context: 1, expiredAt: 1, tenantId: 1 }).lean(),
+    // trashedAt exists from v0.9.0 (restorable deleted files); null also matches older records.
+    findFiles: (userId, fileIds) => model("File").find({ file_id: { $in: fileIds }, user: userId, trashedAt: null })
+      .select({ file_id: 1, filename: 1, text: 1, embedded: 1, context: 1, expiredAt: 1, tenantId: 1, user: 1, trashedAt: 1 }).lean(),
+  };
+}
+
+/** True when this LibreChat release decides project access itself (shared projects, v0.9.0+). */
+function supportsNativeAccess(api, methods) {
+  return typeof api?.projectReaderFor === "function" && typeof api?.canUseProjects === "function" &&
+    typeof methods?.getChatProjectGrant === "function" && typeof methods?.getProjectFiles === "function" &&
+    typeof methods?.getRoleByName === "function";
+}
+
+/**
+ * Store for LibreChat v0.9.0+, where a project can be shared with people and groups. Who may
+ * open a project, and which files belong to it, is decided by LibreChat's own functions, so a
+ * member gets the same instructions and files here as in a chat with a native model, and
+ * loses them at the same moment. Nothing about sharing is re-implemented.
+ */
+function nativeAccessStore({ mongoose, api, methods }) {
+  const base = mongooseStore(mongoose);
+  const viewerFor = async (userId) => {
+    const User = mongoose?.models?.User;
+    if (!User) { const error = new Error("PROJECTS_UNSUPPORTED"); error.code = "PROJECTS_UNSUPPORTED"; throw error; }
+    const user = await User.findById(userId).select({ role: 1, idOnTheSource: 1, tenantId: 1 }).lean();
+    return user ? { id: String(userId), role: user.role ?? null, idOnTheSource: user.idOnTheSource ?? null, tenantId: user.tenantId ?? null } : null;
+  };
+  return {
+    verifiesAccess: true,
+    findConversation: base.findConversation,
+    async findProject(userId, projectId) {
+      const viewer = await viewerFor(userId);
+      if (!viewer) return null;
+      // A role without the Projects permission runs every turn outside any project.
+      if (!(await api.canUseProjects(viewer, "USE", { getRoleByName: methods.getRoleByName }))) return null;
+      return api.projectReaderFor(viewer, { getChatProjectGrant: methods.getChatProjectGrant })(viewer.id, projectId);
+    },
+    async findFiles(_userId, fileIds, project) {
+      const adders = new Map((Array.isArray(project?.contributed) ? project.contributed : []).map((ref) => [ref.file_id, ref.user]));
+      const files = fileIds.map((file_id) => ({ file_id, user: String(adders.get(file_id) ?? project.user) }));
+      return methods.getProjectFiles({ files, tenantId: project.tenantId ?? undefined, includeContent: true });
+    },
   };
 }
 
 module.exports = {
   HEADER, HEADER_NAME, BRIDGE_BASE_URL, OBJECT_ID, DEFAULTS, CEILINGS,
   createGrant, verifyGrant, resolveRequestProjectId, loadProjectContext, signRagToken, createRagQuery,
-  createServer, attachProjectGrant, mongooseStore,
+  createServer, attachProjectGrant, mongooseStore, nativeAccessStore, supportsNativeAccess,
 };

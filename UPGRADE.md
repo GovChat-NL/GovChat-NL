@@ -1,3 +1,18 @@
+# LibreChat v0.9.0 ondersteund (december 2026)
+
+LibreChat heeft v0.9.0 uitgebracht. De standaardversie blijft
+v0.8.8; er is niets te doen bij het bijwerken. Met de overlay
+`docker-compose.librechat-v0.9.0.yml` stap je zelf over op de nieuwe versie. Projecten, ook gedeelde, werken daarbij via de orkestrator, en het bewaarbeleid
+en AVG-verzoeken nemen de nieuwe prullenbak voor bestanden mee. De zichtbaarheid van
+instellingen heeft voor deze versie een eigen catalogus.
+
+`librechat.yaml` zet `interface.autoSubmitFromUrl` nu uitdrukkelijk op `true`. Dat is het
+gedrag dat er al was; LibreChat heeft het vanaf 0.9.0 standaard uit staan en dan verstuurt
+het vraagveld op het startscherm de vraag niet meer. Gebruik je een eigen `librechat.yaml`
+(`LIBRECHAT_CONFIG_PATH`), neem die regel dan over voordat je naar 0.9.0 gaat.
+
+Zie [LibreChat v0.9.0 gebruiken](docs/librechat-v0.9.0.md).
+
 # Auto in de modelkiezer (december 2026)
 
 De modelkiezer kan een keuze **Auto** krijgen: GovChat kiest dan per vraag het

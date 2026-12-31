@@ -16,6 +16,10 @@ interface:
   agents: true
   contextUsage: false
   contextCost: false
+  # Het vraagveld op het startscherm stuurt de vraag via het adres naar de chat
+  # (?prompt=…&submit=true). Vanaf LibreChat 0.9.0 is automatisch versturen
+  # standaard uit; hier blijft het aan. Zet op false om alleen in te vullen.
+  autoSubmitFromUrl: true
 
 # Modelkeuze voor de orkestrator. Elke spec wijst naar hetzelfde endpoint; de
 # bridge (bridge/models.json) stuurt de keuze als ?model=<naam> naar n8n, waar

@@ -17,6 +17,8 @@ interface:
   agents: false
   contextUsage: false
   contextCost: false
+  # Nodig voor het vraagveld op het startscherm; vanaf LibreChat 0.9.0 standaard uit.
+  autoSubmitFromUrl: true
 
 modelSpecs:
   prioritize: true

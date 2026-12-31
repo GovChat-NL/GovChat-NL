@@ -7812,12 +7812,12 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-project-context-preload.js",
-      "sha256": "ca8f369294a3c7123652fdd59f67fe4549eceef923333bf2c98333667538cc01",
+      "sha256": "a061787f8dd2bc280fc4707ebdc533bccd7ff7d1a4cd0f62d72b69ee3b5f65a1",
       "entries": [
         {
           "code": "Private project context listener unavailable",
           "message": "Private project context listener unavailable",
-          "line": 58,
+          "line": 66,
           "article": "err-private-project-context-listener-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7829,7 +7829,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-project-context.js",
-      "sha256": "36512ee4ff769db808b5eb98975641722f0dc5355ea6982f7fb57cfec5a36fd9",
+      "sha256": "bb0f956b36f93739aafac2aaf2703b640ea00f48cd8e6e9dd0ac3ff44a281895",
       "entries": [
         {
           "code": "Invalid project grant subject",
@@ -7844,7 +7844,7 @@
         {
           "code": "RAG_QUERY_FAILED",
           "message": "",
-          "line": 167,
+          "line": 176,
           "article": "err-rag_query_failed",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7854,7 +7854,7 @@
         {
           "code": "RAG_QUERY_INVALID",
           "message": "",
-          "line": 169,
+          "line": 178,
           "article": "err-rag_query_invalid",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7864,7 +7864,7 @@
         {
           "code": "POST",
           "message": "",
-          "line": 189,
+          "line": 198,
           "article": "err-post",
           "disposition": "appendix",
           "reviewReason": "Label/status/aanvullende tekst, geen zelfstandige fout.",
@@ -7874,7 +7874,7 @@
         {
           "code": "not_found",
           "message": "",
-          "line": 189,
+          "line": 198,
           "article": "err-not_found",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7884,7 +7884,7 @@
         {
           "code": "unauthorized",
           "message": "",
-          "line": 192,
+          "line": 201,
           "article": "err-unauthorized",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7894,7 +7894,7 @@
         {
           "code": "invalid_request",
           "message": "",
-          "line": 194,
+          "line": 203,
           "article": "err-invalid_request",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7904,7 +7904,7 @@
         {
           "code": "invalid_request",
           "message": "",
-          "line": 197,
+          "line": 206,
           "article": "err-invalid_request",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7914,7 +7914,7 @@
         {
           "code": "invalid_grant",
           "message": "",
-          "line": 199,
+          "line": 208,
           "article": "err-invalid_grant",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7924,7 +7924,7 @@
         {
           "code": "unavailable",
           "message": "",
-          "line": 207,
+          "line": 216,
           "article": "err-unavailable",
           "disposition": "error",
           "reviewReason": "Specifieke begrenzing of foutfamilie.",
@@ -7934,7 +7934,7 @@
         {
           "code": "PROJECTS_UNSUPPORTED",
           "message": "",
-          "line": 234,
+          "line": 243,
           "article": "err-projects_unsupported",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7944,7 +7944,27 @@
         {
           "code": "PROJECTS_UNSUPPORTED",
           "message": "",
-          "line": 234,
+          "line": 243,
+          "article": "err-projects_unsupported",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "PROJECTS_UNSUPPORTED",
+          "message": "",
+          "line": 273,
+          "article": "err-projects_unsupported",
+          "disposition": "appendix",
+          "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "PROJECTS_UNSUPPORTED",
+          "message": "",
+          "line": 273,
           "article": "err-projects_unsupported",
           "disposition": "appendix",
           "reviewReason": "Geen specifieke diagnose/bereikbaarheid onderbouwd; expliciete naslagfallback.",
@@ -7987,7 +8007,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tika-upload-preload.js",
-      "sha256": "a2ee4fd66fdf4924fad168e11b12025fe0331e4cb84438628cbcc0dad12fe196",
+      "sha256": "6d0deef942a48ff3ccd3dac7a4655f11458134b876d836df185803155a58bf96",
       "entries": [
         {
           "code": "Document extraction failed. Please try again later or upload a readable, smaller document.",
@@ -8012,7 +8032,27 @@
         {
           "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
           "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
-          "line": 27,
+          "line": 33,
+          "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "line": 38,
+          "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "line": 46,
           "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8046,6 +8086,13 @@
       "origin": "repo",
       "path": "scripts/librechat-tool-labels.js",
       "sha256": "298ee81bc51bc9c73f69728038c27d1f582af0f28afcab1b51df8a90f8aeeea3",
+      "entries": [],
+      "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
+    },
+    {
+      "origin": "repo",
+      "path": "scripts/librechat-upstream-contract.js",
+      "sha256": "328f276e292b899f4fff1486d551708b5c4f7cea0640de96dc89ad6d8f283b49",
       "entries": [],
       "exclusion": "Geen letterlijk gebruikersfouttype in deze bron; dynamische provider-/exceptiontekst valt onder probleem-algemeen. Tests en logging zijn geen catalogusinhoud."
     },
@@ -8578,7 +8625,7 @@
     {
       "origin": "repo",
       "path": "scripts/patch-manual-native.js",
-      "sha256": "b0c720dfafab1ab43677419b1440cd0cf00b7e29e04d8fa36ff05f3092e092a8",
+      "sha256": "f99a06311a0efe9d6b133ee2cf9574899fe118cc7bd0ec0723bb17dcd985a19b",
       "entries": [
         {
           "code": "  <div data-govchat-manual-error=\"auth\">\\n  <Alert\\n",
@@ -8633,7 +8680,7 @@
         {
           "code": "Unsupported LibreChat release: ${release}",
           "message": "",
-          "line": 201,
+          "line": 266,
           "article": "err-unknown_provider_error",
           "exclusion": "Dynamische exception-/provider-/SSO-tekst: geen vaste foutcode en geen betrouwbare tekstmatching. Gebruik probleem-algemeen; ErrorTypes-symbolen worden daarnaast als vaste enum geïnventariseerd.",
           "relevance": "Fallback zonder diagnose."

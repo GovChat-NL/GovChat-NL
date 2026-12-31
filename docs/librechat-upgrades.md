@@ -1,11 +1,14 @@
 # Repeatable LibreChat upgrades (maintainer-controlled)
 
 The current pin remains **v0.8.8**. LibreChat v0.8.9 with chat projects through the n8n
-orchestrator is available as an opt-in overlay; see [librechat-v0.8.9-projects.md](librechat-v0.8.9-projects.md). Follow upstream releases promptly, but change
+orchestrator is available as an opt-in overlay; see [librechat-v0.8.9-projects.md](librechat-v0.8.9-projects.md). LibreChat v0.9.0 has its own opt-in overlay; see [librechat-v0.9.0.md](librechat-v0.9.0.md) (Dutch). Follow upstream releases promptly, but change
 the pin in a reviewed maintainer commit, never by automatic deployment or merge.
 Both the app and retention worker must use the same exact official registry image
 in [`docker-compose.yml`](../docker-compose.yml). Exact `vX.Y.Z` tag shape is a
 pinning constraint, **not** proof that GitHub considers a release stable.
+
+To see before a release which GovChat-NL hooks no longer fit the upcoming LibreChat, run the
+static look-ahead in [librechat-vooruitblik.md](librechat-vooruitblik.md) (Dutch).
 
 ## Release discovery and verification
 

@@ -3,8 +3,9 @@
 
 1. Elke variabele die een Compose-bestand uit de omgeving leest (``${NAAM}``),
    staat in een ``.env*.example``. Uitzondering: de gegenereerde schakelaars
-   voor de zichtbaarheid van instellingen in LibreChat v0.8.9; die staan in
-   ``docs/settings-visibility-catalog-v0.8.9.md``.
+   voor de zichtbaarheid van instellingen in LibreChat v0.8.9 en v0.9.0;
+   die staan in ``docs/settings-visibility-catalog-v0.8.9.md`` en
+   ``docs/settings-visibility-catalog-v0.9.0.md``.
 2. ``docs/beheerpaneel-instellingen.json`` beschrijft elk scherm uit de
    navigatie van GovChat Admin. Elke genoemde variabele staat in een
    ``.env*.example``, elk genoemd document bestaat, en elk instellingenbestand
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "docs" / "beheerpaneel-instellingen.json"
 ADMIN = ROOT / "services" / "admin-overlay" / "admin"
 VISIBILITY_V089 = ROOT / "docs" / "settings-visibility-catalog-v0.8.9.md"
+VISIBILITY_V090 = ROOT / "docs" / "settings-visibility-catalog-v0.9.0.md"
 
 # ${NAAM}, ${NAAM:-…} of ${NAAM:?…}, maar niet $${NAAM}: dat is een shellvariabele in een command.
 COMPOSE_VAR = re.compile(r"(?<!\$)\$\{([A-Z_][A-Z0-9_]*)")
@@ -46,8 +48,8 @@ def compose_variables(root=ROOT):
 
 def undocumented_compose_variables(root=ROOT):
     documented = documented_variables(root)
-    catalog = root / VISIBILITY_V089.relative_to(ROOT)
-    visibility = catalog.read_text(encoding="utf-8") if catalog.exists() else ""
+    catalogs = [root / path.relative_to(ROOT) for path in (VISIBILITY_V089, VISIBILITY_V090)]
+    visibility = "\n".join(catalog.read_text(encoding="utf-8") for catalog in catalogs if catalog.exists())
     missing = []
     for name, compose in sorted(compose_variables(root).items()):
         if name in documented:

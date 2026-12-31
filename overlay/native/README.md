@@ -2,13 +2,17 @@
 
 The optional [Dockerfile](../../scripts/manual-native.Dockerfile) rebuilds the client over a digest-pinned public LibreChat image. No previous custom image or preinstalled composer hook is required.
 
-The build argument `LIBRECHAT_NATIVE_RELEASE` selects the release: `v0.8.8` (default) or the opt-in `v0.8.9`. Each release has its own source fingerprints in both patch helpers and its own composer patch ([v0.8.8](ChatForm.manual-composer.patch), [v0.8.9](ChatForm.manual-composer.v0.8.9.patch)); the composer hook is shared. An unknown release fails before any write.
+The build argument `LIBRECHAT_NATIVE_RELEASE` selects the release: `v0.8.8` (default), the opt-in `v0.8.9` or the opt-in `v0.9.0`. Each release has its own source fingerprints in both patch helpers and its own composer patch ([v0.8.8](ChatForm.manual-composer.patch), [v0.8.9](ChatForm.manual-composer.v0.8.9.patch)); the composer hook is shared. An unknown release fails before any write.
 
 ```sh
 LIBRECHAT_NATIVE_RELEASE=v0.8.9 docker compose -f docker-compose.yml -f docker-compose.manual-native-build.yml build librechat
 ```
 
 This builds `govchat-manual-native:v0.8.9`. Use it for the opt-in route with `LIBRECHAT_V089_IMAGE=govchat-manual-native:v0.8.9`.
+
+## Prepared for v0.9.0
+
+`v0.9.0` is a third supported release, with its own fingerprints, its own [composer patch](ChatForm.manual-composer.v0.9.0.patch) and a digest-pinned stage in the Dockerfile (`LIBRECHAT_NATIVE_RELEASE=v0.9.0`). It follows v0.8.9 except that the failed-turn card moved to `@librechat/chat`, so the marker now wraps the re-export in the client. See [the opt-in route](../../docs/librechat-v0.9.0.md) (Dutch). A release that has no image yet can be staged in `preparedByRelease`; it is replayed against a source checkout only, see [the look-ahead](../../docs/librechat-vooruitblik.md).
 
 ## Patch sequence
 

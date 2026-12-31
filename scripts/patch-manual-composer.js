@@ -35,12 +35,29 @@ const fingerprintsV089 = {
     '12754df465831cc17ca17d8e3b62ab24d06c604c7e6016cac971c9a3c007011d',
   ],
 };
-const fingerprintsByRelease = { 'v0.8.8': fingerprintsV088, 'v0.8.9': fingerprintsV089 };
+const fingerprintsV090 = {
+  'client/src/components/Chat/Input/ChatForm.tsx': [
+    '9e7d1ce488cff830f51de572b1dadc7d71d21986745fb5bcc791241a704ba99f',
+    '74127b61466b24b53a404d179e6e0b2dc3d9ba03e05b955f1cb7be742c0fee3d',
+  ],
+  'client/src/hooks/Messages/useSubmitMessage.ts': [
+    '58a4df0a2f7f62a02e3f9563bc16ed56fa27aea27029e50bc07646bd924abaf4',
+    'c5d2c09b65a3ef584857229f83e7ada611ca9c548bbc2acd8f00ef7dd85fceda',
+  ],
+  'client/src/hooks/Input/useAutoSave.ts': [
+    '09e4d71723cfd55b18769c903ae34b60a67282166794ad58bc4345a5e2af1057',
+    '97e9d26825dd94799e7d8dffdcab07f909cb6bcffffe721f5e68bbda03846fc1',
+  ],
+};
+const fingerprintsByRelease = { 'v0.8.8': fingerprintsV088, 'v0.8.9': fingerprintsV089, 'v0.9.0': fingerprintsV090 };
+// Prepared ahead of a release; see patch-manual-native.js.
+const preparedByRelease = {};
 const fingerprints = fingerprintsByRelease[DEFAULT_RELEASE];
 
 function fingerprintsFor(release = DEFAULT_RELEASE) {
-  if (!Object.hasOwn(fingerprintsByRelease, release)) throw Error(`Unsupported LibreChat release: ${release}`);
-  return fingerprintsByRelease[release];
+  if (Object.hasOwn(fingerprintsByRelease, release)) return fingerprintsByRelease[release];
+  if (Object.hasOwn(preparedByRelease, release)) return preparedByRelease[release];
+  throw Error(`Unsupported LibreChat release: ${release}`);
 }
 const hookPath = 'client/src/components/Chat/useManualComposer.ts';
 const hookHash = 'cbd3a1c62ca7927a69e69dfe619f5fc11d05fdee9248fd53df2b034892cabe14';
@@ -163,7 +180,7 @@ function patchManualComposer(root, patchFile, hookFile, release = DEFAULT_RELEAS
   return [...sections.keys(), hookPath];
 }
 
-module.exports = { patchManualComposer, parsePatch, applyHunks, fingerprints, fingerprintsFor, fingerprintsByRelease, DEFAULT_RELEASE, hookPath, hookHash };
+module.exports = { patchManualComposer, parsePatch, applyHunks, fingerprints, fingerprintsFor, fingerprintsByRelease, preparedByRelease, DEFAULT_RELEASE, hookPath, hookHash };
 if (require.main === module) {
   if (![5, 6].includes(process.argv.length)) throw Error('Usage: node patch-manual-composer.js SOURCE_ROOT PATCH_FILE HOOK_FILE [RELEASE]');
   patchManualComposer(...process.argv.slice(2, 5), process.argv[5] || DEFAULT_RELEASE);

@@ -34,7 +34,9 @@ class RunnerTests(unittest.TestCase):
         image = runner.PROJECT_NATIVE_IMAGE
         self.assertEqual(image, 'registry.librechat.ai/librechat-ai/librechat:v0.8.9')
         for name in expected:
-            selected = [command for command in commands if name in command]
+            # Once per opt-in release; the v0.9.0 lane has its own test below.
+            selected = [command for command in commands if name in command
+                        and runner.V090_NATIVE_IMAGE not in command]
             self.assertEqual(len(selected), 1, name)
             self.assertIn(image, selected[0])
             self.assertEqual(selected[0][selected[0].index('--network') + 1], 'none')
@@ -371,7 +373,8 @@ class RunnerTests(unittest.TestCase):
             runner.execute_suite(ROOT)
         commands = [call.args[0] for call in run.call_args_list]
         native = [command for command in commands if "GOVCHAT_TEST_LIBRECHAT_ROOT=/app" in command
-                  and runner.PROJECT_NATIVE_IMAGE not in command]
+                  and runner.PROJECT_NATIVE_IMAGE not in command
+                  and runner.V090_NATIVE_IMAGE not in command]
         self.assertEqual(len(native), 1)
         self.assertIn("MANUAL_NATIVE_SOURCE_ROOT=/app", native[0])
         self.assertIn("tests/manual/native-patch.test.js", native[0])
@@ -404,6 +407,30 @@ class RunnerTests(unittest.TestCase):
         self.assertTrue(default)
         for c in default:
             self.assertNotIn("MANUAL_NATIVE_RELEASE=v0.8.9", c)
+
+    def test_opt_in_v090_route_reruns_release_aware_contracts_in_its_own_image(self):
+        with patch.object(runner, "run") as run, patch.object(runner.subprocess, "run"):
+            runner.execute_suite(ROOT)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(["docker", "pull", runner.V090_NATIVE_IMAGE], commands)
+        rc = [command for command in commands if "MANUAL_NATIVE_RELEASE=v0.9.0" in command]
+        self.assertEqual(len(rc), 1)
+        command = rc[0]
+        self.assertIn(runner.V090_NATIVE_IMAGE, command)
+        self.assertIn("GOVCHAT_TEST_LIBRECHAT_ROOT=/app", command)
+        self.assertEqual(command[command.index("--network") + 1], "none")
+        for name in ["tests/manual/native-patch.test.js", "tests/manual/entrypoints-native.test.js",
+                     "tests/librechat-tool-event-overlay.test.js"]:
+            self.assertIn(name, command)
+        # Settings visibility runs with the catalog reviewed for this release; the tests
+        # written for the v0.8.8 and v0.8.9 settings screens stay with their own lanes.
+        self.assertIn("tests/settings-visibility-v0.9.0.test.js", command)
+        self.assertIn("tests/settings-catalog-generator.test.js", command)
+        self.assertNotIn("tests/settings-visibility.test.js", command)
+        self.assertIn("GOVCHAT_SETTINGS_CATALOG=/repo/scripts/settings-catalog.v0.9.0.json", command)
+        projects = [c for c in commands if runner.V090_NATIVE_IMAGE in c
+                    and "tests/document-processing/project-context.test.cjs" in c]
+        self.assertEqual(len(projects), 1)
 
     def test_docker_commands_use_temporary_empty_client_configuration(self):
         without_login = {k: v for k, v in os.environ.items() if k not in ("DOCKERHUB_USERNAME", "DOCKERHUB_TOKEN")}

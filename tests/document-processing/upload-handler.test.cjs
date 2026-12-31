@@ -44,6 +44,8 @@ function harness({ patch = true, extraction = async () => ({ text: readable }), 
       counters.extraction++; return extraction(params);
     } },
     './retention': { getAgentFileRetentionExpiry: async () => ({}) },
+    // v0.9.0: uploads to a code environment, not part of this handler's text route.
+    './Code/uploads': { uploadRegistry: {} },
     './strategies': { getStrategyFunctions: source => ({ handleFileUpload: async ({ file }) => {
       if (source === lc.FileSources.document_parser) {
         counters.fallback++; return { text: garbage };
@@ -58,7 +60,10 @@ function harness({ patch = true, extraction = async () => ({ text: readable }), 
     '~/models': { createFile: async record => {
       if (failDB) throw new Error('synthetic persistence failure');
       records.push(structuredClone(record)); return record;
-    } },
+    },
+    // v0.9.0 checks after saving that the owner still exists, and removes the record if not.
+    isAgentTriggerPrincipalActive: async () => true,
+    deleteFile: async () => { throw new Error('unexpected removal of a saved upload'); } },
   };
   const mockRequire = name => {
     if (name in dependencies) return dependencies[name];

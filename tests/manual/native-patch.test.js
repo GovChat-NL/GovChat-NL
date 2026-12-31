@@ -43,6 +43,18 @@ test('every supported release has its own complete native and composer contract'
     for (const entry of native.patchesFor(name)) assert.match(entry.sha256, /^[a-f0-9]{64}$/);
     for (const pair of Object.values(composer.fingerprintsFor(name))) for (const value of pair) assert.match(value, /^[a-f0-9]{64}$/);
   }
+  // Prepared releases have the same complete contract, but no image and so no build stage.
+  const recipe = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile'), 'utf8');
+  assert.deepEqual(Object.keys(native.preparedByRelease), Object.keys(composer.preparedByRelease));
+  for (const name of Object.keys(native.preparedByRelease)) {
+    assert.equal(Object.hasOwn(native.patchesByRelease, name), false);
+    assert.equal(recipe.includes(name), false);
+    const text = fs.readFileSync(path.join(root, 'overlay/native', `ChatForm.manual-composer.${name}.patch`), 'utf8');
+    assert.deepEqual([...parsePatch(text).keys()], Object.keys(composer.fingerprintsFor(name)));
+    assert.deepEqual(native.patchesFor(name).map(entry => entry.file), native.patchesFor('v0.8.9').map(entry => entry.file));
+    for (const entry of native.patchesFor(name)) assert.match(entry.sha256, /^[a-f0-9]{64}$/);
+    for (const pair of Object.values(composer.fingerprintsFor(name))) for (const value of pair) assert.match(value, /^[a-f0-9]{64}$/);
+  }
   assert.throws(() => native.patchesFor('v0.0.0'), /Unsupported LibreChat release/);
   assert.throws(() => composer.fingerprintsFor('v0.0.0'), /Unsupported LibreChat release/);
 });
@@ -67,7 +79,8 @@ test('native build context is an exact public source allowlist', () => {
   const allowed = ignore.split(/\r?\n/).filter(line => line.startsWith('!') && !line.endsWith('/')).map(line => line.slice(1));
   assert.deepEqual(allowed.sort(), ['scripts/patch-manual-native.js', 'scripts/patch-manual-composer.js',
     'scripts/manual-native.Dockerfile', 'overlay/native/ChatForm.manual-composer.patch',
-    'overlay/native/ChatForm.manual-composer.v0.8.9.patch', 'overlay/native/useManualComposer.ts'].sort());
+    'overlay/native/ChatForm.manual-composer.v0.8.9.patch', 'overlay/native/ChatForm.manual-composer.v0.9.0.patch',
+    'overlay/native/useManualComposer.ts'].sort());
   assert.ok(ignore.split(/\r?\n/).includes('**'));
   const recipe = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile'), 'utf8');
   assert.ok(recipe.indexOf('RUN node /tmp/patch-manual-native.cjs') < recipe.indexOf('node /tmp/patch-manual-composer.cjs /app'));

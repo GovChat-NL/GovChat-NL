@@ -289,6 +289,10 @@ test('teststack: kiest de LibreChat-versie en start de detectieservice van Anoni
     assert.ok(!base.includes('docker-compose.librechat-v0.8.9.yml'));
     process.env.E2E_LIBRECHAT = 'v0.8.9';
     assert.ok(stack.composeArgs('/tmp/e2e.env').includes('docker-compose.librechat-v0.8.9.yml'));
+    process.env.E2E_LIBRECHAT = 'v0.9.0';
+    const rc = stack.composeArgs('/tmp/e2e.env');
+    assert.ok(rc.includes('docker-compose.librechat-v0.9.0.yml'));
+    assert.ok(!rc.includes('docker-compose.librechat-v0.8.9.yml'));
     process.env.E2E_LIBRECHAT = 'v9';
     assert.throws(() => stack.composeArgs('/tmp/e2e.env'), /E2E_LIBRECHAT/);
   } finally {
@@ -387,6 +391,9 @@ test('een mislukte bootstrap zet het gefilterde logboek in de joblog, maar nooit
   assert.deepEqual(written, []);
   const source = fs.readFileSync(path.join(__dirname, 'lib', 'stack.js'), 'utf8');
   assert.match(source, /printBootstrapLog\(envFile, scrub\);\s*throw new Error\('n8n-bootstrap is mislukt'\)/);
+  // Hetzelfde voor een stack die niet start: het logboek van LibreChat, nooit bij een echt model.
+  assert.equal(stack.printStartupLog('/bestaat/niet.env', String, { realModel: true, write: (text) => written.push(text) }), false);
+  assert.equal(source.match(/printStartupLog\(envFile, scrub\);\s*throw new Error\('docker compose up is mislukt'\)/g).length, 2);
 });
 
 test('gebruikersronde: foutteksten, maten van de pagina en de markering van de rondleiding', () => {
