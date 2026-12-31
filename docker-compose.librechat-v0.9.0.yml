@@ -1,12 +1,12 @@
-# Opt-in overlay: LibreChat v0.9.0-rc1 (release candidate) with chat projects, shared
+# Opt-in overlay: LibreChat v0.9.0 with chat projects, shared
 # projects included, for chats that run through the n8n orchestrator.
 #
-#   docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0-rc1.yml up -d
+#   docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0.yml up -d
 #
-# The default stack stays on the pinned v0.8.8. See docs/librechat-v0.9.0-rc1.md.
+# The default stack stays on the pinned v0.8.8. See docs/librechat-v0.9.0.md.
 services:
   librechat:
-    image: ${LIBRECHAT_V090RC1_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1}
+    image: ${LIBRECHAT_V090_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.9.0}
     environment:
       GOVCHAT_PROJECT_CONTEXT_ENABLED: "true"
       # Custom bridge endpoints whose chats get project context (comma separated).
@@ -17,10 +17,10 @@ services:
       # RAG API for embedded (file search) project files. Empty uses RAG_API_URL.
       # Set it when RAG_API_URL points at the text-only Tika extractor.
       GOVCHAT_PROJECT_CONTEXT_RAG_URL: ${GOVCHAT_PROJECT_CONTEXT_RAG_URL:-}
-      # Settings visibility uses the catalog reviewed for v0.9.0-rc1 (see
-      # docs/settings-visibility-catalog-v0.9.0-rc1.md). Only names v0.8.8 lacks are listed.
-      GOVCHAT_SETTINGS_CATALOG: /app/govchat-overlay/settings-catalog.v0.9.0-rc1.json
-      # BEGIN GENERATED SETTINGS VISIBILITY (scripts/build-settings-catalog.v0.9.0-rc1.cjs)
+      # Settings visibility uses the catalog reviewed for v0.9.0 (see
+      # docs/settings-visibility-catalog-v0.9.0.md). Only names v0.8.8 lacks are listed.
+      GOVCHAT_SETTINGS_CATALOG: /app/govchat-overlay/settings-catalog.v0.9.0.json
+      # BEGIN GENERATED SETTINGS VISIBILITY (scripts/build-settings-catalog.v0.9.0.cjs)
       GOVCHAT_SETTINGS_TAB_INTEGRATIONS_VISIBLE: "${GOVCHAT_SETTINGS_TAB_INTEGRATIONS_VISIBLE:-}"
       GOVCHAT_SETTINGS_TAB_MEMORIES_VISIBLE: "${GOVCHAT_SETTINGS_TAB_MEMORIES_VISIBLE:-}"
       GOVCHAT_SETTINGS_SECTION_GENERAL_NOTIFICATIONS_VISIBLE: "${GOVCHAT_SETTINGS_SECTION_GENERAL_NOTIFICATIONS_VISIBLE:-}"
@@ -40,6 +40,7 @@ services:
       GOVCHAT_SETTINGS_ITEM_SPEECH_INPUT_PRESET_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_SPEECH_INPUT_PRESET_VISIBLE:-}"
       GOVCHAT_SETTINGS_ITEM_HANDS_FREE_CONVERSATION_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_HANDS_FREE_CONVERSATION_VISIBLE:-}"
       GOVCHAT_SETTINGS_ITEM_SAVED_MEMORIES_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_SAVED_MEMORIES_VISIBLE:-}"
+      GOVCHAT_SETTINGS_ITEM_OWN_SECRETS_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_OWN_SECRETS_VISIBLE:-}"
       GOVCHAT_SETTINGS_ITEM_ARCHIVED_CHATS_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_ARCHIVED_CHATS_VISIBLE:-}"
       GOVCHAT_SETTINGS_ITEM_ANALYTICS_CONSENT_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_ANALYTICS_CONSENT_VISIBLE:-}"
       GOVCHAT_SETTINGS_ITEM_INTEGRATIONS_VISIBLE: "${GOVCHAT_SETTINGS_ITEM_INTEGRATIONS_VISIBLE:-}"
@@ -55,11 +56,11 @@ services:
       GOVCHAT_SETTINGS_SECTION_ACCOUNT_CONNECTIONS_VISIBLE: "${GOVCHAT_SETTINGS_SECTION_ACCOUNT_CONNECTIONS_VISIBLE:-}"
       # END GENERATED SETTINGS VISIBILITY
     volumes:
-      - ./scripts/settings-catalog.v0.9.0-rc1.json:/app/govchat-overlay/settings-catalog.v0.9.0-rc1.json:ro
+      - ./scripts/settings-catalog.v0.9.0.json:/app/govchat-overlay/settings-catalog.v0.9.0.json:ro
 
   # The retention worker must run the same LibreChat image as the app.
   govchat-retention:
-    image: ${LIBRECHAT_V090RC1_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1}
+    image: ${LIBRECHAT_V090_IMAGE:-registry.librechat.ai/librechat-ai/librechat:v0.9.0}
 
   n8n-openai-bridge:
     environment:

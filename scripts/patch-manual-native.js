@@ -194,10 +194,10 @@ export default Error;`],
     ],
   },
 ];
-// v0.9.0-rc1 follows v0.8.9 except where upstream moved code: the failed-turn card now
+// v0.9.0 follows v0.8.9 except where upstream moved code: the failed-turn card now
 // lives in @librechat/chat and the client file only re-exports it.
-const overrideV090rc1 = {
-  'client/src/components/Nav/AccountSettings.tsx': { sha256: '7e16d668e92627571feb31b393607bb3ade70424dfe8007276d9aa5443aba46b',
+const overrideV090 = {
+  'client/src/components/Nav/AccountSettings.tsx': { sha256: '27b073b91353cb7399c4da055e4e4fff408dfb13d9050e20f18538bbe2df0979',
     replaceAnchor: ["import { settingsOpenAtom } from './Settings';", "import { openSettingsAtom } from './Settings';"] },
   'client/src/components/Auth/ErrorMessage.tsx': { sha256: '12449ad222b615c9fbacd22b5a5f364dea3e6e033014c5f30d71614c345f6d7a' },
   'client/src/components/Messages/Content/Error/index.tsx': {
@@ -243,19 +243,19 @@ export default Error;`],
     ],
   },
   'client/src/components/Chat/Input/ChatForm.tsx': {
-    sha256: 'eca29c9b4c99f4c1771f49ac4c91cf9b689861b4974bc729c8ae6ecc656224b0',
+    sha256: 'fa4726ce48b3d256b2cc116371803c4eb232ea13721d705a0e058316e8323576',
     replaceAnchor: ["import { useGetStartupConfig } from '~/data-provider';", "import { useFileExclusionPending, useGetStartupConfig } from '~/data-provider';"],
   },
 };
-const patchesV090rc1 = patchesV089.map(patch => {
-  const override = overrideV090rc1[patch.file];
+const patchesV090 = patchesV089.map(patch => {
+  const override = overrideV090[patch.file];
   if (!override) return patch;
   const [oldAnchor, newAnchor] = override.replaceAnchor || [];
   const changes = override.changes || patch.changes.map(([from, to]) =>
     from === oldAnchor ? [newAnchor, to.replace(oldAnchor, newAnchor)] : [from, to]);
   return { file: patch.file, sha256: override.sha256, changes };
 });
-const patchesByRelease = { 'v0.8.8': patchesV088, 'v0.8.9': patchesV089, 'v0.9.0-rc1': patchesV090rc1 };
+const patchesByRelease = { 'v0.8.8': patchesV088, 'v0.8.9': patchesV089, 'v0.9.0': patchesV090 };
 // Prepared ahead of a release: a complete source contract, but no image to build on yet.
 const preparedByRelease = {};
 const patches = patchesByRelease[DEFAULT_RELEASE];

@@ -29,13 +29,11 @@ RELEASES = {
                  ['overrideFiles == null', 'overrideManualSkills ??', 'overrideQuotes ??',
                   'overrideReasoning === undefined']),
     },
-    'v0.9.0-rc1': {
-        'patch': 'overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch',
-        'harnesses': 'tests/manual/v0.9.0-rc1',
-        # The autosave switch effect keeps the v0.8.9 contract.
-        'autosave_harnesses': 'tests/manual/v0.8.9',
+    'v0.9.0': {
+        'patch': 'overlay/native/ChatForm.manual-composer.v0.9.0.patch',
+        'harnesses': 'tests/manual/v0.9.0',
         'chat': ('packages/chat/src/react/chat/turns.ts',
-                 '8f87bd0bd4617db3048a4c5016158fbe422a748ce4c4277ee3639401f2cfab84',
+                 '70166368ae6e6d32cbc5be591d65b34c0c20b5dfac735577801c53e77e55fdbb',
                  ['overrideFiles == null', 'overrideManualSkills ??', 'overrideQuotes ??',
                   'overrideReasoning === undefined']),
     },

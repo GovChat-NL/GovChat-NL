@@ -20,7 +20,7 @@ Het nepmodel kan niet beoordelen of een toolbeschrijving goed genoeg is om een e
 
 ## Wat er per run gebeurt
 
-In CI draait de keten drie keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml`, met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`) en met `docker-compose.librechat-v0.9.0-rc1.yml` (`E2E_LIBRECHAT=v0.9.0-rc1`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen zes stappen, elk met een eigen verslag:
+In CI draait de keten drie keer naast elkaar: met de LibreChat-versie uit `docker-compose.yml`, met `docker-compose.librechat-v0.8.9.yml` (`E2E_LIBRECHAT=v0.8.9`) en met `docker-compose.librechat-v0.9.0.yml` (`E2E_LIBRECHAT=v0.9.0`). Vooraf krijgt de checkout de rechten die een server met `umask 077` krijgt (bestanden 600, mappen 700), waarna de migratie `20261216-leesrechten-repository` ze herstelt, net als bij [bijwerken](../../docs/bijwerken.md). De stack start ook de detectieservice van Anonimiseren en de werker `govchat-retention`. Daarna volgen zes stappen, elk met een eigen verslag:
 
 | Stap | Commando | Wat het controleert |
 |---|---|---|
@@ -78,7 +78,7 @@ Het rapport staat daarna in de werkmap (standaard `~/.cache/govchat-e2e/rapport`
 | `E2E_KEEP_STACK` | `false` | Met `true` laat `run.js all` de stack staan. |
 | `E2E_STUB_PORT` | `18080` | Lokale poort van het nepmodel. |
 | `E2E_STACK` | `volledig` | `kern` start alleen de kern; `run.js kern` zet dit zelf. |
-| `E2E_LIBRECHAT` | `standaard` | `v0.8.9` of `v0.9.0-rc1` start LibreChat met de overlay van die versie. |
+| `E2E_LIBRECHAT` | `standaard` | `v0.8.9` of `v0.9.0` start LibreChat met de overlay van die versie. |
 | `E2E_ANTHROPIC_API_KEY`, `E2E_MODEL` | leeg | Alleen voor de run met een echt model; zie hieronder. |
 
 Dit zijn instellingen van de testrun, niet van GovChat zelf. Ze staan daarom niet in `.env.example` en niet in het admin-paneel. De omgeving van de teststack wordt per run gegenereerd door `make-env.js`.

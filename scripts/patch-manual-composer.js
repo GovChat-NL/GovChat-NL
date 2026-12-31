@@ -35,21 +35,21 @@ const fingerprintsV089 = {
     '12754df465831cc17ca17d8e3b62ab24d06c604c7e6016cac971c9a3c007011d',
   ],
 };
-const fingerprintsV090rc1 = {
+const fingerprintsV090 = {
   'client/src/components/Chat/Input/ChatForm.tsx': [
-    '6d6c5f103ecbc4e988839d1e5269c315d4cccb8a79200538102cf4203f0c68c3',
-    '04e23fd7e5f5d61638938278e0378b01d54c2e919b727d9a65238586884f1a97',
+    '9e7d1ce488cff830f51de572b1dadc7d71d21986745fb5bcc791241a704ba99f',
+    'a1dcecb029894d29e5c9cdfb97d62315114031fc7340067e5d2e88389cacdb77',
   ],
   'client/src/hooks/Messages/useSubmitMessage.ts': [
-    'f3a574d1547d82455fb590d7794adc9042c25c65a206adb6056b258b1845f846',
-    'c861171efdb84fff7a65369ce971dd7f3c3ef8cd2a42df07a9c4ce58808b41d9',
+    '58a4df0a2f7f62a02e3f9563bc16ed56fa27aea27029e50bc07646bd924abaf4',
+    'c5d2c09b65a3ef584857229f83e7ada611ca9c548bbc2acd8f00ef7dd85fceda',
   ],
   'client/src/hooks/Input/useAutoSave.ts': [
-    '7e2806a2302a2c021723ce3d76d3ddf62e7f501c351034c75006ca3738534e27',
-    '7fabfbff101970ab686f1775ce9b2b9a6a7fcd7f6c53bcf21fc42dcda4fe0158',
+    '09e4d71723cfd55b18769c903ae34b60a67282166794ad58bc4345a5e2af1057',
+    '97e9d26825dd94799e7d8dffdcab07f909cb6bcffffe721f5e68bbda03846fc1',
   ],
 };
-const fingerprintsByRelease = { 'v0.8.8': fingerprintsV088, 'v0.8.9': fingerprintsV089, 'v0.9.0-rc1': fingerprintsV090rc1 };
+const fingerprintsByRelease = { 'v0.8.8': fingerprintsV088, 'v0.8.9': fingerprintsV089, 'v0.9.0': fingerprintsV090 };
 // Prepared ahead of a release; see patch-manual-native.js.
 const preparedByRelease = {};
 const fingerprints = fingerprintsByRelease[DEFAULT_RELEASE];

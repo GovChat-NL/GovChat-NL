@@ -5,7 +5,7 @@
 ARG LIBRECHAT_NATIVE_RELEASE=v0.8.8
 FROM registry.librechat.ai/librechat-ai/librechat:v0.8.8@sha256:5b706bcee1ca154a1e2987303aaeca0eb27f97919cccee4bb604226c2f8abf61 AS upstream-v0.8.8
 FROM registry.librechat.ai/librechat-ai/librechat:v0.8.9@sha256:4a3967a47031c1fdba8302a6a341be7671101e40b617f7934ba25aac69fcea2b AS upstream-v0.8.9
-FROM registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1@sha256:acf517c14d7270226167a2164ea722994bc9c5b616a17a9f16ae115e6420d78a AS upstream-v0.9.0-rc1
+FROM registry.librechat.ai/librechat-ai/librechat:v0.9.0@sha256:dbaab12c2c7708d8cf0e30c8ee93d151d795f53af85cc86477296edb993f88f6 AS upstream-v0.9.0
 FROM upstream-${LIBRECHAT_NATIVE_RELEASE} AS manual-native
 ARG LIBRECHAT_NATIVE_RELEASE
 USER root
@@ -16,7 +16,7 @@ COPY scripts/patch-manual-native.js /tmp/patch-manual-native.cjs
 COPY scripts/patch-manual-composer.js /tmp/patch-manual-composer.cjs
 COPY overlay/native/ChatForm.manual-composer.patch /tmp/ChatForm.manual-composer.patch
 COPY overlay/native/ChatForm.manual-composer.v0.8.9.patch /tmp/ChatForm.manual-composer.v0.8.9.patch
-COPY overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch /tmp/ChatForm.manual-composer.v0.9.0-rc1.patch
+COPY overlay/native/ChatForm.manual-composer.v0.9.0.patch /tmp/ChatForm.manual-composer.v0.9.0.patch
 COPY overlay/native/useManualComposer.ts /tmp/useManualComposer.ts
 RUN node /tmp/patch-manual-native.cjs /app "$LIBRECHAT_NATIVE_RELEASE"
 RUN patch=/tmp/ChatForm.manual-composer.patch; \

@@ -79,7 +79,7 @@ test('native build context is an exact public source allowlist', () => {
   const allowed = ignore.split(/\r?\n/).filter(line => line.startsWith('!') && !line.endsWith('/')).map(line => line.slice(1));
   assert.deepEqual(allowed.sort(), ['scripts/patch-manual-native.js', 'scripts/patch-manual-composer.js',
     'scripts/manual-native.Dockerfile', 'overlay/native/ChatForm.manual-composer.patch',
-    'overlay/native/ChatForm.manual-composer.v0.8.9.patch', 'overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch',
+    'overlay/native/ChatForm.manual-composer.v0.8.9.patch', 'overlay/native/ChatForm.manual-composer.v0.9.0.patch',
     'overlay/native/useManualComposer.ts'].sort());
   assert.ok(ignore.split(/\r?\n/).includes('**'));
   const recipe = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile'), 'utf8');

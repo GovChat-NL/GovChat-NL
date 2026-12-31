@@ -1,4 +1,4 @@
-"""Offline Compose rendering for the opt-in LibreChat v0.9.0-rc1 overlay."""
+"""Offline Compose rendering for the opt-in LibreChat v0.9.0 overlay."""
 import json
 import os
 import shutil
@@ -7,13 +7,13 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-OVERLAY = "docker-compose.librechat-v0.9.0-rc1.yml"
-IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1"
+OVERLAY = "docker-compose.librechat-v0.9.0.yml"
+IMAGE = "registry.librechat.ai/librechat-ai/librechat:v0.9.0"
 LIBRECHAT_PRELOAD = "--require=/app/govchat-overlay/librechat-project-context-preload.js"
 
 
 @unittest.skipUnless(shutil.which("docker"), "Docker Compose CLI is required for Compose rendering")
-class LibreChatV090Rc1Tests(unittest.TestCase):
+class LibreChatV090Tests(unittest.TestCase):
     def config(self, *files, **settings):
         args = ["docker", "compose", "--env-file", str(ROOT / ".env.example"), "-f", str(ROOT / "docker-compose.yml")]
         for file in files:
@@ -44,19 +44,19 @@ class LibreChatV090Rc1Tests(unittest.TestCase):
         # v0.9.0 differs from the one the default catalog was reviewed for.
         service = self.config(OVERLAY)["librechat"]
         self.assertEqual(service["environment"]["GOVCHAT_SETTINGS_CATALOG"],
-                         "/app/govchat-overlay/settings-catalog.v0.9.0-rc1.json")
+                         "/app/govchat-overlay/settings-catalog.v0.9.0.json")
         targets = [volume["target"] for volume in service["volumes"]]
-        self.assertIn("/app/govchat-overlay/settings-catalog.v0.9.0-rc1.json", targets)
+        self.assertIn("/app/govchat-overlay/settings-catalog.v0.9.0.json", targets)
 
     def test_own_image_replaces_both_services(self):
-        services = self.config(OVERLAY, LIBRECHAT_V090RC1_IMAGE="govchat-manual-native:v0.9.0-rc1")
+        services = self.config(OVERLAY, LIBRECHAT_V090_IMAGE="govchat-manual-native:v0.9.0")
         for name in ("librechat", "govchat-retention"):
-            self.assertEqual(services[name]["image"], "govchat-manual-native:v0.9.0-rc1")
+            self.assertEqual(services[name]["image"], "govchat-manual-native:v0.9.0")
 
     def test_native_build_accepts_the_release(self):
         recipe = (ROOT / "scripts/manual-native.Dockerfile").read_text(encoding="utf-8")
-        self.assertRegex(recipe, r"librechat:v0\.9\.0-rc1@sha256:[a-f0-9]{64} AS upstream-v0\.9\.0-rc1\n")
-        self.assertIn("COPY overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch", recipe)
+        self.assertRegex(recipe, r"librechat:v0\.9\.0@sha256:[a-f0-9]{64} AS upstream-v0\.9\.0\n")
+        self.assertIn("COPY overlay/native/ChatForm.manual-composer.v0.9.0.patch", recipe)
 
     def test_start_screen_question_keeps_sending_on_v090(self):
         # v0.9.0 turned interface.autoSubmitFromUrl off by default; the start screen

@@ -57,10 +57,10 @@ class ComposeVariablesTest(unittest.TestCase):
 
     def test_visibility_switch_of_the_release_candidate_counts_too(self):
         name = "GOVCHAT_SETTINGS_TAB_VERZONNEN_VISIBLE"
-        self.write("docker-compose.librechat-v0.9.0-rc1.yml", f"x: ${{{name}:-}}\n")
+        self.write("docker-compose.librechat-v0.9.0.yml", f"x: ${{{name}:-}}\n")
         self.write(".env.example", "")
-        self.assertEqual(check.undocumented_compose_variables(self.root), [(name, "docker-compose.librechat-v0.9.0-rc1.yml")])
-        self.write("docs/settings-visibility-catalog-v0.9.0-rc1.md", f"| tab | verzonnen | {name} | true |\n")
+        self.assertEqual(check.undocumented_compose_variables(self.root), [(name, "docker-compose.librechat-v0.9.0.yml")])
+        self.write("docs/settings-visibility-catalog-v0.9.0.md", f"| tab | verzonnen | {name} | true |\n")
         self.assertEqual(check.undocumented_compose_variables(self.root), [])
 
 

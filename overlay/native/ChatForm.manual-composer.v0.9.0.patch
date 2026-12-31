@@ -1,30 +1,14 @@
 --- a/client/src/components/Chat/Input/ChatForm.tsx
 +++ b/client/src/components/Chat/Input/ChatForm.tsx
-@@ -91,6 +91,7 @@
- import Selection from './Composer/Selection';
- import AutoPlayAudio from './AutoPlayAudio';
- import Actions from './Composer/Actions';
-+import { useManualComposer } from '../useManualComposer';
- import Queue from './Composer/Queue';
- import Tray from './Composer/Tray';
- import Bar from './Composer/Bar';
-@@ -336,6 +337,7 @@
-    *  collapsed batch is neither, it hands the composer back to the thread. */
-   const composerReserved = answerMode.composerAnswers || answerMode.composerLocked;
- 
-+  const retainOnNextRun = useRef(false);
-   const { consumeDraft, preserveText, settleText } = useAutoSave({
-     index,
-     files,
-@@ -347,6 +349,7 @@
+@@ -357,6 +357,7 @@
      // swap to the answer's own key, and the conversation draft is restored
      // when the question resolves.
      draftId: answerMode.draftId,
 +    retainOnNextRun,
      hasField: !!endpoint,
    });
- 
-@@ -530,6 +533,37 @@
+   useKeptPauseText(conversationId, textAreaRef, index);
+@@ -557,6 +558,37 @@
      enterToSend,
    });
  
@@ -69,10 +53,10 @@
        overrideExpectedPredecessorCreatedAt?: number;
        overrideQueuedMessageOrigin?: unknown;
 +      preserveComposer?: boolean;
+       sendUnchecked?: boolean;
+       withoutFiles?: boolean;
      }) => {
-       if (!data) {
-         return console.warn('No data provided to submitMessage');
-@@ -70,7 +71,12 @@
+@@ -73,7 +74,12 @@
        if (data.overrideFiles == null && data.overrideQueuedMessageOrigin == null) {
          notifyDraftSubmission(index);
        }
@@ -88,7 +72,7 @@
    );
 --- a/client/src/hooks/Input/useAutoSave.ts
 +++ b/client/src/hooks/Input/useAutoSave.ts
-@@ -50,6 +50,7 @@
+@@ -54,6 +54,7 @@
    textAreaRef,
    setFiles,
    files,
@@ -96,7 +80,7 @@
  }: {
    index?: number;
    isSubmitting?: boolean;
-@@ -67,6 +68,7 @@
+@@ -71,6 +72,7 @@
    textAreaRef?: React.RefObject<HTMLTextAreaElement>;
    files: Map<string, ExtendedFile>;
    setFiles: SetterOrUpdater<Map<string, ExtendedFile>>;
@@ -104,7 +88,7 @@
  }) => {
    // setting for auto-save
    const { setValue } = useChatFormContext();
-@@ -428,6 +430,7 @@
+@@ -490,6 +492,7 @@
    // Pending provenance outlives the displayed draft during unrelated visits.
    const pendingOwnerRef = useRef<string | null>(null);
    const [ownershipVersion, setOwnershipVersion] = useState(0);
@@ -112,27 +96,28 @@
  
    useEffect(() => {
      // This useEffect is responsible for saving the current conversation's draft and
-@@ -436,6 +439,8 @@
-     // across different conversations.
- 
+@@ -503,10 +506,20 @@
+       }
+     });
      if (!saveDrafts || conversationId == null || conversationId === '') {
 +      if (retainOnNextRun) retainOnNextRun.current = false;
 +      retainedRunDraft.current = null;
        return;
      }
+     const ownerId = _conversationId ?? Constants.NEW_CONVO;
      if (
-@@ -447,6 +452,10 @@
-     }
-     if (conversationId === currentConversationId) {
-       const ownerId = _conversationId ?? Constants.NEW_CONVO;
-+      if (conversationId === pendingDraftId && retainOnNextRun?.current) {
-+        retainedRunDraft.current = ownerId;
-+        retainOnNextRun.current = false;
-+      }
-       if (currentDraft && currentDraft.conversationId !== ownerId) {
-         const owner = captureComposerDraft(index, currentDraft.conversationId);
-         if (owner() && owner.conversationId() === ownerId) {
-@@ -463,6 +472,20 @@
++      conversationId === currentConversationId &&
++      conversationId === pendingDraftId &&
++      retainOnNextRun?.current
++    ) {
++      retainedRunDraft.current = ownerId;
++      retainOnNextRun.current = false;
++    }
++    if (
+       conversationId === pendingDraftId &&
+       currentConversationId !== pendingDraftId &&
+       pendingDestinationRef.current == null
+@@ -532,6 +545,20 @@
        return;
      }
  
@@ -153,10 +138,10 @@
      const awaitingDestination = pendingDestinationRef.current;
      if (
        currentConversationId === pendingDraftId &&
-@@ -485,11 +508,19 @@
-      * conversation's record, which by then was their only copy.
-      */
-     const keepsWords = startsRun && (textAreaRef?.current?.value ?? '') !== '';
+@@ -560,11 +587,19 @@
+     } else if (conversationId) {
+       carriedRef.current.delete(conversationId);
+     }
 +    const retainedOwner = retainedRunDraft.current;
 +    const keepLive = retainedOwner != null &&
 +      (retainedOwner === (_conversationId ?? Constants.NEW_CONVO) ||
@@ -174,28 +159,25 @@
        setFiles((current) => (current.size === 0 ? current : new Map()));
      }
  
-@@ -564,7 +595,10 @@
-            * consumes the text and clears the composer programmatically, and run end must not undo that. */
-           migrateTextDraft(pendingDraftId, conversationId);
-           const liveText = textAreaRef?.current?.value ?? '';
--          if (liveText !== '' && getDraft(conversationId) !== liveText) {
-+          if (keepLive) {
+@@ -663,6 +698,8 @@
+           } else {
+             const liveText = fromPending ? readTextToSave(pendingDraftId) : '';
+             migrateTextDraft(pendingDraftId, conversationId, liveText);
 +            // A concurrently emptied live composer also wins over a stale snapshot.
-+            saveText(conversationId);
-+          } else if (liveText !== '' && getDraft(conversationId) !== liveText) {
-             setDraft({ id: conversationId, value: liveText });
++            if (keepLive) saveText(conversationId);
            }
            filesDraftId = migrateFilesDraft(pendingDraftId, conversationId);
-@@ -617,7 +651,7 @@
-           });
+         } else if (fromPending) {
+@@ -724,7 +761,7 @@
+           }
+           setValue('text', '');
          }
-         saveText(textDraftId);
 -      } else if (isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
 +      } else if (!keepLive && isFilesDraftOwnedByThisTab(getFilesDraft(filesDraftId))) {
          const pendingPastes = restoreFiles(filesDraftId);
          /**
           * A composer drawn with words already in it (handed to it by whatever drew it) and no
-@@ -640,6 +674,7 @@
+@@ -751,6 +788,7 @@
      }
  
      prevConversationIdRef.current = nextConversationId;
@@ -203,7 +185,7 @@
      const owner = _conversationId ?? Constants.NEW_CONVO;
      setCurrentDraft((previous) =>
        previous?.id === nextConversationId && previous.conversationId === owner
-@@ -649,6 +684,7 @@
+@@ -760,6 +798,7 @@
    }, [
      index,
      ownershipVersion,

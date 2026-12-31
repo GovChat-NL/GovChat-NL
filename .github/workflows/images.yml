@@ -101,10 +101,10 @@ jobs:
             build-args: LIBRECHAT_NATIVE_RELEASE=v0.8.9
             user: ''
             paths: /app/client/dist /app/api
-          - name: librechat-native-v0.9.0-rc1
+          - name: librechat-native-v0.9.0
             context: .
             file: ./scripts/manual-native.Dockerfile
-            build-args: LIBRECHAT_NATIVE_RELEASE=v0.9.0-rc1
+            build-args: LIBRECHAT_NATIVE_RELEASE=v0.9.0
             user: ''
             paths: /app/client/dist /app/api
 

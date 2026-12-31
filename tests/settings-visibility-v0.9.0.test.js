@@ -1,5 +1,5 @@
 'use strict';
-// Settings visibility on the opt-in LibreChat v0.9.0-rc1 route. The catalog checks run
+// Settings visibility on the opt-in LibreChat v0.9.0 route. The catalog checks run
 // anywhere; the bundle checks run on the built client of the pinned image
 // (GOVCHAT_SETTINGS_TEST_ASSETS, default /app/client/dist/assets) and are skipped elsewhere.
 const test = require('node:test');
@@ -10,7 +10,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const root = path.resolve(__dirname, '..');
-const catalogFile = path.join(root, 'scripts/settings-catalog.v0.9.0-rc1.json');
+const catalogFile = path.join(root, 'scripts/settings-catalog.v0.9.0.json');
 const catalog = JSON.parse(fs.readFileSync(catalogFile, 'utf8'));
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, 'scripts', file), 'utf8'));
 
@@ -24,15 +24,15 @@ function run(body, env = {}) {
 const options = () => JSON.parse(run('process.stdout.write(JSON.stringify(v.options()))').stdout);
 
 test('the catalog names the reviewed release and keeps the GovChat defaults', () => {
-  assert.equal(catalog.upstream, 'v0.9.0-rc1');
-  assert.match(catalog.image, /librechat:v0\.9\.0-rc1@sha256:[a-f0-9]{64}$/);
+  assert.equal(catalog.upstream, 'v0.9.0');
+  assert.match(catalog.image, /librechat:v0\.9\.0@sha256:[a-f0-9]{64}$/);
   const recipe = fs.readFileSync(path.join(root, 'scripts/manual-native.Dockerfile'), 'utf8');
   assert.ok(recipe.includes(catalog.image), 'catalog and native build pin the same image');
-  assert.equal(catalog.entries.length, 86);
-  assert.equal(new Set(catalog.entries.map((entry) => entry.id)).size, 86);
+  assert.equal(catalog.entries.length, 87);
+  assert.equal(new Set(catalog.entries.map((entry) => entry.id)).size, 87);
   const hidden = catalog.entries.filter((entry) => entry.visible === false).map((entry) => entry.id).sort();
   assert.deepEqual(hidden, ['atCommand', 'autoRefill', 'avatar', 'backupCodes', 'changeEmail', 'clearChats',
-    'codeEnvironments', 'deleteAccount', 'deleteCache', 'displayName', 'integrations', 'modularChat', 'passkeys',
+    'codeEnvironments', 'deleteAccount', 'deleteCache', 'displayName', 'integrations', 'modularChat', 'ownSecrets', 'passkeys',
     'referenceSavedMemories', 'revokeKeys', 'savedMemories', 'tokenCredits', 'twoFactor']);
   // What v0.8.9 hid by default and still exists stays hidden.
   const before = read('settings-catalog.v0.8.9.json').entries.filter((entry) => entry.visible === false).map((entry) => entry.id);
@@ -63,14 +63,14 @@ test('every switch of v0.8.8 and v0.8.9 is still accepted, and an unknown one is
 });
 
 test('the overlay forwards exactly the names the shared override lacks, and the catalog document lists all', () => {
-  const overlay = fs.readFileSync(path.join(root, 'docker-compose.librechat-v0.9.0-rc1.yml'), 'utf8');
-  assert.match(overlay, /GOVCHAT_SETTINGS_CATALOG: \/app\/govchat-overlay\/settings-catalog\.v0\.9\.0-rc1\.json/);
-  assert.match(overlay, /- \.\/scripts\/settings-catalog\.v0\.9\.0-rc1\.json:\/app\/govchat-overlay\/settings-catalog\.v0\.9\.0-rc1\.json:ro/);
+  const overlay = fs.readFileSync(path.join(root, 'docker-compose.librechat-v0.9.0.yml'), 'utf8');
+  assert.match(overlay, /GOVCHAT_SETTINGS_CATALOG: \/app\/govchat-overlay\/settings-catalog\.v0\.9\.0\.json/);
+  assert.match(overlay, /- \.\/scripts\/settings-catalog\.v0\.9\.0\.json:\/app\/govchat-overlay\/settings-catalog\.v0\.9\.0\.json:ro/);
   const shared = new Set(JSON.parse(run(`process.stdout.write(JSON.stringify(v.options(${JSON.stringify(read('settings-catalog.json'))}).map(e=>e.name)))`).stdout));
   const forwarded = [...overlay.matchAll(/^      (GOVCHAT_SETTINGS_(?:TAB|SECTION|ITEM)_[A-Z0-9_]+_VISIBLE): "\$\{\1:-\}"$/gm)].map((match) => match[1]);
   const expected = options().map((option) => option.name).filter((name) => !shared.has(name));
   assert.deepEqual(forwarded, expected);
-  const document = fs.readFileSync(path.join(root, 'docs/settings-visibility-catalog-v0.9.0-rc1.md'), 'utf8');
+  const document = fs.readFileSync(path.join(root, 'docs/settings-visibility-catalog-v0.9.0.md'), 'utf8');
   for (const option of options()) assert.ok(document.includes(`| ${option.name} |`), option.name);
 });
 
@@ -78,10 +78,10 @@ const assets = process.env.GOVCHAT_SETTINGS_TEST_ASSETS || '/app/client/dist/ass
 const version = (() => {
   try { return JSON.parse(fs.readFileSync(path.join(process.env.GOVCHAT_TEST_LIBRECHAT_ROOT || '/app', 'package.json'), 'utf8')).version; } catch { return null; }
 })();
-const bundle = version === 'v0.9.0-rc1' && fs.existsSync(path.join(assets, '..', 'sw.js'));
+const bundle = version === 'v0.9.0' && fs.existsSync(path.join(assets, '..', 'sw.js'));
 
-test('the built client of the pinned image takes every setting, shown or hidden', { skip: !bundle && 'Run in the pinned LibreChat v0.9.0-rc1 image' }, (t) => {
-  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-settings-rc1-'));
+test('the built client of the pinned image takes every setting, shown or hidden', { skip: !bundle && 'Run in the pinned LibreChat v0.9.0 image' }, (t) => {
+  const work = fs.mkdtempSync(path.join(os.tmpdir(), 'govchat-settings-v090-'));
   t.after(() => fs.rmSync(work, { recursive: true, force: true }));
   const apply = (name, env) => {
     const dist = path.join(work, name);
@@ -95,7 +95,7 @@ test('the built client of the pinned image takes every setting, shown or hidden'
     return { dist, ...JSON.parse(result.stdout.slice(result.stdout.lastIndexOf('{"version"'))) };
   };
   const standard = apply('standard', {});
-  assert.equal(standard.entries, 86);
+  assert.equal(standard.entries, 87);
   assert.equal(standard.leaves, catalog.leaves.length, 'every nested target is found in the bundle');
   const everything = Object.fromEntries(options().map((option) => [option.name, 'false']));
   const hidden = apply('hidden', everything);

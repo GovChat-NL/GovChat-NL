@@ -1,26 +1,26 @@
-# LibreChat v0.9.0-rc1 uitproberen (opt-in)
+# LibreChat v0.9.0 gebruiken (opt-in)
 
-De standaardstack blijft op de gepinde **v0.8.8**. LibreChat heeft op 24 december 2026 de
-release candidate **v0.9.0-rc1** uitgebracht. Met de overlay
-[`docker-compose.librechat-v0.9.0-rc1.yml`](../docker-compose.librechat-v0.9.0-rc1.yml) draait
-GovChat-NL daarop, zodat je de nieuwe versie op een testserver kunt beoordelen voordat de
-definitieve 0.9.0 er is.
+De standaardstack blijft op de gepinde **v0.8.8**. LibreChat heeft op 29 december 2026
+**v0.9.0** uitgebracht. Met de overlay
+[`docker-compose.librechat-v0.9.0.yml`](../docker-compose.librechat-v0.9.0.yml) draait
+GovChat-NL op die versie, met alle functies van GovChat-NL erbij.
 
 ```sh
-docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0-rc1.yml up -d
+docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0.yml up -d
 # terug naar v0.8.8: start opnieuw zonder de overlay
 docker compose -f docker-compose.yml up -d
 ```
 
-Dit is een release candidate. Gebruik de route op een test- of devserver, niet in productie.
+Probeer de nieuwe versie eerst op een test- of devserver en draai daar de
+[gebruikersronde](gebruikersronde.md), voordat je productie omzet.
 Een nieuwere LibreChat kan gegevens opslaan die een oudere versie niet kent. Maak daarom
 eerst een [back-up](back-up-en-herstel.md) als je daarna terug wilt naar v0.8.8 of v0.8.9.
 
 ## Wat de overlay doet
 
-- LibreChat en de werker `govchat-retention` draaien op het officiële image van v0.9.0-rc1.
-  Met `LIBRECHAT_V090RC1_IMAGE` kies je een eigen image, bijvoorbeeld
-  `librechat-native-v0.9.0-rc1` uit [de images van CI](images-uit-ci.md), waarin de
+- LibreChat en de werker `govchat-retention` draaien op het officiële image van v0.9.0.
+  Met `LIBRECHAT_V090_IMAGE` kies je een eigen image, bijvoorbeeld
+  `librechat-native-v0.9.0` uit [de images van CI](images-uit-ci.md), waarin de
   handleiding en de schermaanpassingen van GovChat-NL zijn ingebouwd.
 - Projecten werken ook voor chats via de n8n-orkestrator, op dezelfde manier als bij v0.8.9.
   De uitleg en de instellingen (`GOVCHAT_PROJECT_CONTEXT_*`) staan in
@@ -64,8 +64,8 @@ niet.
 
 ## Als je zelf instellingen van LibreChat hebt toegevoegd
 
-De `librechat.yaml` uit deze repository werkt ongewijzigd op v0.9.0-rc1. Heb je er zelf
-onderdelen aan toegevoegd, loop dan de [wijzigingen van LibreChat](https://www.librechat.ai/changelog/v0.9.0-rc1)
+De `librechat.yaml` uit deze repository werkt ongewijzigd op v0.9.0. Heb je er zelf
+onderdelen aan toegevoegd, loop dan de [wijzigingen van LibreChat](https://www.librechat.ai/changelog/v0.9.0)
 na. De punten die een overheidsinstallatie het vaakst raken:
 
 - **Interne adressen.** Een MCP-server of actie op een intern adres heeft een regel
@@ -83,15 +83,15 @@ na. De punten die een overheidsinstallatie het vaakst raken:
 ## Zichtbaarheid van instellingen
 
 Het instellingenscherm van LibreChat is in 0.9.0 anders ingedeeld. De overlay gebruikt daarom
-een eigen, voor v0.9.0-rc1 nagekeken catalogus; de [volledige lijst](settings-visibility-catalog-v0.9.0-rc1.md)
+een eigen, voor v0.9.0 nagekeken catalogus; de [volledige lijst](settings-visibility-catalog-v0.9.0.md)
 (Engels) noemt elke schakelaar. De werking is dezelfde als in
 [Zichtbaarheid van instellingen](settings-visibility.md), en je kunt de overlay combineren met
 `docker-compose.override.yml`.
 
 - **Nieuw en standaard verborgen:** het tabblad *Integraties* (vervangt Langfuse en de
   koppelingen met Slack, kanalen en pull requests), de lijst met opgeslagen herinneringen
-  (het geheugen staat in GovChat-NL uit) en het wijzigen van de weergavenaam (die komt uit de
-  directory).
+  (het geheugen staat in GovChat-NL uit), het wijzigen van de weergavenaam (die komt uit de
+  directory) en eigen geheimen voor code-omgevingen (die omgevingen zijn zelf ook verborgen).
 - **Nieuw en standaard zichtbaar:** voorkeuren voor de zijbalk, de plaats van meldingen, het
   meelezen met een antwoord, gearchiveerde gesprekken en handsfree spreken.
 - **Vervallen schakelaars:** instellingen die LibreChat heeft verwijderd of verplaatst, zoals
@@ -106,16 +106,16 @@ een eigen, voor v0.9.0-rc1 nagekeken catalogus; de [volledige lijst](settings-vi
 ## Controleren
 
 ```sh
-COMPOSE="docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0-rc1.yml" scripts/check-project-context.sh
+COMPOSE="docker compose -f docker-compose.yml -f docker-compose.librechat-v0.9.0.yml" scripts/check-project-context.sh
 ```
 
 Draai daarna de [gebruikersronde](gebruikersronde.md) tegen de testserver. In CI draait de
-hele keten met het nepmodel ook op deze versie (`E2E_LIBRECHAT=v0.9.0-rc1`), naast de
+hele keten met het nepmodel ook op deze versie (`E2E_LIBRECHAT=v0.9.0`), naast de
 standaardversie en v0.8.9, en de [vooruitblik](librechat-vooruitblik.md) leest wekelijks de
-broncode van v0.9.0-rc1 en van de `dev`-branch van LibreChat.
+broncode van v0.9.0 en van de `dev`-branch van LibreChat.
 
-## Naar de definitieve 0.9.0
+## De standaardversie
 
-Komt de definitieve 0.9.0 uit, dan krijgt die een eigen set schermaanpassingen en een eigen
-overlay, volgens [LibreChat bijwerken](librechat-upgrades.md). Pas daarna wordt beslist of de
-standaardversie meegaat.
+De standaardstack blijft voorlopig op v0.8.8. Of en wanneer v0.9.0 de standaard wordt, is een
+aparte beslissing volgens [LibreChat bijwerken](librechat-upgrades.md); tot die tijd stap je
+over met de overlay hierboven.

@@ -1,15 +1,14 @@
-// Maintainer-only catalog generator for the opt-in LibreChat v0.9.0-rc1 route
-// (release candidate; the final v0.9.0 gets a reviewed catalog of its own).
+// Maintainer-only catalog generator for the opt-in LibreChat v0.9.0 route.
 // Runtime never downloads or reads source. The default v0.8.8 catalog keeps its
 // own generator (build-settings-catalog.cjs); this one never touches its outputs.
-//   node scripts/build-settings-catalog.v0.9.0-rc1.cjs <LibreChat v0.9.0-rc1 checkout>
+//   node scripts/build-settings-catalog.v0.9.0.cjs <LibreChat v0.9.0 checkout>
 'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
 const root = path.resolve(__dirname, '..');
 const upstream = path.resolve(process.argv[2] || path.join(root, '../LibreChat-settings-upstream'));
 const source = fs.readFileSync(path.join(upstream, 'client/src/components/Nav/Settings/registry.tsx'), 'utf8');
-const release = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings-release.v0.9.0-rc1.json'), 'utf8'));
+const release = JSON.parse(fs.readFileSync(path.join(__dirname, 'settings-release.v0.9.0.json'), 'utf8'));
 const crypto = require('node:crypto');
 if (JSON.parse(fs.readFileSync(path.join(upstream, 'package.json'), 'utf8')).version !== release.upstream ||
     crypto.createHash('sha256').update(source).digest('hex') !== release.registrySha256) {
@@ -18,8 +17,9 @@ if (JSON.parse(fs.readFileSync(path.join(upstream, 'package.json'), 'utf8')).ver
 const tabs = ['general', 'chat', 'speech', 'integrations', 'data', 'memories', 'account', 'about'];
 // Hidden by default, as in v0.8.9. New in v0.9.0: `integrations` replaces the Langfuse tab
 // and the Slack, channel and pull request connections, `savedMemories` lists the memories
-// that GovChat keeps disabled, and `displayName` edits a name that comes from the directory.
-const hidden = new Set(['atCommand', 'modularChat', 'referenceSavedMemories', 'savedMemories', 'integrations', 'avatar', 'displayName', 'twoFactor', 'backupCodes', 'tokenCredits', 'autoRefill', 'deleteAccount', 'revokeKeys', 'deleteCache', 'clearChats', 'codeEnvironments', 'changeEmail', 'passkeys']);
+// that GovChat keeps disabled, `displayName` edits a name that comes from the directory, and
+// `ownSecrets` holds credentials for the code environments that are hidden as well.
+const hidden = new Set(['atCommand', 'modularChat', 'referenceSavedMemories', 'savedMemories', 'integrations', 'avatar', 'displayName', 'twoFactor', 'backupCodes', 'tokenCredits', 'autoRefill', 'deleteAccount', 'revokeKeys', 'deleteCache', 'clearChats', 'codeEnvironments', 'ownSecrets', 'changeEmail', 'passkeys']);
 // Parse the complete array, not property-order-sensitive regular expressions.
 const { parse, text, property } = require('./apply-settings-visibility');
 const marker = 'export const registry: SettingEntry[] = ';
@@ -106,22 +106,22 @@ const sections = [...new Set(entries.map(e=>`${e.tab}.${e.section}`))];
   }
 }
 const catalog = { ...release, tabAnchor: 'com_ui_settings_tab_data', tabs, sections, entries, leaves, retired, retiredTabs, retiredSections };
-fs.writeFileSync(path.join(__dirname, 'settings-catalog.v0.9.0-rc1.json'), JSON.stringify(catalog, null, 2)+'\n');
+fs.writeFileSync(path.join(__dirname, 'settings-catalog.v0.9.0.json'), JSON.stringify(catalog, null, 2)+'\n');
 console.log(`${entries.length} entries / ${leaves.length} leaves`);
 const { options } = require('./settings-visibility');
 const definitions = options(catalog);
-// The shared override passes the v0.8.8 names. The v0.9.0-rc1 overlay passes only
+// The shared override passes the v0.8.8 names. The v0.9.0 overlay passes only
 // the names that v0.8.8 does not know, so the default stack never sees them.
 const known = new Set(options(JSON.parse(fs.readFileSync(path.join(__dirname, 'settings-catalog.json'), 'utf8'))).map(e => e.name));
-const composeFile = path.join(root, 'docker-compose.librechat-v0.9.0-rc1.yml');
+const composeFile = path.join(root, 'docker-compose.librechat-v0.9.0.yml');
 const compose = fs.readFileSync(composeFile, 'utf8');
 const block = definitions.filter(e => !known.has(e.name)).map(e => `      ${e.name}: "\${${e.name}:-}"`).join('\n');
 const pattern = /(      # BEGIN GENERATED SETTINGS VISIBILITY[^\n]*\n)[\s\S]*?(      # END GENERATED SETTINGS VISIBILITY)/;
-if (!pattern.test(compose)) throw new Error('Generated settings block missing in docker-compose.librechat-v0.9.0-rc1.yml');
+if (!pattern.test(compose)) throw new Error('Generated settings block missing in docker-compose.librechat-v0.9.0.yml');
 fs.writeFileSync(composeFile, compose.replace(pattern, `$1${block}\n$2`));
-const rows = ['# Complete settings visibility catalog (LibreChat v0.9.0-rc1)','',
-  'Generated from the pinned upstream v0.9.0-rc1 registry and reviewed composite controls by [build-settings-catalog.v0.9.0-rc1.cjs](../scripts/build-settings-catalog.v0.9.0-rc1.cjs). Applies only to the opt-in LibreChat v0.9.0-rc1 route; the default v0.8.8 catalog is [settings-visibility-catalog.md](settings-visibility-catalog.md).',
-  'See [the opt-in route](librechat-v0.9.0-rc1.md) (Dutch) and [deployment and value contracts](settings-visibility.md).',
+const rows = ['# Complete settings visibility catalog (LibreChat v0.9.0)','',
+  'Generated from the pinned upstream v0.9.0 registry and reviewed composite controls by [build-settings-catalog.v0.9.0.cjs](../scripts/build-settings-catalog.v0.9.0.cjs). Applies only to the opt-in LibreChat v0.9.0 route; the default v0.8.8 catalog is [settings-visibility-catalog.md](settings-visibility-catalog.md).',
+  'See [the opt-in route](librechat-v0.9.0.md) (Dutch) and [deployment and value contracts](settings-visibility.md).',
   '',`**${entries.length} native entries, ${leaves.length} nested targets, ${tabs.length} tabs and ${new Set(entries.map(e=>`${e.tab}.${e.section}`)).size} sections.**`,
   'All rows are visibility-only. Values are exact true/false; empty/unset uses the default. Parent hiding takes precedence. Showing an entry cannot grant native permissions or enable a feature.', '',
   '| Tab / section | Native ID | Environment variable | Default | Original native condition |',
@@ -135,4 +135,4 @@ rows.push('', '## Tabs and sections', '', '| Kind | ID | Environment variable | 
 for (const e of definitions.filter(d=>d.kind!=='ITEM'&&!d.retired)) rows.push(`| ${e.kind.toLowerCase()} | ${e.id} | ${e.name} | ${e.default} |`);
 rows.push('', '## Retired tabs and sections', '', 'Tabs and sections of an earlier release that v0.9.0 removed or moved. Their switches are still validated and change nothing: memory moved from the data tab to a tab of its own, and Langfuse and the account connections moved to the integrations tab.', '', '| Kind | ID | Environment variable |','| --- | --- | --- |');
 for (const e of definitions.filter(d=>d.retired)) rows.push(`| ${e.kind.toLowerCase()} | ${e.id} | ${e.name} |`);
-fs.writeFileSync(path.join(root,'docs/settings-visibility-catalog-v0.9.0-rc1.md'),rows.join('\n')+'\n');
+fs.writeFileSync(path.join(root,'docs/settings-visibility-catalog-v0.9.0.md'),rows.join('\n')+'\n');

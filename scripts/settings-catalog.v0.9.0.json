@@ -1,10 +1,10 @@
 {
-  "upstream": "v0.9.0-rc1",
-  "commit": "94707095c46a8b656f3a0e37ea8829fc5dbababe",
-  "tagEvidence": "https://api.github.com/repos/LibreChat-AI/LibreChat/git/ref/tags/v0.9.0-rc1",
-  "image": "registry.librechat.ai/librechat-ai/librechat:v0.9.0-rc1@sha256:acf517c14d7270226167a2164ea722994bc9c5b616a17a9f16ae115e6420d78a",
+  "upstream": "v0.9.0",
+  "commit": "1587bdc6226d5f812e98844c5f25fcec46e3d11a",
+  "tagEvidence": "https://api.github.com/repos/LibreChat-AI/LibreChat/git/ref/tags/v0.9.0",
+  "image": "registry.librechat.ai/librechat-ai/librechat:v0.9.0@sha256:dbaab12c2c7708d8cf0e30c8ee93d151d795f53af85cc86477296edb993f88f6",
   "node": "v24.24.0",
-  "registrySha256": "f6e4a81f1f9218a7f9bd266850bff81cc63f67cefa03d99f2c507c173956f098",
+  "registrySha256": "e5b32ea777fdf7abe1d45b2306d3e4e4f888efb11ee121109e518139c9971b3d",
   "entries": [
     {
       "id": "theme",
@@ -515,6 +515,14 @@
       "tab": "data",
       "section": "codeExecution",
       "labelKey": "com_ui_code_environments",
+      "visible": false,
+      "nativeCondition": "ctx.hasStatefulCodeSessions"
+    },
+    {
+      "id": "ownSecrets",
+      "tab": "data",
+      "section": "codeExecution",
+      "labelKey": "com_ui_own_secrets",
       "visible": false,
       "nativeCondition": "ctx.hasStatefulCodeSessions"
     },

@@ -8,5 +8,5 @@
 !overlay/native/
 !overlay/native/ChatForm.manual-composer.patch
 !overlay/native/ChatForm.manual-composer.v0.8.9.patch
-!overlay/native/ChatForm.manual-composer.v0.9.0-rc1.patch
+!overlay/native/ChatForm.manual-composer.v0.9.0.patch
 !overlay/native/useManualComposer.ts

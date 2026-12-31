@@ -8007,7 +8007,7 @@
     {
       "origin": "repo",
       "path": "scripts/librechat-tika-upload-preload.js",
-      "sha256": "a2ee4fd66fdf4924fad168e11b12025fe0331e4cb84438628cbcc0dad12fe196",
+      "sha256": "6d0deef942a48ff3ccd3dac7a4655f11458134b876d836df185803155a58bf96",
       "entries": [
         {
           "code": "Document extraction failed. Please try again later or upload a readable, smaller document.",
@@ -8032,7 +8032,27 @@
         {
           "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
           "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
-          "line": 27,
+          "line": 33,
+          "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "line": 38,
+          "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
+          "disposition": "error",
+          "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
+          "reachableAt": [],
+          "relevance": "Letterlijke foutmelding/code of vertaalalias; bereikbaarheid afhankelijk van effectieve functie en rechten. Geen callsite gevonden betekent dat dit conservatieve catalogusdekking is, geen bevestiging van actieve bereikbaarheid."
+        },
+        {
+          "code": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "message": "Unsupported LibreChat upload handler: Tika fallback guard requires revalidation",
+          "line": 46,
           "article": "err-unsupported-librechat-upload-handler--tika-fallback-guard-require",
           "disposition": "error",
           "reviewReason": "Taakgerichte foutfamilie; code alleen bewijst geen oorzaak.",
@@ -8605,7 +8625,7 @@
     {
       "origin": "repo",
       "path": "scripts/patch-manual-native.js",
-      "sha256": "3d6039f3f453df2d904a231696106f998161bad90ac12676cc4442ecb63f0c0f",
+      "sha256": "f99a06311a0efe9d6b133ee2cf9574899fe118cc7bd0ec0723bb17dcd985a19b",
       "entries": [
         {
           "code": "  <div data-govchat-manual-error=\"auth\">\\n  <Alert\\n",

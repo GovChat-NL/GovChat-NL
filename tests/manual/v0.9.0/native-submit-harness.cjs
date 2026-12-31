@@ -25,7 +25,7 @@ const context = vm.createContext({ exports: {}, console, require(name) {
   };
   if (name === '~/hooks/Messages/useLatestMessage') return { useGetLatestMessage: () => () => null };
   if (name === '~/hooks/AuthContext') return { useAuthContext: () => ({ user: { id: 'owned' } }) };
-  // v0.9.0-rc1 tells the autosave hook when an ordinary send consumed the draft.
+  // v0.9.0 tells the autosave hook when an ordinary send consumed the draft.
   if (name === '~/utils/drafts') return { notifyDraftSubmission() { notified++; } };
   if (name === '~/common') return {};
   if (name === '~/store') return { default: { activePromptByIndex: () => null } };

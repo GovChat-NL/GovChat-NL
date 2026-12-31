@@ -29,13 +29,13 @@ const releases = {
       'docs/settings-visibility-catalog-v0.8.9.md'],
   },
   // Also reads the two earlier catalogs: their switches stay accepted as retired ones.
-  'v0.9.0-rc1': {
-    generator: 'build-settings-catalog.v0.9.0-rc1.cjs',
-    scripts: ['settings-release.v0.9.0-rc1.json', 'settings-catalog.v0.9.0-rc1.json', 'settings-catalog.json',
+  'v0.9.0': {
+    generator: 'build-settings-catalog.v0.9.0.cjs',
+    scripts: ['settings-release.v0.9.0.json', 'settings-catalog.v0.9.0.json', 'settings-catalog.json',
       'settings-catalog.v0.8.9.json', 'settings-visibility.js', 'apply-settings-visibility.js'],
-    inputs: ['docker-compose.librechat-v0.9.0-rc1.yml'],
-    generated: ['scripts/settings-catalog.v0.9.0-rc1.json', 'docker-compose.librechat-v0.9.0-rc1.yml',
-      'docs/settings-visibility-catalog-v0.9.0-rc1.md'],
+    inputs: ['docker-compose.librechat-v0.9.0.yml'],
+    generated: ['scripts/settings-catalog.v0.9.0.json', 'docker-compose.librechat-v0.9.0.yml',
+      'docs/settings-visibility-catalog-v0.9.0.md'],
   },
 };
 const release = releases[version];

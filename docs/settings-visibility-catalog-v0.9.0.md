@@ -1,9 +1,9 @@
-# Complete settings visibility catalog (LibreChat v0.9.0-rc1)
+# Complete settings visibility catalog (LibreChat v0.9.0)
 
-Generated from the pinned upstream v0.9.0-rc1 registry and reviewed composite controls by [build-settings-catalog.v0.9.0-rc1.cjs](../scripts/build-settings-catalog.v0.9.0-rc1.cjs). Applies only to the opt-in LibreChat v0.9.0-rc1 route; the default v0.8.8 catalog is [settings-visibility-catalog.md](settings-visibility-catalog.md).
-See [the opt-in route](librechat-v0.9.0-rc1.md) (Dutch) and [deployment and value contracts](settings-visibility.md).
+Generated from the pinned upstream v0.9.0 registry and reviewed composite controls by [build-settings-catalog.v0.9.0.cjs](../scripts/build-settings-catalog.v0.9.0.cjs). Applies only to the opt-in LibreChat v0.9.0 route; the default v0.8.8 catalog is [settings-visibility-catalog.md](settings-visibility-catalog.md).
+See [the opt-in route](librechat-v0.9.0.md) (Dutch) and [deployment and value contracts](settings-visibility.md).
 
-**86 native entries, 50 nested targets, 8 tabs and 24 sections.**
+**87 native entries, 50 nested targets, 8 tabs and 24 sections.**
 All rows are visibility-only. Values are exact true/false; empty/unset uses the default. Parent hiding takes precedence. Showing an entry cannot grant native permissions or enable a feature.
 
 | Tab / section | Native ID | Environment variable | Default | Original native condition |
@@ -72,6 +72,7 @@ All rows are visibility-only. Values are exact true/false; empty/unset uses the 
 | memories / saved | savedMemories | GOVCHAT_SETTINGS_ITEM_SAVED_MEMORIES_VISIBLE | false | ctx.hasMemoryAccess |
 | data / codeExecution | defaultStatefulWorkspace | GOVCHAT_SETTINGS_ITEM_DEFAULT_STATEFUL_WORKSPACE_VISIBLE | true | ctx.hasStatefulCodeSessions |
 | data / codeExecution | codeEnvironments | GOVCHAT_SETTINGS_ITEM_CODE_ENVIRONMENTS_VISIBLE | false | ctx.hasStatefulCodeSessions |
+| data / codeExecution | ownSecrets | GOVCHAT_SETTINGS_ITEM_OWN_SECRETS_VISIBLE | false | ctx.hasStatefulCodeSessions |
 | data / data | importConversations | GOVCHAT_SETTINGS_ITEM_IMPORT_CONVERSATIONS_VISIBLE | true | Always (native component conditions may still apply) |
 | data / data | sharedLinks | GOVCHAT_SETTINGS_ITEM_SHARED_LINKS_VISIBLE | true | Always (native component conditions may still apply) |
 | data / data | manageFiles | GOVCHAT_SETTINGS_ITEM_MANAGE_FILES_VISIBLE | true | Always (native component conditions may still apply) |
